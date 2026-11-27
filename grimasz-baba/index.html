@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Gyerekjáték">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Grimasz Baba</title>
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* Layout: teljes képernyős vászon; fölötte a szülői panel, amely lezáráskor eltűnik. Egyetlen, szándékosan sötét, nagy kontrasztú megjelenés. */
+:root {
+  --ink: #0b0b0c;
+  --paper: #fbfbf7;
+  --red: #e8202a;
+  --panel: #161618;
+  --line: #2c2c31;
+  --muted: #a7a7ae;
+  --font-display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+* { box-sizing: border-box; }
+body {
+  background: var(--ink); color: var(--paper);
+  font-family: var(--font-body); font-size: 16px;
+  overflow: hidden; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#setup {
+  position: fixed; inset: 0; overflow-y: auto;
+  display: grid; place-items: center;
+  padding-block: calc(env(safe-area-inset-top, 0px) + 20px) calc(env(safe-area-inset-bottom, 0px) + 20px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
+  -webkit-user-select: text; user-select: text;
+}
+.card {
+  width: 100%; max-width: 480px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 22px;
+  padding: 24px; display: flex; flex-direction: column; gap: 18px;
+}
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 2.1rem; line-height: 1.05; margin: 0; text-wrap: balance; }
+h1 span { color: var(--red); }
+.back { align-self: flex-start; color: var(--muted); text-decoration: none; font-weight: 700; font-size: .95rem; padding: 6px 0; }
+.back:hover, .back:focus-visible { color: var(--paper); }
+.lede { margin: 0; color: var(--muted); line-height: 1.5; }
+.go {
+  appearance: none; border: 0; border-radius: 16px; cursor: pointer;
+  background: var(--red); color: var(--paper);
+  font-family: var(--font-display); font-weight: 700; font-size: 1.3rem;
+  padding: 18px; width: 100%;
+}
+.go:focus-visible, .ghost:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 380px) { .grid { grid-template-columns: 1fr; } }
+.grid label, .vol { display: flex; flex-direction: column; gap: 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); min-width: 0; }
+.vol { grid-column: 1 / -1; }
+.vol-row { display: flex; align-items: center; gap: 10px; }
+.vol-row output { font-variant-numeric: tabular-nums; color: var(--paper); text-transform: none; letter-spacing: 0; font-size: .95rem; width: 3.2em; text-align: right; }
+input[type="range"] { flex: 1; accent-color: var(--red); min-width: 0; }
+select, input[type="url"] {
+  font: inherit; font-size: 1rem; text-transform: none; letter-spacing: 0;
+  background: var(--ink); color: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; width: 100%;
+}
+.ghost { appearance: none; background: transparent; color: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font: inherit; cursor: pointer; }
+.unlock-note { display: flex; gap: 12px; align-items: flex-start; background: var(--ink); border-radius: 14px; padding: 14px; line-height: 1.45; font-size: .95rem; }
+.unlock-note b { color: var(--paper); }
+.clock { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--red); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
+.tips { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: .92rem; line-height: 1.45; color: var(--muted); }
+.tips li { display: flex; gap: 10px; }
+.tips li::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: .5em; border-radius: 50%; background: var(--red); }
+.tips b { color: var(--paper); }
+details { border-top: 1px solid var(--line); padding-top: 14px; }
+summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; font-size: 1.05rem; }
+.why { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+.why h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 500; font-size: 1rem; color: var(--paper); }
+.why p { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--muted); }
+.why cite { font-style: normal; font-size: .8rem; color: #85858d; display: block; margin-top: 3px; }
+.qr-wrap { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+#qr { background: var(--paper); border-radius: 14px; padding: 14px; align-self: center; width: min(240px, 100%); aspect-ratio: 1; max-width: 100%; }
+#qr svg { width: 100%; height: 100%; display: block; }
+.small { font-size: .85rem; color: var(--muted); line-height: 1.5; margin: 0; }
+.small b { color: var(--paper); }
+
+#shield { position: fixed; inset: 0; touch-action: none; z-index: 50; cursor: none; }
+#ring { position: fixed; z-index: 60; left: calc(env(safe-area-inset-left, 0px) + 18px); top: calc(env(safe-area-inset-top, 0px) + 18px); width: 64px; height: 64px; pointer-events: none; opacity: 0; transition: opacity .3s; }
+#ring.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<canvas id="stage" aria-label="Animált, nagy kontrasztú grimaszoló arc"></canvas>
+
+<div id="setup">
+  <div class="card">
+    <a class="back" href="../">‹ Összes játék</a>
+    <h1>Grimasz <span>Baba</span></h1>
+    <p class="lede">Nagy kontrasztú arc, ami a baba életkorához igazodva grimaszol, dallamosan „beszél”, és ha a baba megérinti a képernyőt, felé fordul és válaszol.</p>
+
+    <div class="grid">
+      <label for="age">Életkor
+        <select id="age">
+          <option value="0">0–3 hónap</option>
+          <option value="1">3–6 hónap</option>
+          <option value="2">6–9 hónap</option>
+          <option value="3">9–12 hónap</option>
+        </select>
+      </label>
+      <label for="dur">Időtartam
+        <select id="dur">
+          <option value="2">2 perc</option>
+          <option value="3" selected>3 perc</option>
+          <option value="5">5 perc</option>
+          <option value="10">10 perc</option>
+        </select>
+      </label>
+      <label for="snd">Hang
+        <select id="snd">
+          <option value="coo">Gügyögés</option>
+          <option value="words" selected>Gügyögés és szavak</option>
+          <option value="off">Néma</option>
+        </select>
+      </label>
+      <label for="bg">Háttér
+        <select id="bg">
+          <option value="rings">Lassú körök</option>
+          <option value="plain" selected>Sima</option>
+        </select>
+      </label>
+      <div class="vol">
+        <label for="vol" style="text-transform:inherit;letter-spacing:inherit">Hangerő</label>
+        <div class="vol-row">
+          <input id="vol" type="range" min="0" max="100" step="5" value="30">
+          <output id="volOut" for="vol">30%</output>
+          <button class="ghost" id="test" type="button">Próba</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="go" id="lock" type="button">Indítás és lezárás</button>
+    <button class="ghost" id="install" type="button" hidden>Telepítés a telefonra</button>
+
+    <div class="unlock-note">
+      <div class="clock" aria-hidden="true">15</div>
+      <div>Feloldás: tartsd az ujjad <b>a bal felső sarokban 15 másodpercig</b>. Ha közben felemeled, újraindul a számlálás. Az idő leteltével az arc elalszik, a képernyő elsötétül, de zárva marad.</div>
+    </div>
+
+    <ul class="tips">
+      <li><span><b>25–30 cm-re</b> tartsd a baba arcától, ennyire lát élesen.</span></li>
+      <li><span><b>Nézd vele együtt</b>, utánozd a grimaszokat, beszélj hozzá. A közös játéktól tanul a legtöbbet.</span></li>
+      <li><span><b>Állj le</b>, ha elfordítja a fejét, ásít, csuklik, sír vagy megfeszül. Ezek a túlingerlés jelei.</span></li>
+    </ul>
+
+    <details>
+      <summary>Miért így? A szakmai háttér</summary>
+      <div class="why">
+        <div>
+          <h3>Fekete, fehér, aztán piros</h3>
+          <p>Az újszülött körülbelül 20–30 cm-re lát élesen, és eleinte főleg az erős világos–sötét kontrasztot érzékeli. A pirosat 2–3 hónaposan kezdi megkülönböztetni, a teljes színlátás 4–6 hónapra alakul ki. Ezért 0–3 hónaposan csak fekete-fehér az arc, később jön a piros, 6 hónaptól a sárga és a kék.</p>
+          <cite>American Academy of Ophthalmology; AAP HealthyChildren.org</cite>
+        </div>
+        <div>
+          <h3>Az arc a legérdekesebb kép</h3>
+          <p>Az újszülöttek már az első napokban tovább nézik az arcszerű mintákat, mint bármi mást, és a szemek a legfontosabb jelek. Ezért nagyok a szemek, ezért van bennük csillogás, és ezért pislog az arc természetes ütemben.</p>
+          <cite>Goren és mtsai, 1975; Johnson és Morton, 1991</cite>
+        </div>
+        <div>
+          <h3>Dajkanyelv a hangban</h3>
+          <p>A babák a magasabb, dallamos, lassú, eltúlzott hanglejtésű beszédre figyelnek a legjobban. A hangok ezért emelkedő és ívelő „óóó”, „ááá” dallamok, köztük csenddel, hogy a baba „válaszolhasson”.</p>
+          <cite>Fernald, 1985; ManyBabies Consortium, 2020</cite>
+        </div>
+        <div>
+          <h3>Válaszol, ha a baba hozzáér</h3>
+          <p>A csecsemők nagyon gyorsan megtanulják, ha egy mozdulatuknak hatása van, és ez örömmel tölti el őket. Érintésre az arc a baba ujja felé néz, meglepődik és hangot ad. A reakciók között szünet van, hogy ne pörgesse túl.</p>
+          <cite>Watson és Ramey, 1972; Rovee-Collier mobil-kísérletei</cite>
+        </div>
+        <div>
+          <h3>Nyelvöltés és kukucs</h3>
+          <p>A nyelvöltést sok újszülött visszautánozza. Ez a kutatásokban vitatott, de a babák szeretik nézni. A kukucsjáték 6–12 hónaposan a legjobb, amikor a baba kezdi érteni, hogy ami eltűnik, az még megvan.</p>
+          <cite>Meltzoff és Moore, 1977 (vitatott: Oostenbroek és mtsai, 2016); Piaget</cite>
+        </div>
+        <div>
+          <h3>9–12 hónap: integetés, tapsolás, ba-ba-ba</h3>
+          <p>Ebben a korban a baba már utánozza a gesztusokat: integet, tapsol, kukucsozik, és szótagokat ismételget („ba-ba”, „ma-ma”, „da-da”). Az arc ezért integet és „Pá-pá!”-t mond, tapsol, és ugyanilyen szótagokat gügyög, amiket a baba visszaadhat. A legtöbbet az számít, ha a szülő is integet és tapsol vele.</p>
+          <cite>CDC „Learn the Signs. Act Early.” 9 és 12 hónapos mérföldkövek; Oller, 2000 (kanonikus gügyögés)</cite>
+        </div>
+        <div>
+          <h3>Lassan, villogás nélkül</h3>
+          <p>Az idegrendszerük még könnyen túlterhelődik. A grimaszok lassan, lágyan váltanak egymásba, a színváltás áttűnéssel történik, és nincs villogás. A háttérkörök alapból ki vannak kapcsolva.</p>
+          <cite>Brazelton: Neonatal Behavioral Assessment Scale; WCAG 2.3 villogási határ</cite>
+        </div>
+        <div>
+          <h3>Rövid ideig, halkan</h3>
+          <p>A WHO 2 éves kor alatt nem ajánl képernyőt, az AAP 18 hónap alatt csak videóhívást. Ez az oldal ezért rövid, időzített alkalmakra való, a szülővel együtt, nem altatónak és nem bébiszitternek. A hangerő alapból alacsony. Csecsemők közelében 50 dB alatt érdemes maradni, ami egy halk beszélgetés hangereje.</p>
+          <cite>WHO, 2019; AAP, 2016; Hugh és mtsai, Pediatrics, 2014</cite>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>QR-kód a megosztáshoz</summary>
+      <div class="qr-wrap">
+        <div id="qr" role="img" aria-label="QR-kód az oldal linkjével"></div>
+        <label for="link" class="small">Link a QR-kódban</label>
+        <input id="link" type="url" inputmode="url" placeholder="https://…">
+        <p class="small">Olvasd be a telefonnal, nyisd meg, majd a böngésző menüjében válaszd a <b>Hozzáadás a kezdőképernyőhöz</b> pontot.</p>
+      </div>
+    </details>
+
+    <p class="small">A böngésző a rendszer gombjait (Kezdőlap, alkalmazásváltó) nem tilthatja le. Kapcsold be a telefonon: iPhone-on <b>Irányított hozzáférés</b> (Beállítások › Kisegítő lehetőségek), Androidon <b>Alkalmazás rögzítése</b> (Beállítások › Biztonság).</p>
+  </div>
+</div>
+
+<div id="shield" hidden></div>
+<svg id="ring" viewBox="0 0 64 64" aria-hidden="true">
+  <circle cx="32" cy="32" r="27" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="6"/>
+  <circle id="ringArc" cx="32" cy="32" r="27" fill="none" stroke="#e8202a" stroke-width="6" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6" transform="rotate(-90 32 32)"/>
+</svg>
+
+<script>
+(() => {
+  const DEFAULT_LINK = "https://strattila90-hue.github.io/gyerekjatek/";
+  const HOLD_MS = 15000, RING_AFTER_MS = 3000, CORNER = 110;
+
+  const $ = (id) => document.getElementById(id);
+  const cv = $("stage"), ctx = cv.getContext("2d");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ================= Életkori profilok ================= */
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const PAL = {
+    bw: { bg: "#0b0b0c", face: "#fbfbf7", ink: "#0b0b0c", red: "#0b0b0c", ring: "#fbfbf7" },
+    wb: { bg: "#fbfbf7", face: "#0b0b0c", ink: "#fbfbf7", red: "#fbfbf7", ring: "#0b0b0c" },
+    bwr: { bg: "#0b0b0c", face: "#fbfbf7", ink: "#0b0b0c", red: "#e8202a", ring: "#fbfbf7" },
+    wbr: { bg: "#fbfbf7", face: "#0b0b0c", ink: "#fbfbf7", red: "#e8202a", ring: "#0b0b0c" },
+    rwb: { bg: "#e8202a", face: "#fbfbf7", ink: "#0b0b0c", red: "#0b0b0c", ring: "#0b0b0c" },
+    yb: { bg: "#1b3fd1", face: "#ffd21f", ink: "#0b0b0c", red: "#e8202a", ring: "#ffd21f" },
+    by: { bg: "#ffd21f", face: "#0b0b0c", ink: "#ffd21f", red: "#e8202a", ring: "#1b3fd1" },
+  };
+  const AGES = [
+    { speed: 0.55, pals: ["bw", "wb"], faces: ["mosoly", "meglepett", "nyelv", "csucsor"], words: false, react: 0.6 },
+    { speed: 0.8, pals: ["bwr", "wbr", "rwb"], faces: ["mosoly", "meglepett", "nyelv", "csucsor", "kacsintas", "pufi", "kacagas"], words: true, react: 0.8 },
+    { speed: 1, pals: ["bwr", "yb", "wbr", "by", "rwb"], faces: ["mosoly", "meglepett", "nyelv", "csucsor", "kacsintas", "pufi", "kacagas", "kancsi", "kukucs", "kukucs"], words: true, react: 1 },
+    { speed: 1, pals: ["yb", "bwr", "by", "wbr", "rwb"], faces: ["mosoly", "meglepett", "nyelv", "csucsor", "kacagas", "kukucs", "kukucs", "integetes", "integetes", "tapsolas", "tapsolas", "babazas", "babazas"], words: true, react: 1 },
+  ];
+
+  /* ================= Grimaszok ================= */
+  // eL/eR szemnyitás, brow szemöldök, mw szájszélesség, mo nyitás, cu mosoly, ro kerek száj, to nyelv, pf pufi arc, tilt fejdöntés
+  const BASE = { eL: 1, eR: 1, brow: 0.2, mw: 0.45, mo: 0.15, cu: 0.6, ro: 0, to: 0, pf: 0, tilt: 0, xg: 0 };
+  const FACES = {
+    mosoly:    { eL: 1, eR: 1, brow: 0.25, mw: 0.55, mo: 0.3, cu: 1 },
+    meglepett: { eL: 1.3, eR: 1.3, brow: 1, mw: 0.22, mo: 1, cu: 0, ro: 1 },
+    nyelv:     { eL: 0.85, eR: 0.85, brow: 0.3, mw: 0.45, mo: 0.55, cu: 0.5, to: 1, tilt: 0.08 },
+    kacsintas: { eL: 1, eR: 0.04, brow: 0.4, mw: 0.5, mo: 0.08, cu: 1, tilt: -0.1 },
+    pufi:      { eL: 0.55, eR: 0.55, brow: -0.2, mw: 0.12, mo: 0, cu: 0, ro: 1, pf: 1 },
+    kacagas:   { eL: 0.08, eR: 0.08, brow: 0.6, mw: 0.62, mo: 0.95, cu: 1 },
+    csucsor:   { eL: 1, eR: 1, brow: 0.5, mw: 0.1, mo: 0.35, cu: 0, ro: 1 },
+    kancsi:    { eL: 1.1, eR: 1.1, brow: 0.7, mw: 0.35, mo: 0.4, cu: 0.3, to: 0.6, xg: 1 },
+    kukucs:    { eL: 1.2, eR: 1.2, brow: 0.8, mw: 0.6, mo: 0.6, cu: 1 },
+    alvas:     { eL: 0, eR: 0, brow: 0.1, mw: 0.25, mo: 0, cu: 0.5, tilt: 0.12 },
+    integetes: { eL: 1, eR: 1, brow: 0.5, mw: 0.55, mo: 0.35, cu: 1, tilt: -0.06 },
+    tapsolas:  { eL: 1.1, eR: 1.1, brow: 0.6, mw: 0.55, mo: 0.45, cu: 1 },
+    babazas:   { eL: 1.1, eR: 1.1, brow: 0.5, mw: 0.35, mo: 0.1, cu: 0.6 },
+  };
+  const full = (n) => Object.assign({}, BASE, FACES[n]);
+  const SURPRISE = full("meglepett");
+
+  /* ================= Állapot ================= */
+  let W = 0, H = 0;
+  let age = AGES[1], speed = 1, bgMode = "plain";
+  let curName = "mosoly", cur = full("mosoly"), from = full("mosoly"), to = full("mosoly");
+  let order = [], idx = -1, tMorph = 1, hold = 0, faceCount = 0;
+  let palList = age.pals, palI = 0, palFrom = PAL[palList[0]], palTo = palFrom, palT = 1;
+  let blink = 0, nextBlink = 2.5, bob = 0, ringPhase = 0, last = performance.now();
+  let react = 0, gaze = { x: 0, y: 0 }, gazeT = { x: 0, y: 0 }, lastReact = 0;
+  let peekFired = false, asleep = false, dim = 0, sessionEnd = 0;
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function mixCol(a, b, t) { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(",")})`; }
+
+  function resize() {
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  addEventListener("resize", resize); resize();
+
+  function setAge(i) {
+    age = AGES[i] || AGES[1];
+    speed = age.speed;
+    order = shuffle([...age.faces]); idx = -1;
+    palList = age.pals; palI = 0; palFrom = palTo = PAL[palList[0]]; palT = 1;
+  }
+
+  function goFace(name) {
+    from = Object.assign({}, cur);
+    to = full(name); curName = name;
+    tMorph = 0; hold = 0; peekFired = false;
+  }
+  function nextFace() {
+    idx++;
+    if (idx >= order.length) { order = shuffle(order); idx = 0; }
+    let n = order[idx];
+    if (n === curName) { idx = (idx + 1) % order.length; n = order[idx]; }
+    goFace(n);
+    faceCount++;
+    if (faceCount % 4 === 0 && palList.length > 1) {
+      palFrom = currentPal(); palI = (palI + 1) % palList.length; palTo = PAL[palList[palI]]; palT = 0;
+    }
+    if (n !== "kukucs") setTimeout(() => sfx(n), 250 / speed);
+    if (n === "babazas") setTimeout(() => { babbleStart = performance.now(); }, 250 / speed);
+  }
+  function currentPal() {
+    if (palT >= 1) return palTo;
+    const o = {}; for (const k in palTo) o[k] = mixToHex(palFrom[k], palTo[k], ease(palT)); return o;
+  }
+  function mixToHex(a, b, t) { const A = hex(a), B = hex(b); return "#" + A.map((v, i) => Math.round(lerp(v, B[i], t)).toString(16).padStart(2, "0")).join(""); }
+
+  const peekLimit = () => ({ kukucs: 3.8, integetes: 3.4, tapsolas: 3.4, babazas: 3.2 })[curName] || 2.8;
+  let clapOpen = true, babbleStart = -1;
+  const gestureIn = () => (tMorph < 1 ? 0 : Math.min(1, hold / 0.35) * Math.min(1, Math.max(0, (peekLimit() - hold) / 0.35)));
+  const clapGap = () => 0.5 + 0.5 * Math.cos(hold * 8);   // 1 = szétnyitva, 0 = összecsapva
+  function babbleMouth() {
+    if (babbleStart < 0) return 0;
+    const t = (performance.now() - babbleStart) / 1000;
+    if (t > 3 * 0.34) return 0;
+    return Math.max(0, Math.sin((t % 0.34) / 0.34 * Math.PI));
+  }
+  function handsAmount() {
+    if (curName !== "kukucs" || tMorph < 1) return 0;
+    if (hold < 0.5) return ease(hold / 0.5);
+    if (hold < 1.9) return 1;
+    return Math.max(0, 1 - (hold - 1.9) / 0.3);
+  }
+
+  function update(dt) {
+    const s = speed * (reduced ? 0.6 : 1);
+    if (tMorph < 1) {
+      tMorph = Math.min(1, tMorph + dt * 1.3 * s);
+      const e = ease(tMorph);
+      for (const k in BASE) cur[k] = lerp(from[k], to[k], e);
+    } else if (!asleep) {
+      hold += dt * s;
+      if (curName === "kukucs" && hold > 1.9 && !peekFired) { peekFired = true; react = 0.5; sfx("kukucs"); }
+      if (curName === "tapsolas" && gestureIn() > 0.5) {
+        const g = clapGap();
+        if (clapOpen && g < 0.08) { clapOpen = false; clap(); }
+        else if (g > 0.5) clapOpen = true;
+      }
+      if (hold > peekLimit()) nextFace();
+    }
+    if (palT < 1) palT = Math.min(1, palT + dt / 2.5);
+
+    if (!asleep) {
+      nextBlink -= dt;
+      if (nextBlink <= 0) { blink = 1; nextBlink = 2.5 + Math.random() * 3.5; }
+    }
+    if (blink > 0) blink = Math.max(0, blink - dt * 6);
+    react = Math.max(0, react - dt * 0.9);
+    gazeT.x *= Math.pow(0.4, dt); gazeT.y *= Math.pow(0.4, dt);
+    gaze.x = lerp(gaze.x, gazeT.x, Math.min(1, dt * 6)); gaze.y = lerp(gaze.y, gazeT.y, Math.min(1, dt * 6));
+    bob += dt * s * (asleep ? 0.4 : 1); ringPhase += dt * 0.12 * s;
+
+    if (locked && !asleep && sessionEnd && performance.now() > sessionEnd) fallAsleep();
+    if (asleep) dim = Math.min(0.88, dim + dt / 10);
+  }
+
+  /* ================= Rajzolás ================= */
+  function draw() {
+    const P = currentPal();
+    ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.34;
+
+    if (bgMode === "rings" && !asleep) {
+      const maxR = Math.hypot(W, H) / 2, step = R * 0.5;
+      ctx.lineWidth = step * 0.3; ctx.strokeStyle = mixCol(P.bg, P.ring, 0.55);
+      const off = (ringPhase % 1) * step;
+      for (let r = R * 1.15 + off; r < maxR + step; r += step) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); }
+    }
+
+    // hatásos arc = aktuális grimasz + érintésre adott meglepődés
+    const c = {}; const rk = react * age.react * 0.8;
+    for (const k in BASE) c[k] = lerp(cur[k], SURPRISE[k], rk);
+    const bm = babbleMouth(); if (bm > 0) c.mo = Math.max(c.mo, 0.1 + 0.55 * bm);
+    const blinkK = blink > 0 ? Math.sin(blink * Math.PI) : 0;
+
+    ctx.save();
+    ctx.translate(cx, cy + Math.sin(bob * 1.4) * R * 0.04);
+    ctx.rotate(c.tilt + Math.sin(bob * 0.9) * 0.04);
+
+    const fx = R * (1 + 0.14 * c.pf), fy = R * (1 - 0.03 * c.pf);
+    ctx.fillStyle = P.face;
+    ctx.beginPath(); ctx.ellipse(0, 0, fx, fy, 0, 0, Math.PI * 2); ctx.fill();
+
+    const ch = Math.max(c.pf, c.cu * 0.6);
+    if (ch > 0.02 && P.red !== P.ink) {
+      ctx.globalAlpha = Math.min(1, ch); ctx.fillStyle = P.red;
+      const cr = R * (0.13 + 0.07 * c.pf);
+      ctx.beginPath(); ctx.arc(-fx * 0.62, R * 0.2, cr, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(fx * 0.62, R * 0.2, cr, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // szemek
+    const ex = R * 0.36, ey = -R * 0.18, ew = R * 0.15, eh = R * 0.2;
+    for (const side of [-1, 1]) {
+      const x = side * ex;
+      const openRaw = side < 0 ? c.eL : c.eR;
+      const open = Math.max(0, openRaw * (1 - blinkK));
+      const gx = c.xg > 0.5 ? -side * 0.7 : gaze.x, gy = gaze.y;
+      ctx.fillStyle = P.ink; ctx.strokeStyle = P.ink; ctx.lineCap = "round";
+      if (open > 0.22) {
+        const ox = x + gx * ew * 0.35, oy = ey + gy * eh * 0.25;
+        ctx.beginPath(); ctx.ellipse(ox, oy, ew, eh * open, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = P.face;
+        ctx.beginPath(); ctx.arc(ox + ew * 0.3 + gx * ew * 0.15, oy - eh * open * 0.32 + gy * eh * 0.15, ew * 0.32, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.lineWidth = R * 0.07;
+        ctx.beginPath();
+        if (asleep || curName === "alvas") {           // alvó szem: ∪
+          ctx.moveTo(x - ew * 1.05, ey - eh * 0.1);
+          ctx.quadraticCurveTo(x, ey + eh * 0.7, x + ew * 1.05, ey - eh * 0.1);
+        } else {                                         // nevető szem: ∩
+          ctx.moveTo(x - ew * 1.05, ey + eh * 0.15);
+          ctx.quadraticCurveTo(x, ey - eh * 0.75, x + ew * 1.05, ey + eh * 0.15);
+        }
+        ctx.stroke();
+      }
+      ctx.lineWidth = R * 0.06;
+      const by = ey - eh * 1.25 - R * 0.12 * c.brow;
+      ctx.beginPath();
+      ctx.moveTo(x - ew * 1.1, by - side * R * 0.03 * c.brow);
+      ctx.quadraticCurveTo(x, by - R * 0.06, x + ew * 1.1, by + side * R * 0.03 * c.brow);
+      ctx.stroke();
+    }
+
+    // száj
+    const my = R * 0.38, mw = R * c.mw;
+    ctx.fillStyle = P.ink; ctx.strokeStyle = P.ink;
+    ctx.lineWidth = R * 0.07; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const ro = c.ro;
+    const botY = my + R * 0.12 * c.cu + R * 0.42 * c.mo;
+    if (ro < 0.99) {
+      ctx.globalAlpha = 1 - ro;
+      const corner = my - R * 0.12 * c.cu;
+      const topY = my + R * 0.02 * c.cu - R * 0.05 * c.mo;
+      ctx.beginPath();
+      ctx.moveTo(-mw, corner);
+      ctx.quadraticCurveTo(0, topY, mw, corner);
+      ctx.quadraticCurveTo(0, botY, -mw, corner);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (c.to > 0.02 && c.mo > 0.1) {
+        ctx.save(); ctx.clip(); ctx.fillStyle = P.red === P.ink ? P.face : P.red;
+        ctx.beginPath(); ctx.ellipse(0, botY - R * 0.02, mw * 0.55, R * 0.16 * c.to + R * 0.02, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (ro > 0.01) {
+      ctx.globalAlpha = ro;
+      const rx = Math.max(R * 0.07, mw * 0.9), ry = R * (0.06 + 0.22 * c.mo);
+      ctx.beginPath(); ctx.ellipse(0, my + R * 0.04, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    if (c.to > 0.02 && c.mo > 0.3) {
+      ctx.fillStyle = P.red === P.ink ? P.face : P.red;
+      ctx.strokeStyle = P.ink; ctx.lineWidth = R * 0.035;
+      ctx.beginPath(); ctx.ellipse(0, botY + R * 0.03, mw * 0.42 * c.to, R * 0.15 * c.to, 0, 0, Math.PI); ctx.fill();
+      if (P.red === P.ink) ctx.stroke();
+    }
+
+    // integetés és tapsolás
+    const gi = gestureIn();
+    if (gi > 0.01 && (curName === "integetes" || curName === "tapsolas")) {
+      const handCol = P.red === P.ink ? P.ink : P.red;
+      if (curName === "integetes") {
+        const ang = Math.sin(hold * 7) * 0.5;
+        drawHand(lerp(fx * 1.9, fx * 0.98, ease(gi)), R * 0.05, ang, R * 0.95, handCol, P.bg);
+      } else {
+        const g = clapGap(), y = R * 0.98;
+        for (const side of [-1, 1]) drawHand(side * (R * 0.2 + R * 0.38 * g), lerp(y + R, y, ease(gi)), side * (0.25 + 0.25 * g), R * 0.8, handCol, P.bg);
+      }
+    }
+
+    // kukucs: két tenyér a szemek előtt
+    const h = handsAmount();
+    if (h > 0.01) {
+      const handCol = P.red === P.ink ? P.ink : P.red;
+      for (const side of [-1, 1]) {
+        const hx = lerp(side * fx * 1.9, side * ex * 1.05, h), hy = lerp(ey + R * 0.9, ey, h);
+        ctx.fillStyle = handCol; ctx.strokeStyle = P.bg; ctx.lineWidth = R * 0.04;
+        ctx.beginPath(); ctx.ellipse(hx, hy, ew * 2.3, eh * 1.9, side * 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        for (let f = 0; f < 4; f++) {
+          ctx.beginPath(); ctx.ellipse(hx + side * (-ew * 1.2 + f * ew * 0.8), hy - eh * 1.9, ew * 0.36, eh * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+
+    if (dim > 0) { ctx.fillStyle = `rgba(0,0,0,${dim})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  // egyszerű tenyér: tenyér + 4 ujj + hüvelykujj
+  function drawHand(x, y, ang, size, col, edge) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.fillStyle = col; ctx.strokeStyle = edge; ctx.lineWidth = size * 0.05;
+    const pw = size * 0.3, ph = size * 0.32;
+    ctx.beginPath(); ctx.ellipse(0, 0, pw, ph, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    for (let f = 0; f < 4; f++) {
+      ctx.beginPath(); ctx.ellipse(-pw * 0.7 + f * pw * 0.47, -ph * 1.25, pw * 0.2, ph * 0.48, (f - 1.5) * 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.ellipse(pw * 1.05, ph * 0.05, pw * 0.2, ph * 0.42, 0.9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, pw * 0.97, ph * 0.97, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    update(dt); draw();
+    requestAnimationFrame(frame);
+  }
+
+  /* ================= Hang: dajkanyelv-szerű szintézis ================= */
+  let AC = null, master = null, noiseBuf = null, sndMode = "words", vol = 0.3, huVoice = null, lastSound = 0;
+  const VOWELS = { a: [1000, 1500, 3000], o: [560, 950, 2900], u: [420, 850, 2800], i: [380, 2900, 3500], e: [650, 2300, 3100] };
+
+  function audioInit() {
+    if (!AC) {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
+      AC = new C();
+      master = AC.createGain(); master.gain.value = vol * 0.6;
+      const comp = AC.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 6;
+      const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 5000;
+      master.connect(lp).connect(comp).connect(AC.destination);
+      noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (AC.state === "suspended") AC.resume().catch(() => {});
+    return true;
+  }
+  function setVol(v) { vol = v; if (master) master.gain.setTargetAtTime(v * 0.6, AC.currentTime, 0.05); }
+
+  function env(g, t0, a, sus, rel, peak = 1) {
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + a);
+    g.gain.setValueAtTime(peak, t0 + a + sus);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + sus + rel);
+    return t0 + a + sus + rel;
+  }
+  // magánhangzó-szerű gügyögés, emelkedő/ívelő dallammal
+  function coo(vowel, contour, dur, when = 0, peak = 1) {
+    const t0 = AC.currentTime + when;
+    const osc = AC.createOscillator(); osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(contour[0], t0);
+    contour.forEach((f, i) => { if (i) osc.frequency.exponentialRampToValueAtTime(f, t0 + dur * i / (contour.length - 1)); });
+    const lfo = AC.createOscillator(); lfo.frequency.value = 5.2;
+    const lg = AC.createGain(); lg.gain.value = contour[0] * 0.012; lfo.connect(lg).connect(osc.frequency);
+    const g = AC.createGain();
+    const [f1, f2, f3] = VOWELS[vowel];
+    [[f1, 1], [f2, 0.45], [f3, 0.15]].forEach(([f, k]) => {
+      const bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = 7;
+      const gg = AC.createGain(); gg.gain.value = k * 2.6; osc.connect(bp).connect(gg).connect(g);
+    });
+    g.connect(master);
+    const end = env(g, t0, 0.07, Math.max(0, dur - 0.25), 0.18, peak);
+    osc.start(t0); lfo.start(t0); osc.stop(end + 0.05); lfo.stop(end + 0.05);
+  }
+  function noise(dur, type, freq, q, peak, when = 0, a = 0.01) {
+    const t0 = AC.currentTime + when;
+    const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = AC.createGain(); src.connect(f).connect(g).connect(master);
+    const end = env(g, t0, a, Math.max(0, dur - a - 0.08), 0.08, peak);
+    src.start(t0); src.stop(end + 0.05);
+  }
+  function tone(freq, dur, when = 0, peak = 0.3, type = "sine", glideTo) {
+    const t0 = AC.currentTime + when;
+    const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur);
+    const g = AC.createGain(); o.connect(g).connect(master);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function clap() {
+    if (sndMode === "off" || vol <= 0 || !AC) return;
+    noise(0.07, "bandpass", 1400, 0.9, 0.9);
+    noise(0.05, "highpass", 2500, 0.7, 0.4, 0.012);
+  }
+  function raspberry() {
+    const t0 = AC.currentTime;
+    const o = AC.createOscillator(); o.type = "square"; o.frequency.value = 34;
+    const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 650;
+    const g = AC.createGain(); o.connect(lp).connect(g).connect(master);
+    env(g, t0, 0.04, 0.5, 0.15, 0.7);
+    o.start(t0); o.stop(t0 + 0.8);
+    noise(0.6, "bandpass", 500, 1.5, 0.25);
+  }
+
+  function pickVoice() {
+    try {
+      const vs = speechSynthesis.getVoices();
+      huVoice = vs.find((v) => /^hu(-|_|$)/i.test(v.lang)) || null;
+    } catch { huVoice = null; }
+  }
+  try { pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch {}
+
+  function say(text) {
+    if (sndMode !== "words" || !age.words || !huVoice) return false;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = huVoice; u.lang = huVoice.lang; u.pitch = 1.7; u.rate = 0.78; u.volume = Math.min(1, vol * 1.2);
+      speechSynthesis.cancel(); speechSynthesis.speak(u); return true;
+    } catch { return false; }
+  }
+
+  function sfx(name) {
+    if (sndMode === "off" || vol <= 0 || !AC) return;
+    const now = performance.now();
+    if (now - lastSound < 900) return;
+    // csend is kell: nem minden grimaszhoz szól, hogy a baba „válaszolhasson”
+    if (!["kukucs", "touch", "alvas", "test", "integetes", "tapsolas", "babazas"].includes(name) && Math.random() < 0.3) return;
+    lastSound = now;
+    const p = age === AGES[0] ? 0.75 : 1;
+    switch (name) {
+      case "mosoly": if (!say("Szia, baba!")) coo("a", [300, 470, 290], 0.8, 0, p); break;
+      case "meglepett": coo("o", [270, 520], 0.65, 0, p); break;
+      case "nyelv": raspberry(); break;
+      case "kacsintas": tone(1047, 1.1, 0, 0.18 * p); tone(1568, 1.1, 0.12, 0.12 * p); break;
+      case "pufi": noise(0.45, "bandpass", 1100, 0.8, 0.5 * p, 0, 0.06); break;
+      case "kacagas": coo("a", [470, 450], 0.16, 0, p); coo("a", [420, 400], 0.16, 0.22, p); coo("a", [370, 340], 0.22, 0.44, p); break;
+      case "csucsor": noise(0.05, "highpass", 2200, 0.7, 0.6 * p); tone(1200, 0.09, 0, 0.25 * p, "sine", 380); setTimeout(() => say("Puszi!"), 450); break;
+      case "kancsi": coo("u", [340, 250, 430], 0.9, 0, p); break;
+      case "kukucs": if (!say("Kukucs!")) { coo("u", [360, 330], 0.18, 0, p); coo("i", [420, 620, 480], 0.45, 0.24, p); } break;
+      case "touch": coo("o", [320, 500], 0.4, 0, 0.8 * p); break;
+      case "alvas": [523, 440, 392, 330].forEach((f, i) => tone(f, 1.4, i * 0.75, 0.16, "triangle")); break;
+      case "test": coo("a", [300, 470, 290], 0.8); break;
+      case "integetes": if (!say("Pá-pá!")) { coo("a", [420, 360], 0.25, 0, p); coo("a", [400, 300], 0.4, 0.35, p); } break;
+      case "tapsolas": setTimeout(() => say("Taps, taps!"), 900); break;
+      case "babazas": babbleStart = performance.now(); { const v = ["a", "a", "e"][Math.floor(Math.random() * 3)]; const base = 300 + Math.random() * 60; for (let i = 0; i < 3; i++) { tone(140, 0.04, i * 0.34, 0.35, "sine", 90); coo(v, [base * (i === 2 ? 1.15 : 1), base * (i === 2 ? 0.9 : 1.05)], 0.26, i * 0.34 + 0.02, p); } } break;
+    }
+  }
+
+  /* ================= Beállítások ================= */
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+  const ageSel = $("age"), durSel = $("dur"), sndSel = $("snd"), bgSel = $("bg"), volIn = $("vol"), volOut = $("volOut");
+  ageSel.value = store.get("gb-age") || "3";
+  durSel.value = store.get("gb-dur") || "3";
+  sndSel.value = store.get("gb-snd") || "words";
+  bgSel.value = store.get("gb-bg2") || "plain";
+  volIn.value = store.get("gb-vol") || "30";
+  function applyOpts() {
+    setAge(parseInt(ageSel.value, 10));
+    sndMode = sndSel.value; bgMode = bgSel.value;
+    setVol(parseInt(volIn.value, 10) / 100); volOut.textContent = volIn.value + "%";
+    store.set("gb-age", ageSel.value); store.set("gb-dur", durSel.value); store.set("gb-snd", sndSel.value);
+    store.set("gb-bg2", bgSel.value); store.set("gb-vol", volIn.value);
+  }
+  for (const el of [ageSel, durSel, sndSel, bgSel]) el.addEventListener("change", applyOpts);
+  volIn.addEventListener("input", applyOpts);
+  applyOpts();
+  requestAnimationFrame(frame);
+  $("test").addEventListener("click", () => { if (audioInit()) { lastSound = 0; const m = sndMode; if (m === "off") return; if (!say("Szia, baba!")) sfx("test"); } });
+
+  /* ================= QR ================= */
+  const linkIn = $("link"), qrBox = $("qr");
+  linkIn.value = DEFAULT_LINK;
+  function renderQR() {
+    const v = linkIn.value.trim(); store.set("gb-link", v);
+    if (!v || typeof qrcode !== "function") { qrBox.innerHTML = ""; return; }
+    try { const q = qrcode(0, "M"); q.addData(v); q.make(); qrBox.innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); }
+    catch { qrBox.innerHTML = ""; }
+  }
+  linkIn.addEventListener("input", renderQR); renderQR();
+
+  /* ================= Lezárás ================= */
+  const setup = $("setup"), shield = $("shield"), ring = $("ring"), arc = $("ringArc");
+  const ARC_LEN = 169.6;
+  let locked = false, holdId = null, holdStart = 0, holdRaf = 0, wakeLock = null;
+
+  const block = (e) => { if (!locked) return; if (e.cancelable) e.preventDefault(); e.stopPropagation(); };
+
+  function goFull() {
+    const el = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (fn) { try { const p = fn.call(el, { navigationUI: "hide" }); if (p && p.catch) p.catch(() => {}); } catch {} }
+  }
+  async function keepAwake() { try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch {} }
+
+  function lock() {
+    applyOpts();
+    audioInit();
+    locked = true; asleep = false; dim = 0;
+    sessionEnd = performance.now() + parseInt(durSel.value, 10) * 60000;
+    setup.hidden = true; shield.hidden = false;
+    goFull(); keepAwake();
+    try { history.pushState({ gb: 1 }, ""); } catch {}
+    lastSound = 0; goFace("mosoly"); setTimeout(() => sfx("mosoly"), 600);
+  }
+  function fallAsleep() {
+    asleep = true; react = 0; gazeT.x = gazeT.y = 0;
+    goFace("alvas"); lastSound = 0; sfx("alvas");
+    try { wakeLock && wakeLock.release(); } catch {} wakeLock = null;
+  }
+  function unlock() {
+    locked = false; asleep = false; dim = 0; sessionEnd = 0; resetHold();
+    shield.hidden = true; setup.hidden = false;
+    try { speechSynthesis.cancel(); } catch {}
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch {}
+    try { wakeLock && wakeLock.release(); } catch {} wakeLock = null;
+    goFace("mosoly");
+  }
+  $("lock").addEventListener("click", lock);
+
+  function babyTouch(x, y) {
+    if (asleep) return;
+    const now = performance.now();
+    gazeT.x = Math.max(-1, Math.min(1, (x - W / 2) / (W / 2)));
+    gazeT.y = Math.max(-1, Math.min(1, (y - H / 2) / (H / 2)));
+    if (now - lastReact < 1500) return;      // ne pörögjön túl
+    lastReact = now; react = 1; lastSound = 0; sfx("touch");
+  }
+
+  const inCorner = (x, y) => x <= CORNER && y <= CORNER;
+  function resetHold() { holdId = null; cancelAnimationFrame(holdRaf); ring.classList.remove("show"); arc.setAttribute("stroke-dashoffset", ARC_LEN); }
+  function tickHold() {
+    if (holdId === null) return;
+    const el = performance.now() - holdStart;
+    if (el >= RING_AFTER_MS) { ring.classList.add("show"); arc.setAttribute("stroke-dashoffset", ARC_LEN * (1 - Math.min(1, el / HOLD_MS))); }
+    if (el >= HOLD_MS) { unlock(); return; }
+    holdRaf = requestAnimationFrame(tickHold);
+  }
+
+  document.addEventListener("pointerdown", (e) => {
+    if (!locked) return;
+    block(e); goFull(); audioInit();
+    if (holdId === null && inCorner(e.clientX, e.clientY)) {
+      holdId = e.pointerId; holdStart = performance.now(); holdRaf = requestAnimationFrame(tickHold);
+    } else babyTouch(e.clientX, e.clientY);
+  }, { capture: true, passive: false });
+  document.addEventListener("pointermove", (e) => {
+    if (!locked) return; block(e);
+    if (e.pointerId === holdId && !inCorner(e.clientX, e.clientY)) resetHold();
+  }, { capture: true, passive: false });
+  for (const t of ["pointerup", "pointercancel"]) {
+    document.addEventListener(t, (e) => { if (!locked) return; block(e); if (e.pointerId === holdId) resetHold(); }, { capture: true, passive: false });
+  }
+  for (const t of ["touchstart", "touchmove", "touchend", "click", "dblclick", "contextmenu", "wheel", "gesturestart", "gesturechange", "gestureend", "selectstart", "dragstart", "mousedown", "mouseup", "auxclick"]) {
+    document.addEventListener(t, block, { capture: true, passive: false });
+  }
+  for (const t of ["keydown", "keyup", "keypress"]) window.addEventListener(t, block, { capture: true });
+  addEventListener("popstate", () => { if (locked) { try { history.pushState({ gb: 1 }, ""); } catch {} } });
+  addEventListener("beforeunload", (e) => { if (locked) { e.preventDefault(); e.returnValue = ""; } });
+  document.addEventListener("visibilitychange", () => {
+    if (locked && document.visibilityState === "visible") { if (!asleep) keepAwake(); audioInit(); }
+    else { resetHold(); try { speechSynthesis.cancel(); } catch {} }
+  });
+  addEventListener("blur", () => { if (locked) resetHold(); });
+
+  /* ================= Telepítés (PWA) ================= */
+  let deferred = null;
+  const instBtn = $("install");
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; instBtn.hidden = false; });
+  instBtn.addEventListener("click", async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch {} deferred = null; instBtn.hidden = true; });
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("../sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
