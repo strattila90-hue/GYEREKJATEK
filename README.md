@@ -2,7 +2,7 @@
 
 Játékok a legkisebbeknek, egy helyen. Telepíthető webapp: QR-kóddal bárki megnyithatja, a kezdőképernyőre tehető, és internet nélkül is működik.
 
-**Cím:** https://strattila90-hue.github.io/gyerekjatek/
+**Cím:** https://strattila90-hue.github.io/GYEREKJATEK/
 
 | Játék | Kor | Mappa |
 |---|---|---|
