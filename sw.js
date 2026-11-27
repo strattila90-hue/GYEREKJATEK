@@ -1,5 +1,5 @@
 // Gyerekjáték – offline gyorsítótár az egész platformhoz
-const CACHE = "gyerekjatek-v3";
+const CACHE = "gyerekjatek-v4";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png",
   "./ugri-beka/", "./ugri-beka/index.html", "./grimasz-baba/", "./grimasz-baba/index.html",
   "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js",
@@ -26,6 +26,6 @@ self.addEventListener("fetch", (e) => {
     fresh(e.request).then((r) => {
       if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {}); }
       return r;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((m) => m || caches.match("./index.html")))
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((m) => m || (e.request.mode === "navigate" ? caches.match("./index.html") : Response.error())))
   );
 });
