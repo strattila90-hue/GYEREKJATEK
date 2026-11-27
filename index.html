@@ -166,7 +166,6 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
   let deferred = null;
   addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; $("install").hidden = false; });
   $("install").addEventListener("click", async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch {} deferred = null; $("install").hidden = true; });
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
   // Csempe-illusztrációk
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -225,5 +224,6 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
   addEventListener("resize", () => { if (reduced) loop(0); });
 })();
 </script>
+<script src="update.js"></script>
 </body>
 </html>

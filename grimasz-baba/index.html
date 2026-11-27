@@ -784,10 +784,8 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   const instBtn = $("install");
   addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; instBtn.hidden = false; });
   instBtn.addEventListener("click", async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch {} deferred = null; instBtn.hidden = true; });
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
-    navigator.serviceWorker.register("../sw.js").catch(() => {});
-  }
 })();
 </script>
+<script src="../update.js"></script>
 </body>
 </html>
