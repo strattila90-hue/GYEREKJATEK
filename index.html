@@ -108,7 +108,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       <div class="body">
         <div>
           <h2>Ugri Béka</h2>
-          <p>Koppints a levélre, és a béka odaugrik.</p>
+          <p>Koppints a levélre, és a béka odaugrik. 6 béka, 300 pálya.</p>
         </div>
         <span class="age">3 év<small>felett</small></span>
       </div>
@@ -118,7 +118,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       <div class="body">
         <div>
           <h2>Grimasz Baba</h2>
-          <p>Grimaszoló arc, ami integet, tapsol és kukucsozik.</p>
+          <p>Grimaszoló baba, ami integet, tapsol, kukucsozik és pacsizik.</p>
         </div>
         <span class="age">9–12<small>hónap</small></span>
       </div>
@@ -199,24 +199,43 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
   }
   function baba(t) {
     const [c, w, h] = setup($("cvBaba"));
+    const INK = "#0b0b0c", Y = "#ffd21f", RED = "#e8202a";
     c.fillStyle = "#1b3fd1"; c.fillRect(0, 0, w, h);
-    const R = h * 0.36, cx = w / 2, cy = h * 0.52 + Math.sin(t / 500) * 3;
-    c.fillStyle = "#ffd21f"; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
+    const R = h * 0.3, cx = w / 2, cy = h * 0.42 + Math.sin(t / 500) * 3;
+    c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = INK;
+    // csíkos rugdalózó
+    c.save(); c.translate(cx, cy);
+    c.beginPath(); c.moveTo(-R * 0.38, R * 0.86); c.bezierCurveTo(-R * 0.95, R * 0.95, -R * 1.08, R * 1.6, -R * 1.12, R * 3); c.lineTo(R * 1.12, R * 3);
+    c.bezierCurveTo(R * 1.08, R * 1.6, R * 0.95, R * 0.95, R * 0.38, R * 0.86); c.closePath(); c.fillStyle = Y; c.fill();
+    c.save(); c.clip(); c.fillStyle = RED; for (let y = R * 1.18; y < R * 3; y += R * 0.42) c.fillRect(-R * 1.3, y, R * 2.6, R * 0.2); c.restore();
+    c.lineWidth = R * 0.06; c.stroke();
+    // integető kar és kéz
+    const a = 0.2 + Math.sin(t / 220) * 0.45, hx = R * 1.15, hy = -R * 0.05, sx = R * 0.6, sy = R * 1.12;
+    const wx = hx - Math.sin(a) * R * 0.26, wy = hy + Math.cos(a) * R * 0.26;
+    c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo((sx + wx) / 2 + R * 0.32, Math.max(sy, wy) + R * 0.08, wx, wy);
+    c.lineWidth = R * 0.28; c.strokeStyle = INK; c.stroke(); c.lineWidth = R * 0.19; c.strokeStyle = Y; c.stroke();
+    c.save(); c.translate(hx, hy); c.rotate(a);
+    const sz = R * 0.5, pw = sz * 0.42, ph = sz * 0.4;
+    const hand = (g) => { c.beginPath(); c.ellipse(0, 0, pw + g, ph + g, 0, 0, Math.PI * 2); c.fill();
+      for (let f = 0; f < 4; f++) { c.save(); c.translate(-pw * 0.62 + f * pw * 0.41, -ph * 0.5); c.rotate((f - 1.5) * 0.3); c.beginPath(); c.ellipse(0, -sz * 0.2, sz * 0.07 + g, sz * 0.2 + g, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
+      c.save(); c.translate(-pw * 0.8, ph * 0.1); c.rotate(-1.3); c.beginPath(); c.ellipse(0, -sz * 0.13, sz * 0.08 + g, sz * 0.18 + g, 0, 0, Math.PI * 2); c.fill(); c.restore(); };
+    c.fillStyle = INK; hand(sz * 0.05); c.fillStyle = Y; hand(0); c.restore();
+    // fej, fülek, hajtincs
+    c.lineWidth = R * 0.05;
+    for (const s of [-1, 1]) { c.beginPath(); c.arc(s * R * 0.97, R * 0.04, R * 0.21, 0, Math.PI * 2); c.fillStyle = Y; c.fill(); c.stroke(); }
+    c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.lineWidth = R * 0.07; c.beginPath(); c.moveTo(-R * 0.04, -R * 0.97); c.bezierCurveTo(-R * 0.1, -R * 1.27, R * 0.27, -R * 1.32, R * 0.21, -R * 1.1); c.bezierCurveTo(R * 0.17, -R * 0.98, R * 0.03, -R * 1.05, R * 0.09, -R * 1.16); c.stroke();
+    // arc
     const blink = (t % 3200) < 140;
-    c.fillStyle = "#0b0b0c";
-    for (const sx of [-1, 1]) {
-      if (blink) { c.strokeStyle = "#0b0b0c"; c.lineWidth = R * 0.07; c.lineCap = "round"; c.beginPath(); c.moveTo(cx + sx * R * 0.36 - R * 0.14, cy - R * 0.15); c.lineTo(cx + sx * R * 0.36 + R * 0.14, cy - R * 0.15); c.stroke(); }
-      else { c.beginPath(); c.ellipse(cx + sx * R * 0.36, cy - R * 0.18, R * 0.14, R * 0.19, 0, 0, Math.PI * 2); c.fill();
-        c.fillStyle = "#ffd21f"; c.beginPath(); c.arc(cx + sx * R * 0.36 + R * 0.05, cy - R * 0.24, R * 0.05, 0, Math.PI * 2); c.fill(); c.fillStyle = "#0b0b0c"; }
+    for (const s of [-1, 1]) {
+      if (blink) { c.lineWidth = R * 0.07; c.beginPath(); c.moveTo(s * R * 0.36 - R * 0.14, -R * 0.15); c.lineTo(s * R * 0.36 + R * 0.14, -R * 0.15); c.stroke(); }
+      else { c.fillStyle = INK; c.beginPath(); c.ellipse(s * R * 0.36, -R * 0.16, R * 0.14, R * 0.19, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = Y; c.beginPath(); c.arc(s * R * 0.36 + R * 0.05, -R * 0.22, R * 0.05, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = "#f07a3a"; c.beginPath(); c.arc(s * R * 0.64, R * 0.22, R * 0.12, 0, Math.PI * 2); c.fill();
     }
-    c.beginPath(); c.moveTo(cx - R * 0.5, cy + R * 0.25); c.quadraticCurveTo(cx, cy + R * 0.18, cx + R * 0.5, cy + R * 0.25); c.quadraticCurveTo(cx, cy + R * 0.85, cx - R * 0.5, cy + R * 0.25); c.fill();
-    c.fillStyle = "#e8202a"; c.beginPath(); c.ellipse(cx, cy + R * 0.48, R * 0.18, R * 0.09, 0, 0, Math.PI * 2); c.fill();
-    // integető kéz
-    const a = Math.sin(t / 220) * 0.45;
-    c.save(); c.translate(cx + R * 1.3, cy - R * 0.05); c.rotate(a);
-    c.fillStyle = "#e8202a"; c.strokeStyle = "#1b3fd1"; c.lineWidth = 3;
-    c.beginPath(); c.ellipse(0, 0, R * 0.26, R * 0.28, 0, 0, Math.PI * 2); c.fill();
-    for (let f = 0; f < 4; f++) { c.beginPath(); c.ellipse(-R * 0.18 + f * R * 0.12, -R * 0.36, R * 0.055, R * 0.13, 0, 0, Math.PI * 2); c.fill(); }
+    c.lineWidth = R * 0.045; c.beginPath(); c.arc(0, R * 0.1, R * 0.07, Math.PI * 0.15, Math.PI * 0.85); c.stroke();
+    c.fillStyle = INK; c.beginPath(); c.moveTo(-R * 0.5, R * 0.3); c.quadraticCurveTo(0, R * 0.36, R * 0.5, R * 0.3); c.quadraticCurveTo(0, R * 0.9, -R * 0.5, R * 0.3); c.fill();
+    c.fillStyle = RED; c.beginPath(); c.ellipse(0, R * 0.56, R * 0.18, R * 0.08, 0, 0, Math.PI * 2); c.fill();
     c.restore();
   }
   function loop(t) { beka(t); baba(t); if (!reduced) requestAnimationFrame(loop); }

@@ -414,7 +414,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
       case "kacagas": return [P_(side * 0.4, 1.55 + Math.sin(hh * 18) * 0.03, side * 0.7, 0.5), gi];
       case "kancsi": return [P_(side * 0.2, 0.1, -side * 0.55, 0, 0.9, 0, 1), gi];
       case "babazas": if (side < 0) return null; return [P_(0.1 + 0.16 * babbleMouth(), 0.47, -0.35, 0.6, 0.95), gi];
-      case "alvas": return [P_(0.98 + side * 0.04, 0.42 + side * 0.1, 1.25, 0.15, 0.95), Math.min(1, tMorph * 1.5)];
+      case "alvas": return [P_(side * 0.3, 1.55, side * 0.95, 0.2, 0.95), Math.min(1, tMorph * 1.5)];
       case "ekkora": return [P_(side * 1.38, -1.05 + Math.sin(hh * 5) * 0.04, side * 0.35, 1, 1.05, 0.3), gi];
       case "csiki": return [P_(side * (0.55 - 0.12 * gi), 0.95, -side * 0.2, 1, 1.15 + 0.45 * gi, 1), gi];
     }
@@ -881,7 +881,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   });
   addEventListener("blur", () => { if (locked) resetHold(); });
 
-  if (location.search.indexOf("debug") >= 0) window.__gb = { go: (n) => goFace(n), touch: (x, y) => { lastReact = 0; babyTouch(x, y); }, setAge: (i) => setAge(i), state: () => ({ curName, hold, tMorph }) };
+  if (location.search.indexOf("debug") >= 0) window.__gb = { go: (n) => goFace(n), touch: (x, y) => { lastReact = 0; babyTouch(x, y); }, setAge: (i) => setAge(i), sleep: () => fallAsleep(), state: () => ({ curName, hold, tMorph, asleep, dim, locked }) };
 
   /* ================= Telepítés (PWA) ================= */
   let deferred = null;
