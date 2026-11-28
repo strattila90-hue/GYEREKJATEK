@@ -97,6 +97,24 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
 .small { font-size: .85rem; color: var(--muted); line-height: 1.5; margin: 0; }
 .small b { color: var(--paper); }
 
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+@media (max-width: 380px) { .opts { grid-template-columns: 1fr; } }
+.opts label { display: flex; align-items: center; gap: 10px; background: var(--ink); border-radius: 12px; padding: 10px 12px; font-size: .95rem; cursor: pointer; line-height: 1.3; }
+.opts input { width: 22px; height: 22px; accent-color: var(--red); flex: none; margin: 0; }
+.opts .sub { grid-column: 1 / -1; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 6px; }
+.recs { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+.recs h4 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 500; font-size: .95rem; color: var(--muted); }
+.rec { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.rec span { flex: 1; min-width: 0; font-size: .95rem; }
+.rec span.has::after { content: " \2713"; color: #7bd88f; font-weight: 700; }
+.rec button { flex: none; min-width: 44px; height: 40px; padding: 0 10px; }
+.rec button:disabled { opacity: .35; cursor: default; }
+.rec button.recording { background: var(--red); border-color: var(--red); }
+.photos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.ph { display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--ink); border-radius: 14px; padding: 12px; min-width: 0; }
+.ph img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; background: var(--line); border: 3px solid var(--line); }
+.ph .ghost { width: 100%; text-align: center; font-size: .9rem; }
+.file:focus-within { outline: 3px solid var(--paper); outline-offset: 2px; }
 #shield { position: fixed; inset: 0; touch-action: none; z-index: 50; cursor: none; }
 #ring { position: fixed; z-index: 60; left: calc(env(safe-area-inset-left, 0px) + 18px); top: calc(env(safe-area-inset-top, 0px) + 18px); width: 64px; height: 64px; pointer-events: none; opacity: 0; transition: opacity .3s; }
 #ring.show { opacity: 1; }
@@ -168,6 +186,27 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
       <li><span><b>Nézd vele együtt</b>, utánozd a grimaszokat, beszélj hozzá. A közös játéktól tanul a legtöbbet.</span></li>
       <li><span><b>Állj le</b>, ha elfordítja a fejét, ásít, csuklik, sír vagy megfeszül. Ezek a túlingerlés jelei.</span></li>
     </ul>
+
+    <details id="optBox">
+      <summary>Mi legyen a játékban?</summary>
+      <div class="opts" id="opts"></div>
+    </details>
+
+    <details id="recBox">
+      <summary>Saját hang: mondd fel te!</summary>
+      <p class="small" style="margin-top:10px">A felvett mondatot a baba a gépi hang helyett mondja, a te hangodon. Csak ezen a telefonon tárolódik, sehova nem töltődik fel. Egy mondat legfeljebb 4 másodperc; a <b>●</b> gombbal indul, a <b>■</b> gombbal áll le.</p>
+      <p class="small" id="recHint" aria-live="polite"></p>
+      <div id="recList" class="recs"></div>
+    </details>
+
+    <details id="photoBox">
+      <summary>Anya és apa fotója</summary>
+      <p class="small" style="margin-top:10px">A választott fotó anya, illetve apa arcának helyén jelenik meg. Olyan képet válassz, ahol az arc középen van. Csak ezen a telefonon tárolódik.</p>
+      <div class="photos">
+        <div class="ph"><img id="phAnya" alt="Anya fotója"><b>Anya</b><label class="ghost file">Fotó választása<input type="file" accept="image/*" id="fileAnya" hidden></label><button class="ghost" id="delAnya" type="button">Törlés</button></div>
+        <div class="ph"><img id="phApa" alt="Apa fotója"><b>Apa</b><label class="ghost file">Fotó választása<input type="file" accept="image/*" id="fileApa" hidden></label><button class="ghost" id="delApa" type="button">Törlés</button></div>
+      </div>
+    </details>
 
     <details>
       <summary>Miért így? A szakmai háttér</summary>
@@ -752,14 +791,19 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   const mixP = (p, q, k) => ({ x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k), s: lerp(p.s, q.s, k), rot: lerp(p.rot, q.rot, k) });
   const backOut = (k) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
 
+  const ANIMALS = ["cica", "kutya", "kacsa", "tehen", "malac", "barany", "hal", "madar", "maci", "nyuszi"];
+  function itemPool() { return ITEM_NAMES.filter((n) => (ANIMALS.includes(n) ? isOn("animals") : isOn("objects"))); }
+  function moverPool() { const ip = itemPool(); return MOVERS.filter((n) => ip.includes(n)); }
+  function allowedActs() { return ACTS[ageIdx].filter((a) => isOn(a) && !(a === "show" && !itemPool().length) && !(a === "fly" && !moverPool().length)); }
   function nextStep() {
-    if (!lastWasAct && Math.random() < ACT_CHANCE[ageIdx]) startAct(fromDeck("act" + ageIdx, ACTS[ageIdx]));
+    const al = allowedActs();
+    if (al.length && (!isOn("faces") || (!lastWasAct && Math.random() < ACT_CHANCE[ageIdx]))) startAct(fromDeck("act" + ageIdx + ":" + al.join(","), al));
     else { lastWasAct = false; nextFace(); }
   }
   function startAct(type) {
     const a = { type, t: 0, dur: 5, done: {} };
-    if (type === "show") { a.item = fromDeck("item", ITEM_NAMES); a.side = Math.random() < 0.5 ? -1 : 1; a.dur = 5.2; goFace("meglepett"); }
-    if (type === "fly") { a.item = fromDeck("mover", MOVERS); a.dir = Math.random() < 0.5 ? -1 : 1; a.lane = Math.random(); a.dur = 6; goFace("meglepett"); }
+    if (type === "show") { { const ip = itemPool(); a.item = fromDeck("item:" + ip.join(","), ip.length ? ip : ITEM_NAMES); } a.side = Math.random() < 0.5 ? -1 : 1; a.dur = 5.2; goFace("meglepett"); }
+    if (type === "fly") { { const mp = moverPool(); a.item = fromDeck("mover:" + mp.join(","), mp.length ? mp : MOVERS); } a.dir = Math.random() < 0.5 ? -1 : 1; a.lane = Math.random(); a.dur = 6; goFace("meglepett"); }
     if (type === "grow") { a.dur = 4.4; goFace("meglepett"); }
     if (type === "bubbles") { a.dur = 7.5; a.next = 0.4; goFace("csucsor"); }
     if (type === "hide") {
@@ -772,7 +816,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     if (type === "walk") { a.spots = [0, 1].map(() => ({ x: 0.25 + Math.random() * 0.5, y: 0.3 + Math.random() * 0.32 })); a.dur = 6.6; goFace("mosoly"); }
     act = a; lastWasAct = true;
   }
-  function endAct() { act = null; lastWasAct = false; nextFace(); }
+  function endAct() { act = null; lastWasAct = false; if (!isOn("faces") && allowedActs().length) nextStep(); else nextFace(); }
   const once = (a, k) => (a.done[k] ? false : (a.done[k] = true));
 
   function edgePose(e, inside, yk, L) {
@@ -918,7 +962,8 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   function drawParent(type, x, y, S, t, P) {
     const F = P.face, K = P.ink, A = P.red !== P.ink ? P.red : P.ink, anya = type === "anya", side = anya ? 1 : -1;
     ctx.save(); ctx.translate(x, y + Math.sin(t * 2.2) * S * 0.03); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = K;
-    if (anya) { ctx.beginPath(); ctx.ellipse(0, S * 0.3, S * 1.14, S * 1.32, 0, 0, Math.PI * 2); ctx.fillStyle = K; ctx.fill(); } // hosszú haj hátul
+    const ph = photos[type];
+    if (anya && !ph) { ctx.beginPath(); ctx.ellipse(0, S * 0.3, S * 1.14, S * 1.32, 0, 0, Math.PI * 2); ctx.fillStyle = K; ctx.fill(); } // hosszú haj hátul
     // ruha
     ctx.beginPath(); ctx.moveTo(-S * 0.42, S * 0.86); ctx.bezierCurveTo(-S * 1.15, S * 0.95, -S * 1.3, S * 1.6, -S * 1.35, S * 3.6); ctx.lineTo(S * 1.35, S * 3.6); ctx.bezierCurveTo(S * 1.3, S * 1.6, S * 1.15, S * 0.95, S * 0.42, S * 0.86); ctx.closePath();
     ctx.fillStyle = anya ? A : F; ctx.fill();
@@ -937,8 +982,15 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + wx) / 2 + side * S * 0.32, Math.max(sy, wy) + S * 0.08, wx, wy);
     ctx.strokeStyle = K; ctx.lineWidth = S * 0.28; ctx.stroke(); ctx.strokeStyle = anya ? A : F; ctx.lineWidth = S * 0.19; ctx.stroke();
     // fej
-    if (!anya) for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * S * 0.97, S * 0.05, S * 0.2, 0, Math.PI * 2); ctx.fillStyle = F; ctx.fill(); ctx.lineWidth = S * 0.045; ctx.strokeStyle = K; ctx.stroke(); }
-    ctx.beginPath(); ctx.ellipse(0, 0, S * 0.95, S * 1.02, 0, 0, Math.PI * 2); ctx.fillStyle = F; ctx.fill(); ctx.lineWidth = S * 0.045; ctx.strokeStyle = K; ctx.stroke();
+    if (!anya && !ph) for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * S * 0.97, S * 0.05, S * 0.2, 0, Math.PI * 2); ctx.fillStyle = F; ctx.fill(); ctx.lineWidth = S * 0.045; ctx.strokeStyle = K; ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(0, 0, S * 0.95, S * 1.02, 0, 0, Math.PI * 2); ctx.fillStyle = F; ctx.fill();
+    if (ph) { // saját fotó az arc helyén (0-3 hónaposan fekete-fehér, erős kontraszttal)
+      ctx.save(); ctx.clip(); ctx.drawImage(ageIdx === 0 ? ph.gray : ph.color, -S * 1.02, -S * 1.06, S * 2.04, S * 2.12); ctx.restore();
+      ctx.beginPath(); ctx.ellipse(0, 0, S * 0.95, S * 1.02, 0, 0, Math.PI * 2); ctx.lineWidth = S * 0.07; ctx.strokeStyle = K; ctx.stroke();
+      drawHand(hx, hy, { a: ha, sp: 1, wg: 0, pt: 0 }, side, S * 0.5, P);
+      ctx.restore(); return;
+    }
+    ctx.lineWidth = S * 0.045; ctx.strokeStyle = K; ctx.stroke();
     // haj elöl
     ctx.fillStyle = K; ctx.beginPath();
     if (anya) { ctx.moveTo(-S * 1.0, S * 0.1); ctx.bezierCurveTo(-S * 1.05, -S * 1.25, S * 1.05, -S * 1.25, S * 1.0, S * 0.1); ctx.quadraticCurveTo(S * 0.8, -S * 0.45, S * 0.15, -S * 0.5); ctx.quadraticCurveTo(-S * 0.1, -S * 0.3, -S * 0.5, -S * 0.42); ctx.quadraticCurveTo(-S * 0.9, -S * 0.3, -S * 1.0, S * 0.1); }
@@ -1208,6 +1260,8 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   try { pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch {}
 
   function say(text) {
+    if (sndMode === "off" || vol <= 0) return false;
+    if (recSet.has(text)) { playRec(text); return true; } // a szülő saját hangja minden korosztálynál
     if (sndMode !== "words" || !age.words || !huVoice) return false;
     try {
       const u = new SpeechSynthesisUtterance(text);
@@ -1267,6 +1321,118 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   for (const el of [ageSel, durSel, sndSel, bgSel]) el.addEventListener("change", applyOpts);
   volIn.addEventListener("input", applyOpts);
   applyOpts();
+
+  /* ================= Szülői beállítások: mi legyen benne, saját hang, saját fotó =================
+     Minden adat csak ezen az eszközön, a böngésző saját tárolójában (IndexedDB) marad. */
+  const DB = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => { try { const r = indexedDB.open("grimasz-baba", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }));
+    const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction("kv", mode), r = fn(t.objectStore("kv")); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+    return { get: (k) => tx("readonly", (st) => st.get(k)), set: (k, v) => tx("readwrite", (st) => st.put(v, k)), del: (k) => tx("readwrite", (st) => st.delete(k)), keys: () => tx("readonly", (st) => st.getAllKeys()) };
+  })();
+
+  // 1) Mi legyen a játékban
+  const OPT_LIST = [["faces", "Grimaszok, integetés, tapsolás"], ["show", "Állatok, tárgyak mutogatása"], ["fly", "Átrepülő, átúszó dolgok"], ["hide", "Bújócska"], ["bubbles", "Buborékfújás"], ["walk", "Ugrálás"], ["grow", "Közelítés"], ["parts", "Testrészek"], ["family", "Anya és apa"], null, ["animals", "Állatok"], ["objects", "Tárgyak"]];
+  let ON = {}; try { ON = JSON.parse(store.get("gb-on") || "{}") || {}; } catch { ON = {}; }
+  function isOn(k) { return ON[k] !== false; }
+  (() => {
+    const box = $("opts");
+    for (const o of OPT_LIST) {
+      if (!o) { const d = document.createElement("div"); d.className = "sub"; d.textContent = "Mutogatásnál és átvonulásnál"; box.appendChild(d); continue; }
+      const lab = document.createElement("label"), inp = document.createElement("input");
+      inp.type = "checkbox"; inp.id = "on-" + o[0]; inp.checked = isOn(o[0]);
+      inp.addEventListener("change", () => { ON[o[0]] = inp.checked; store.set("gb-on", JSON.stringify(ON)); });
+      lab.appendChild(inp); lab.appendChild(document.createTextNode(o[1])); box.appendChild(lab);
+    }
+  })();
+
+  // 2) Saját hang
+  const PHRASES = [
+    ["Általános", ["Szia, baba!", "Kukucs!", "Pá-pá!", "Taps, taps!", "Puszi!", "Ekkora!", "Csiki-csiki!", "Hol van a baba?", "Itt vagyok!"]],
+    ["Anya és apa", ["Anya!", "Apa!"]],
+    ["Állatok és tárgyak", ITEM_NAMES.map((n) => ITEMS[n].say)],
+    ["Testrészek", PART_NAMES.flatMap((n) => [PARTS[n].q, PARTS[n].a])],
+  ];
+  const recSet = new Set(), recBuf = new Map();
+  let recState = null;
+  async function playRec(text) {
+    try {
+      if (!audioInit()) return;
+      let buf = recBuf.get(text);
+      if (!buf) { const blob = await DB.get("rec:" + text); if (!blob) return; const ab = await blob.arrayBuffer(); buf = await new Promise((res, rej) => AC.decodeAudioData(ab, res, rej)); recBuf.set(text, buf); }
+      const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = buf; g.gain.value = 2.2; src.connect(g).connect(master); src.start();
+    } catch {}
+  }
+  function stopRec() { if (!recState) return; clearTimeout(recState.timer); try { recState.rec.stop(); } catch { recState = null; renderRecs(); } }
+  async function startRec(text, btn) {
+    if (recState) { const same = recState.text === text; stopRec(); if (same) return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { $("recHint").textContent = "Ez a böngésző nem tud hangot felvenni. Próbáld Chrome-ban vagy Safariban."; return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      const rec = new MediaRecorder(stream), chunks = [];
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        if (blob.size > 0) { try { await DB.set("rec:" + text, blob); recSet.add(text); recBuf.delete(text); $("recHint").textContent = "Elmentve: " + text; } catch { $("recHint").textContent = "Nem sikerült elmenteni. Van elég hely a telefonon?"; } }
+        recState = null; renderRecs();
+      };
+      rec.start(); recState = { text, rec, timer: setTimeout(stopRec, 4000) };
+      btn.textContent = "\u25a0"; btn.classList.add("recording"); $("recHint").textContent = "Felvétel: mondd most: " + text;
+    } catch { $("recHint").textContent = "A mikrofon nem érhető el. Engedélyezd a böngésző beállításaiban, és próbáld újra."; }
+  }
+  function renderRecs() {
+    const box = $("recList"); box.innerHTML = "";
+    for (const [title, list] of PHRASES) {
+      const grp = document.createElement("div"), h = document.createElement("h4"); h.textContent = title; grp.appendChild(h);
+      for (const text of list) {
+        const row = document.createElement("div"); row.className = "rec";
+        const lab = document.createElement("span"); lab.textContent = text; if (recSet.has(text)) lab.className = "has";
+        const bRec = document.createElement("button"); bRec.type = "button"; bRec.className = "ghost"; bRec.textContent = "\u25cf"; bRec.setAttribute("aria-label", "Felvétel: " + text);
+        if (recState && recState.text === text) { bRec.textContent = "\u25a0"; bRec.classList.add("recording"); }
+        bRec.addEventListener("click", () => startRec(text, bRec));
+        const bPlay = document.createElement("button"); bPlay.type = "button"; bPlay.className = "ghost"; bPlay.textContent = "\u25b6"; bPlay.setAttribute("aria-label", "Meghallgatás: " + text); bPlay.disabled = !recSet.has(text);
+        bPlay.addEventListener("click", () => { audioInit(); playRec(text); });
+        const bDel = document.createElement("button"); bDel.type = "button"; bDel.className = "ghost"; bDel.textContent = "\u2715"; bDel.setAttribute("aria-label", "Törlés: " + text); bDel.disabled = !recSet.has(text);
+        bDel.addEventListener("click", async () => { try { await DB.del("rec:" + text); } catch {} recSet.delete(text); recBuf.delete(text); renderRecs(); });
+        row.append(lab, bRec, bPlay, bDel); grp.appendChild(row);
+      }
+      box.appendChild(grp);
+    }
+  }
+
+  // 3) Anya és apa fotója
+  const photos = { anya: null, apa: null };
+  const PH_EMPTY = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#2c2c31"/><circle cx="48" cy="38" r="17" fill="#55555c"/><path d="M14 92c4-20 18-30 34-30s30 10 34 30z" fill="#55555c"/></svg>');
+  $("phAnya").src = PH_EMPTY; $("phApa").src = PH_EMPTY;
+  const cap = (w) => w[0].toUpperCase() + w.slice(1);
+  function setPhoto(who, blob, save) {
+    const img = $("ph" + cap(who));
+    if (!blob) { photos[who] = null; img.src = PH_EMPTY; return; }
+    const url = URL.createObjectURL(blob), im = new Image();
+    im.onload = () => {
+      const S = 256, c1 = document.createElement("canvas"); c1.width = c1.height = S;
+      const m = Math.min(im.width, im.height); c1.getContext("2d").drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S);
+      const c2 = document.createElement("canvas"); c2.width = c2.height = S; const x2 = c2.getContext("2d"); x2.drawImage(c1, 0, 0);
+      const d = x2.getImageData(0, 0, S, S);
+      for (let i = 0; i < d.data.length; i += 4) { const v = 0.3 * d.data[i] + 0.59 * d.data[i + 1] + 0.11 * d.data[i + 2], k = clamp((v - 128) * 1.5 + 128, 0, 255); d.data[i] = d.data[i + 1] = d.data[i + 2] = k; }
+      x2.putImageData(d, 0, 0);
+      photos[who] = { color: c1, gray: c2 }; img.src = c1.toDataURL("image/jpeg", 0.85); URL.revokeObjectURL(url);
+      if (save) c1.toBlob((b) => { if (b) DB.set("photo:" + who, b).catch(() => {}); }, "image/jpeg", 0.85);
+    };
+    im.onerror = () => URL.revokeObjectURL(url);
+    im.src = url;
+  }
+  for (const who of ["anya", "apa"]) {
+    $("file" + cap(who)).addEventListener("change", (e) => { const f = e.target.files && e.target.files[0]; if (f) setPhoto(who, f, true); e.target.value = ""; });
+    $("del" + cap(who)).addEventListener("click", () => { DB.del("photo:" + who).catch(() => {}); setPhoto(who, null); });
+  }
+  renderRecs();
+  DB.keys().then(async (ks) => {
+    for (const k of ks || []) if (typeof k === "string" && k.startsWith("rec:")) recSet.add(k.slice(4));
+    renderRecs();
+    for (const who of ["anya", "apa"]) { const b = await DB.get("photo:" + who).catch(() => null); if (b) setPhoto(who, b, false); }
+  }).catch(() => {});
   requestAnimationFrame(frame);
   $("test").addEventListener("click", () => { if (audioInit()) { lastSound = 0; const m = sndMode; if (m === "off") return; if (!say("Szia, baba!")) sfx("test"); } });
 
@@ -1371,7 +1537,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   });
   addEventListener("blur", () => { if (locked) resetHold(); });
 
-  if (location.search.indexOf("debug") >= 0) window.__gb = { go: (n) => goFace(n), touch: (x, y) => { lastReact = 0; babyTouch(x, y); }, setAge: (i) => setAge(i), sleep: () => fallAsleep(), act: (t) => startAct(t), state: () => ({ curName, hold, tMorph, asleep, dim, locked, act: act && act.type, actT: act && act.t, item: act && act.item, fig: { ...fig }, bubbles: bubbles.map((b) => [b.x, b.y]), pops: pops.length }) };
+  if (location.search.indexOf("debug") >= 0) window.__gb = { go: (n) => goFace(n), touch: (x, y) => { lastReact = 0; babyTouch(x, y); }, setAge: (i) => setAge(i), sleep: () => fallAsleep(), act: (t) => startAct(t), photo: (who, url) => fetch(url).then((r) => r.blob()).then((b) => setPhoto(who, b, true)), setOn: (k, v) => { ON[k] = v; }, allowed: () => allowedActs(), state: () => ({ curName, hold, tMorph, asleep, dim, locked, act: act && act.type, actT: act && act.t, item: act && act.item, fig: { ...fig }, bubbles: bubbles.map((b) => [b.x, b.y]), pops: pops.length }) };
 
   /* ================= Telepítés (PWA) ================= */
   let deferred = null;

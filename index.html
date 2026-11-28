@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Gyerekjáték</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Játékok kicsiknek: Ugri Béka és Grimasz Baba.">
+<meta name="description" content="Játékok kicsiknek: Ugri Béka, Grimasz Baba és Színes formák.">
 <meta name="theme-color" content="#1b3fd1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -74,6 +74,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: c
 .go svg { width: 24px; height: 24px; margin-left: 4px; }
 .t-beka .go { background: var(--leaf); }
 .t-baba .go { background: var(--red); }
+.t-forma .go { background: #ff8a1f; }
 
 .parents { background: var(--mat-deep); border-radius: 26px; padding: 22px; display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; }
 @media (max-width: 560px) { .parents { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
@@ -121,6 +122,16 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
           <p>Grimaszoló baba, ami integet, tapsol, kukucsozik és pacsizik.</p>
         </div>
         <span class="age">9–12<small>hónap</small></span>
+      </div>
+    </a>
+    <a class="tile t-forma" href="szin-forma/">
+      <canvas id="cvForma" aria-hidden="true"></canvas>
+      <div class="body">
+        <div>
+          <h2>Színes formák</h2>
+          <p>Húzd a formát a helyére! Kimondja a színt és a formát.</p>
+        </div>
+        <span class="age">2–3 év<small>&nbsp;</small></span>
       </div>
     </a>
   </section>
@@ -238,7 +249,26 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     c.fillStyle = RED; c.beginPath(); c.ellipse(0, R * 0.56, R * 0.18, R * 0.08, 0, 0, Math.PI * 2); c.fill();
     c.restore();
   }
-  function loop(t) { beka(t); baba(t); if (!reduced) requestAnimationFrame(loop); }
+  function forma(t) {
+    const [c, w, h] = setup($("cvForma")), INK = "#2b2118";
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#fff3d6"); g.addColorStop(1, "#ffe2a4"); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#e9c283"; c.strokeStyle = INK; c.lineWidth = 4; const bx = w * 0.08, by = h * 0.14, bw = w * 0.84, bh = h * 0.42;
+    c.beginPath(); c.roundRect ? c.roundRect(bx, by, bw, bh, 18) : c.rect(bx, by, bw, bh); c.fill(); c.stroke();
+    const shp = (id, x, y, s) => { c.beginPath();
+      if (id === 0) c.arc(x, y, s, 0, Math.PI * 2);
+      else if (id === 1) { for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.5 : s * 1.1; c.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); } c.closePath(); }
+      else { c.moveTo(x, y - s * 1.05); c.lineTo(x + s * 1.05, y + s * 0.8); c.lineTo(x - s * 1.05, y + s * 0.8); c.closePath(); } };
+    const S = Math.min(w, h) * 0.1, cols = ["#ef3b3b", "#ffcf26", "#2f7be8"];
+    for (let i = 0; i < 3; i++) { shp(i, bx + bw * (0.2 + i * 0.3), by + bh * 0.5, S * 1.05); c.fillStyle = "#4a2e12"; c.fill(); c.stroke(); }
+    const k = (t / 1400) % 1, e = k < 0.5 ? k * 2 : 1;
+    for (let i = 0; i < 3; i++) {
+      const hx = bx + bw * (0.2 + i * 0.3), hy = by + bh * 0.5, px = bx + bw * (0.8 - i * 0.3), py = h * 0.78;
+      const moving = i === Math.floor(t / 1400) % 3, x = moving ? px + (hx - px) * e : px, y = moving ? py + (hy - py) * e - Math.sin(e * Math.PI) * h * 0.12 : py;
+      shp(i, x, y, S); c.fillStyle = cols[i]; c.fill(); c.lineWidth = 3.5; c.stroke();
+      c.fillStyle = INK; c.beginPath(); c.arc(x - S * 0.28, y - S * 0.05 + (i === 2 ? S * 0.2 : 0), S * 0.12, 0, Math.PI * 2); c.arc(x + S * 0.28, y - S * 0.05 + (i === 2 ? S * 0.2 : 0), S * 0.12, 0, Math.PI * 2); c.fill();
+    }
+  }
+  function loop(t) { beka(t); baba(t); forma(t); if (!reduced) requestAnimationFrame(loop); }
   requestAnimationFrame(loop);
   addEventListener("resize", () => { if (reduced) loop(0); });
 })();

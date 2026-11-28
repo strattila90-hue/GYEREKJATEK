@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Színes formák</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gyerekjáték">
+<meta name="theme-color" content="#ffe9b8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<style>
+/* Layout: teljes képernyős játszószoba-vászon: fent a fa formaválogató tábla, lent a szőnyegen a formák. Egyetlen, szándékosan világos, meleg kinézet. */
+:root{
+  --room:#ffe9b8;
+  --ink:#2b2118;
+  --card:#fffaf0;
+  --sun:#ffcf26;
+  --red:#ef3b3b;
+  --font-display:"Baloo 2","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  color-scheme:light;
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--room);color:var(--ink);font-family:var(--font-display);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#game{position:fixed;inset:0;display:block;touch-action:none}
+.btn{appearance:none;border:4px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;font-family:var(--font-display);font-weight:800;cursor:pointer;box-shadow:0 5px 0 var(--ink);transition:transform .08s;text-decoration:none}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+.round{width:54px;height:54px;display:grid;place-items:center;padding:0}
+.round svg{width:28px;height:28px}
+#topbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);display:flex;gap:10px;z-index:5}
+#hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 10px);z-index:5;display:flex;align-items:center;gap:6px;
+  background:var(--card);border:4px solid var(--ink);border-radius:999px;padding:4px 14px 4px 8px;font-size:24px;font-weight:800;box-shadow:0 5px 0 var(--ink);font-variant-numeric:tabular-nums}
+#hud svg{width:30px;height:30px}
+.overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow-y:auto;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));background:rgba(80,50,10,.28)}
+.panel{margin:auto;background:linear-gradient(180deg,#fffdf4,#fff1d2);border:5px solid var(--ink);border-radius:36px;box-shadow:0 10px 0 var(--ink);padding:24px 24px 28px;max-width:min(440px,100%);width:100%;
+  text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;box-sizing:border-box}
+h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink);text-wrap:balance}
+#startArt{width:220px;height:120px;max-width:100%}
+.play{width:140px;height:140px;border-radius:50%;background:#3fbf5a;display:grid;place-items:center;padding:0}
+.play svg{width:74px;height:74px;margin-left:10px}
+.small{font-family:system-ui,sans-serif;font-size:15px;line-height:1.4;color:#5a4a36;margin:0;max-width:34ch}
+.pill{padding:10px 18px;font-size:18px}
+@media (max-width:420px){ .round{width:46px;height:46px;border-width:3px} .round svg{width:22px;height:22px} #hud{font-size:20px;border-width:3px} }
+@media (max-height:520px){ .panel{flex-direction:row;flex-wrap:wrap;justify-content:center;padding:12px 20px 16px;max-width:min(640px,100%)} h1{width:100%;font-size:38px} #startArt{display:none} .play{width:100px;height:100px} .small{display:none} }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Színes formák: húzd a formát a helyére"></canvas>
+
+<div id="hud" aria-live="polite">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#ffcf26" stroke="#2b2118" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  <span id="stars">0</span>
+</div>
+<div id="topbar">
+  <a class="btn round" href="../" aria-label="Vissza a játékokhoz">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+  </a>
+  <button class="btn round" id="sndBtn" aria-label="Hang be/ki">
+    <svg id="sndOn" viewBox="0 0 24 24" fill="none" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#2b2118"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    <svg id="sndOff" viewBox="0 0 24 24" fill="none" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round" hidden><path d="M4 9v6h4l5 4V5L8 9z" fill="#2b2118"/><path d="M16 9l5 6M21 9l-5 6" stroke="#ef3b3b"/></svg>
+  </button>
+</div>
+
+<div class="overlay" id="startScreen">
+  <div class="panel">
+    <h1>Színes formák</h1>
+    <canvas id="startArt" width="440" height="240" aria-hidden="true"></canvas>
+    <button class="btn play" id="playBtn" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffaf0" stroke="#2b2118" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+    <p class="small">Húzd a formát a helyére! Ha megérinted, megmondja a nevét.</p>
+    <a class="btn pill" href="../">‹ Összes játék</a>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const TAU = Math.PI * 2;
+const INK = "#2b2118";
+const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function store(k, v){ try{ if(v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
+function shuffle(a){ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ====== Formák és színek ====== */
+const SHAPES = [
+  { id: "kor", name: "kör" }, { id: "negyzet", name: "négyzet" }, { id: "haromszog", name: "háromszög" },
+  { id: "csillag", name: "csillag" }, { id: "sziv", name: "szív" }, { id: "hold", name: "hold" }, { id: "rombusz", name: "rombusz" },
+];
+const COLORS = [
+  { c: "#ef3b3b", d: "#a51d1d", name: "Piros" }, { c: "#2f7be8", d: "#1b4c9a", name: "Kék" }, { c: "#ffcf26", d: "#c79500", name: "Sárga" },
+  { c: "#3fbf5a", d: "#237a36", name: "Zöld" }, { c: "#ff8a1f", d: "#b85500", name: "Narancs" }, { c: "#9b5de5", d: "#5e2ea0", name: "Lila" },
+  { c: "#ff6fae", d: "#c23a78", name: "Rózsaszín" },
+];
+function shapePath(c, id, x, y, s){
+  c.beginPath();
+  if(id === "kor"){ c.arc(x, y, s, 0, TAU); return; }
+  if(id === "negyzet"){ const h = s * 0.88, r = s * 0.22; c.moveTo(x - h + r, y - h); c.arcTo(x + h, y - h, x + h, y + h, r); c.arcTo(x + h, y + h, x - h, y + h, r); c.arcTo(x - h, y + h, x - h, y - h, r); c.arcTo(x - h, y - h, x + h, y - h, r); c.closePath(); return; }
+  if(id === "haromszog"){ const p = [[x, y - s * 1.08], [x + s * 1.08, y + s * 0.78], [x - s * 1.08, y + s * 0.78]], r = s * 0.18;
+    c.moveTo((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2);
+    for(let i = 1; i <= 3; i++){ const a = p[i % 3], b = p[(i + 1) % 3]; c.arcTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, r); } c.closePath(); return; }
+  if(id === "csillag"){ for(let i = 0; i < 10; i++){ const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.5 : s * 1.12; c.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); } c.closePath(); return; }
+  if(id === "sziv"){ c.moveTo(x, y + s * 0.95); c.bezierCurveTo(x - s * 1.55, y - s * 0.05, x - s * 0.8, y - s * 1.25, x, y - s * 0.45); c.bezierCurveTo(x + s * 0.8, y - s * 1.25, x + s * 1.55, y - s * 0.05, x, y + s * 0.95); c.closePath(); return; }
+  if(id === "hold"){ c.arc(x, y, s, Math.PI * 0.32, Math.PI * 1.68, false); c.arc(x + s * 0.55, y - s * 0.02, s * 0.78, Math.PI * 1.52, Math.PI * 0.48, true); c.closePath(); return; }
+  if(id === "rombusz"){ const r = s * 0.12; const p = [[x, y - s * 1.1], [x + s * 0.85, y], [x, y + s * 1.1], [x - s * 0.85, y]];
+    c.moveTo((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2);
+    for(let i = 1; i <= 4; i++){ const a = p[i % 4], b = p[(i + 1) % 4]; c.arcTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, r); } c.closePath(); }
+}
+const faceOff = (id) => id === "hold" ? -0.32 : id === "haromszog" ? 0.18 : id === "sziv" ? -0.08 : 0;
+
+/* ====== Vászon ====== */
+const cv = $("game"), ctx = cv.getContext("2d");
+let W, H, dpr;
+function resize(){
+  dpr = Math.min(window.devicePixelRatio || 1, 2.5); W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + "px"; cv.style.height = H + "px";
+  if(round) layoutRound();
+}
+addEventListener("resize", resize);
+
+/* ====== Hang ====== */
+let AC = null, master = null, sndOn = store("forma-hang") !== "off", huVoice = null;
+function audioInit(){
+  if(!AC){ const A = window.AudioContext || window.webkitAudioContext; if(!A) return; AC = new A(); master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination); }
+  if(AC.state === "suspended") AC.resume().catch(() => {});
+}
+function tone(f, t, dur, type, vol, f2){
+  if(!AC || !sndOn) return; const t0 = AC.currentTime + t, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(f, t0); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.3, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+const sPick = () => tone(520, 0, 0.12, "sine", 0.25, 780);
+const sSnap = () => { tone(180, 0, 0.08, "triangle", 0.4, 120); [660, 880, 1100].forEach((f, i) => tone(f, 0.06 + i * 0.07, 0.18, "triangle", 0.2)); };
+const sNo = () => tone(260, 0, 0.32, "sine", 0.25, 160);
+const sWin = () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 0.24, "triangle", 0.22));
+const sTap = () => tone(700, 0, 0.1, "sine", 0.2, 900);
+function pickVoice(){ try{ const vs = speechSynthesis.getVoices(); huVoice = vs.find((v) => /^hu(-|_|$)/i.test(v.lang)) || null; }catch(e){ huVoice = null; } }
+try{ pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); }catch(e){}
+function say(text){
+  if(!sndOn || !huVoice) return;
+  try{ const u = new SpeechSynthesisUtterance(text); u.voice = huVoice; u.lang = huVoice.lang; u.pitch = 1.35; u.rate = 0.85; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
+}
+function setSnd(on){ sndOn = on; store("forma-hang", on ? "on" : "off"); $("sndOn").hidden = !on; $("sndOff").hidden = on; if(!on){ try{ speechSynthesis.cancel(); }catch(e){} } }
+setSnd(sndOn);
+document.addEventListener("visibilitychange", () => { if(!AC) return; if(document.hidden) AC.suspend(); else AC.resume(); });
+
+/* ====== Kör (forduló) ====== */
+let round = null, roundNo = 0, stars = parseInt(store("forma-csillag") || "0", 10) || 0, time = 0, idleT = 0, confetti = [], drag = null, celebrate = -1;
+function newRound(){
+  const n = Math.min(2 + Math.floor(roundNo / 2), 5);
+  const shapes = shuffle([...SHAPES]).slice(0, n), cols = shuffle([...COLORS]).slice(0, n);
+  const pieces = shapes.map((sh, i) => ({ shape: sh, col: cols[i], x: 0, y: 0, hx: 0, hy: 0, state: "idle", bounce: 0, rot: 0, hole: null }));
+  const holes = pieces.map((p) => ({ shape: p.shape, col: p.col, x: 0, y: 0, filled: false, piece: p }));
+  shuffle(holes); pieces.forEach((p) => { p.hole = holes.find((h) => h.piece === p); });
+  round = { n, pieces, holes, hint: roundNo < 4, slots: shuffle([...Array(n).keys()]) };
+  layoutRound(true); celebrate = -1; idleT = 0;
+}
+function gridPos(k, i, rect){
+  const cols = k <= 3 ? k : Math.ceil(k / 2), rows = Math.ceil(k / cols), r = Math.floor(i / cols), cInRow = r === rows - 1 ? k - cols * (rows - 1) : cols, c = i % cols;
+  const cw = rect.w / cols, ch = rect.h / rows;
+  return { x: rect.x + (W === 0 ? 0 : (cw * (c + 0.5) + (cols - cInRow) * cw / 2)), y: rect.y + ch * (r + 0.5), cell: Math.min(cw, ch) };
+}
+let boardRect = null, carpetRect = null, S = 40;
+function layoutRound(fresh){
+  const top = 76, land = W > H * 1.15;
+  if(land){ boardRect = { x: W * 0.04, y: top, w: W * 0.5, h: H - top - 20 }; carpetRect = { x: W * 0.56, y: top, w: W * 0.41, h: H - top - 20 }; }
+  else { boardRect = { x: 16, y: top + 6, w: W - 32, h: (H - top) * 0.47 }; carpetRect = { x: 16, y: top + 6 + (H - top) * 0.51, w: W - 32, h: (H - top) * 0.45 - 10 }; }
+  const k = round.n; let cell = Infinity;
+  round.holes.forEach((h, i) => { const g = gridPos(k, i, { x: boardRect.x + 14, y: boardRect.y + 14, w: boardRect.w - 28, h: boardRect.h - 28 }); h.x = g.x; h.y = g.y; cell = Math.min(cell, g.cell); });
+  round.pieces.forEach((p, i) => { const g = gridPos(k, round.slots[i], carpetRect); p.hx = g.x; p.hy = g.y; cell = Math.min(cell, g.cell);
+    if(fresh){ p.x = g.x; p.y = H + 120 + i * 40; p.state = "return"; } else if(p.state === "placed"){ p.x = p.hole.x; p.y = p.hole.y; } else if(p.state !== "drag"){ p.x = p.hx; p.y = p.hy; } });
+  S = clamp(cell * 0.3, 26, 78);
+}
+
+/* ====== Érintés ====== */
+function pos(e){ const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+cv.addEventListener("pointerdown", (e) => {
+  if(!round || celebrate >= 0) return; audioInit(); const p = pos(e); idleT = 0;
+  for(let i = round.pieces.length - 1; i >= 0; i--){
+    const pc = round.pieces[i]; if(pc.state === "placed" || pc.state === "snap") continue;
+    if(Math.hypot(p.x - pc.x, p.y - pc.y) < S * 1.35){
+      drag = { pc, dx: pc.x - p.x, dy: pc.y - p.y, sx: p.x, sy: p.y, moved: false, id: e.pointerId }; pc.state = "drag";
+      round.pieces.splice(i, 1); round.pieces.push(pc); // legfelülre
+      try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+      sPick(); return;
+    }
+  }
+});
+cv.addEventListener("pointermove", (e) => {
+  if(!drag || e.pointerId !== drag.id) return; const p = pos(e);
+  drag.pc.x = clamp(p.x + drag.dx, 10, W - 10); drag.pc.y = clamp(p.y + drag.dy, 10, H - 10);
+  if(Math.hypot(p.x - drag.sx, p.y - drag.sy) > 10) drag.moved = true;
+});
+function endDrag(e){
+  if(!drag || (e && e.pointerId !== drag.id)) return; const pc = drag.pc, moved = drag.moved; drag = null; idleT = 0;
+  if(!moved){ pc.state = "return"; pc.bounce = 1; sTap(); say(pc.col.name + " " + pc.shape.name); return; }
+  const h = pc.hole, near = round.holes.find((hh) => !hh.filled && Math.hypot(hh.x - pc.x, hh.y - pc.y) < S * 1.25);
+  if(Math.hypot(h.x - pc.x, h.y - pc.y) < S * 1.3){ pc.state = "snap"; h.filled = true; sSnap(); say(pc.col.name + " " + pc.shape.name + "!"); burst(h.x, h.y, pc.col.c, 14); }
+  else { pc.state = "return"; if(near) { pc.bounce = 1; sNo(); } }
+}
+cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
+
+function burst(x, y, col, n){ for(let i = 0; i < n; i++){ const a = Math.random() * TAU, s = 120 + Math.random() * 220; confetti.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, life: 1, col: i % 3 ? col : "#ffffff", r: 3 + Math.random() * 4, rot: Math.random() * TAU, kind: i % 2 ? "dot" : "star" }); } }
+
+/* ====== Frissítés ====== */
+function update(dt){
+  time += dt; idleT += dt;
+  if(!round) return;
+  for(const pc of round.pieces){
+    pc.bounce = Math.max(0, pc.bounce - dt * 2.5);
+    if(pc.state === "return" || pc.state === "idle"){ const k = Math.min(1, dt * 10); pc.x = lerp(pc.x, pc.hx, k); pc.y = lerp(pc.y, pc.hy, k); if(Math.hypot(pc.x - pc.hx, pc.y - pc.hy) < 1) pc.state = "idle"; }
+    if(pc.state === "snap"){ const k = Math.min(1, dt * 14); pc.x = lerp(pc.x, pc.hole.x, k); pc.y = lerp(pc.y, pc.hole.y, k); if(Math.hypot(pc.x - pc.hole.x, pc.y - pc.hole.y) < 0.8){ pc.x = pc.hole.x; pc.y = pc.hole.y; pc.state = "placed"; pc.bounce = 1; } }
+  }
+  if(celebrate < 0 && round.pieces.every((p) => p.state === "placed")){
+    celebrate = 0; stars++; store("forma-csillag", String(stars)); $("stars").textContent = stars; sWin();
+    setTimeout(() => say("Ügyes vagy!"), 350);
+    for(let i = 0; i < 70; i++) confetti.push({ x: Math.random() * W, y: -20 - Math.random() * 200, vx: (Math.random() - 0.5) * 80, vy: 120 + Math.random() * 160, life: 2.6, col: COLORS[i % COLORS.length].c, r: 4 + Math.random() * 4, rot: Math.random() * TAU, kind: "rect" });
+  }
+  if(celebrate >= 0){ celebrate += dt; if(celebrate > 2.8){ roundNo++; newRound(); } }
+  for(const q of confetti){ q.x += q.vx * dt; q.y += q.vy * dt; if(q.kind !== "rect"){ q.vy += 420 * dt; q.vx *= 1 - dt * 2; } q.rot += dt * 4; q.life -= dt * (q.kind === "rect" ? 0.5 : 1.6); }
+  confetti = confetti.filter((q) => q.life > 0 && q.y < H + 40);
+}
+
+/* ====== Rajzolás ====== */
+function drawRoom(){
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#fff3d6"); g.addColorStop(1, "#ffe2a4");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "rgba(255,170,60,.12)";
+  for(let y = 20; y < H; y += 46) for(let x = (y / 46 % 2) * 23 + 10; x < W; x += 46){ ctx.beginPath(); ctx.arc(x, y, 5, 0, TAU); ctx.fill(); }
+}
+function rr(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function drawBoard(){
+  const b = boardRect;
+  ctx.fillStyle = "rgba(90,50,10,.2)"; rr(b.x + 6, b.y + 10, b.w, b.h, 28); ctx.fill();
+  const g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h); g.addColorStop(0, "#f6dca6"); g.addColorStop(1, "#e3b56f");
+  ctx.fillStyle = g; rr(b.x, b.y, b.w, b.h, 28); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.save(); rr(b.x, b.y, b.w, b.h, 28); ctx.clip(); ctx.strokeStyle = "rgba(150,90,30,.22)"; ctx.lineWidth = 2;
+  for(let i = 0; i < 9; i++){ const y = b.y + 18 + i * (b.h / 9); ctx.beginPath(); ctx.moveTo(b.x, y); ctx.bezierCurveTo(b.x + b.w * 0.3, y + 8, b.x + b.w * 0.6, y - 8, b.x + b.w, y + 4); ctx.stroke(); }
+  ctx.fillStyle = "rgba(255,255,255,.28)"; rr(b.x + 10, b.y + 8, b.w - 20, 14, 7); ctx.fill(); ctx.restore();
+  for(const h of round.holes){
+    shapePath(ctx, h.shape.id, h.x, h.y, S * 1.08);
+    const hg = ctx.createRadialGradient(h.x, h.y - S * 0.5, S * 0.2, h.x, h.y, S * 1.3); hg.addColorStop(0, "#7a5328"); hg.addColorStop(1, "#4a2e12");
+    ctx.fillStyle = hg; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    if(!h.filled){
+      ctx.save(); ctx.setLineDash([9, 7]); ctx.lineDashOffset = -time * 14; ctx.lineWidth = 4; ctx.strokeStyle = round.hint ? h.col.c : "rgba(255,240,210,.75)";
+      shapePath(ctx, h.shape.id, h.x, h.y, S * 0.86); ctx.stroke(); ctx.restore();
+    }
+  }
+}
+function drawCarpet(){
+  const c = carpetRect, cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+  ctx.fillStyle = "rgba(90,50,10,.12)"; ctx.beginPath(); ctx.ellipse(cx + 5, cy + 8, c.w * 0.5, c.h * 0.5, 0, 0, TAU); ctx.fill();
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(c.w, c.h) * 0.55); g.addColorStop(0, "#bfe3ff"); g.addColorStop(1, "#8cc8f5");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, c.w * 0.5, c.h * 0.5, 0, 0, TAU); ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.setLineDash([10, 8]); ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(cx, cy, c.w * 0.5 - 12, c.h * 0.5 - 12, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+}
+function drawPiece(pc, lifted){
+  const bs = 1 + Math.sin(pc.bounce * Math.PI * 3) * 0.12 * pc.bounce, sc = (lifted ? 1.12 : pc.state === "placed" ? 0.94 : 1) * bs, s = S * sc;
+  const wig = (round.hintPiece === pc ? Math.sin(time * 12) * 0.18 : 0);
+  ctx.save(); ctx.translate(pc.x, pc.y); ctx.rotate(wig);
+  if(pc.state !== "placed"){ ctx.fillStyle = "rgba(60,30,0,.22)"; shapePath(ctx, pc.shape.id, lifted ? 10 : 4, lifted ? 16 : 7, s); ctx.fill(); }
+  shapePath(ctx, pc.shape.id, 0, 0, s);
+  const g = ctx.createRadialGradient(-s * 0.35, -s * 0.45, s * 0.1, 0, 0, s * 1.25); g.addColorStop(0, "#ffffff"); g.addColorStop(0.18, pc.col.c); g.addColorStop(1, pc.col.d);
+  ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.strokeStyle = INK; ctx.stroke();
+  // kis arc
+  const fx = faceOff(pc.shape.id) * s, fy = (pc.shape.id === "haromszog" ? 0.2 : 0) * s, e = s * 0.12;
+  ctx.fillStyle = INK; for(const sx of [-1, 1]){ ctx.beginPath(); ctx.ellipse(fx + sx * s * 0.28, fy - s * 0.08, e, e * 1.25, 0, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = "#fff"; for(const sx of [-1, 1]){ ctx.beginPath(); ctx.arc(fx + sx * s * 0.28 + e * 0.35, fy - s * 0.08 - e * 0.45, e * 0.38, 0, TAU); ctx.fill(); }
+  ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2.5, s * 0.07); ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(fx, fy + s * 0.12, s * 0.22, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.fillStyle = "rgba(255,120,150,.45)"; for(const sx of [-1, 1]){ ctx.beginPath(); ctx.ellipse(fx + sx * s * 0.5, fy + s * 0.18, s * 0.12, s * 0.08, 0, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+function drawHint(){
+  round.hintPiece = null;
+  if(celebrate >= 0 || drag || idleT < 6) return;
+  const pc = round.pieces.find((p) => p.state === "idle"); if(!pc) return; round.hintPiece = pc;
+  const h = pc.hole, k = (time * 0.8) % 1;
+  ctx.save(); ctx.setLineDash([4, 12]); ctx.lineDashOffset = -time * 30; ctx.lineCap = "round"; ctx.lineWidth = 6; ctx.strokeStyle = "rgba(255,255,255,.9)";
+  ctx.beginPath(); ctx.moveTo(pc.x, pc.y); ctx.quadraticCurveTo((pc.x + h.x) / 2 + 60, (pc.y + h.y) / 2, h.x, h.y); ctx.stroke(); ctx.restore();
+  const mx = lerp(pc.x, h.x, k), my = lerp(pc.y, h.y, k); // kis "ujj" vándorol a lyukig
+  ctx.globalAlpha = 1 - k * 0.6; ctx.fillStyle = "#fff"; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(mx + Math.sin(k * Math.PI) * 50, my, 12, 0, TAU); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+}
+function drawConfetti(){
+  for(const q of confetti){
+    ctx.save(); ctx.globalAlpha = clamp(q.life, 0, 1); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.fillStyle = q.col;
+    if(q.kind === "rect") ctx.fillRect(-q.r, -q.r / 2, q.r * 2, q.r);
+    else if(q.kind === "star"){ shapePath(ctx, "csillag", 0, 0, q.r); ctx.fill(); }
+    else { ctx.beginPath(); ctx.arc(0, 0, q.r, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
+}
+function draw(){
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawRoom();
+  if(!round) return;
+  drawBoard();
+  for(const pc of round.pieces) if(pc.state === "placed" || pc.state === "snap") drawPiece(pc, false);
+  drawCarpet();
+  drawHint();
+  for(const pc of round.pieces) if(pc.state === "idle" || pc.state === "return") drawPiece(pc, false);
+  if(drag) drawPiece(drag.pc, true);
+  if(celebrate >= 0){
+    const k = Math.min(1, celebrate / 0.4), s = 1 + Math.sin(celebrate * 6) * 0.04;
+    ctx.save(); ctx.translate(W / 2, boardRect.y + boardRect.h / 2); ctx.scale(k * s, k * s);
+    ctx.font = "800 " + Math.round(Math.min(W, H) * 0.12) + "px 'Baloo 2', 'Trebuchet MS', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.strokeText("Ügyes vagy!", 0, 0); ctx.fillStyle = "#ffcf26"; ctx.fillText("Ügyes vagy!", 0, 0); ctx.restore();
+  }
+  drawConfetti();
+}
+
+let last = performance.now();
+function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(loop); }
+
+/* ====== Kezdőképernyő ====== */
+(function startArt(){
+  const c = $("startArt").getContext("2d"); let t = 0;
+  const items = [["kor", COLORS[0]], ["csillag", COLORS[2]], ["haromszog", COLORS[1]], ["sziv", COLORS[6]]];
+  (function anim(){
+    t += 0.016; c.clearRect(0, 0, 440, 240);
+    items.forEach(([id, col], i) => {
+      const x = 70 + i * 100, y = 120 + Math.sin(t * 3 + i) * 14, s = 38;
+      c.save(); c.translate(x, y); c.rotate(Math.sin(t * 2 + i) * 0.12);
+      shapePath(c, id, 0, 0, s); const g = c.createRadialGradient(-s * 0.35, -s * 0.45, s * 0.1, 0, 0, s * 1.25); g.addColorStop(0, "#fff"); g.addColorStop(0.18, col.c); g.addColorStop(1, col.d);
+      c.fillStyle = g; c.fill(); c.lineWidth = 4; c.lineJoin = "round"; c.strokeStyle = INK; c.stroke();
+      c.fillStyle = INK; for(const sx of [-1, 1]){ c.beginPath(); c.arc(sx * 10 + faceOff(id) * s, -4 + (id === "haromszog" ? 8 : 0), 4.5, 0, TAU); c.fill(); }
+      c.lineWidth = 3; c.beginPath(); c.arc(faceOff(id) * s, 4 + (id === "haromszog" ? 8 : 0), 8, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+      c.restore();
+    });
+    if(!$("startScreen").hidden) requestAnimationFrame(anim);
+  })();
+})();
+
+$("playBtn").addEventListener("click", () => { audioInit(); $("startScreen").hidden = true; newRound(); say("Húzd a formát a helyére!"); });
+$("sndBtn").addEventListener("click", () => { audioInit(); setSnd(!sndOn); });
+$("stars").textContent = stars;
+if(location.search.indexOf("debug") >= 0) window.__forma = { state: () => round && { n: round.n, roundNo, celebrate, pieces: round.pieces.map((p) => ({ shape: p.shape.id, x: p.x, y: p.y, state: p.state, hx: p.hole.x, hy: p.hole.y })) } };
+resize();
+requestAnimationFrame(loop);
+})();
+</script>
+<script src="../update.js"></script>
+</body>
+</html>
