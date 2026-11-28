@@ -469,12 +469,14 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     if (curName === "pufi" && popFired) { const k = clamp((hold - 1.75) / 0.15, 0, 1); c.pf *= 1 - k; c.ro = lerp(c.ro, 1, k); c.mo = lerp(c.mo, 0.35, k); }
     const shake = curName === "kacagas" ? Math.sin(bob * 28) * R * 0.012 * gestureIn() : 0;
 
+    if (act && act.type === "family") drawFamily(P, R);
     if (act && act.type === "fly" && act.ix != null && ITEMS[act.item].move !== "fly") drawItem(act.item, act.ix, act.iy, R * 0.5, bob, P, ITEMS[act.item].move === "rise" ? 1 : act.dir);
     ctx.save();
     ctx.translate(fig.x + shake, fig.y + Math.sin(bob * 1.4) * R * 0.04 * fig.s); ctx.rotate(fig.rot); ctx.scale(fig.s, fig.s);
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     drawBody(P, R, accent);
     ctx.save(); ctx.rotate(c.tilt + Math.sin(bob * 0.9) * 0.04); drawHead(P, R, c, accent); ctx.restore();
+    drawPartGlow(P, R, accent);
     drawArmsHands(P, R);
     drawHearts(P, R, accent);
     ctx.restore();
@@ -567,17 +569,33 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
       ctx.fillStyle = P.ink; ctx.strokeStyle = P.ink;
       if (open > 0.22) {
         const ox = x + gx * ew * 0.35, oy = ey + gy * eh * 0.25, oh = eh * open;
-        ctx.beginPath(); ctx.ellipse(ox, oy, ew, oh, 0, 0, Math.PI * 2); ctx.fill();
-        if (open > 0.6) { // szempillák
-          ctx.lineWidth = R * 0.032;
+        const rich = ageIdx >= 2; // 6 hónaptól: szemfehérje, barna írisz, pupilla; előtte tömör, nagy kontrasztú szem
+        const sw = rich ? ew * 1.12 : ew, sh = rich ? oh * 1.08 : oh;
+        if (rich) {
+          ctx.beginPath(); ctx.ellipse(ox, oy, sw, sh, 0, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+          ctx.save(); ctx.clip();
+          const ix = ox + gx * ew * 0.2, iy = oy + gy * eh * 0.14, ir = ew * 0.86, irh = Math.min(oh * 0.95, ew * 1.05);
+          const ig = ctx.createRadialGradient(ix - ir * 0.2, iy - irh * 0.3, ir * 0.1, ix, iy, ir * 1.05);
+          ig.addColorStop(0, "#b07a40"); ig.addColorStop(0.65, "#6a3c18"); ig.addColorStop(1, "#2c160a");
+          ctx.fillStyle = ig; ctx.beginPath(); ctx.ellipse(ix, iy, ir, irh, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#111111"; ctx.beginPath(); ctx.ellipse(ix, iy, ir * 0.52, irh * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(ox, oy - sh * 0.85, sw * 1.2, sh * 0.5, 0, 0, Math.PI * 2); ctx.fill(); // szemhéj árnyéka
+          ctx.restore();
+          ctx.lineWidth = R * 0.028; ctx.strokeStyle = P.ink; ctx.beginPath(); ctx.ellipse(ox, oy, sw, sh, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.lineWidth = R * 0.05; ctx.beginPath(); ctx.ellipse(ox, oy, sw, sh, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); // felső szemhéjvonal
+        } else { ctx.beginPath(); ctx.ellipse(ox, oy, ew, oh, 0, 0, Math.PI * 2); ctx.fill(); }
+        if (open > 0.6) { // ívelt szempillák
+          ctx.lineWidth = R * 0.03; ctx.strokeStyle = P.ink;
           for (let k = 0; k < 3; k++) {
-            const an = -Math.PI / 2 + side * (0.45 + k * 0.3), x0 = ox + Math.cos(an) * ew * 0.92, y0 = oy + Math.sin(an) * oh * 0.92;
-            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(an) * R * 0.07, y0 + Math.sin(an) * R * 0.07); ctx.stroke();
+            const an = -Math.PI / 2 + side * (0.5 + k * 0.3), x0 = ox + Math.cos(an) * sw * 0.95, y0 = oy + Math.sin(an) * sh * 0.95;
+            const x1 = x0 + Math.cos(an) * R * 0.08, y1 = y0 + Math.sin(an) * R * 0.08;
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1 - side * R * 0.01, y1 + R * 0.01, x1 + side * R * 0.02, y1 - R * 0.02); ctx.stroke();
           }
         }
-        ctx.fillStyle = P.face; // két csillanás
-        ctx.beginPath(); ctx.arc(ox + ew * 0.3 + gx * ew * 0.15, oy - oh * 0.32 + gy * eh * 0.15, ew * 0.32, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = rich ? "#ffffff" : P.face; // két csillanás
+        ctx.beginPath(); ctx.arc(ox + ew * 0.3 + gx * ew * 0.15, oy - oh * 0.32 + gy * eh * 0.15, ew * (rich ? 0.26 : 0.32), 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(ox - ew * 0.3 + gx * ew * 0.1, oy + oh * 0.35, ew * 0.13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = P.face;
         if (c.sq > 0.02) { // mosolygós hunyorítás: az arc felnyomja az alsó szemhéjat
           ctx.beginPath(); ctx.ellipse(ox, oy + oh * (1.55 - 0.75 * c.sq), ew * 1.5, oh * 0.85, 0, 0, Math.PI * 2); ctx.fill();
         }
@@ -588,12 +606,11 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
         else { ctx.moveTo(x - ew * 1.05, ey + eh * 0.15); ctx.quadraticCurveTo(x, ey - eh * 0.75, x + ew * 1.05, ey + eh * 0.15); }
         ctx.stroke();
       }
-      ctx.lineWidth = R * 0.06;
-      const by = ey - eh * 1.3 - R * 0.12 * c.brow;
-      ctx.beginPath();
-      ctx.moveTo(x - ew * 1.1, by - side * R * 0.03 * c.brow);
-      ctx.quadraticCurveTo(x, by - R * 0.06, x + ew * 1.1, by + side * R * 0.03 * c.brow);
-      ctx.stroke();
+      const by = ey - eh * 1.35 - R * 0.12 * c.brow;
+      const yA = by - side * R * 0.03 * c.brow, yB = by + side * R * 0.03 * c.brow;
+      ctx.fillStyle = P.ink; ctx.beginPath();
+      ctx.moveTo(x - ew * 1.15, yA); ctx.quadraticCurveTo(x, by - R * 0.11, x + ew * 1.15, yB);
+      ctx.quadraticCurveTo(x, by - R * 0.015, x - ew * 1.15, yA); ctx.fill();
     }
 
     // pirospozsgás arc (a szemek után, hogy a hunyorítás ne takarja)
@@ -622,7 +639,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     for (let i = 0; i <= N; i++) { const t = i / N, an = Math.PI + Math.PI * t; pts.push([lerp(q(-mw, 0, mw, t), Math.cos(an) * rx, c.ro), lerp(q(corner, topY, corner, t), ecy + Math.sin(an) * ry, c.ro)]); }
     for (let i = 1; i < N; i++) { const t = i / N, an = Math.PI * t; pts.push([lerp(q(mw, 0, -mw, t), Math.cos(an) * rx, c.ro), lerp(q(corner, botY, corner, t), ecy + Math.sin(an) * ry, c.ro)]); }
     const mouthPath = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
-    mouthPath(); ctx.fillStyle = P.ink; ctx.fill(); ctx.lineWidth = R * 0.07; ctx.strokeStyle = P.ink; ctx.stroke();
+    mouthPath(); ctx.fillStyle = ageIdx >= 2 ? "#4a1018" : P.ink; ctx.fill(); ctx.lineWidth = R * 0.07; ctx.strokeStyle = P.ink; ctx.stroke();
     const inner = P.red !== P.ink ? P.red : P.face;
     if (c.mo > 0.25) {
       ctx.save(); mouthPath(); ctx.clip();
@@ -709,7 +726,19 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     hajo:    { say: "Hajó!",             snd: "tuut", move: "swim" },
   };
   const ITEM_NAMES = Object.keys(ITEMS), MOVERS = ITEM_NAMES.filter((n) => ITEMS[n].move);
-  const ACTS = [["show", "fly", "grow"], ["show", "fly", "grow", "bubbles", "hide"], ["show", "fly", "grow", "bubbles", "hide", "walk"], ["show", "fly", "grow", "bubbles", "hide", "walk"]];
+  const ACTS = [["show", "fly", "grow", "family"], ["show", "fly", "grow", "bubbles", "hide", "family", "parts"], ["show", "fly", "grow", "bubbles", "hide", "walk", "family", "parts", "parts"], ["show", "fly", "grow", "bubbles", "hide", "walk", "family", "parts", "parts"]];
+  // testrészek: hol van, és hova mutasson a kéz (x, y, szög), R-egységben a baba közepéhez képest
+  const PARTS = {
+    orr:   { q: "Hol az orrom?",   a: "Itt az orrom!",   x: 0, y: 0.1, r: 0.17, hand: [0.16, 0.52, -0.35] },
+    szem:  { q: "Hol a szemem?",   a: "Itt a szemem!",   x: 0.36, y: -0.16, r: 0.27, hand: [0.58, 0.26, -0.5], sided: true },
+    ful:   { q: "Hol a fülem?",    a: "Itt a fülem!",    x: 0.98, y: 0.04, r: 0.28, hand: [1.2, 0.42, -0.3], sided: true },
+    szaj:  { q: "Hol a szám?",     a: "Itt a szám!",     x: 0, y: 0.45, r: 0.28, hand: [0.22, 0.88, -0.3] },
+    haj:   { q: "Hol a hajam?",    a: "Itt a hajam!",    x: 0.05, y: -1.1, r: 0.26, hand: [0.48, -0.72, -0.6] },
+    pofi:  { q: "Hol a pofim?",    a: "Itt a pofim!",    x: 0.64, y: 0.22, r: 0.23, hand: [0.88, 0.62, -0.4], sided: true },
+    pocak: { q: "Hol a pocakom?",  a: "Itt a pocakom!",  x: 0, y: 1.9, r: 0.48, both: true },
+    kez:   { q: "Hol a kezem?",    a: "Itt a kezem!",    x: 0, y: 0, r: 0, hands: true },
+  };
+  const PART_NAMES = Object.keys(PARTS);
   const ACT_CHANCE = [0.35, 0.5, 0.6, 0.6];
   const decks = {};
   function fromDeck(key, list) {
@@ -738,6 +767,8 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
       a.exit = ["left", "right", "bottom"][Math.floor(Math.random() * 3)]; a.p1 = edges[0]; a.p2 = edges[1];
       a.y1 = 0.25 + Math.random() * 0.5; a.y2 = 0.25 + Math.random() * 0.5; a.dur = 8.2; goFace("kacagas");
     }
+    if (type === "parts") { a.part = fromDeck("part", PART_NAMES); a.side = Math.random() < 0.5 ? -1 : 1; a.dur = 5.6; goFace("meglepett"); }
+    if (type === "family") { a.dur = 7.6; goFace("mosoly"); }
     if (type === "walk") { a.spots = [0, 1].map(() => ({ x: 0.25 + Math.random() * 0.5, y: 0.3 + Math.random() * 0.32 })); a.dur = 6.6; goFace("mosoly"); }
     act = a; lastWasAct = true;
   }
@@ -769,6 +800,10 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
       case "show": { const w = ease(seg(t, 0, 0.5)) * (1 - ease(seg(t, a.dur - 0.6, a.dur))); return { x: L.cx - a.side * R * 0.7 * w, y: L.cy, s: 1, rot: 0 }; }
       case "fly": { const w = ease(seg(t, 0, 0.5)) * (1 - ease(seg(t, a.dur - 0.5, a.dur))); return { x: L.cx, y: L.cy + R * 0.2 * w, s: 1 - 0.12 * w, rot: 0 }; }
       case "grow": { const k = ease(seg(t, 0, 1)) * (1 - ease(seg(t, 3.2, a.dur))); return { x: L.cx, y: lerp(L.cy, H * 0.5, k), s: 1 + 0.75 * k, rot: Math.sin(t * 2) * 0.05 * k }; }
+      case "family": {
+        const k = { x: L.cx + R * 0.62, y: L.cy, s: 0.78, rot: 0 }, j = { x: L.cx - R * 0.62, y: L.cy, s: 0.78, rot: 0 };
+        return keyPose([[0, C], [0.7, k], [3.0, k], [3.6, j], [6.6, j], [7.4, C]], t, false, R);
+      }
       case "walk": {
         const sp = a.spots.map((p) => ({ x: W * p.x, y: H * p.y, s: 0.72, rot: 0 }));
         return keyPose([[0, C], [0.8, sp[0]], [2.6, sp[0]], [3.4, sp[1]], [5.2, sp[1]], [6.0, C]], t, true, R);
@@ -788,6 +823,17 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     if (a.type === "fly" && a.ix != null) { const hs = a.ix < fig.x ? -1 : 1, ry = clamp((a.iy - fig.y) / (layout().R * fig.s), -0.5, 1.1); return side === hs ? [P_(hs * 1.15, ry, hs * (ry > 0.5 ? 1.4 : 0.5), 0, 1, 0, 1), ease(seg(t, 0.4, 1)) * (1 - ease(seg(t, a.dur - 0.8, a.dur)))] : null; }
     if (a.type === "hide") return (t > 2.0 && t < 6.8) ? [P_(side * 0.95, -0.35, -side * 0.4, 0.9), 1] : null;
     if (a.type === "walk") return [P_(side * 1.2, -0.6, side * 0.4, 1), 0.7];
+    if (a.type === "parts") {
+      const pt = PARTS[a.part], w = ease(seg(t, 0.9, 1.5)) * (1 - ease(seg(t, 4.6, 5.3)));
+      if (pt.both) return [P_(side * 0.36, 1.85 + Math.abs(Math.sin(t * 8)) * 0.08, side * 0.6, 0.6), w];
+      if (pt.hands) return [P_(side * 1.15, -0.25, side * 0.3, 1, 1.1, 1), w];
+      const s = pt.sided ? a.side : 1; if (side !== s) return null;
+      return [P_(pt.hand[0] * s, pt.hand[1], pt.hand[2] * s, 0, 1, 0, 1), w];
+    }
+    if (a.type === "family") {
+      const toward = t < 3.3 ? -1 : 1, w = ease(seg(t, toward < 0 ? 0.6 : 3.9, toward < 0 ? 1.0 : 4.3)) * (1 - ease(seg(t, toward < 0 ? 2.6 : 6.2, toward < 0 ? 3.0 : 6.6)));
+      return side === toward ? [P_(side * 1.08, -0.02, 0.2 * side + Math.sin(t * 7) * 0.45, 1, 1.05), w] : null;
+    }
     if (a.type === "grow") return [P_(side * 1.25, 0.1, -side * 0.3, 1), ease(seg(t, 0.3, 0.9)) * (1 - ease(seg(t, 3.2, 4.0)))];
     return null;
   }
@@ -830,12 +876,90 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
       for (const [tt, key] of [[2.0, "m1"], [4.4, "m2"]]) if (t > tt && once(a, key)) goFace("meglepett");
       for (const [tt, key] of [[2.65, "k1"], [5.05, "k2"]]) if (t > tt && once(a, key)) { lastSound = 0; sfx("kukucs"); goFace("kacagas"); }
       if (t > 7.6 && once(a, "itt")) { sayOr("Itt vagyok!", () => coo("a", [300, 500, 400], 0.6)); goFace("mosoly"); }
+    } else if (a.type === "parts") {
+      const pt = PARTS[a.part];
+      gazeT.x = clamp(pt.x * (pt.sided ? a.side : 1), -1, 1) * 0.6; gazeT.y = pt.y < -0.5 ? -0.8 : pt.y > 1 ? 0.9 : 0.2;
+      if (t > 0.2 && once(a, "q")) sayOr(pt.q, () => coo("o", [300, 380, 470], 0.7));
+      if (t > 2.0 && once(a, "a")) { sayOr(pt.a, () => { coo("i", [480, 520], 0.2); coo("a", [460, 320], 0.5, 0.25); }); goFace(a.part === "szem" ? "mosoly" : "kacagas"); }
+    } else if (a.type === "family") {
+      gazeT.x = t < 3.3 ? -1 : 1; gazeT.y = 0;
+      if (t > 0.9 && once(a, "anya")) { sayOr("Anya!", () => { coo("a", [330, 300], 0.25); coo("a", [350, 280], 0.35, 0.35); }); goFace("kacagas"); hearts.push({ t: 0, x: -0.5, y: -0.3, dx: -0.8 }, { t: -0.3, x: -0.4, y: -0.2, dx: -0.5 }); }
+      if (t > 3.6 && once(a, "m")) goFace("meglepett");
+      if (t > 4.4 && once(a, "apa")) { sayOr("Apa!", () => { coo("a", [300, 280], 0.25); coo("a", [320, 260], 0.35, 0.35); }); goFace("kacagas"); hearts.push({ t: 0, x: 0.5, y: -0.3, dx: 0.8 }, { t: -0.3, x: 0.4, y: -0.2, dx: 0.5 }); }
+      if (t > 6.8 && once(a, "end")) goFace("mosoly");
     } else if (a.type === "walk") {
       for (const [tt, key] of [[0, "h0"], [2.6, "h1"], [5.2, "h2"]]) if (t >= tt && once(a, key)) hopSound();
       if (t > 1.0 && once(a, "f1")) goFace("kacsintas");
       if (t > 3.6 && once(a, "f2")) goFace("kacagas");
     }
     if (a.t >= a.dur) endAct();
+  }
+  function drawPartGlow(P, R, accent) {
+    if (!act || act.type !== "parts") return;
+    const pt = PARTS[act.part], t = act.t; if (!pt.r) return;
+    const w = ease(seg(t, 1.6, 2.1)) * (1 - ease(seg(t, 4.4, 4.9))); if (w < 0.01) return;
+    const x = pt.x * (pt.sided ? act.side : 1) * R, y = pt.y * R, r = pt.r * R * (1 + 0.12 * Math.sin(t * 6));
+    ctx.save(); ctx.globalAlpha = w; ctx.strokeStyle = accent === P.ink ? P.ink : accent; ctx.lineWidth = R * 0.045;
+    ctx.setLineDash([R * 0.07, R * 0.05]); ctx.lineDashOffset = -t * R * 0.2;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = ctx.strokeStyle;
+    for (let i = 0; i < 4; i++) { const an = t * 1.5 + i * Math.PI / 2, sx = x + Math.cos(an) * r * 1.25, sy = y + Math.sin(an) * r * 1.25, ss = R * 0.035;
+      ctx.beginPath(); ctx.moveTo(sx, sy - ss * 2); ctx.quadraticCurveTo(sx, sy, sx + ss * 2, sy); ctx.quadraticCurveTo(sx, sy, sx, sy + ss * 2); ctx.quadraticCurveTo(sx, sy, sx - ss * 2, sy); ctx.quadraticCurveTo(sx, sy, sx, sy - ss * 2); ctx.fill(); }
+    ctx.restore();
+  }
+  // anya és apa: a baba stílusában, a korhoz illő palettából
+  function drawFamily(P, R) {
+    const a = act, t = a.t, L = layout(), S = R * 0.92;
+    const ax = keyPose([[0, { x: -R * 2, y: 0, s: 1, rot: 0 }], [0.7, { x: L.cx - R * 0.78, y: 0, s: 1, rot: 0 }], [2.9, { x: L.cx - R * 0.78, y: 0, s: 1, rot: 0 }], [3.5, { x: -R * 2, y: 0, s: 1, rot: 0 }]], t, false, R).x;
+    const px = keyPose([[3.5, { x: W + R * 2, y: 0, s: 1, rot: 0 }], [4.2, { x: L.cx + R * 0.78, y: 0, s: 1, rot: 0 }], [6.5, { x: L.cx + R * 0.78, y: 0, s: 1, rot: 0 }], [7.1, { x: W + R * 2, y: 0, s: 1, rot: 0 }]], t, false, R).x;
+    if (t < 3.5) drawParent("anya", ax, L.cy - R * 0.08, S, t, P);
+    if (t > 3.5) drawParent("apa", px, L.cy - R * 0.08, S, t, P);
+  }
+  function drawParent(type, x, y, S, t, P) {
+    const F = P.face, K = P.ink, A = P.red !== P.ink ? P.red : P.ink, anya = type === "anya", side = anya ? 1 : -1;
+    ctx.save(); ctx.translate(x, y + Math.sin(t * 2.2) * S * 0.03); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = K;
+    if (anya) { ctx.beginPath(); ctx.ellipse(0, S * 0.3, S * 1.14, S * 1.32, 0, 0, Math.PI * 2); ctx.fillStyle = K; ctx.fill(); } // hosszú haj hátul
+    // ruha
+    ctx.beginPath(); ctx.moveTo(-S * 0.42, S * 0.86); ctx.bezierCurveTo(-S * 1.15, S * 0.95, -S * 1.3, S * 1.6, -S * 1.35, S * 3.6); ctx.lineTo(S * 1.35, S * 3.6); ctx.bezierCurveTo(S * 1.3, S * 1.6, S * 1.15, S * 0.95, S * 0.42, S * 0.86); ctx.closePath();
+    ctx.fillStyle = anya ? A : F; ctx.fill();
+    ctx.save(); ctx.clip();
+    if (anya) { ctx.fillStyle = F; for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.arc(-S * 1.1 + (i % 5) * S * 0.55 + (Math.floor(i / 5) % 2) * S * 0.27, S * 1.25 + Math.floor(i / 5) * S * 0.5, S * 0.08, 0, Math.PI * 2); ctx.fill(); } }
+    else { ctx.fillStyle = K; for (let i = -6; i <= 6; i++) ctx.fillRect(i * S * 0.22 - S * 0.02, S * 0.8, S * 0.04, S * 3); }
+    ctx.restore();
+    ctx.lineWidth = S * 0.05; ctx.stroke();
+    if (!anya) { // gallér és nyakkendő
+      ctx.fillStyle = F; ctx.beginPath(); ctx.moveTo(-S * 0.38, S * 0.86); ctx.lineTo(0, S * 1.15); ctx.lineTo(S * 0.38, S * 0.86); ctx.lineTo(S * 0.2, S * 1.2); ctx.lineTo(-S * 0.2, S * 1.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = A === K ? K : A; ctx.beginPath(); ctx.moveTo(-S * 0.08, S * 1.12); ctx.lineTo(S * 0.08, S * 1.12); ctx.lineTo(S * 0.13, S * 1.75); ctx.lineTo(0, S * 1.9); ctx.lineTo(-S * 0.13, S * 1.75); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    // integető kar
+    const ha = 0.2 * side + Math.sin(t * 6.5) * 0.45, hx = side * S * 1.25, hy = -S * 0.05, sx = side * S * 0.75, sy = S * 1.12;
+    const wx = hx - Math.sin(ha) * S * 0.26, wy = hy + Math.cos(ha) * S * 0.26;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + wx) / 2 + side * S * 0.32, Math.max(sy, wy) + S * 0.08, wx, wy);
+    ctx.strokeStyle = K; ctx.lineWidth = S * 0.28; ctx.stroke(); ctx.strokeStyle = anya ? A : F; ctx.lineWidth = S * 0.19; ctx.stroke();
+    // fej
+    if (!anya) for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * S * 0.97, S * 0.05, S * 0.2, 0, Math.PI * 2); ctx.fillStyle = F; ctx.fill(); ctx.lineWidth = S * 0.045; ctx.strokeStyle = K; ctx.stroke(); }
+    ctx.beginPath(); ctx.ellipse(0, 0, S * 0.95, S * 1.02, 0, 0, Math.PI * 2); ctx.fillStyle = F; ctx.fill(); ctx.lineWidth = S * 0.045; ctx.strokeStyle = K; ctx.stroke();
+    // haj elöl
+    ctx.fillStyle = K; ctx.beginPath();
+    if (anya) { ctx.moveTo(-S * 1.0, S * 0.1); ctx.bezierCurveTo(-S * 1.05, -S * 1.25, S * 1.05, -S * 1.25, S * 1.0, S * 0.1); ctx.quadraticCurveTo(S * 0.8, -S * 0.45, S * 0.15, -S * 0.5); ctx.quadraticCurveTo(-S * 0.1, -S * 0.3, -S * 0.5, -S * 0.42); ctx.quadraticCurveTo(-S * 0.9, -S * 0.3, -S * 1.0, S * 0.1); }
+    else { ctx.moveTo(-S * 0.93, -S * 0.15); ctx.bezierCurveTo(-S * 0.98, -S * 1.2, S * 0.98, -S * 1.2, S * 0.93, -S * 0.15); ctx.lineTo(S * 0.8, -S * 0.5); ctx.lineTo(S * 0.45, -S * 0.62); ctx.lineTo(S * 0.1, -S * 0.55); ctx.lineTo(-S * 0.3, -S * 0.64); ctx.lineTo(-S * 0.7, -S * 0.52); ctx.closePath(); }
+    ctx.fill();
+    // arc
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = K; ctx.beginPath(); ctx.ellipse(s * S * 0.33, -S * 0.06, S * 0.1, S * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = F; ctx.beginPath(); ctx.arc(s * S * 0.33 + S * 0.035, -S * 0.1, S * 0.035, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = S * 0.045; ctx.strokeStyle = K; ctx.beginPath(); ctx.moveTo(s * S * 0.2, -S * 0.3); ctx.quadraticCurveTo(s * S * 0.33, -S * 0.36, s * S * 0.47, -S * 0.3); ctx.stroke();
+      if (anya) { ctx.lineWidth = S * 0.03; ctx.beginPath(); ctx.moveTo(s * S * 0.42, -S * 0.15); ctx.lineTo(s * S * 0.5, -S * 0.21); ctx.stroke(); }
+      if (P.red !== P.ink) { ctx.globalAlpha = 0.6; ctx.fillStyle = P.red; ctx.beginPath(); ctx.arc(s * S * 0.58, S * 0.22, S * 0.11, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+      if (anya) { ctx.fillStyle = A === K ? F : A; ctx.beginPath(); ctx.arc(s * S * 0.98, S * 0.32, S * 0.07, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = S * 0.025; ctx.stroke(); }
+    }
+    ctx.lineWidth = S * 0.04; ctx.strokeStyle = K; ctx.beginPath(); ctx.arc(0, S * 0.12, S * 0.07, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+    if (!anya) { ctx.fillStyle = K; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * S * 0.13, S * 0.3, S * 0.15, S * 0.07, s * 0.25, 0, Math.PI * 2); ctx.fill(); } }
+    ctx.fillStyle = anya && A !== K ? A : K; ctx.beginPath(); ctx.moveTo(-S * 0.28, S * 0.42); ctx.quadraticCurveTo(0, S * 0.5, S * 0.28, S * 0.42); ctx.quadraticCurveTo(0, S * 0.75, -S * 0.28, S * 0.42); ctx.fill();
+    if (anya) { ctx.lineWidth = S * 0.035; ctx.stroke(); }
+    // integető kéz
+    drawHand(hx, hy, { a: ha, sp: 1, wg: 0, pt: 0 }, side, S * 0.5, P);
+    ctx.restore();
   }
   function updateBubbles(dt) {
     const R = layout().R;
