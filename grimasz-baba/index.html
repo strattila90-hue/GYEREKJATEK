@@ -174,7 +174,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
       <div class="why">
         <div>
           <h3>Fekete, fehér, aztán piros</h3>
-          <p>Az újszülött körülbelül 20–30 cm-re lát élesen, és eleinte főleg az erős világos–sötét kontrasztot érzékeli. A pirosat 2–3 hónaposan kezdi megkülönböztetni, a teljes színlátás 4–6 hónapra alakul ki. Ezért 0–3 hónaposan csak fekete-fehér az arc, később jön a piros, 6 hónaptól a sárga és a kék.</p>
+          <p>Az újszülött körülbelül 20–30 cm-re lát élesen, és eleinte főleg az erős világos–sötét kontrasztot érzékeli. 3 hónaptól lágy háttér és finom árnyékolás is kerül a képbe, de a figura mindig erősen elüt a háttértől. A pirosat 2–3 hónaposan kezdi megkülönböztetni, a teljes színlátás 4–6 hónapra alakul ki. Ezért 0–3 hónaposan csak fekete-fehér az arc, később jön a piros, 6 hónaptól a sárga és a kék.</p>
           <cite>American Academy of Ophthalmology; AAP HealthyChildren.org</cite>
         </div>
         <div>
@@ -298,6 +298,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function rgbaMix(a, b, t, al) { const A = hex(a), B = hex(b); return `rgba(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(",")},${al})`; }
   function mixCol(a, b, t) { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(",")})`; }
 
   function resize() {
@@ -452,6 +453,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     const P = currentPal(), L = layout(), R = L.R;
     const accent = P.red !== P.ink ? P.red : P.ink;
     ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
+    if (ageIdx >= 1) drawBackdrop(P, R);
 
     if (bgMode === "rings" && !asleep) {
       const maxR = Math.hypot(W, H), step = R * 0.5;
@@ -481,6 +483,23 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     if (dim > 0) { ctx.fillStyle = `rgba(0,0,0,${dim})`; ctx.fillRect(0, 0, W, H); }
   }
 
+  // 3 hónaptól: lágy, alacsony kontrasztú háttér és fényudvar a baba mögött (a 0–3 hónaposoknak sík marad)
+  function drawBackdrop(P, R) {
+    const g = ctx.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.hypot(W, H) * 0.62);
+    g.addColorStop(0, mixCol(P.bg, "#ffffff", 0.1)); g.addColorStop(1, mixCol(P.bg, "#000000", 0.2));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    if (bgMode === "plain") {
+      ctx.fillStyle = rgbaMix(P.bg, P.face, 0.5, 0.09);
+      for (let i = 0; i < 9; i++) {
+        const x = ((i * 0.37 + 0.11) % 1) * W + Math.sin(ringPhase * 2 + i) * R * 0.35;
+        const y = ((i * 0.61 + 0.23) % 1) * H + Math.cos(ringPhase * 1.6 + i * 1.7) * R * 0.35;
+        ctx.beginPath(); ctx.arc(x, y, R * (0.3 + ((i * 0.53) % 1) * 0.9), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    const h = ctx.createRadialGradient(fig.x, fig.y, R * 0.6 * fig.s, fig.x, fig.y, R * 2.5 * fig.s);
+    h.addColorStop(0, rgbaMix(P.bg, "#ffffff", 0.5, 0.26)); h.addColorStop(1, rgbaMix(P.bg, "#ffffff", 0.5, 0));
+    ctx.fillStyle = h; ctx.fillRect(0, 0, W, H);
+  }
   function drawBody(P, R, accent) {
     ctx.beginPath();
     ctx.moveTo(-R * 0.38, R * 0.86);
@@ -491,9 +510,23 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     ctx.fillStyle = P.face; ctx.fill();
     ctx.save(); ctx.clip(); ctx.fillStyle = accent;
     for (let y = R * 1.18; y < R * 3.4; y += R * 0.42) ctx.fillRect(-R * 1.3, y, R * 2.6, R * 0.2);
+    if (ageIdx >= 1) {
+      const sg = ctx.createLinearGradient(-R * 1.1, 0, R * 1.1, 0);
+      sg.addColorStop(0, "rgba(255,255,255,0.2)"); sg.addColorStop(0.45, "rgba(255,255,255,0)"); sg.addColorStop(1, "rgba(0,0,0,0.2)");
+      ctx.fillStyle = sg; ctx.fillRect(-R * 1.3, R * 0.8, R * 2.6, R * 2.7);
+      ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(0, R * 1.02, R * 0.62, R * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
     ctx.lineWidth = R * 0.05; ctx.strokeStyle = P.ink; ctx.stroke();
     ctx.beginPath(); ctx.ellipse(0, R * 0.93, R * 0.44, R * 0.15, 0, 0, Math.PI * 2); ctx.fillStyle = accent; ctx.fill(); ctx.stroke();
+    // gombok és szívecskés zseb
+    ctx.lineWidth = R * 0.03;
+    for (const by of [1.3, 1.62]) { ctx.beginPath(); ctx.arc(0, R * by, R * 0.055, 0, Math.PI * 2); ctx.fillStyle = P.face; ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(R * 0.24, R * 1.86); ctx.lineTo(R * 0.68, R * 1.86); ctx.lineTo(R * 0.66, R * 2.16); ctx.quadraticCurveTo(R * 0.46, R * 2.26, R * 0.26, R * 2.16); ctx.closePath();
+    ctx.fillStyle = P.face; ctx.fill(); ctx.lineWidth = R * 0.035; ctx.stroke();
+    const hx = R * 0.46, hy = R * 1.99, hs = R * 0.07;
+    ctx.beginPath(); ctx.moveTo(hx, hy + hs * 0.9); ctx.bezierCurveTo(hx - hs * 1.4, hy - hs * 0.1, hx - hs * 0.7, hy - hs * 1.2, hx, hy - hs * 0.4);
+    ctx.bezierCurveTo(hx + hs * 0.7, hy - hs * 1.2, hx + hs * 1.4, hy - hs * 0.1, hx, hy + hs * 0.9); ctx.fillStyle = accent === P.ink ? P.ink : accent; ctx.fill();
   }
 
   function drawHead(P, R, c, accent) {
@@ -505,7 +538,15 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
       ctx.beginPath(); ctx.arc(s * fx * 0.99, R * 0.05, R * 0.1, s > 0 ? -Math.PI * 0.55 : Math.PI * 0.45, s > 0 ? Math.PI * 0.55 : Math.PI * 1.55); ctx.lineWidth = R * 0.035; ctx.stroke();
     }
     // arc
-    ctx.beginPath(); ctx.ellipse(0, 0, fx, fy, 0, 0, Math.PI * 2); ctx.fillStyle = P.face; ctx.fill(); ctx.lineWidth = R * 0.045; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, fx, fy, 0, 0, Math.PI * 2); ctx.fillStyle = P.face; ctx.fill();
+    if (ageIdx >= 1) { // finom térhatás: csillanás fent-balra, árnyék lent-jobbra
+      ctx.save(); ctx.clip();
+      const hg = ctx.createRadialGradient(-fx * 0.35, -fy * 0.45, R * 0.05, -fx * 0.1, -fy * 0.1, R * 1.3);
+      hg.addColorStop(0, "rgba(255,255,255,0.38)"); hg.addColorStop(0.5, "rgba(255,255,255,0)"); hg.addColorStop(1, "rgba(0,0,0,0.17)");
+      ctx.fillStyle = hg; ctx.fillRect(-fx, -fy, fx * 2, fy * 2); ctx.restore();
+      ctx.beginPath(); ctx.ellipse(0, 0, fx, fy, 0, 0, Math.PI * 2);
+    }
+    ctx.lineWidth = R * 0.045; ctx.strokeStyle = P.ink; ctx.stroke();
     // hajtincs
     for (const [lw, col] of [[R * 0.11, P.face], [R * 0.06, P.ink]]) { // világos szegély, hogy sötét háttéren is látsszon
       ctx.lineWidth = lw; ctx.strokeStyle = col;
@@ -558,10 +599,13 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     // pirospozsgás arc (a szemek után, hogy a hunyorítás ne takarja)
     const ch = Math.max(c.pf, c.cu * 0.6);
     if (ch > 0.02 && P.red !== P.ink) {
-      ctx.globalAlpha = Math.min(1, ch); ctx.fillStyle = P.red;
+      ctx.globalAlpha = Math.min(1, ch);
       const cr = R * (0.13 + 0.07 * c.pf);
-      ctx.beginPath(); ctx.arc(-fx * 0.64, R * 0.22, cr, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(fx * 0.64, R * 0.22, cr, 0, Math.PI * 2); ctx.fill();
+      for (const sx of [-1, 1]) {
+        const x0 = sx * fx * 0.64, y0 = R * 0.22;
+        if (ageIdx >= 1) { const cg = ctx.createRadialGradient(x0, y0, 0, x0, y0, cr * 1.35); cg.addColorStop(0, rgbaMix(P.red, P.red, 0, 0.95)); cg.addColorStop(0.6, rgbaMix(P.red, P.red, 0, 0.7)); cg.addColorStop(1, rgbaMix(P.red, P.red, 0, 0)); ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(x0, y0, cr * 1.35, 0, Math.PI * 2); ctx.fill(); }
+        else { ctx.fillStyle = P.red; ctx.beginPath(); ctx.arc(x0, y0, cr, 0, Math.PI * 2); ctx.fill(); }
+      }
       ctx.globalAlpha = 1;
     }
 
@@ -606,6 +650,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, wx, wy);
       ctx.strokeStyle = P.ink; ctx.lineWidth = R * 0.28; ctx.stroke();
       ctx.strokeStyle = P.face; ctx.lineWidth = R * 0.19; ctx.stroke();
+      if (ageIdx >= 1) { ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = R * 0.05; ctx.stroke(); }
       drawHand(hx, hy, h, side, R * 0.5 * sc, P);
     }
   }
