@@ -6,8 +6,8 @@ Játékok a legkisebbeknek, egy helyen. Telepíthető webapp: QR-kóddal bárki 
 
 | Játék | Kor | Mappa |
 |---|---|---|
-| **Ugri Béka**: koppints a levélre, és a béka odaugrik. 3 pálya, legyek, zene. | 3 év felett | `ugri-beka/` |
-| **Grimasz Baba**: nagy kontrasztú, grimaszoló arc dajkanyelv-szerű hanggal. Integet, tapsol, kukucsozik. Időzítő, lezárás, feloldás a bal felső sarok 15 mp-es nyomva tartásával. | 0–12 hónap (alapból 9–12) | `grimasz-baba/` |
+| **Ugri Béka**: koppints a levélre, és a béka odaugrik. 6 békafajta, 300 pálya (az eleje könnyű, a vége nagyon nehéz), zene. | 3 év felett | `ugri-beka/` |
+| **Grimasz Baba**: nagy kontrasztú, grimaszoló baba-figura kezekkel, dajkanyelv-szerű hanggal. Integet, tapsol, kukucsozik, puszit dob, „Ekkora!”, csiki-csiki; érintésre pacsi. Időzítő, lezárás, feloldás a bal felső sarok 15 mp-es nyomva tartásával. | 0–12 hónap (alapból 9–12) | `grimasz-baba/` |
 
 - `qr-plakat.png`: nyomtatható QR-kód a platform címével
 - `manifest.webmanifest`, `sw.js`: telepíthetőség és offline működés

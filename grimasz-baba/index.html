@@ -110,7 +110,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   <div class="card">
     <a class="back" href="../">‹ Összes játék</a>
     <h1>Grimasz <span>Baba</span></h1>
-    <p class="lede">Nagy kontrasztú arc, ami a baba életkorához igazodva grimaszol, dallamosan „beszél”, és ha a baba megérinti a képernyőt, felé fordul és válaszol.</p>
+    <p class="lede">Nagy kontrasztú, kezes-lábas baba-figura, ami a baba életkorához igazodva grimaszol, integet, tapsol, kukucsozik, puszit dob, és dallamosan „beszél”. Ha a baba megérinti a képernyőt, felé fordul, meglepődik, és pacsit ad.</p>
 
     <div class="grid">
       <label for="age">Életkor
@@ -254,27 +254,29 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   };
   const AGES = [
     { speed: 0.55, pals: ["bw", "wb"], faces: ["mosoly", "meglepett", "nyelv", "csucsor"], words: false, react: 0.6 },
-    { speed: 0.8, pals: ["bwr", "wbr", "rwb"], faces: ["mosoly", "meglepett", "nyelv", "csucsor", "kacsintas", "pufi", "kacagas"], words: true, react: 0.8 },
-    { speed: 1, pals: ["bwr", "yb", "wbr", "by", "rwb"], faces: ["mosoly", "meglepett", "nyelv", "csucsor", "kacsintas", "pufi", "kacagas", "kancsi", "kukucs", "kukucs"], words: true, react: 1 },
-    { speed: 1, pals: ["yb", "bwr", "by", "wbr", "rwb"], faces: ["mosoly", "meglepett", "nyelv", "csucsor", "kacagas", "kukucs", "kukucs", "integetes", "integetes", "tapsolas", "tapsolas", "babazas", "babazas"], words: true, react: 1 },
+    { speed: 0.8, pals: ["bwr", "wbr", "rwb"], faces: ["mosoly", "meglepett", "nyelv", "csucsor", "kacsintas", "pufi", "kacagas", "csiki"], words: true, react: 0.8 },
+    { speed: 1, pals: ["bwr", "yb", "wbr", "by", "rwb"], faces: ["mosoly", "meglepett", "nyelv", "csucsor", "kacsintas", "pufi", "kacagas", "kancsi", "kukucs", "kukucs", "ekkora", "csiki"], words: true, react: 1 },
+    { speed: 1, pals: ["yb", "bwr", "by", "wbr", "rwb"], faces: ["mosoly", "meglepett", "nyelv", "csucsor", "kacagas", "kukucs", "kukucs", "integetes", "integetes", "tapsolas", "tapsolas", "babazas", "babazas", "ekkora", "ekkora", "csiki"], words: true, react: 1 },
   ];
 
   /* ================= Grimaszok ================= */
   // eL/eR szemnyitás, brow szemöldök, mw szájszélesség, mo nyitás, cu mosoly, ro kerek száj, to nyelv, pf pufi arc, tilt fejdöntés
-  const BASE = { eL: 1, eR: 1, brow: 0.2, mw: 0.45, mo: 0.15, cu: 0.6, ro: 0, to: 0, pf: 0, tilt: 0, xg: 0 };
+  const BASE = { eL: 1, eR: 1, brow: 0.2, mw: 0.45, mo: 0.15, cu: 0.6, ro: 0, to: 0, pf: 0, tilt: 0, xg: 0, sq: 0 };
   const FACES = {
-    mosoly:    { eL: 1, eR: 1, brow: 0.25, mw: 0.55, mo: 0.3, cu: 1 },
+    mosoly:    { eL: 1, eR: 1, brow: 0.25, mw: 0.55, mo: 0.3, cu: 1, sq: 0.35 },
     meglepett: { eL: 1.3, eR: 1.3, brow: 1, mw: 0.22, mo: 1, cu: 0, ro: 1 },
     nyelv:     { eL: 0.85, eR: 0.85, brow: 0.3, mw: 0.45, mo: 0.55, cu: 0.5, to: 1, tilt: 0.08 },
-    kacsintas: { eL: 1, eR: 0.04, brow: 0.4, mw: 0.5, mo: 0.08, cu: 1, tilt: -0.1 },
+    kacsintas: { eL: 1, eR: 0.04, brow: 0.4, mw: 0.5, mo: 0.08, cu: 1, tilt: -0.1, sq: 0.4 },
     pufi:      { eL: 0.55, eR: 0.55, brow: -0.2, mw: 0.12, mo: 0, cu: 0, ro: 1, pf: 1 },
     kacagas:   { eL: 0.08, eR: 0.08, brow: 0.6, mw: 0.62, mo: 0.95, cu: 1 },
     csucsor:   { eL: 1, eR: 1, brow: 0.5, mw: 0.1, mo: 0.35, cu: 0, ro: 1 },
     kancsi:    { eL: 1.1, eR: 1.1, brow: 0.7, mw: 0.35, mo: 0.4, cu: 0.3, to: 0.6, xg: 1 },
     kukucs:    { eL: 1.2, eR: 1.2, brow: 0.8, mw: 0.6, mo: 0.6, cu: 1 },
     alvas:     { eL: 0, eR: 0, brow: 0.1, mw: 0.25, mo: 0, cu: 0.5, tilt: 0.12 },
-    integetes: { eL: 1, eR: 1, brow: 0.5, mw: 0.55, mo: 0.35, cu: 1, tilt: -0.06 },
-    tapsolas:  { eL: 1.1, eR: 1.1, brow: 0.6, mw: 0.55, mo: 0.45, cu: 1 },
+    integetes: { eL: 1, eR: 1, brow: 0.5, mw: 0.55, mo: 0.35, cu: 1, tilt: -0.06, sq: 0.3 },
+    tapsolas:  { eL: 1.1, eR: 1.1, brow: 0.6, mw: 0.55, mo: 0.45, cu: 1, sq: 0.3 },
+    ekkora:    { eL: 1.25, eR: 1.25, brow: 1, mw: 0.5, mo: 0.75, cu: 1 },
+    csiki:     { eL: 0.9, eR: 0.9, brow: 0.7, mw: 0.55, mo: 0.55, cu: 1, sq: 0.55, tilt: 0.05 },
     babazas:   { eL: 1.1, eR: 1.1, brow: 0.5, mw: 0.35, mo: 0.1, cu: 0.6 },
   };
   const full = (n) => Object.assign({}, BASE, FACES[n]);
@@ -282,13 +284,13 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
 
   /* ================= Állapot ================= */
   let W = 0, H = 0;
-  let age = AGES[1], speed = 1, bgMode = "plain";
+  let age = AGES[1], ageIdx = 1, speed = 1, bgMode = "plain";
   let curName = "mosoly", cur = full("mosoly"), from = full("mosoly"), to = full("mosoly");
   let order = [], idx = -1, tMorph = 1, hold = 0, faceCount = 0;
   let palList = age.pals, palI = 0, palFrom = PAL[palList[0]], palTo = palFrom, palT = 1;
   let blink = 0, nextBlink = 2.5, bob = 0, ringPhase = 0, last = performance.now();
   let react = 0, gaze = { x: 0, y: 0 }, gazeT = { x: 0, y: 0 }, lastReact = 0;
-  let peekFired = false, asleep = false, dim = 0, sessionEnd = 0;
+  let peekFired = false, popFired = false, heartFired = false, asleep = false, dim = 0, sessionEnd = 0;
 
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -304,7 +306,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   addEventListener("resize", resize); resize();
 
   function setAge(i) {
-    age = AGES[i] || AGES[1];
+    age = AGES[i] || AGES[1]; ageIdx = AGES.indexOf(age);
     speed = age.speed;
     order = shuffle([...age.faces]); idx = -1;
     palList = age.pals; palI = 0; palFrom = palTo = PAL[palList[0]]; palT = 1;
@@ -313,7 +315,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   function goFace(name) {
     from = Object.assign({}, cur);
     to = full(name); curName = name;
-    tMorph = 0; hold = 0; peekFired = false;
+    tMorph = 0; hold = 0; peekFired = false; popFired = false; heartFired = false;
   }
   function nextFace() {
     idx++;
@@ -334,7 +336,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   }
   function mixToHex(a, b, t) { const A = hex(a), B = hex(b); return "#" + A.map((v, i) => Math.round(lerp(v, B[i], t)).toString(16).padStart(2, "0")).join(""); }
 
-  const peekLimit = () => ({ kukucs: 3.8, integetes: 3.4, tapsolas: 3.4, babazas: 3.2 })[curName] || 2.8;
+  const peekLimit = () => ({ kukucs: 3.8, integetes: 3.4, tapsolas: 3.4, babazas: 3.2, ekkora: 3.4, csiki: 3.4, pufi: 3.0, csucsor: 3.0, kancsi: 3.0, nyelv: 3.0 })[curName] || 2.8;
   let clapOpen = true, babbleStart = -1;
   const gestureIn = () => (tMorph < 1 ? 0 : Math.min(1, hold / 0.35) * Math.min(1, Math.max(0, (peekLimit() - hold) / 0.35)));
   const clapGap = () => 0.5 + 0.5 * Math.cos(hold * 8);   // 1 = szétnyitva, 0 = összecsapva
@@ -360,6 +362,8 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     } else if (!asleep) {
       hold += dt * s;
       if (curName === "kukucs" && hold > 1.9 && !peekFired) { peekFired = true; react = 0.5; sfx("kukucs"); }
+      if (curName === "pufi" && hold > 1.75 && !popFired) { popFired = true; lastSound = 0; sfx("pukk"); }
+      if (curName === "csucsor" && hold > 1.25 && !heartFired) { heartFired = true; hearts.push({ t: 0, x: 0.3, y: 0.3, dx: 0.7 }, { t: -0.3, x: 0.3, y: 0.3, dx: 0.35 }); }
       if (curName === "tapsolas" && gestureIn() > 0.5) {
         const g = clapGap();
         if (clapOpen && g < 0.08) { clapOpen = false; clap(); }
@@ -368,6 +372,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
       if (hold > peekLimit()) nextFace();
     }
     if (palT < 1) palT = Math.min(1, palT + dt / 2.5);
+    updateHands(dt);
 
     if (!asleep) {
       nextBlink -= dt;
@@ -384,152 +389,243 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   }
 
   /* ================= Rajzolás ================= */
+  // A baba feje, csíkos rugdalózója, karjai és kezei. Minden szín a korhoz illő, nagy kontrasztú palettából jön.
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const hands = { "-1": { x: -0.72, y: 1.4, a: -0.28, sp: 0.35, sc: 1, wg: 0, pt: 0 }, "1": { x: 0.72, y: 1.4, a: 0.28, sp: 0.35, sc: 1, wg: 0, pt: 0 } };
+  let hearts = [], pacsi = null;
+  function layout() { const R = Math.min(W * 0.34, H * 0.29); return { R, cx: W / 2, cy: H / 2 - R * 0.36 }; }
+
+  function restPose(side) {
+    return { x: side * 0.72, y: 1.4 + Math.sin(bob * 1.4 + side) * 0.02, a: side * 0.28, sp: 0.35, sc: 1, wg: curName === "mosoly" ? 0.25 : 0, pt: 0 };
+  }
+  function mixPose(a, b, w) { const o = {}; for (const k in a) o[k] = lerp(a[k], b[k], w); return o; }
+  const P_ = (x, y, a, sp, sc = 1, wg = 0, pt = 0) => ({ x, y, a, sp, sc, wg, pt });
+  // gesztusok: [célpóz, súly 0..1]; a súly a grimasz elején felfut, a végén lecseng
+  function gesturePose(side) {
+    const gi = gestureIn(), hh = hold;
+    switch (curName) {
+      case "integetes": return side > 0 ? [P_(1.08, -0.02, 0.2 + Math.sin(hh * 7) * 0.45, 1, 1.05), gi] : null;
+      case "tapsolas": { const g = clapGap(); return [P_(side * (0.13 + 0.38 * g), 0.98, -side * (0.35 - 0.2 * g), 0.7, 1.05), gi]; }
+      case "kukucs": return [P_(side * 0.37, -0.17, -side * 0.12, 0.25, 1.4), handsAmount()];
+      case "meglepett": return [P_(side * 1.0, 0.34, -side * 0.35, 1), gi];
+      case "nyelv": return [P_(side * 1.2, -0.3, side * 0.45, 1, 1, 1), gi];
+      case "pufi": { const pr = clamp((hh - 1.3) / 0.45, 0, 1); return [P_(side * (1.42 - 0.3 * pr), 0.24, -side * 1.25, 0.85), gi]; }
+      case "csucsor": if (side < 0) return null; return hh < 1.2 ? [P_(0.1, 0.45, -0.25, 0.3, 0.95), gi] : [P_(1.15, 0.05, 0.7, 1), gi];
+      case "kacagas": return [P_(side * 0.4, 1.55 + Math.sin(hh * 18) * 0.03, side * 0.7, 0.5), gi];
+      case "kancsi": return [P_(side * 0.2, 0.1, -side * 0.55, 0, 0.9, 0, 1), gi];
+      case "babazas": if (side < 0) return null; return [P_(0.1 + 0.16 * babbleMouth(), 0.47, -0.35, 0.6, 0.95), gi];
+      case "alvas": return [P_(0.98 + side * 0.04, 0.42 + side * 0.1, 1.25, 0.15, 0.95), Math.min(1, tMorph * 1.5)];
+      case "ekkora": return [P_(side * 1.38, -1.05 + Math.sin(hh * 5) * 0.04, side * 0.35, 1, 1.05, 0.3), gi];
+      case "csiki": return [P_(side * (0.55 - 0.12 * gi), 0.95, -side * 0.2, 1, 1.15 + 0.45 * gi, 1), gi];
+    }
+    return null;
+  }
+  function pacsiPose(side) {
+    if (!pacsi || pacsi.side !== side) return null;
+    const t = pacsi.t, w = t < 0.3 ? ease(t / 0.3) : t < 0.8 ? 1 : Math.max(0, 1 - (t - 0.8) / 0.35);
+    return [P_(pacsi.x, pacsi.y, side * 0.1, 1, 1.45), w];
+  }
+  function updateHands(dt) {
+    const k = Math.min(1, dt * 12);
+    for (const side of [-1, 1]) {
+      let tgt = restPose(side);
+      const g = gesturePose(side); if (g && g[1] > 0) tgt = mixPose(tgt, g[0], g[1]);
+      const pp = pacsiPose(side); if (pp && pp[1] > 0) tgt = mixPose(tgt, pp[0], pp[1]);
+      const h = hands[side]; for (const key in tgt) h[key] = lerp(h[key], tgt[key], k);
+    }
+    if (pacsi) { const before = pacsi.t; pacsi.t += dt; if (before < 0.3 && pacsi.t >= 0.3) clap(); if (pacsi.t > 1.2) pacsi = null; }
+    for (const ht of hearts) ht.t += dt;
+    hearts = hearts.filter((ht) => ht.t < 1.6);
+  }
+
   function draw() {
-    const P = currentPal();
+    const P = currentPal(), L = layout(), R = L.R;
+    const accent = P.red !== P.ink ? P.red : P.ink;
     ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
-    const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.34;
 
     if (bgMode === "rings" && !asleep) {
-      const maxR = Math.hypot(W, H) / 2, step = R * 0.5;
+      const maxR = Math.hypot(W, H), step = R * 0.5;
       ctx.lineWidth = step * 0.3; ctx.strokeStyle = mixCol(P.bg, P.ring, 0.55);
       const off = (ringPhase % 1) * step;
-      for (let r = R * 1.15 + off; r < maxR + step; r += step) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); }
+      for (let r = R * 1.15 + off; r < maxR + step; r += step) { ctx.beginPath(); ctx.arc(L.cx, L.cy, r, 0, Math.PI * 2); ctx.stroke(); }
     }
 
     // hatásos arc = aktuális grimasz + érintésre adott meglepődés
     const c = {}; const rk = react * age.react * 0.8;
     for (const k in BASE) c[k] = lerp(cur[k], SURPRISE[k], rk);
     const bm = babbleMouth(); if (bm > 0) c.mo = Math.max(c.mo, 0.1 + 0.55 * bm);
-    const blinkK = blink > 0 ? Math.sin(blink * Math.PI) : 0;
+    if (curName === "pufi" && popFired) { const k = clamp((hold - 1.75) / 0.15, 0, 1); c.pf *= 1 - k; c.ro = lerp(c.ro, 1, k); c.mo = lerp(c.mo, 0.35, k); }
+    const shake = curName === "kacagas" ? Math.sin(bob * 28) * R * 0.012 * gestureIn() : 0;
 
     ctx.save();
-    ctx.translate(cx, cy + Math.sin(bob * 1.4) * R * 0.04);
-    ctx.rotate(c.tilt + Math.sin(bob * 0.9) * 0.04);
+    ctx.translate(L.cx + shake, L.cy + Math.sin(bob * 1.4) * R * 0.04);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    drawBody(P, R, accent);
+    ctx.save(); ctx.rotate(c.tilt + Math.sin(bob * 0.9) * 0.04); drawHead(P, R, c, accent); ctx.restore();
+    drawArmsHands(P, R);
+    drawHearts(P, R, accent);
+    ctx.restore();
 
+    if (dim > 0) { ctx.fillStyle = `rgba(0,0,0,${dim})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  function drawBody(P, R, accent) {
+    ctx.beginPath();
+    ctx.moveTo(-R * 0.38, R * 0.86);
+    ctx.bezierCurveTo(-R * 0.95, R * 0.95, -R * 1.08, R * 1.6, -R * 1.12, R * 3.4);
+    ctx.lineTo(R * 1.12, R * 3.4);
+    ctx.bezierCurveTo(R * 1.08, R * 1.6, R * 0.95, R * 0.95, R * 0.38, R * 0.86);
+    ctx.closePath();
+    ctx.fillStyle = P.face; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.fillStyle = accent;
+    for (let y = R * 1.18; y < R * 3.4; y += R * 0.42) ctx.fillRect(-R * 1.3, y, R * 2.6, R * 0.2);
+    ctx.restore();
+    ctx.lineWidth = R * 0.05; ctx.strokeStyle = P.ink; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, R * 0.93, R * 0.44, R * 0.15, 0, 0, Math.PI * 2); ctx.fillStyle = accent; ctx.fill(); ctx.stroke();
+  }
+
+  function drawHead(P, R, c, accent) {
     const fx = R * (1 + 0.14 * c.pf), fy = R * (1 - 0.03 * c.pf);
-    ctx.fillStyle = P.face;
-    ctx.beginPath(); ctx.ellipse(0, 0, fx, fy, 0, 0, Math.PI * 2); ctx.fill();
-
-    const ch = Math.max(c.pf, c.cu * 0.6);
-    if (ch > 0.02 && P.red !== P.ink) {
-      ctx.globalAlpha = Math.min(1, ch); ctx.fillStyle = P.red;
-      const cr = R * (0.13 + 0.07 * c.pf);
-      ctx.beginPath(); ctx.arc(-fx * 0.62, R * 0.2, cr, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(fx * 0.62, R * 0.2, cr, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 1;
+    ctx.strokeStyle = P.ink; ctx.fillStyle = P.face;
+    // fülek
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.arc(s * fx * 0.97, R * 0.04, R * 0.21, 0, Math.PI * 2); ctx.fillStyle = P.face; ctx.fill(); ctx.lineWidth = R * 0.045; ctx.stroke();
+      ctx.beginPath(); ctx.arc(s * fx * 0.99, R * 0.05, R * 0.1, s > 0 ? -Math.PI * 0.55 : Math.PI * 0.45, s > 0 ? Math.PI * 0.55 : Math.PI * 1.55); ctx.lineWidth = R * 0.035; ctx.stroke();
     }
+    // arc
+    ctx.beginPath(); ctx.ellipse(0, 0, fx, fy, 0, 0, Math.PI * 2); ctx.fillStyle = P.face; ctx.fill(); ctx.lineWidth = R * 0.045; ctx.stroke();
+    // hajtincs
+    for (const [lw, col] of [[R * 0.11, P.face], [R * 0.06, P.ink]]) { // világos szegély, hogy sötét háttéren is látsszon
+      ctx.lineWidth = lw; ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.moveTo(-R * 0.04, -fy * 0.97);
+      ctx.bezierCurveTo(-R * 0.1, -fy * 1.27, R * 0.27, -fy * 1.32, R * 0.21, -fy * 1.1);
+      ctx.bezierCurveTo(R * 0.17, -fy * 0.98, R * 0.03, -fy * 1.05, R * 0.09, -fy * 1.16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-R * 0.17, -fy * 0.96); ctx.quadraticCurveTo(-R * 0.3, -fy * 1.14, -R * 0.12, -fy * 1.2); ctx.stroke();
+    }
+    ctx.strokeStyle = P.ink;
 
     // szemek
-    const ex = R * 0.36, ey = -R * 0.18, ew = R * 0.15, eh = R * 0.2;
+    const blinkK = blink > 0 ? Math.sin(blink * Math.PI) : 0;
+    const ex = R * 0.36, ey = -R * 0.16, ew = R * 0.15, eh = R * 0.2;
     for (const side of [-1, 1]) {
       const x = side * ex;
-      const openRaw = side < 0 ? c.eL : c.eR;
-      const open = Math.max(0, openRaw * (1 - blinkK));
+      const open = Math.max(0, (side < 0 ? c.eL : c.eR) * (1 - blinkK));
       const gx = c.xg > 0.5 ? -side * 0.7 : gaze.x, gy = gaze.y;
-      ctx.fillStyle = P.ink; ctx.strokeStyle = P.ink; ctx.lineCap = "round";
+      ctx.fillStyle = P.ink; ctx.strokeStyle = P.ink;
       if (open > 0.22) {
-        const ox = x + gx * ew * 0.35, oy = ey + gy * eh * 0.25;
-        ctx.beginPath(); ctx.ellipse(ox, oy, ew, eh * open, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = P.face;
-        ctx.beginPath(); ctx.arc(ox + ew * 0.3 + gx * ew * 0.15, oy - eh * open * 0.32 + gy * eh * 0.15, ew * 0.32, 0, Math.PI * 2); ctx.fill();
+        const ox = x + gx * ew * 0.35, oy = ey + gy * eh * 0.25, oh = eh * open;
+        ctx.beginPath(); ctx.ellipse(ox, oy, ew, oh, 0, 0, Math.PI * 2); ctx.fill();
+        if (open > 0.6) { // szempillák
+          ctx.lineWidth = R * 0.032;
+          for (let k = 0; k < 3; k++) {
+            const an = -Math.PI / 2 + side * (0.45 + k * 0.3), x0 = ox + Math.cos(an) * ew * 0.92, y0 = oy + Math.sin(an) * oh * 0.92;
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(an) * R * 0.07, y0 + Math.sin(an) * R * 0.07); ctx.stroke();
+          }
+        }
+        ctx.fillStyle = P.face; // két csillanás
+        ctx.beginPath(); ctx.arc(ox + ew * 0.3 + gx * ew * 0.15, oy - oh * 0.32 + gy * eh * 0.15, ew * 0.32, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ox - ew * 0.3 + gx * ew * 0.1, oy + oh * 0.35, ew * 0.13, 0, Math.PI * 2); ctx.fill();
+        if (c.sq > 0.02) { // mosolygós hunyorítás: az arc felnyomja az alsó szemhéjat
+          ctx.beginPath(); ctx.ellipse(ox, oy + oh * (1.55 - 0.75 * c.sq), ew * 1.5, oh * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+        }
       } else {
         ctx.lineWidth = R * 0.07;
         ctx.beginPath();
-        if (asleep || curName === "alvas") {           // alvó szem: ∪
-          ctx.moveTo(x - ew * 1.05, ey - eh * 0.1);
-          ctx.quadraticCurveTo(x, ey + eh * 0.7, x + ew * 1.05, ey - eh * 0.1);
-        } else {                                         // nevető szem: ∩
-          ctx.moveTo(x - ew * 1.05, ey + eh * 0.15);
-          ctx.quadraticCurveTo(x, ey - eh * 0.75, x + ew * 1.05, ey + eh * 0.15);
-        }
+        if (asleep || curName === "alvas") { ctx.moveTo(x - ew * 1.05, ey - eh * 0.1); ctx.quadraticCurveTo(x, ey + eh * 0.7, x + ew * 1.05, ey - eh * 0.1); }
+        else { ctx.moveTo(x - ew * 1.05, ey + eh * 0.15); ctx.quadraticCurveTo(x, ey - eh * 0.75, x + ew * 1.05, ey + eh * 0.15); }
         ctx.stroke();
       }
       ctx.lineWidth = R * 0.06;
-      const by = ey - eh * 1.25 - R * 0.12 * c.brow;
+      const by = ey - eh * 1.3 - R * 0.12 * c.brow;
       ctx.beginPath();
       ctx.moveTo(x - ew * 1.1, by - side * R * 0.03 * c.brow);
       ctx.quadraticCurveTo(x, by - R * 0.06, x + ew * 1.1, by + side * R * 0.03 * c.brow);
       ctx.stroke();
     }
 
-    // száj
-    const my = R * 0.38, mw = R * c.mw;
-    ctx.fillStyle = P.ink; ctx.strokeStyle = P.ink;
-    ctx.lineWidth = R * 0.07; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    const ro = c.ro;
-    const botY = my + R * 0.12 * c.cu + R * 0.42 * c.mo;
-    if (ro < 0.99) {
-      ctx.globalAlpha = 1 - ro;
-      const corner = my - R * 0.12 * c.cu;
-      const topY = my + R * 0.02 * c.cu - R * 0.05 * c.mo;
-      ctx.beginPath();
-      ctx.moveTo(-mw, corner);
-      ctx.quadraticCurveTo(0, topY, mw, corner);
-      ctx.quadraticCurveTo(0, botY, -mw, corner);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      if (c.to > 0.02 && c.mo > 0.1) {
-        ctx.save(); ctx.clip(); ctx.fillStyle = P.red === P.ink ? P.face : P.red;
-        ctx.beginPath(); ctx.ellipse(0, botY - R * 0.02, mw * 0.55, R * 0.16 * c.to + R * 0.02, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      }
+    // pirospozsgás arc (a szemek után, hogy a hunyorítás ne takarja)
+    const ch = Math.max(c.pf, c.cu * 0.6);
+    if (ch > 0.02 && P.red !== P.ink) {
+      ctx.globalAlpha = Math.min(1, ch); ctx.fillStyle = P.red;
+      const cr = R * (0.13 + 0.07 * c.pf);
+      ctx.beginPath(); ctx.arc(-fx * 0.64, R * 0.22, cr, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(fx * 0.64, R * 0.22, cr, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
     }
-    if (ro > 0.01) {
-      ctx.globalAlpha = ro;
-      const rx = Math.max(R * 0.07, mw * 0.9), ry = R * (0.06 + 0.22 * c.mo);
-      ctx.beginPath(); ctx.ellipse(0, my + R * 0.04, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-    if (c.to > 0.02 && c.mo > 0.3) {
-      ctx.fillStyle = P.red === P.ink ? P.face : P.red;
-      ctx.strokeStyle = P.ink; ctx.lineWidth = R * 0.035;
-      ctx.beginPath(); ctx.ellipse(0, botY + R * 0.03, mw * 0.42 * c.to, R * 0.15 * c.to, 0, 0, Math.PI); ctx.fill();
-      if (P.red === P.ink) ctx.stroke();
-    }
 
-    // integetés és tapsolás
-    const gi = gestureIn();
-    if (gi > 0.01 && (curName === "integetes" || curName === "tapsolas")) {
-      const handCol = P.red === P.ink ? P.ink : P.red;
-      if (curName === "integetes") {
-        const ang = Math.sin(hold * 7) * 0.5;
-        drawHand(lerp(fx * 1.9, fx * 0.98, ease(gi)), R * 0.05, ang, R * 0.95, handCol, P.bg);
-      } else {
-        const g = clapGap(), y = R * 0.98;
-        for (const side of [-1, 1]) drawHand(side * (R * 0.2 + R * 0.38 * g), lerp(y + R, y, ease(gi)), side * (0.25 + 0.25 * g), R * 0.8, handCol, P.bg);
+    // orr
+    ctx.strokeStyle = P.ink; ctx.lineWidth = R * 0.045;
+    ctx.beginPath(); ctx.arc(0, R * 0.1, R * 0.075, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+
+    // száj: egyetlen alakzat, ami a mosolyból folyamatosan "O"-vá alakul (nincs áttetsző dupla száj)
+    const my = R * 0.42, mw = R * c.mw;
+    const corner = my - R * 0.12 * c.cu, topY = my + R * 0.02 * c.cu - R * 0.05 * c.mo, botY = my + R * 0.12 * c.cu + R * 0.42 * c.mo;
+    const rx = Math.max(R * 0.07, mw * 0.9), ry = R * (0.06 + 0.22 * c.mo), ecy = my + R * 0.04;
+    const q = (p0, p1, p2, t) => (1 - t) * (1 - t) * p0 + 2 * (1 - t) * t * p1 + t * t * p2;
+    const N = 18, pts = [];
+    for (let i = 0; i <= N; i++) { const t = i / N, an = Math.PI + Math.PI * t; pts.push([lerp(q(-mw, 0, mw, t), Math.cos(an) * rx, c.ro), lerp(q(corner, topY, corner, t), ecy + Math.sin(an) * ry, c.ro)]); }
+    for (let i = 1; i < N; i++) { const t = i / N, an = Math.PI * t; pts.push([lerp(q(mw, 0, -mw, t), Math.cos(an) * rx, c.ro), lerp(q(corner, botY, corner, t), ecy + Math.sin(an) * ry, c.ro)]); }
+    const mouthPath = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
+    mouthPath(); ctx.fillStyle = P.ink; ctx.fill(); ctx.lineWidth = R * 0.07; ctx.strokeStyle = P.ink; ctx.stroke();
+    const inner = P.red !== P.ink ? P.red : P.face;
+    if (c.mo > 0.25) {
+      ctx.save(); mouthPath(); ctx.clip();
+      const bottomY = lerp(q(corner, botY, corner, 0.5), ecy + ry, c.ro);
+      ctx.fillStyle = inner; ctx.beginPath(); ctx.ellipse(0, bottomY, mw * 0.5 + R * 0.03, R * (0.08 + 0.08 * c.mo), 0, 0, Math.PI * 2); ctx.fill();
+      if (ageIdx >= 2 && c.ro < 0.6) { // két kis fog
+        const topMid = lerp(q(corner, topY, corner, 0.5), ecy - ry, c.ro);
+        ctx.fillStyle = P.face; ctx.fillRect(-R * 0.1, topMid - R * 0.03, R * 0.085, R * 0.09); ctx.fillRect(R * 0.015, topMid - R * 0.03, R * 0.085, R * 0.09);
       }
+      ctx.restore();
     }
-
-    // kukucs: két tenyér a szemek előtt
-    const h = handsAmount();
-    if (h > 0.01) {
-      const handCol = P.red === P.ink ? P.ink : P.red;
-      for (const side of [-1, 1]) {
-        const hx = lerp(side * fx * 1.9, side * ex * 1.05, h), hy = lerp(ey + R * 0.9, ey, h);
-        ctx.fillStyle = handCol; ctx.strokeStyle = P.bg; ctx.lineWidth = R * 0.04;
-        ctx.beginPath(); ctx.ellipse(hx, hy, ew * 2.3, eh * 1.9, side * 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        for (let f = 0; f < 4; f++) {
-          ctx.beginPath(); ctx.ellipse(hx + side * (-ew * 1.2 + f * ew * 0.8), hy - eh * 1.9, ew * 0.36, eh * 0.75, 0, 0, Math.PI * 2); ctx.fill();
-        }
-      }
+    if (c.to > 0.02 && c.mo > 0.3) { // kinyújtott nyelv
+      ctx.fillStyle = inner; ctx.strokeStyle = P.ink; ctx.lineWidth = R * 0.035;
+      ctx.beginPath(); ctx.ellipse(0, botY + R * 0.03, mw * 0.42 * c.to + 1, R * 0.15 * c.to + 1, 0, 0, Math.PI); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, botY + R * 0.04); ctx.lineTo(0, botY + R * 0.11 * c.to); ctx.stroke();
     }
-    ctx.restore();
-
-    if (dim > 0) { ctx.fillStyle = `rgba(0,0,0,${dim})`; ctx.fillRect(0, 0, W, H); }
   }
 
-  // egyszerű tenyér: tenyér + 4 ujj + hüvelykujj
-  function drawHand(x, y, ang, size, col, edge) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-    ctx.fillStyle = col; ctx.strokeStyle = edge; ctx.lineWidth = size * 0.05;
-    const pw = size * 0.3, ph = size * 0.32;
-    ctx.beginPath(); ctx.ellipse(0, 0, pw, ph, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    for (let f = 0; f < 4; f++) {
-      ctx.beginPath(); ctx.ellipse(-pw * 0.7 + f * pw * 0.47, -ph * 1.25, pw * 0.2, ph * 0.48, (f - 1.5) * 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  function drawArmsHands(P, R) {
+    for (const side of [-1, 1]) {
+      const h = hands[side], sx = side * R * 0.6, sy = R * 1.12;
+      const hx = h.x * R, hy = h.y * R, sc = h.sc;
+      const wx = hx - Math.sin(h.a) * R * 0.26 * sc, wy = hy + Math.cos(h.a) * R * 0.26 * sc; // csukló a tenyér alatt
+      const mx = (sx + wx) / 2 + side * R * 0.32, my = Math.max(sy, wy) + R * 0.08;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, wx, wy);
+      ctx.strokeStyle = P.ink; ctx.lineWidth = R * 0.28; ctx.stroke();
+      ctx.strokeStyle = P.face; ctx.lineWidth = R * 0.19; ctx.stroke();
+      drawHand(hx, hy, h, side, R * 0.5 * sc, P);
     }
-    ctx.beginPath(); ctx.ellipse(pw * 1.05, ph * 0.05, pw * 0.2, ph * 0.42, 0.9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(0, 0, pw * 0.97, ph * 0.97, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // kéz: tenyér + 4 hozzánőtt ujj + hüvelykujj, közös körvonallal
+  function drawHand(x, y, h, side, size, P) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(h.a); ctx.scale(side, 1);
+    const pw = size * 0.42, ph = size * 0.4, sp = h.sp, fingers = [];
+    for (let f = 0; f < 4; f++) {
+      const ang = (f - 1.5) * (0.1 + 0.2 * sp) + (h.wg > 0.01 ? Math.sin(bob * 14 + f * 1.3) * 0.2 * h.wg : 0);
+      let len = size * (0.36 + (f === 1 || f === 2 ? 0.07 : 0)); if (h.pt > 0.5 && f !== 0) len *= 0.35;
+      fingers.push({ bx: -pw * 0.62 + f * pw * 0.41, by: -ph * 0.5, ang, len, w: size * 0.14 });
+    }
+    const shape = (grow) => {
+      ctx.beginPath(); ctx.ellipse(0, 0, pw + grow, ph + grow, 0, 0, Math.PI * 2); ctx.fill();
+      for (const fg of fingers) { ctx.save(); ctx.translate(fg.bx, fg.by); ctx.rotate(fg.ang); ctx.beginPath(); ctx.ellipse(0, -fg.len * 0.5, fg.w * 0.5 + grow, fg.len * 0.5 + grow, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      ctx.save(); ctx.translate(-pw * 0.8, ph * 0.1); ctx.rotate(-0.85 - 0.45 * sp); ctx.beginPath(); ctx.ellipse(0, -size * 0.13, size * 0.08 + grow, size * 0.18 + grow, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    };
+    ctx.fillStyle = P.ink; shape(size * 0.05);
+    ctx.fillStyle = P.face; shape(0);
+    ctx.strokeStyle = P.ink; ctx.lineWidth = size * 0.035; ctx.beginPath(); ctx.arc(pw * 0.05, ph * 0.25, pw * 0.5, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
     ctx.restore();
+  }
+  function drawHearts(P, R, accent) {
+    const col = accent === P.ink ? P.face : accent;
+    for (const ht of hearts) {
+      if (ht.t < 0) continue;
+      const k = ht.t / 1.6, x = (ht.x + ht.dx * k) * R, y = (ht.y - 0.9 * k) * R, s = R * (0.08 + 0.25 * k);
+      ctx.globalAlpha = 1 - k * k; ctx.fillStyle = col; ctx.strokeStyle = P.ink; ctx.lineWidth = R * 0.03;
+      ctx.beginPath(); ctx.moveTo(x, y + s * 0.9); ctx.bezierCurveTo(x - s * 1.4, y - s * 0.1, x - s * 0.7, y - s * 1.2, x, y - s * 0.4);
+      ctx.bezierCurveTo(x + s * 0.7, y - s * 1.2, x + s * 1.4, y - s * 0.1, x, y + s * 0.9); ctx.fill(); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   function frame(now) {
@@ -637,7 +733,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     const now = performance.now();
     if (now - lastSound < 900) return;
     // csend is kell: nem minden grimaszhoz szól, hogy a baba „válaszolhasson”
-    if (!["kukucs", "touch", "alvas", "test", "integetes", "tapsolas", "babazas"].includes(name) && Math.random() < 0.3) return;
+    if (!["kukucs", "touch", "alvas", "test", "integetes", "tapsolas", "babazas", "ekkora", "csiki", "pukk"].includes(name) && Math.random() < 0.3) return;
     lastSound = now;
     const p = age === AGES[0] ? 0.75 : 1;
     switch (name) {
@@ -655,6 +751,9 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
       case "test": coo("a", [300, 470, 290], 0.8); break;
       case "integetes": if (!say("Pá-pá!")) { coo("a", [420, 360], 0.25, 0, p); coo("a", [400, 300], 0.4, 0.35, p); } break;
       case "tapsolas": setTimeout(() => say("Taps, taps!"), 900); break;
+      case "ekkora": if (!say("Ekkora!")) { coo("e", [320, 300], 0.2, 0, p); coo("o", [360, 560, 460], 0.7, 0.25, p); } break;
+      case "csiki": if (!say("Csiki-csiki!")) { for (let i = 0; i < 4; i++) coo("i", [520 + i * 20, 470], 0.14, i * 0.18, p * 0.8); } break;
+      case "pukk": noise(0.06, "bandpass", 800, 1.2, 0.9); tone(260, 0.14, 0, 0.3, "sine", 90); break;
       case "babazas": babbleStart = performance.now(); { const v = ["a", "a", "e"][Math.floor(Math.random() * 3)]; const base = 300 + Math.random() * 60; for (let i = 0; i < 3; i++) { tone(140, 0.04, i * 0.34, 0.35, "sine", 90); coo(v, [base * (i === 2 ? 1.15 : 1), base * (i === 2 ? 0.9 : 1.05)], 0.26, i * 0.34 + 0.02, p); } } break;
     }
   }
@@ -685,7 +784,8 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
 
   /* ================= QR ================= */
   const linkIn = $("link"), qrBox = $("qr");
-  linkIn.value = DEFAULT_LINK;
+  const savedLink = store.get("gb-link");
+  linkIn.value = savedLink && !/github\.io\/gyerekjatek\//.test(savedLink) ? savedLink : DEFAULT_LINK;
   function renderQR() {
     const v = linkIn.value.trim(); store.set("gb-link", v);
     if (!v || typeof qrcode !== "function") { qrBox.innerHTML = ""; return; }
@@ -741,6 +841,8 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     gazeT.y = Math.max(-1, Math.min(1, (y - H / 2) / (H / 2)));
     if (now - lastReact < 1500) return;      // ne pörögjön túl
     lastReact = now; react = 1; lastSound = 0; sfx("touch");
+    const L = layout(); // pacsi: a baba keze a baba ujja felé nyúl
+    pacsi = { t: 0, side: x < W / 2 ? -1 : 1, x: clamp((x - L.cx) / L.R, -1.6, 1.6), y: clamp((y - L.cy) / L.R, -1.2, 1.9) };
   }
 
   const inCorner = (x, y) => x <= CORNER && y <= CORNER;
@@ -778,6 +880,8 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     else { resetHold(); try { speechSynthesis.cancel(); } catch {} }
   });
   addEventListener("blur", () => { if (locked) resetHold(); });
+
+  if (location.search.indexOf("debug") >= 0) window.__gb = { go: (n) => goFace(n), touch: (x, y) => { lastReact = 0; babyTouch(x, y); }, setAge: (i) => setAge(i), state: () => ({ curName, hold, tMorph }) };
 
   /* ================= Telepítés (PWA) ================= */
   let deferred = null;
