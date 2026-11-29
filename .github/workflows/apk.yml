@@ -1,0 +1,48 @@
+# Android alkalmazás (APK) építése és közzététele.
+# Minden olyan módosításnál lefut, ami az android/ mappát érinti, vagy kézzel indítható (Actions › Android APK › Run workflow).
+# Az elkészült fájl mindig ugyanazon a linken érhető el:
+#   https://github.com/strattila90-hue/GYEREKJATEK/releases/download/apk/gyerekjatek.apk
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: APK építése
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Közzététel állandó linken
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk gyerekjatek.apk
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk gyerekjatek.apk \
+            --title "Gyerekjáték Android alkalmazás" \
+            --notes "Telepítés: töltsd le a gyerekjatek.apk fájlt a telefonon, nyisd meg, és engedélyezd az ismeretlen forrásból való telepítést. A játékok tartalma a weboldalról frissül, ezért új APK csak ritkán kell." \
+            --latest
