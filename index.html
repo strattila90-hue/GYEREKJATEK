@@ -157,13 +157,14 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
         <button class="btn primary" id="install" type="button" hidden>Telepítés a telefonra</button>
         <button class="btn" id="copy" type="button">Link másolása</button>
         <button class="btn" id="share" type="button" hidden>Megosztás</button>
+        <button class="btn" id="upd" type="button">Frissítés</button>
         <a class="btn primary" id="apk" href="https://github.com/strattila90-hue/GYEREKJATEK/releases/download/apk/gyerekjatek.apk" style="text-decoration:none">Android alkalmazás (APK)</a>
       </div>
       <p class="apk-note" style="font-size:.85rem;opacity:.85;margin:10px 0 0">Androidon: töltsd le, nyisd meg, és engedélyezd a telepítést ismeretlen forrásból. A játékok a weboldalról frissülnek, új APK ritkán kell.</p>
     </div>
   </section>
 
-  <footer>Rövid, közös játékra készült. A WHO 2 éves kor alatt nem ajánl képernyőt, ezért a Grimasz Babát a szülővel együtt, időzítve használjátok.</footer>
+  <footer><span id="ver"></span> Rövid, közös játékra készült. A WHO 2 éves kor alatt nem ajánl képernyőt, ezért a Grimasz Babát a szülővel együtt, időzítve használjátok.</footer>
 </main>
 
 <script>
@@ -185,6 +186,10 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     $("share").hidden = false;
     $("share").addEventListener("click", () => navigator.share({ title: "Gyerekjáték", url: URL_ }).catch(() => {}));
   }
+
+  // Frissítés: a játékok maguktól frissülnek; ez a gomb kézzel kényszeríti ki
+  $("upd").addEventListener("click", () => { $("upd").textContent = "Frissítés…"; if (window.GYJ_forceUpdate) window.GYJ_forceUpdate(); else location.reload(); });
+  addEventListener("load", () => { if (window.GYJ_VERSION) $("ver").textContent = "Verzió: " + window.GYJ_VERSION + "."; });
 
   // Telepítés
   let deferred = null;
