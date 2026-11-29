@@ -6,6 +6,7 @@ Játékok a legkisebbeknek, egy helyen. Telepíthető webapp: QR-kóddal bárki 
 
 | Játék | Kor | Mappa |
 |---|---|---|
+| **Brekike**: gondozós játék. Egy békapetéből kikelő ebihalat kell minden nap etetni, fürdetni, játszani vele és elaltatni; a gondozott napokkal a valódi életciklus szerint nő (pete, ebihal, hátsó lábak, négy láb, kisbéka, béka). Ételek (ebihal- és békaeledel, napi egy süti), ruhák és színek érméért, felpróbálással. Kisjátékok: Légyfogó (számolás), Párkereső (memória), Sorrend (életciklus), Ugrálj velem (mozgás). Szülői beállítások: napi játékidő (15/20/30 perc vagy korlátlan), korosztály, gyors bemutató mód, név; a lakat gombot 3 mp-ig nyomva tartva. Nem tud elpusztulni, nincs reklám, offline működik. | 3–7 év | `brekike/` |
 | **Ugri Béka**: koppints a levélre, és a béka odaugrik. 6 békafajta, 300 pálya, „Kicsiknek” (mindig könnyű) és „Nagyoknak” (a végére nagyon nehéz) mód, zene. | 3 év felett | `ugri-beka/` |
 | **Grimasz Baba**: nagy kontrasztú, grimaszoló baba-figura kezekkel, dajkanyelv-szerű hanggal. Integet, tapsol, kukucsozik, puszit dob, „Ekkora!”, csiki-csiki; érintésre pacsi. Bújócska, állatok és tárgyak, testrészek, anya és apa. Szülői beállítások: mi legyen benne, saját hangfelvétel, saját fotó anyának és apának (csak a telefonon tárolódik). Időzítő (2–20 perc vagy korlátlan), lezárás, feloldás a bal felső sarok 15 mp-es nyomva tartásával. | 0–12 hónap (alapból 9–12) | `grimasz-baba/` |
 | **Színes formák**: húzd a formát a helyére; kimondja a színt és a formát, körről körre több forma. | 2–3 év | `szin-forma/` |

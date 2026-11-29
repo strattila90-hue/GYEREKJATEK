@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Gyerekjáték</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Játékok kicsiknek: Ugri Béka, Grimasz Baba és Színes formák.">
+<meta name="description" content="Játékok kicsiknek: Brekike, Ugri Béka, Grimasz Baba és Színes formák.">
 <meta name="theme-color" content="#1b3fd1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -75,6 +75,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: c
 .t-beka .go { background: var(--leaf); }
 .t-baba .go { background: var(--red); }
 .t-forma .go { background: #ff8a1f; }
+.t-brekike .age { background: #c6f2a8; }
 
 .parents { background: var(--mat-deep); border-radius: 26px; padding: 22px; display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; }
 @media (max-width: 560px) { .parents { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
@@ -104,6 +105,16 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
   </header>
 
   <section class="games" aria-label="Játékok">
+    <a class="tile t-brekike" href="brekike/">
+      <canvas id="cvBrekike" aria-hidden="true"></canvas>
+      <div class="body">
+        <div>
+          <h2>Brekike</h2>
+          <p>Gondozd a kis ebihalat: etesd, fürdesd, altasd, és békává nő!</p>
+        </div>
+        <span class="age">3–7 év<small>&nbsp;</small></span>
+      </div>
+    </a>
     <a class="tile t-beka" href="ugri-beka/">
       <canvas id="cvBeka" aria-hidden="true"></canvas>
       <div class="body">
@@ -270,7 +281,42 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       c.fillStyle = INK; c.beginPath(); c.arc(x - S * 0.28, y - S * 0.05 + (i === 2 ? S * 0.2 : 0), S * 0.12, 0, Math.PI * 2); c.arc(x + S * 0.28, y - S * 0.05 + (i === 2 ? S * 0.2 : 0), S * 0.12, 0, Math.PI * 2); c.fill();
     }
   }
-  function loop(t) { beka(t); baba(t); forma(t); if (!reduced) requestAnimationFrame(loop); }
+  function brekike(t) {
+    const [c, w, h] = setup($("cvBrekike")), INK = "#24331f";
+    c.fillStyle = "#cdf2ab"; c.fillRect(0, 0, w, h); c.fillStyle = "#d9a066"; c.fillRect(0, h * 0.72, w, h * 0.28);
+    c.lineJoin = "round"; c.lineCap = "round"; c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(0, h * 0.72); c.lineTo(w, h * 0.72); c.stroke();
+    // gömb akvárium ebihallal
+    const bx = w * 0.27, by = h * 0.5, R = Math.min(w, h) * 0.3;
+    c.save(); c.beginPath(); c.arc(bx, by, R, 0, Math.PI * 2); c.clip();
+    c.fillStyle = "#6cc6ea"; c.fillRect(bx - R, by - R * 0.45, R * 2, R * 2);
+    const tx = bx + Math.sin(t / 900) * R * 0.3, ty = by + R * 0.15, dir = Math.cos(t / 900) > 0 ? -1 : 1, s = R * 0.3;
+    c.save(); c.translate(tx, ty); c.scale(dir, 1);
+    c.fillStyle = "#9fb08a"; c.beginPath(); c.moveTo(s * 0.5, -s * 0.4);
+    for (let i = 0; i <= 10; i++) { const u = i / 10; c.lineTo(s * 0.5 + u * s * 1.4, Math.sin(t / 110 - u * 4) * u * s * 0.2 - (1 - u) * s * 0.4); }
+    for (let i = 10; i >= 0; i--) { const u = i / 10; c.lineTo(s * 0.5 + u * s * 1.4, Math.sin(t / 110 - u * 4) * u * s * 0.2 + (1 - u) * s * 0.4); }
+    c.closePath(); c.fill(); c.lineWidth = 2.5; c.stroke();
+    c.fillStyle = "#55673a"; c.beginPath(); c.ellipse(0, 0, s * 0.62, s * 0.54, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    for (const sx of [-1, 1]) { c.fillStyle = "#fff"; c.beginPath(); c.arc(sx * s * 0.26, -s * 0.18, s * 0.17, 0, Math.PI * 2); c.fill(); c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(sx * s * 0.26, -s * 0.16, s * 0.08, 0, Math.PI * 2); c.fill(); }
+    c.restore(); c.restore();
+    c.lineWidth = 4; c.beginPath(); c.arc(bx, by, R, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 5; c.beginPath(); c.arc(bx, by, R * 0.82, Math.PI * 1.1, Math.PI * 1.35); c.stroke(); c.strokeStyle = INK;
+    // béka koronával a levélen
+    const fx = w * 0.68, fs = Math.min(w, h) * 0.2, fy = h * 0.66 - Math.abs(Math.sin(t / 500)) * h * 0.05;
+    c.fillStyle = "#6cc24a"; c.lineWidth = 3.5; c.beginPath(); c.ellipse(fx, h * 0.8, fs * 1.4, fs * 0.32, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.save(); c.translate(fx, fy); c.fillStyle = "#7ccf4a";
+    for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * fs * 0.62, fs * 0.45, fs * 0.36, fs * 0.28, sx * 0.5, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    c.beginPath(); c.ellipse(0, fs * 0.25, fs * 0.66, fs * 0.6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(0, -fs * 0.18, fs * 0.78, fs * 0.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = "#eaf7bf"; c.beginPath(); c.ellipse(0, fs * 0.38, fs * 0.4, fs * 0.36, 0, 0, Math.PI * 2); c.fill();
+    for (const sx of [-1, 1]) { c.fillStyle = "#7ccf4a"; c.beginPath(); c.arc(sx * fs * 0.38, -fs * 0.58, fs * 0.27, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(sx * fs * 0.38, -fs * 0.58, fs * 0.18, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = INK; c.beginPath(); c.arc(sx * fs * 0.38, -fs * 0.56, fs * 0.09, 0, Math.PI * 2); c.fill(); }
+    c.lineWidth = 3; c.beginPath(); c.moveTo(-fs * 0.42, -fs * 0.1); c.quadraticCurveTo(0, fs * 0.15, fs * 0.42, -fs * 0.1); c.stroke();
+    c.fillStyle = "#ffcf26"; c.lineWidth = 3; c.beginPath(); const k = fs * 0.36, ky = -fs * 0.86;
+    c.moveTo(-k, ky); c.lineTo(-k * 1.1, ky - k * 0.8); c.lineTo(-k * 0.5, ky - k * 0.35); c.lineTo(0, ky - k); c.lineTo(k * 0.5, ky - k * 0.35); c.lineTo(k * 1.1, ky - k * 0.8); c.lineTo(k, ky); c.closePath(); c.fill(); c.stroke();
+    c.restore();
+  }
+  function loop(t) { brekike(t); beka(t); baba(t); forma(t); if (!reduced) requestAnimationFrame(loop); }
   requestAnimationFrame(loop);
   addEventListener("resize", () => { if (reduced) loop(0); });
 })();

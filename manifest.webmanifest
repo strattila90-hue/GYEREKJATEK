@@ -1,7 +1,7 @@
 {
   "name": "Gyerekjáték",
   "short_name": "Gyerekjáték",
-  "description": "Játékok kicsiknek: Ugri Béka és Grimasz Baba.",
+  "description": "Játékok kicsiknek: Brekike, Ugri Béka, Grimasz Baba és Színes formák.",
   "lang": "hu",
   "start_url": "./",
   "scope": "./",
