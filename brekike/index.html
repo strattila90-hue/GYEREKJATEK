@@ -694,6 +694,8 @@ function drawTad(c, o, sk){
   if(st >= 3) for(const sx of [-1, 1]){ limb(c, [[sx * 44, 6], [sx * 62, 18], [sx * 60, 32]], 8, leg); toes(c, sx * 60, 34, PI / 2 + sx * 0.3, 8, leg, 3, 0.5); }
   // test
   c.beginPath(); c.ellipse(0, 0, 56, 48, 0, 0, TAU); fs(c, body, lw);
+  { const g = c.createRadialGradient(-22, -24, 4, 0, 0, 62); g.addColorStop(0, "rgba(255,255,255,.28)"); g.addColorStop(0.55, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(10,25,5,.22)");
+    c.beginPath(); c.ellipse(0, 0, 56, 48, 0, 0, TAU); c.fillStyle = g; c.fill(); }
   c.beginPath(); c.ellipse(0, 22, 36, 20, 0, 0, TAU); c.fillStyle = "rgba(255,240,190,.28)"; c.fill();
   c.fillStyle = "rgba(255,226,140,.55)"; for(const [x, y, r] of [[-30, -28, 3], [-14, -36, 2.4], [28, -30, 2.6], [40, -10, 2.2], [-42, -6, 2.4], [16, 30, 2], [-20, 34, 2]]){ c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
   c.beginPath(); c.ellipse(-22, -26, 16, 8, -0.4, 0, TAU); c.fillStyle = "rgba(255,255,255,.18)"; c.fill();
@@ -721,6 +723,9 @@ function drawFrog(c, o, sk){
   const parts = (fn) => { c.beginPath(); c.ellipse(0, -14, 72, 46, 0, 0, TAU); fn(); c.beginPath(); c.ellipse(0, 34, 56, 52, 0, 0, TAU); fn();
     for(const sx of [-1, 1]){ c.beginPath(); c.arc(sx * 36, -54, 26, 0, TAU); fn(); } };
   ol(c, lw * 2); parts(() => c.stroke()); c.fillStyle = base; parts(() => c.fill());
+  // lágy fény-árnyék a testen (egy közös útvonal, hogy az átfedéseknél ne legyen csík)
+  { const g = c.createRadialGradient(-30, -46, 8, 0, 6, 128); g.addColorStop(0, "rgba(255,255,255,.3)"); g.addColorStop(0.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(20,45,10,.22)");
+    c.beginPath(); c.ellipse(0, -14, 72, 46, 0, 0, TAU); c.moveTo(56, 34); c.ellipse(0, 34, 56, 52, 0, 0, TAU); for(const sx of [-1, 1]){ c.moveTo(sx * 36 + 26, -54); c.arc(sx * 36, -54, 26, 0, TAU); } c.fillStyle = g; c.fill(); }
   c.beginPath(); c.ellipse(-26, -34, 22, 10, -0.3, 0, TAU); c.fillStyle = "rgba(255,255,255,.2)"; c.fill();
   if(sk.spot){ c.fillStyle = sk.spot; for(const [x, y, r] of [[-14, -38, 5], [16, -42, 4], [-52, -18, 4.5], [54, -14, 5], [0, -28, 3], [-44, 20, 4], [46, 24, 3.6]]){ c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } }
   c.beginPath(); c.ellipse(0, 46, 38, 34, 0, 0, TAU); c.fillStyle = sk.belly; c.fill();
@@ -1220,6 +1225,7 @@ function layout(){
   const R = Math.min(base * 1.55, sh * 0.42, W * 0.4);
   bowl = { x: W / 2, y: floorY - R * 0.86, R };
   $("say").style.top = Math.max(sceneTop - 2, 0) + "px";
+  ball.x = null;
 }
 addEventListener("resize", () => { layout(); });
 
@@ -1247,6 +1253,12 @@ function roomLight(g, hz, rug){
   const m = Math.max(W, H); gr = g.createRadialGradient(W / 2, H * 0.45, m * 0.42, W / 2, H * 0.45, m * 0.78); gr.addColorStop(0, "rgba(60,40,20,0)"); gr.addColorStop(1, "rgba(60,40,20,.18)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
 }
 // A fal előtti tárgyakat a padló fölé vágjuk, mintha a fal mellett állnának
+// Napfény az ablakból: lágy, halványan mozgó fénysáv a padlóig
+function sunbeam(c, x, y, w, dir){
+  const h = w * 0.8, a = 0.26 + Math.sin(T / 2200) * 0.04, x1 = x - w / 2, x2 = x + w / 2, fy = floorY + base * 0.15;
+  const g = c.createLinearGradient(x, y, x + dir * w * 1.4, fy); g.addColorStop(0, `rgba(255,244,190,${a})`); g.addColorStop(1, "rgba(255,244,190,0)");
+  c.beginPath(); c.moveTo(x1, y + h * 0.1); c.lineTo(x2, y + h * 0.1); c.lineTo(x2 + dir * w * (dir > 0 ? 1.9 : 1.1), fy); c.lineTo(x1 + dir * w * (dir > 0 ? 1.1 : 1.9), fy); c.closePath(); c.fillStyle = g; c.fill();
+}
 function onWall(c, hz, fn){ c.save(); c.beginPath(); c.rect(0, 0, W, hz); c.clip(); fn(); c.restore(); }
 function dots(g, col, step, r, off){ g.fillStyle = col; for(let y = sceneTop + off; y < W + H; y += step){ if(y > floorY) break; for(let x = ((y / step) % 2) * step / 2; x < W; x += step){ g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } } }
 function drawRoom(c){
@@ -1255,6 +1267,7 @@ function drawRoom(c){
   if(room === "konyha"){
     roomBg(c, "konyha", (g) => { g.fillStyle = "#ffe8b0"; g.fillRect(0, 0, W, hz); g.save(); g.beginPath(); g.rect(0, 0, W, hz); g.clip(); dots(g, "#fff3cf", 38, 3, 6); g.restore();
       floor(g, hz, "#f0b56a", "#f6c88c", true); roomLight(g, hz, ["#ffd27a", "#ff9a3c"]); });
+    if(!night) sunbeam(c, W * 0.2, sceneTop + (hz - sceneTop) * 0.22, Math.min(W * 0.2, 120 * UI), 1);
     onWall(c, hz, () => { win(c, W * 0.2, sceneTop + (hz - sceneTop) * 0.22, Math.min(W * 0.2, 120 * UI), night, "#ff9a3c");
       rainbowPlate(c, W * 0.62, sceneTop + (hz - sceneTop) * 0.28, Math.min(W * 0.38, 200 * UI)); });
   } else if(room === "furdo"){
@@ -1275,6 +1288,7 @@ function drawRoom(c){
     roomBg(c, "alvas" + sleeping, (g) => { g.fillStyle = sleeping ? "#5a4aa0" : "#c4b5f7"; g.fillRect(0, 0, W, hz);
       g.fillStyle = sleeping ? "#6a5ab4" : "#d3c7fa"; for(let x = 20; x < W; x += 56){ g.beginPath(); star(g, x, sceneTop + 20 + ((x / 56) % 2) * 40, 6 * UI); g.fill(); }
       floor(g, hz, sleeping ? "#4a3c88" : "#9a83e6", sleeping ? "#54459a" : "#a993ea", false); roomLight(g, hz, sleeping ? ["#6a5ab4", "#8f7fd6"] : ["#e9e2ff", "#b9a6f5"]); });
+    if(!night && !sleeping) sunbeam(c, W * 0.76, sceneTop + (hz - sceneTop) * 0.24, Math.min(W * 0.2, 120 * UI), -1);
     onWall(c, hz, () => { win(c, W * 0.76, sceneTop + (hz - sceneTop) * 0.24, Math.min(W * 0.2, 120 * UI), night || sleeping, "#9a80f5");
       // éjjeli szekrény
       const nx = W * 0.14, nw = Math.min(W * 0.18, 100 * UI);
@@ -1287,11 +1301,15 @@ function drawRoom(c){
       const cols = ["#ef4b3b", "#ffcf26", "#47b6f0", "#ff7eb6", "#9a80f5"], fl = 12 * UI;
       for(let i = 1; i < 10; i++){ const u = i / 10, x = u * W, y = gy + (1 - Math.pow(2 * u - 1, 2)) * 20; g.beginPath(); g.moveTo(x - fl, y); g.lineTo(x + fl, y); g.lineTo(x, y + fl * 2); g.closePath(); fs(g, cols[i % 5], 2.5); }
       floor(g, hz, "#d9a066", "#e3b07a", true); roomLight(g, hz, ["#ffcf26", "#ef4b3b"]); });
-    // labda és kockák
-    c.save(); c.translate(W * 0.12, fy - base * 0.18); IT.i_fun(c, base * 0.24); c.restore();
-    const kx = W * 0.86, ks = Math.min(base * 0.36, 44 * UI);
-    [["#ef4b3b", "A", 0, 0], ["#47b6f0", "B", 1, 0], ["#ffcf26", "C", 0.5, 1]].forEach(([col, ch, i, j]) => { const x = kx - ks + i * ks * 1.02, y = fy - ks * (j + 1) - j * 2; rrect(c, x - ks / 2, y, ks, ks, 6); fs(c, col, 3);
-      c.font = `800 ${ks * 0.62}px "Baloo 2", system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff"; c.fillText(ch, x, y + ks * 0.55); });
+    // labda (koppintásra pattog) és betűkockák (koppintásra ugranak és kimondják a betűt)
+    ball.r = base * 0.24 * 0.78; if(ball.x === null){ ball.x = W * 0.12; ball.y = fy - ball.r; ball.vx = ball.vy = 0; }
+    c.beginPath(); c.ellipse(ball.x, fy - 2, ball.r * (0.9 - Math.min(0.5, (fy - ball.r - ball.y) / (base * 2))), ball.r * 0.18, 0, 0, TAU); c.fillStyle = "rgba(36,51,31,.16)"; c.fill();
+    c.save(); c.translate(ball.x, ball.y); c.rotate(ball.rot); IT.i_fun(c, base * 0.24); c.restore();
+    const kx = W * 0.86, ks = Math.min(base * 0.36, 44 * UI); blockBoxes = [];
+    [["#ef4b3b", "A", 0, 0], ["#47b6f0", "B", 1, 0], ["#ffcf26", "C", 0.5, 1]].forEach(([col, ch, i, j]) => { const hop = Math.sin(blocks[ch] * PI) * ks * 0.7, x = kx - ks + i * ks * 1.02, y = fy - ks * (j + 1) - j * 2 - hop;
+      blockBoxes.push({ x, y: y + ks / 2, s: ks, ch });
+      c.save(); c.translate(x, y + ks / 2); c.rotate(Math.sin(blocks[ch] * PI * 2) * 0.25); rrect(c, -ks / 2, -ks / 2, ks, ks, 6); fs(c, col, 3);
+      c.font = `800 ${ks * 0.62}px "Baloo 2", system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff"; c.fillText(ch, 0, ks * 0.05); c.restore(); });
   } else if(room === "wc"){
     roomBg(c, "wc", (g) => { g.fillStyle = "#e4f9f3"; g.fillRect(0, 0, W, hz);
       g.fillStyle = "#d4f4ea"; const ts = 30 * UI; g.fillRect(0, hz - ts * 3, W, ts * 3); ol(g, 2, "#b9eadb"); g.beginPath(); for(let x = 0; x < W; x += ts){ g.moveTo(x, hz - ts * 3); g.lineTo(x, hz); } for(let y = hz; y > hz - ts * 3.1; y -= ts){ g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
@@ -1379,6 +1397,12 @@ function drawBowlBack(c){
   c.fillStyle = "rgba(255,255,255,.28)"; c.fillRect(x - R, y - R, R * 2, R * 2);
   const g = c.createLinearGradient(0, wy, 0, y + R); g.addColorStop(0, "#8fdcf5"); g.addColorStop(1, "#3fa7d8"); c.fillStyle = g;
   c.beginPath(); c.moveTo(x - R, wy); for(let i = 0; i <= 20; i++){ const u = i / 20; c.lineTo(x - R + u * 2 * R, wy + Math.sin(T / 500 + u * 9) * 2.5); } c.lineTo(x + R, y + R); c.lineTo(x - R, y + R); c.closePath(); c.fill();
+  // napfénysávok és lebegő apró szemcsék a vízben
+  for(let i = 0; i < 3; i++){ const x0 = x - R * 0.55 + i * R * 0.45 + Math.sin(T / 2600 + i * 2.1) * R * 0.1, sw = R * (0.12 + 0.05 * Math.sin(T / 1700 + i));
+    const lg = c.createLinearGradient(0, wy, 0, y + R * 0.8); lg.addColorStop(0, "rgba(255,255,255,.26)"); lg.addColorStop(1, "rgba(255,255,255,0)");
+    c.beginPath(); c.moveTo(x0, wy); c.lineTo(x0 + sw, wy); c.lineTo(x0 + sw - R * 0.3, y + R * 0.8); c.lineTo(x0 - R * 0.34, y + R * 0.8); c.closePath(); c.fillStyle = lg; c.fill(); }
+  c.fillStyle = "rgba(255,255,255,.55)";
+  for(let i = 0; i < 9; i++){ const u = ((i * 0.37 + T / 26000) % 1) * 1.6 - 0.8, v = 0.65 - (((i * 0.61 + T / (14000 + i * 900)) % 1) * 1.1); c.beginPath(); c.arc(x + u * R, y + v * R, R * 0.012 + (i % 3), 0, TAU); c.fill(); }
   c.fillStyle = "#f3d58e"; c.beginPath(); c.ellipse(x, y + R * 0.92, R * 0.85, R * 0.2, 0, 0, TAU); c.fill();
   for(const [u, col] of [[-0.35, "#ff9a3c"], [-0.1, "#fff"], [0.25, "#9a80f5"], [0.42, "#ef4b3b"]]){ c.beginPath(); c.ellipse(x + u * R, y + R * 0.78, R * 0.06, R * 0.04, 0, 0, TAU); c.fillStyle = col; c.fill(); ol(c, 2); c.stroke(); }
   for(const [u, h, col] of [[-0.55, 0.55, "#4f9a2e"], [-0.45, 0.4, "#5fae3e"], [0.55, 0.5, "#4f9a2e"]]){ c.beginPath(); c.moveTo(x + u * R, y + R * 0.8);
@@ -1401,7 +1425,7 @@ function drawPad(c){
 }
 
 /* ====================== Animációk, részecskék ====================== */
-const A = { hop: 0, shake: 0, giggle: 0, sac: 0, sacT: 0, yawn: 0, blink: 0, nextBlink: 2, idle: 6, wobble: 0, wet: 0, happyT: 0 };
+const A = { hug: 0, hop: 0, shake: 0, giggle: 0, sac: 0, sacT: 0, yawn: 0, blink: 0, nextBlink: 2, idle: 6, wobble: 0, wet: 0, happyT: 0 };
 let parts = [], eating = null, bubbles = [], shower = 0, soap = 0, specks = [], speckN = 0, hint = null, needT = 18, patBudget = 6, patT = 0;
 function addP(p){ parts.push(Object.assign({ vx: 0, vy: -40, life: 1, max: 1, size: 12 }, p)); if(parts.length > 140) parts.shift(); }
 function hearts(n, x, y){ for(let i = 0; i < n; i++) addP({ type: "heart", x: x + rnd(-30, 30), y: y + rnd(-10, 10), vx: rnd(-30, 30), vy: rnd(-90, -50), life: 1.3, max: 1.3, size: rnd(9, 14), col: pick(["#ff5f8f", "#ff7eb6", "#ef4b3b"]) }); }
@@ -1413,6 +1437,7 @@ function curFace(){
   if(sleeping) return { eyes: "closed", mouth: "smile" };
   if(wcS.busy > 0) return wcS.act === "pisi" ? { eyes: "closed", mouth: "o" } : { eyes: "happy", mouth: "grin" };
   if(eating){ if(eating.phase === "chew") return { eyes: "happy", mouth: "chew" }; if(eating.phase === "tongue" || eating.near) return { eyes: "wide", mouth: "open" }; return { eyes: "wide", mouth: "smile" }; }
+  if(A.hug > 0) return { eyes: "closed", mouth: "smile" };
   if(A.giggle > 0) return { eyes: "happy", mouth: "grin" };
   if(A.shake > 0) return { eyes: "open", mouth: "flat" };
   if(A.yawn > 0) return { eyes: "closed", mouth: "yawn" };
@@ -1463,7 +1488,8 @@ function update(dt){
   pet.lookT -= dt; if(pet.lookT < 0){ pet.lookT = rnd(1.5, 3.5); pet.tlook = { x: rnd(-0.8, 0.8), y: rnd(-0.4, 0.6) }; }
   if(pet.tlook){ pet.look.x += (pet.tlook.x - pet.look.x) * Math.min(1, dt * 6); pet.look.y += (pet.tlook.y - pet.look.y) * Math.min(1, dt * 6); }
   // animációk
-  A.hop = Math.max(0, A.hop - dt * 2); A.shake = Math.max(0, A.shake - dt); A.giggle = Math.max(0, A.giggle - dt); A.yawn = Math.max(0, A.yawn - dt); A.wobble = Math.max(0, A.wobble - dt * 2.5); A.wet = Math.max(0, A.wet - dt);
+  A.hop = Math.max(0, A.hop - dt * 2); A.shake = Math.max(0, A.shake - dt); A.giggle = Math.max(0, A.giggle - dt); A.yawn = Math.max(0, A.yawn - dt); A.wobble = Math.max(0, A.wobble - dt * 2.5); A.wet = Math.max(0, A.wet - dt); A.hug = Math.max(0, A.hug - dt);
+  updateVisitor(dt); updateToys(dt);
   if(A.sacT > 0){ A.sacT -= dt; A.sac = Math.max(0, Math.sin((0.9 - A.sacT) / 0.9 * PI * 2)); } else A.sac = 0;
   A.nextBlink -= dt; if(A.nextBlink < 0){ A.blink = 0.13; A.nextBlink = rnd(2.2, 5); } A.blink = Math.max(0, A.blink - dt);
   patT += dt; if(patT > 10){ patT = 0; patBudget = Math.min(6, patBudget + 1); }
@@ -1526,6 +1552,7 @@ function draw(){
   for(const b of bubbles){ c.beginPath(); c.arc(pet.x + b.x, pet.y + b.y + Math.sin(T / 400 + b.r) * 1.5, b.r, 0, TAU); c.fillStyle = "rgba(240,250,255,.8)"; c.fill(); ol(c, 2, "#8cc6e6"); c.stroke();
     c.beginPath(); c.arc(pet.x + b.x - b.r * 0.35, pet.y + b.y - b.r * 0.35, b.r * 0.25, 0, TAU); c.fillStyle = "#fff"; c.fill(); }
   if(sleeping){ c.fillStyle = "rgba(14,12,50,.5)"; c.fillRect(0, 0, W, H); }
+  drawVisitor(c);
   drawParts(c);
   if(n && !sleeping && !eating && S.stage > 0 && !gameOpen()) thought(c, n);
   if(hint) drawHint(c, hint);
@@ -1584,6 +1611,9 @@ cv.addEventListener("pointerdown", (e) => {
     const left = RAINBOW.filter((k) => !(S.rainbow || []).includes(k)); sfx.pop();
     talk(left.length ? "Egyél minden színből! Még ezek hiányoznak: " + left.map((k) => RB_NAME[k]).join(", ") + "." : "Ma már minden színből ettél. Ügyes!"); down = null; return; }
   if(S.stage === 0){ if(Math.hypot(x - pet.x, y - pet.y) < pet.s * 1.2) tapEgg(); return; }
+  if(tapVisitor(x, y) || tapToy(x, y)){ down = null; return; }
+  // hosszan nyomva: ölelés
+  if(!sleeping && !eating && Math.hypot(x - pet.x, y - pet.y) < pet.s * 1.0) down.hugT = setTimeout(() => { if(down && down.moved < 14){ down.hugged = true; hugPet(); } }, 650);
   if(room === "furdo" && isTad()){ const hit = specks.findIndex((p) => Math.hypot(x - (bowl.x + p.u * bowl.R), y - (bowl.y + p.v * bowl.R)) < Math.max(30, bowl.R * 0.13)); if(hit >= 0){ removeSpeck(hit); down = null; return; } }
   look(x, y);
 });
@@ -1591,6 +1621,9 @@ cv.addEventListener("pointermove", (e) => {
   const x = e.clientX, y = e.clientY;
   if(!down){ if(e.pointerType === "mouse") look(x, y); return; }
   const d = Math.hypot(x - down.lx, y - down.ly); down.moved += d; down.lx = x; down.ly = y; look(x, y);
+  if(down.moved > 14) clearTimeout(down.hugT);
+  // simogatás, csiklandozás (a fürdőben a béka szappanozása marad)
+  if(!(room === "furdo" && S.stage >= 4) && S.stage > 0 && !sleeping && !eating && Math.hypot(x - pet.x, y - pet.y) < pet.s * 1.1){ down.rub = (down.rub || 0) + d; if(down.rub > 240){ down.rub = 0; tickle(); } }
   if(room === "furdo" && S.stage >= 4 && !shower && Math.hypot(x - pet.x, y - pet.y) < pet.s * 1.15){
     soap += d; S.stats.clean = Math.min(85, S.stats.clean + d * 0.03); hint = null;
     if(d > 0 && Math.random() < d / 22 && bubbles.length < 46){ bubbles.push({ x: x - pet.x + rnd(-6, 6), y: y - pet.y + rnd(-6, 6), r: rnd(6, 14) }); sfx.rub(); }
@@ -1599,12 +1632,70 @@ cv.addEventListener("pointermove", (e) => {
   }
 });
 cv.addEventListener("pointerup", (e) => {
-  if(!down) return; const d = down; down = null;
+  if(!down) return; const d = down; down = null; clearTimeout(d.hugT); if(d.hugged) return;
   if(S.stage > 0 && d.moved < 14 && Math.hypot(e.clientX - pet.x, e.clientY - pet.y) < pet.s * 1.0) patPet();
 });
 cv.addEventListener("pointercancel", () => { down = null; });
 function look(x, y){ const dx = (x - pet.x) / (pet.s * 2), dy = (y - (pet.y - pet.s * 0.4)) / (pet.s * 2); pet.tlook = { x: clamp(dx * pet.dir, -1, 1), y: clamp(dy, -1, 1) }; pet.lookT = 2.5; }
-let soapTold = false;
+let soapTold = false, tickleT = 0, tickleN = 0;
+function tickle(){
+  if(T - tickleT < 1300) return; tickleT = T; tickleN++;
+  A.giggle = 1.1; A.wobble = 0.8; sfx.giggle(); hearts(2, pet.x, pet.y - pet.s * 0.6);
+  if(tickleN % 3 === 1) talk(pick(["Hihihi, ez csiklandoz!", "Hihi! Még, még!", "Jaj, de csiklandós vagyok!"]));
+  if(patBudget > 0){ patBudget--; S.stats.fun = Math.min(100, S.stats.fun + 2.5); renderMeters(); }
+}
+function hugPet(){
+  A.hug = 1.8; A.giggle = 0; sfx.ding();
+  addP({ type: "heart", x: pet.x, y: pet.y - pet.s * 0.9, vx: 0, vy: -55, life: 1.8, max: 1.8, size: 26 * UI, col: "#ff5f8f" }); hearts(3, pet.x, pet.y - pet.s * 0.5);
+  talk(pick(["De jó egy ölelés!", "Szeretlek!", "Úgy örülök, hogy itt vagy!"]));
+  if(patBudget > 0){ patBudget--; S.stats.fun = Math.min(100, S.stats.fun + 3); renderMeters(); }
+}
+
+/* Látogató: nappal lepke, este szentjánosbogár repül át a szobán. Ha elkapod, kapsz egy érmét (naponta legfeljebb 8). */
+let vis = null, visT = 20;
+function catchLeft(){ if(S.catchDay !== today()){ S.catchDay = today(); S.catchN = 0; } return 8 - (S.catchN || 0); }
+function updateVisitor(dt){
+  if(!vis){ if(S.stage > 0 && !sleeping && !gameOpen() && $("parent").hidden){ visT -= dt; if(visT < 0){ visT = rnd(35, 70); if(catchLeft() > 0){ const dir = Math.random() < 0.5 ? 1 : -1;
+      vis = { x: dir > 0 ? -40 : W + 40, y0: sceneTop + (floorY - sceneTop) * rnd(0.2, 0.5), y: 0, dir, t: 0, night: isNight() }; } } } return; }
+  vis.t += dt; vis.x += vis.dir * Math.max(70, W / 10) * dt; vis.y = vis.y0 + Math.sin(vis.t * 1.9) * 38 * UI + Math.sin(vis.t * 5.3) * 7 * UI;
+  if(!eating && Math.random() < dt * 2) look(vis.x, vis.y);
+  if(vis.x < -60 || vis.x > W + 60 || sleeping || gameOpen()) vis = null;
+}
+function drawVisitor(c){
+  if(!vis) return; const s = 24 * UI;
+  c.save(); c.translate(vis.x, vis.y);
+  if(vis.night){ const g = c.createRadialGradient(0, 0, 1, 0, 0, s * 2.4); g.addColorStop(0, "rgba(255,250,170,.95)"); g.addColorStop(0.3, "rgba(255,230,90,.5)"); g.addColorStop(1, "rgba(255,230,90,0)");
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * 2.4, 0, TAU); c.fill(); c.beginPath(); c.arc(0, 0, s * 0.32, 0, TAU); c.fillStyle = "#fffbd0"; c.fill(); }
+  else { c.scale(vis.dir, 0.55 + 0.45 * Math.abs(Math.sin(vis.t * 13))); IT.lepke(c, s); }
+  c.restore();
+}
+function tapVisitor(x, y){
+  if(!vis || Math.hypot(x - vis.x, y - vis.y) > 56 * UI) return false;
+  sparkles(12, vis.x, vis.y, 24); S.catchN = (S.catchN || 0) + 1; addCoins(1); A.giggle = 0.7;
+  talk(vis.night ? pick(["Elkaptad a szentjánosbogarat! Világít a pocakja.", "Ügyes! A szentjánosbogár este világít."]) : pick(["Elkaptad a lepkét! Ügyes vagy!", "Hopp, megvan a lepke!", "Szép színes lepke! Kapsz egy érmét."]));
+  vis = null; save(); return true;
+}
+
+/* Játszószoba: a labda pattog és gurul, a betűkockák ugranak és kimondják a betűjüket */
+const ball = { x: null, y: 0, vx: 0, vy: 0, rot: 0, r: 20 }, blocks = { A: 0, B: 0, C: 0 }; let blockBoxes = [];
+function updateToys(dt){
+  for(const k in blocks) blocks[k] = Math.max(0, blocks[k] - dt * 2.2);
+  if(room !== "jatek" || ball.x === null) return;
+  const r = ball.r, fl = floorY - r;
+  ball.vy += 1500 * UI * dt; ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+  if(ball.y > fl){ ball.y = fl; if(ball.vy > 260 * UI) sfx.pop(); ball.vy = Math.abs(ball.vy) > 120 * UI ? -ball.vy * 0.55 : 0; ball.vx *= Math.pow(0.35, dt); }
+  if(ball.x < r){ ball.x = r; ball.vx = Math.abs(ball.vx) * 0.7; } else if(ball.x > W - r){ ball.x = W - r; ball.vx = -Math.abs(ball.vx) * 0.7; }
+  if(Math.abs(ball.vx) < 4) ball.vx = 0; ball.rot += ball.vx * dt / r;
+  if(Math.abs(ball.vx) > 60 && !eating && Math.random() < dt * 4) look(ball.x, ball.y);
+}
+function tapToy(x, y){
+  if(room !== "jatek") return false;
+  if(ball.x !== null && Math.hypot(x - ball.x, y - ball.y) < ball.r * 1.7){
+    ball.vx = (ball.x < W / 2 ? 1 : -1) * rnd(520, 820) * UI; ball.vy = -rnd(620, 820) * UI; sfx.pop(); A.giggle = 0.5; look(ball.x, ball.y);
+    if(Math.random() < 0.3) talk(pick(["Hopp, pattog a labda!", "Gurul a labda!", "Rúgd még egyszer!"])); return true; }
+  for(const b of blockBoxes) if(Math.abs(x - b.x) < b.s * 0.65 && Math.abs(y - b.y) < b.s * 0.65){ blocks[b.ch] = 1; sfx.pop(); speak(b.ch); look(b.x, b.y); return true; }
+  return false;
+}
 function patPet(){
   if(sleeping){ talk("Psszt... alszik."); return; }
   if(eating) return;
