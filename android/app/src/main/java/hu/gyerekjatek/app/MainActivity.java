@@ -30,7 +30,7 @@ import java.util.Locale;
 
 /**
  * Gyerekjáték: könnyű Android-burok a weboldal köré.
- * - teljes képernyő, a képernyő nem alszik el játék közben
+ * - teljes képernyő, a képernyő nem alszik el játék közben (a weboldal elengedheti: AndroidScreen.keepOn(false))
  * - a játékok tartalma a weboldalról frissül (offline a weboldal saját gyorsítótárából)
  * - a böngészős felolvasót a telefon magyar felolvasójával pótolja
  * - mikrofon a saját hangfelvételhez, fájlválasztó a fotókhoz
@@ -89,6 +89,7 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new TtsBridge(), "AndroidTTS");
+        web.addJavascriptInterface(new ScreenBridge(), "AndroidScreen");
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(web, TTS_SHIM, Collections.singleton("https://" + HOST));
         }
@@ -105,6 +106,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) view.evaluateJavascript(TTS_SHIM, null);
+                setKeepOn(true); // új oldalon újra ébren tartjuk a képernyőt
             }
 
             @Override
@@ -147,6 +149,16 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START);
+    }
+
+    private void setKeepOn(boolean on) {
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    /** A weboldal elengedheti a képernyőt (pl. az altatós játék végén), hogy a telefon magától elsötétüljön. */
+    private class ScreenBridge {
+        @JavascriptInterface public void keepOn(boolean on) { runOnUiThread(() -> setKeepOn(on)); }
     }
 
     private class TtsBridge {

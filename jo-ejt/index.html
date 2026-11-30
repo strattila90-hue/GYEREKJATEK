@@ -1035,15 +1035,18 @@ function ending() {
   [...box.querySelectorAll(".wl")].forEach((w, i) => at(t0 + 2500 + i * 1300, () => { w.classList.add("out"); sfx("spark"); }));
   at(t0 + 2500 + LIGHTS.length * 1300, () => { box.classList.add("sleep"); fadeMusic(30); });
   at(t0 + 5000 + LIGHTS.length * 1300, () => $("final").classList.add("on"));
-  at(t0 + 9000 + LIGHTS.length * 1300, () => $("again").classList.add("on"));
+  at(t0 + 9000 + LIGHTS.length * 1300, () => { $("again").classList.add("on"); keepScreen(false); });
 }
+
+// Az Android app ébren tartja a képernyőt; a mese végén elengedjük, hogy a telefon magától elsötétüljön
+function keepScreen(on) { try { if (window.AndroidScreen) window.AndroidScreen.keepOn(on); } catch {} }
 
 /* ───────────── Gombok ───────────── */
 $("goShort").addEventListener("click", () => start(false));
 $("goLong").addEventListener("click", () => start(true));
 $("next").addEventListener("click", (e) => { e.stopPropagation(); goNext(); });
 $("snd").addEventListener("click", (e) => { e.stopPropagation(); audioInit(); setSound(!A.on); });
-$("againBtn").addEventListener("click", () => { endTimers.forEach(clearTimeout); $("end").hidden = true; $("intro").hidden = false; musicUp(); });
+$("againBtn").addEventListener("click", () => { keepScreen(true); endTimers.forEach(clearTimeout); $("end").hidden = true; $("intro").hidden = false; musicUp(); });
 setSound(A.on);
 // Kezdőlap gomb: 1,2 mp nyomva tartás (nehogy a kicsi véletlenül kilépjen)
 let holdT = 0; const home = $("home");
