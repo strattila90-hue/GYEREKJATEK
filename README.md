@@ -13,6 +13,7 @@ Játékok a legkisebbeknek, egy helyen. Telepíthető webapp: QR-kóddal bárki 
 
 - **Android alkalmazás (APK):** https://github.com/strattila90-hue/GYEREKJATEK/releases/download/apk/gyerekjatek.apk (az `android/` mappából a GitHub Actions építi, `.github/workflows/apk.yml`)
 - `qr-plakat.png`: nyomtatható QR-kód a platform címével
+- `qr-letoltes.png`: nyomtatható QR-kód az Android alkalmazás (APK) letöltéséhez
 - `manifest.webmanifest`, `sw.js`: telepíthetőség és offline működés
 - `update.js`: automatikus frissítés (új verziónál a kezdőlap azonnal, játék közben egy Frissítés gomb, vagy 20 mp tétlenség után magától frissít); a kezdőlapon kézi Frissítés gomb és verziószám
 
