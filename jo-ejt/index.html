@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Jó éjt, állatok!</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1233">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<style>
+/* Esti altatós játék: minden képen egy állat és egy lámpa. A kerek kapcsolóval lekapcsolod a lámpát, az állat elálmosodik és elalszik.
+   Rétegek alulról: festett háttér (#bg) › talaj (#ground) › jelenet (#stage, négyzetes SVG alul középen) › sötétítés (#dark) › kezelőgombok. */
+:root {
+  --night: #0d1233;
+  --ink: #1b1f45;
+  --moon: #ffe9a8;
+  --warm: #ffcf6b;
+  --cream: #fff6e4;
+  --font: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  --u: 1px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--cream); font-family: var(--font); }
+body { -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button { font: inherit; color: inherit; }
+
+#app { position: fixed; inset: 0; overflow: hidden; }
+#bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); }
+#wall { position: absolute; inset: 0; background: linear-gradient(#2a2c66, #20225a 60%, #1a1c4a); }
+#ground { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 190); width: 100%; }
+#stage { position: absolute; bottom: 0; left: 50%; width: calc(var(--u) * 1000); height: calc(var(--u) * 1000); transform: translateX(-50%); overflow: visible; }
+#dark { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 2.4s ease;
+  background: radial-gradient(ellipse at 50% 18%, rgba(14, 20, 62, .38), rgba(5, 7, 28, .7) 75%); }
+.off #dark { opacity: 1; }
+#fade { position: absolute; inset: 0; background: #05061a; pointer-events: none; opacity: 1; transition: opacity .9s ease; z-index: 40; }
+#fx { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+
+/* Állatok: a fej, a szem és a test külön réteg, így tudnak pislogni, ásítani, elaludni */
+.anim .whole, .anim .head, .anim .bodyg, .anim .eye, .anim .yawn, .anim .ear, .anim .tailw, .anim .chick { transform-box: fill-box; }
+.anim .head { transform-origin: 50% 100%; transition: transform 2.6s cubic-bezier(.45, 0, .25, 1); }
+.anim.asleep .head { transform: var(--hs); }
+.anim .bodyg { transform-origin: 50% 100%; animation: breathe 3.4s ease-in-out infinite; }
+.anim.asleep .bodyg { animation: breathe2 5.2s ease-in-out infinite; }
+.anim .eo { transition: opacity .7s; }
+.anim .ec { opacity: 0; transition: opacity .7s; }
+.anim.yawning .eo, .anim.asleep .eo { opacity: 0; }
+.anim.yawning .ec, .anim.asleep .ec { opacity: 1; }
+.anim .eye { transform-origin: 50% 50%; animation: blink 5.5s infinite; }
+.anim .yawn { opacity: 0; transform-origin: 50% 0; transform: scaleY(.3); transition: opacity .4s, transform .9s; }
+.anim.yawning .yawn { opacity: 1; transform: scaleY(1); }
+.anim .smile, .anim .aw { transition: opacity .5s; }
+.anim.yawning .smile, .anim.yawning .aw, .anim.asleep .aw { opacity: 0; }
+.anim .ear { transform-origin: 50% 90%; transition: transform 2s ease; }
+.anim.asleep .ear { transform: var(--es, none); }
+.anim .tailw { transform-origin: 10% 80%; animation: wag 4s ease-in-out infinite; transition: transform 2.4s ease; }
+.anim.asleep .tailw { animation: none; transform: var(--ts, rotate(10deg)); }
+.anim .chick { transition: transform 2.4s ease; }
+.anim.asleep .chick { transform: var(--cs); }
+.anim .whole { transform-origin: 50% 100%; }
+.anim.boing .whole { animation: boing .75s ease; }
+.anim.stir .whole { animation: stir 1s ease; }
+.anim.boing .ear { animation: earw .75s ease; }
+@keyframes breathe { 50% { transform: scale(1.015, 1.03); } }
+@keyframes breathe2 { 50% { transform: scale(1.025, 1.045); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(.1); } }
+@keyframes wag { 50% { transform: rotate(-7deg); } }
+@keyframes boing { 0% { transform: none; } 25% { transform: scale(1.07, .92); } 55% { transform: scale(.95, 1.07) translateY(-14px); } 80% { transform: scale(1.02, .98); } }
+@keyframes stir { 30% { transform: rotate(-1.6deg) scale(1.01); } 65% { transform: rotate(1.2deg); } }
+@keyframes earw { 30% { transform: rotate(-14deg); } 65% { transform: rotate(10deg); } }
+
+/* Gyerek */
+.kid .arm-w { transform-origin: 8% 12%; transition: transform .5s ease; }
+.kid.wave .arm-w { animation: wave 1.6s ease; }
+@keyframes wave { 15%, 85% { transform: rotate(-125deg); } 35%, 65% { transform: rotate(-150deg); } 50% { transform: rotate(-112deg); } }
+
+/* Lámpa */
+.lamp .lit { transition: opacity 1.4s ease; }
+.off .lamp .lit { opacity: 0; }
+.lamp .unlit { opacity: 0; transition: opacity 1.4s ease; }
+.off .lamp .unlit { opacity: 1; }
+.lamp .flame { transform-origin: 50% 100%; animation: flick 1.3s ease-in-out infinite alternate; }
+@keyframes flick { 0% { transform: scale(1, 1); } 40% { transform: scale(.94, 1.06) skewX(2deg); } 100% { transform: scale(1.04, .95) skewX(-2deg); } }
+.lamp .ff { animation: ffly 4s ease-in-out infinite alternate; }
+@keyframes ffly { 50% { transform: translate(6px, -9px); opacity: .5; } 100% { transform: translate(-5px, 4px); } }
+#glow { transition: opacity 1.6s ease; }
+.off #glow { opacity: 0; }
+
+/* Kapcsoló: fa tábla, rajta nagy kerek gomb. Égő lámpánál napsárga villanykörte, lekapcsolva hold. */
+.switch { cursor: pointer; }
+.switch .btn-on, .switch .btn-off { transition: opacity .5s; }
+.switch .btn-off { opacity: 0; }
+.off .switch .btn-on { opacity: 0; }
+.off .switch .btn-off { opacity: 1; }
+.switch .press { transform-origin: 50% 50%; transition: transform .12s; }
+.switch.down .press { transform: scale(.9); }
+.switch .ring { transform-origin: 50% 50%; animation: ring 2.2s ease-out infinite; }
+.off .switch .ring, .done .switch .ring { animation: none; opacity: 0; }
+@keyframes ring { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+
+/* Zzz */
+.zz text { font-family: var(--font); font-weight: 800; fill: #fff4c8; opacity: 0; }
+.asleep-scene .zz text { animation: zz 4.2s ease-in infinite; }
+.asleep-scene .zz text:nth-child(2) { animation-delay: 1.4s; }
+.asleep-scene .zz text:nth-child(3) { animation-delay: 2.8s; }
+@keyframes zz { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: .95; } 100% { opacity: 0; transform: translate(46px, -120px) scale(1.25); } }
+
+/* Szentjánosbogarak */
+.fly { animation: fly 7s ease-in-out infinite alternate; }
+.fly circle { animation: twk 2.3s ease-in-out infinite alternate; }
+@keyframes fly { 33% { transform: translate(30px, -26px); } 66% { transform: translate(-18px, -48px); } 100% { transform: translate(22px, 10px); } }
+@keyframes twk { 0% { opacity: .25; } 100% { opacity: 1; } }
+
+/* Részecskék érintésre */
+.pt { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; animation: pt 1.4s ease-out forwards; }
+@keyframes pt { 0% { transform: translate(0, 0) scale(.4); opacity: 0; } 15% { opacity: 1; transform: translate(0, -10px) scale(1); } 100% { transform: translate(var(--dx), -130px) scale(.8); opacity: 0; } }
+
+/* Kezelők */
+.ui { position: absolute; z-index: 30; }
+.round { width: 58px; height: 58px; border-radius: 50%; border: 3px solid rgba(255, 246, 228, .55); background: rgba(13, 18, 51, .55);
+  display: grid; place-items: center; cursor: pointer; padding: 0; }
+.round svg { width: 30px; height: 30px; }
+.round:focus-visible, .big:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
+#home { top: calc(env(safe-area-inset-top, 0px) + 12px); left: calc(env(safe-area-inset-left, 0px) + 12px); }
+#home .hold { position: absolute; inset: -3px; border-radius: 50%; border: 4px solid var(--moon); clip-path: inset(100% 0 0 0); }
+#home.holding .hold { transition: clip-path 1.2s linear; clip-path: inset(0 0 0 0); }
+#snd { top: calc(env(safe-area-inset-top, 0px) + 12px); right: calc(env(safe-area-inset-right, 0px) + 12px); }
+#snd .x { display: none; }
+#snd.mute .x { display: block; }
+#prog { top: calc(env(safe-area-inset-top, 0px) + 26px); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: none; }
+#prog i { width: 14px; height: 14px; border-radius: 50%; background: rgba(255, 246, 228, .22); border: 2px solid rgba(255, 246, 228, .45); transition: background .6s, box-shadow .6s; }
+#prog i.on { background: var(--moon); box-shadow: 0 0 10px rgba(255, 233, 168, .9); border-color: var(--moon); }
+#prog i.cur { border-color: var(--moon); }
+#next { top: 50%; right: calc(env(safe-area-inset-right, 0px) + 18px); width: 92px; height: 92px; margin-top: -46px; opacity: 0; transform: scale(.6); pointer-events: none;
+  transition: opacity .6s, transform .6s; border-color: var(--moon); background: rgba(255, 233, 168, .16); box-shadow: 0 0 26px rgba(255, 233, 168, .45); }
+#next.show { opacity: 1; transform: none; pointer-events: auto; animation: nudge 2s ease-in-out infinite 1s; }
+#next svg { width: 46px; height: 46px; }
+@keyframes nudge { 50% { transform: translateX(8px); } }
+#hand { position: absolute; z-index: 31; width: 74px; height: 74px; margin: -6px 0 0 -18px; pointer-events: none; opacity: 0; transition: opacity .5s; }
+#hand.show { opacity: 1; animation: tap 1.5s ease-in-out infinite; }
+@keyframes tap { 0%, 100% { transform: translate(18px, 26px); } 45%, 55% { transform: translate(0, 0) scale(.92); } }
+
+/* Kezdő- és záróképernyő */
+.screen { position: absolute; inset: 0; z-index: 35; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px); }
+.cottage { position: absolute; left: 50%; top: 50%; aspect-ratio: 1792 / 1008; transform: translate(-50%, -50%); }
+.cottage img { width: 100%; height: 100%; display: block; }
+.cottage .wl { position: absolute; border-radius: 22%; background: #2a2226; box-shadow: 0 0 6px 3px rgba(42, 34, 38, .85); opacity: 0; transition: opacity 2.5s ease; }
+.cottage .wl.out { opacity: .96; }
+.cottage .night { position: absolute; inset: 0; background: rgba(4, 6, 24, .0); transition: background 6s ease; }
+.cottage.sleep .night { background: rgba(4, 6, 24, .45); }
+.shade { position: absolute; inset: 0; background: linear-gradient(rgba(8, 10, 38, .2), rgba(8, 10, 38, .15) 40%, rgba(8, 10, 38, .72)); }
+.panel { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 640px; }
+h1 { margin: 0; font-weight: 800; font-size: clamp(2.4rem, 8vw, 4.2rem); line-height: 1; color: var(--moon); text-shadow: 0 3px 18px rgba(0, 0, 0, .55); }
+.lead { margin: 0; font-size: clamp(1rem, 3.4vw, 1.3rem); line-height: 1.35; text-shadow: 0 2px 10px rgba(0, 0, 0, .7); max-width: 34ch; }
+.row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.big { appearance: none; cursor: pointer; border: 4px solid var(--moon); border-radius: 999px; background: rgba(13, 18, 51, .72); color: var(--cream);
+  display: flex; align-items: center; gap: 10px; padding: 10px 24px 10px 14px; font-weight: 800; font-size: 1.3rem; box-shadow: 0 0 24px rgba(255, 233, 168, .35); }
+.big.primary { background: var(--moon); color: var(--ink); }
+.big svg { width: 40px; height: 40px; flex: none; }
+.big small { display: block; font-weight: 600; font-size: .8rem; opacity: .85; text-align: left; }
+.big span { text-align: left; line-height: 1.05; }
+.note { font-family: system-ui, sans-serif; font-size: .82rem; opacity: .8; margin: 6px 0 0; max-width: 46ch; line-height: 1.4; text-shadow: 0 1px 6px #000; }
+.back { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); left: calc(env(safe-area-inset-left, 0px) + 12px); text-decoration: none; }
+
+#end { background: #05061a; }
+#end .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 2.4s ease; }
+#end .slide.on { opacity: 1; }
+#end .slide > img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.02); }
+#end .slide.on > img { animation: kb 9s linear forwards; }
+#end .slide.on .cottage { animation: kb2 24s linear forwards; }
+@keyframes kb { to { transform: scale(1.12); } }
+@keyframes kb2 { from { transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%) scale(1.06); } }
+#end .final { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 7%); opacity: 0; transition: opacity 3s ease; }
+#end .final.on { opacity: 1; }
+#end .again { opacity: 0; transition: opacity 2s; pointer-events: none; }
+#end .again.on { opacity: .8; pointer-events: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim .bodyg, .anim.asleep .bodyg, .fly, .lamp .flame, #next.show, #end .slide.on > img, #end .slide.on .cottage { animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <img id="bg" alt="" decoding="async">
+  <div id="wall" hidden></div>
+  <svg id="ground" viewBox="0 0 1000 190" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <svg id="stage" viewBox="0 0 1000 1000" aria-hidden="false"></svg>
+  <div id="dark"></div>
+  <div id="fx"></div>
+
+  <button class="ui round" id="home" type="button" aria-label="Vissza a kezdőképernyőre (tartsd nyomva)">
+    <svg viewBox="0 0 48 48" fill="none" stroke="#fff6e4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 23 24 9l16 14"/><path d="M13 20v19h22V20"/><path d="M21 39V29h6v10"/></svg>
+    <span class="hold"></span>
+  </button>
+  <div class="ui" id="prog" aria-hidden="true"></div>
+  <button class="ui round" id="snd" type="button" aria-label="Zene be/ki">
+    <svg viewBox="0 0 48 48" fill="none" stroke="#fff6e4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 34V12l20-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="33" cy="30" r="5"/><path class="x" d="M6 6l36 36" stroke="#ff9d8a"/></svg>
+  </button>
+  <button class="ui round" id="next" type="button" aria-label="Tovább a következő állathoz">
+    <svg viewBox="0 0 48 48" fill="none" stroke="#ffe9a8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 24h20M26 14l10 10-10 10"/></svg>
+  </button>
+  <svg id="hand" viewBox="0 0 64 64" aria-hidden="true"><path d="M24 6c3 0 5 2 5 5v17l2-1c3-1 6 1 6 4v1l2-1c3-1 6 1 6 4l2-1c3-1 6 1 6 5v8c0 9-6 15-15 15h-6c-5 0-9-3-12-7l-9-13c-2-3 1-7 5-5l3 3V11c0-3 2-5 5-5z" fill="#fff6e4" stroke="#1b1f45" stroke-width="3" stroke-linejoin="round"/></svg>
+
+  <div class="screen" id="intro">
+    <div class="cottage" id="cotIntro"><img src="img/haz.jpg" alt=""></div>
+    <div class="shade"></div>
+    <a class="round back" href="../" aria-label="Vissza a játékokhoz">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#fff6e4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 10 16 24l14 14"/></svg>
+    </a>
+    <div class="panel">
+      <h1>Jó éjt, állatok!</h1>
+      <p class="lead">Kapcsold le a lámpát, és az állatok szépen elalszanak.</p>
+      <div class="row">
+        <button class="big primary" id="goShort" type="button">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 8a17 17 0 1 0 12 26A14 14 0 0 1 30 8z" fill="#1b1f45"/></svg>
+          <span>Rövid este<small>6 állat</small></span>
+        </button>
+        <button class="big" id="goLong" type="button">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16" fill="#ffe9a8"/><circle cx="18" cy="19" r="3" fill="#e8cf86"/><circle cx="29" cy="29" r="4" fill="#e8cf86"/></svg>
+          <span>Hosszú este<small>mind a 13 állat</small></span>
+        </button>
+      </div>
+      <p class="note">Halk altatózene, beszéd nélkül. A végén a kisgyerek is lefekszik, és a házban kialszanak a fények.</p>
+    </div>
+  </div>
+
+  <div class="screen" id="end" hidden>
+    <div class="slide"><img src="img/alvo-barany.jpg" alt=""></div>
+    <div class="slide"><img src="img/alvo-borju.jpg" alt=""></div>
+    <div class="slide"><img src="img/alvo-roka-suni.jpg" alt=""></div>
+    <div class="slide" id="slideHouse"><div class="cottage" id="cotEnd"><img src="img/haz.jpg" alt=""><div class="night"></div></div></div>
+    <div class="panel final" id="final">
+      <h1>Jó éjszakát!</h1>
+    </div>
+    <div class="row again" id="again" style="position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);left:0;right:0">
+      <button class="big" id="againBtn" type="button" style="font-size:1rem;padding:6px 16px 6px 10px">
+        <svg viewBox="0 0 48 48" fill="none" stroke="#ffe9a8" stroke-width="4.5" stroke-linecap="round" aria-hidden="true"><path d="M38 22a14 14 0 1 1-4-9.5"/><path d="M35 5v9h-9"/></svg><span>Újra</span>
+      </button>
+      <a class="big" href="../" style="font-size:1rem;padding:6px 16px 6px 10px;text-decoration:none">
+        <svg viewBox="0 0 48 48" fill="none" stroke="#ffe9a8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 23 24 9l16 14"/><path d="M13 20v19h22V20"/></svg><span>Játékok</span>
+      </a>
+    </div>
+  </div>
+  <div id="fade"></div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const app = $("app"), stage = $("stage"), fx = $("fx");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+/* ───────────── Rajzoló segédek (minden állat 400×400-as dobozban, a talaj y=372) ───────────── */
+const rg = (id, a, b, cx = "38%", cy = "30%", r = "75%") =>
+  `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+const lg = (id, a, b, x2 = 0, y2 = 1) =>
+  `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const eyesO = (pts, s, col = "#2a1d14") => `<g class="eo">` + pts.map(([x, y]) =>
+  `<g class="eye"><ellipse cx="${x}" cy="${y}" rx="${s * .8}" ry="${s}" fill="${col}"/><circle cx="${x + s * .28}" cy="${y - s * .38}" r="${s * .33}" fill="#fff"/><circle cx="${x - s * .26}" cy="${y + s * .4}" r="${s * .13}" fill="#fff" opacity=".7"/></g>`).join("") + `</g>`;
+const eyesC = (pts, s, col = "#3a2a20") => `<g class="ec" fill="none" stroke="${col}" stroke-width="${(s * .3).toFixed(1)}" stroke-linecap="round">` +
+  pts.map(([x, y]) => `<path d="M${x - s} ${y} Q${x} ${y + s * .85} ${x + s} ${y}"/>`).join("") + `</g>`;
+const cheeks = (pts, r, c = "#f08f8f") => pts.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .6}" fill="${c}" opacity=".42"/>`).join("");
+const smile = (x, y, w, col, sw = 3.2) => `<path class="smile" d="M${x - w} ${y} Q${x} ${y + w * .8} ${x + w} ${y}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`;
+const yawn = (x, y, r, c = "#7a2f35") => `<ellipse class="yawn" cx="${x}" cy="${y}" rx="${r * .72}" ry="${r}" fill="${c}"/>`;
+const shadow = (cx, w) => `<ellipse cx="${cx}" cy="372" rx="${w}" ry="16" fill="#050816" opacity=".38"/>`;
+const rnd = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const whiskers = (x, y, col = "#fff8ee") => `<g stroke="${col}" stroke-width="1.6" stroke-linecap="round" opacity=".75" fill="none">
+  <path d="M${x - 22} ${y} q-22 -6 -40 -2"/><path d="M${x - 22} ${y + 6} q-22 2 -38 8"/><path d="M${x + 22} ${y} q22 -6 40 -2"/><path d="M${x + 22} ${y + 6} q22 2 38 8"/></g>`;
+
+/* ───────────── Háztáji állatok ───────────── */
+function barany() {
+  // Racka bárány: göndör gyapjú, kis csavart szarvak
+  const W = "url(#bF)";
+  let fleece = "";
+  for (let k = 0; k < 22; k++) {
+    const a = k / 22 * Math.PI * 2, px = 238 + Math.cos(a) * 126, py = 298 + Math.sin(a) * 60;
+    if (Math.sin(a) > .55) continue;
+    fleece += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="30" fill="${W}"/>`;
+  }
+  let curls = ""; const r = rnd(7);
+  for (let k = 0; k < 16; k++) { const x = 150 + r() * 190, y = 262 + r() * 70; curls += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} a7 7 0 1 1 10 4" />`; }
+  const tuft = [[118, 170], [138, 158], [161, 157], [182, 168], [150, 176], [128, 182], [172, 182]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="19" fill="${W}"/>`).join("");
+  return `<defs>${rg("bF", "#fffdf7", "#ddd0bb")}${rg("bFace", "#f8eddc", "#e0c9ac")}${lg("bH", "#e3cfa3", "#a8895c")}</defs>
+  ${shadow(230, 150)}
+  <g class="whole">
+   <g class="tailw"><circle cx="366" cy="282" r="22" fill="${W}"/></g>
+   <g class="bodyg">${fleece}<ellipse cx="238" cy="300" rx="128" ry="64" fill="${W}"/><g fill="none" stroke="#cfc0a6" stroke-width="2.4" stroke-linecap="round" opacity=".8">${curls}</g></g>
+   <g class="head" style="--hs:translate(14px,56px) rotate(-7deg)">
+    <g class="ear" style="--es:rotate(14deg)"><ellipse cx="95" cy="214" rx="34" ry="14" transform="rotate(20 95 214)" fill="#ecdcc5"/><ellipse cx="97" cy="215" rx="22" ry="7" transform="rotate(20 97 215)" fill="#f2b9ad"/></g>
+    <g class="ear" style="--es:rotate(-14deg)"><ellipse cx="205" cy="214" rx="34" ry="14" transform="rotate(-20 205 214)" fill="#ecdcc5"/><ellipse cx="203" cy="215" rx="22" ry="7" transform="rotate(-20 203 215)" fill="#f2b9ad"/></g>
+    <g fill="none" stroke="url(#bH)" stroke-width="11" stroke-linecap="round"><path d="M126 176c-14-24-40-22-40-4 0 12 14 14 18 6"/><path d="M174 176c14-24 40-22 40-4 0 12-14 14-18 6"/></g>
+    <g fill="none" stroke="#8a6c45" stroke-width="2" opacity=".6"><path d="M112 160l-4 9M98 162l3 9M188 160l4 9M202 162l-3 9"/></g>
+    <ellipse cx="150" cy="224" rx="50" ry="60" fill="url(#bFace)"/>
+    ${tuft}
+    ${eyesO([[131, 224], [169, 224]], 8.5)}${eyesC([[131, 226], [169, 226]], 9)}
+    ${cheeks([[116, 247], [184, 247]], 10)}
+    <path d="M141 254q9 7 18 0q-9 11-18 0z" fill="#e79a98"/>
+    ${smile(150, 266, 9, "#8c5c4c")}${yawn(150, 268, 9)}
+   </g>
+   <g class="paws"><ellipse cx="118" cy="358" rx="32" ry="16" fill="${W}"/><ellipse cx="186" cy="361" rx="32" ry="15" fill="${W}"/><ellipse cx="104" cy="365" rx="14" ry="8" fill="#5b4d45"/><ellipse cx="172" cy="367" rx="14" ry="8" fill="#5b4d45"/></g>
+  </g>`;
+}
+
+function malac() {
+  // Mangalica malac: szőke, göndör szőr
+  const r = rnd(3); let curls = "";
+  for (let k = 0; k < 34; k++) { const x = 120 + r() * 240, y = 245 + r() * 105; if (((x - 240) / 125) ** 2 + ((y - 300) / 66) ** 2 > .85) continue; curls += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q5 -9 10 0 q5 9 10 0"/>`; }
+  let fcurls = ""; for (let k = 0; k < 9; k++) { const x = 112 + k * 9.5, y = 168 + Math.abs(k - 4) * 3; fcurls += `<circle cx="${x}" cy="${y}" r="9" fill="url(#mF)"/>`; }
+  return `<defs>${rg("mF", "#f6e6c2", "#d6b27a")}${rg("mS", "#f8c9b6", "#dd9a84")}</defs>
+  ${shadow(232, 150)}
+  <g class="whole">
+   <g class="tailw"><path d="M360 282c18-6 22 12 8 14-12 2-10-14 4-16" fill="none" stroke="#d2ac72" stroke-width="7" stroke-linecap="round"/></g>
+   <g class="bodyg"><ellipse cx="240" cy="300" rx="126" ry="68" fill="url(#mF)"/><g fill="none" stroke="#c49b5f" stroke-width="2.6" stroke-linecap="round" opacity=".75">${curls}</g></g>
+   <g class="head" style="--hs:translate(12px,52px) rotate(-6deg)">
+    <circle cx="150" cy="215" r="70" fill="url(#mF)"/>
+    ${fcurls}
+    <g class="ear" style="--es:rotate(10deg)"><path d="M98 160c-20 6-26 34-18 56 12-6 30-24 40-44z" fill="#e8cd98"/><path d="M98 172c-10 6-12 22-8 34 8-6 16-16 22-28z" fill="#f0b9a4" opacity=".7"/></g>
+    <g class="ear" style="--es:rotate(-10deg)"><path d="M202 160c20 6 26 34 18 56-12-6-30-24-40-44z" fill="#e8cd98"/><path d="M202 172c10 6 12 22 8 34-8-6-16-16-22-28z" fill="#f0b9a4" opacity=".7"/></g>
+    ${eyesO([[123, 210], [177, 210]], 8)}${eyesC([[123, 212], [177, 212]], 9)}
+    ${cheeks([[108, 240], [192, 240]], 11)}
+    <ellipse cx="150" cy="246" rx="31" ry="22" fill="url(#mS)" stroke="#c98a76" stroke-width="2"/>
+    <ellipse cx="140" cy="246" rx="5" ry="8" fill="#8f5545"/><ellipse cx="160" cy="246" rx="5" ry="8" fill="#8f5545"/>
+    ${smile(150, 274, 10, "#8c5c4c")}${yawn(150, 278, 8)}
+   </g>
+   <g class="paws"><ellipse cx="120" cy="360" rx="28" ry="14" fill="url(#mF)"/><ellipse cx="185" cy="362" rx="28" ry="14" fill="url(#mF)"/><path d="M104 366h14v8h-14zM170 368h14v7h-14z" fill="#6b5044"/></g>
+  </g>`;
+}
+
+function borju() {
+  // Magyar szürke borjú: ezüstszürke, sötét szemkörnyék és orr, kis líra alakú szarvkezdemény
+  return `<defs>${rg("gB", "#eceae4", "#b7b1a7")}${rg("gH", "#f0eee9", "#c2bcb2")}</defs>
+  ${shadow(232, 155)}
+  <g class="whole">
+   <g class="tailw"><path d="M360 290c20 10 24 40 18 62" fill="none" stroke="#bdb7ad" stroke-width="7" stroke-linecap="round"/><ellipse cx="378" cy="356" rx="9" ry="14" fill="#3c3633"/></g>
+   <g class="bodyg"><ellipse cx="240" cy="298" rx="132" ry="70" fill="url(#gB)"/><ellipse cx="300" cy="320" rx="60" ry="30" fill="#a9a399" opacity=".35"/></g>
+   <g class="head" style="--hs:translate(12px,54px) rotate(-6deg)">
+    <g class="ear" style="--es:rotate(16deg)"><ellipse cx="84" cy="196" rx="36" ry="15" transform="rotate(14 84 196)" fill="#cfcac1"/><ellipse cx="86" cy="197" rx="24" ry="8" transform="rotate(14 86 197)" fill="#e7bdb2" opacity=".8"/></g>
+    <g class="ear" style="--es:rotate(-16deg)"><ellipse cx="216" cy="196" rx="36" ry="15" transform="rotate(-14 216 196)" fill="#cfcac1"/><ellipse cx="214" cy="197" rx="24" ry="8" transform="rotate(-14 214 197)" fill="#e7bdb2" opacity=".8"/></g>
+    <path d="M124 166c-8-14-20-18-30-14 10 2 16 8 18 18zM176 166c8-14 20-18 30-14-10 2-16 8-18 18z" fill="#efe3c6" stroke="#b9a888" stroke-width="1.5"/>
+    <ellipse cx="150" cy="214" rx="58" ry="68" fill="url(#gH)"/>
+    <g fill="#d6d1c8"><circle cx="138" cy="152" r="11"/><circle cx="152" cy="148" r="12"/><circle cx="166" cy="153" r="10"/></g>
+    <ellipse cx="128" cy="212" rx="16" ry="14" fill="#77716b" opacity=".55"/><ellipse cx="172" cy="212" rx="16" ry="14" fill="#77716b" opacity=".55"/>
+    ${eyesO([[128, 212], [172, 212]], 9)}${eyesC([[128, 214], [172, 214]], 9.5, "#2c2522")}
+    <ellipse cx="150" cy="262" rx="40" ry="27" fill="#45403c"/><ellipse cx="146" cy="254" rx="20" ry="7" fill="#6b6560" opacity=".6"/>
+    <ellipse cx="136" cy="262" rx="6" ry="8" fill="#211d1b"/><ellipse cx="164" cy="262" rx="6" ry="8" fill="#211d1b"/>
+    ${cheeks([[108, 238], [192, 238]], 10)}
+    ${smile(150, 278, 9, "#d8cfc6", 3)}${yawn(150, 280, 8, "#2a1416")}
+   </g>
+   <g class="paws"><ellipse cx="118" cy="358" rx="30" ry="15" fill="url(#gB)"/><ellipse cx="186" cy="361" rx="30" ry="15" fill="url(#gB)"/><path d="M100 364h18l-2 9h-15zM168 366h18l-2 8h-15z" fill="#3c3633"/></g>
+  </g>`;
+}
+
+function tyuk() {
+  // Kendermagos tyúk két csibével
+  const r = rnd(11); let sp = "";
+  for (let k = 0; k < 46; k++) { const x = 140 + r() * 170, y = 220 + r() * 140; if (((x - 225) / 105) ** 2 + ((y - 290) / 82) ** 2 > .9) continue; sp += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l5 5 l5 -5"/>`; }
+  const chick = (x, y, flip, cs) => `<g class="chick" style="--cs:${cs}"><g transform="translate(${x} ${y}) scale(${flip} 1)">
+    <ellipse cx="0" cy="0" rx="28" ry="24" fill="url(#cY)"/><circle cx="-12" cy="-22" r="17" fill="url(#cY)"/>
+    <path d="M-28 -22l-10 4 10 3z" fill="#f2992d"/>
+    <g class="eo"><circle cx="-16" cy="-26" r="3.6" fill="#2a1d14"/><circle cx="-15" cy="-27.4" r="1.2" fill="#fff"/></g>
+    <path class="ec" d="M-21 -25q5 4 10 0" stroke="#5a4320" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M6 -6q10 6 16 -2" stroke="#e8b934" stroke-width="3" fill="none" stroke-linecap="round"/></g></g>`;
+  return `<defs>${rg("hB", "#b4aea6", "#5f5a55")}${rg("cY", "#fff3a6", "#f5c935")}${lg("hT", "#4a4642", "#2e2b29")}</defs>
+  ${shadow(220, 160)}
+  <g class="whole">
+   <g class="tailw"><path d="M290 250c20-60 50-74 70-70-12 16-14 34-6 50 8-18 26-26 40-22-14 14-18 42-30 62-20 18-60 20-74-20z" fill="url(#hT)"/></g>
+   <g class="bodyg"><ellipse cx="225" cy="292" rx="108" ry="82" fill="url(#hB)"/>
+    <g fill="none" stroke="#f1ece3" stroke-width="2.6" stroke-linecap="round" opacity=".85">${sp}</g>
+    <path d="M190 292c30-24 92-22 112 16-22 34-86 40-112-16z" fill="#6a655f" opacity=".75"/>
+    <g fill="none" stroke="#efeae2" stroke-width="2.4" opacity=".7"><path d="M212 300q20 10 40 0M222 318q20 10 40 0M234 284q20 10 40 0"/></g></g>
+   <g class="head" style="--hs:translate(26px,40px) rotate(14deg)">
+    <path d="M128 168c-2-18 10-24 16-14 2-14 16-16 18-2 6-12 20-6 14 10z" fill="#e2463c"/>
+    <circle cx="152" cy="196" r="44" fill="url(#hB)"/>
+    <g fill="none" stroke="#f1ece3" stroke-width="2.2" stroke-linecap="round" opacity=".8"><path d="M130 216l4 4 4-4M160 224l4 4 4-4M176 206l4 4 4-4"/></g>
+    ${eyesO([[136, 190], [168, 190]], 7, "#3a1f12")}${eyesC([[136, 192], [168, 192]], 8)}
+    <path d="M140 204l12 18 12-18z" fill="#f2b23a"/><path d="M146 222c0 12 12 12 12 0z" fill="#e2463c"/>
+    ${cheeks([[124, 208], [180, 208]], 7)}
+   </g>
+   ${chick(92, 344, 1, "translate(56px,-6px) scale(.92)")}${chick(342, 350, -1, "translate(-40px,-4px) scale(.92)")}
+  </g>`;
+}
+
+function liba() {
+  // Fehér liba: alváskor a fejét a hátára hajtja
+  return `<defs>${rg("lB", "#ffffff", "#d6dbe4")}${lg("lO", "#ffb24a", "#ef7f1a")}</defs>
+  ${shadow(238, 150)}
+  <g class="whole">
+   <g class="tailw"><path d="M352 280c22-12 34-8 40 2-10 2-18 10-22 20z" fill="#e7ebf1"/></g>
+   <g class="bodyg"><ellipse cx="244" cy="300" rx="134" ry="70" fill="url(#lB)"/>
+    <path d="M210 284c40-30 120-26 150 10-30 34-120 40-150-10z" fill="#e4e8ef"/>
+    <g fill="none" stroke="#c7cdd8" stroke-width="2.6" stroke-linecap="round"><path d="M240 292q30 14 70 4M250 308q30 12 60 2M262 278q30 10 70 6"/></g></g>
+   <g class="head" style="--hs:rotate(78deg) translate(-6px,-14px) scale(.96)">
+    <path d="M172 306c-28-24-36-70-24-122" fill="none" stroke="url(#lB)" stroke-width="46" stroke-linecap="round"/>
+    <ellipse cx="150" cy="168" rx="38" ry="36" fill="url(#lB)"/>
+    <path d="M150 176c-20 0-22 26 0 38 22-12 20-38 0-38z" fill="url(#lO)"/><circle cx="150" cy="180" r="5" fill="#c8601a" opacity=".6"/>
+    ${eyesO([[132, 162], [168, 162]], 6.5)}${eyesC([[132, 164], [168, 164]], 7.5)}
+    ${cheeks([[122, 182], [178, 182]], 7)}
+   </g>
+   <g class="paws"><path d="M118 362c8-10 22-10 30 0zM186 364c8-10 22-10 30 0z" fill="url(#lO)"/></g>
+  </g>`;
+}
+
+function puli() {
+  // Fekete puli: zsinóros szőr, a frufru alól kukucskáló szemek
+  const r = rnd(5); let cords = "";
+  for (let x = 116; x <= 362; x += 13) {
+    const t = (x - 240) / 128, top = 300 - 70 * Math.sqrt(Math.max(0, 1 - t * t)) + 6;
+    const len = 368 - top - r() * 8, w = (r() - .5) * 8;
+    cords += `<path d="M${x} ${top.toFixed(0)} q${w.toFixed(0)} ${(len / 2).toFixed(0)} ${(w / 2).toFixed(0)} ${len.toFixed(0)}" stroke="${r() > .5 ? "#3a3532" : "#2b2725"}"/>`;
+  }
+  let fringe = "";
+  for (let k = 0; k < 15; k++) { const a = Math.PI * (1.02 + k / 14 * .96), x = 150 + Math.cos(a) * 64, y = 205 + Math.sin(a) * 64; fringe += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q${((150 - x) * .15).toFixed(0)} 30 ${((150 - x) * .08).toFixed(0)} ${(40 + r() * 16).toFixed(0)}" stroke="${k % 2 ? "#3d3835" : "#2a2624"}"/>`; }
+  let side = ""; for (let k = 0; k < 8; k++) side += `<path d="M${86 + k * 3} ${190 + k * 10} q-8 22 -2 ${44 - k * 2}" stroke="#2e2a28"/><path d="M${214 - k * 3} ${190 + k * 10} q8 22 2 ${44 - k * 2}" stroke="#2e2a28"/>`;
+  return `<defs>${rg("pB", "#4a4440", "#1f1c1a")}</defs>
+  ${shadow(236, 156)}
+  <g class="whole">
+   <g class="tailw"><path d="M348 262c26-30 48-14 36 8" fill="none" stroke="#2f2b29" stroke-width="16" stroke-linecap="round"/></g>
+   <g class="bodyg"><ellipse cx="240" cy="300" rx="130" ry="70" fill="url(#pB)"/><g fill="none" stroke-width="12" stroke-linecap="round">${cords}</g></g>
+   <g class="head" style="--hs:translate(10px,52px) rotate(-5deg)">
+    <g class="ear" style="--es:rotate(8deg)"><g fill="none" stroke-width="12" stroke-linecap="round">${side}</g></g>
+    <circle cx="150" cy="212" r="68" fill="url(#pB)"/>
+    ${eyesO([[128, 222], [172, 222]], 8.5, "#140f0d")}${eyesC([[128, 224], [172, 224]], 9, "#8c8077")}
+    <g fill="none" stroke-width="11" stroke-linecap="round">${fringe}</g>
+    <ellipse cx="150" cy="252" rx="15" ry="11" fill="#0e0b0a"/><ellipse cx="146" cy="248" rx="5" ry="3" fill="#777" opacity=".8"/>
+    <path class="aw" d="M144 266q6 16 12 0z" fill="#e97f8d"/>
+    ${smile(150, 266, 10, "#6d625c")}${yawn(150, 270, 9, "#8a2f3a")}
+   </g>
+   <g class="paws"><ellipse cx="118" cy="358" rx="30" ry="16" fill="#2c2826"/><ellipse cx="186" cy="361" rx="30" ry="15" fill="#2c2826"/><g stroke="#3d3835" stroke-width="5" stroke-linecap="round"><path d="M100 360v10M114 360v12M128 360v10M170 362v10M184 362v12M198 362v10"/></g></g>
+  </g>`;
+}
+
+function cica() {
+  // Vörös cirmos cica
+  return `<defs>${rg("kB", "#ffc27c", "#d97b33")}${rg("kW", "#fffaf1", "#f0dcc6")}</defs>
+  ${shadow(236, 150)}
+  <g class="whole">
+   <g class="tailw" style="--ts:rotate(30deg) translate(-40px,26px)"><path d="M352 330c40 4 46-40 20-60" fill="none" stroke="#e48d44" stroke-width="22" stroke-linecap="round"/><g fill="none" stroke="#b9612a" stroke-width="5"><path d="M378 300l16 -4M382 318l16 2"/></g></g>
+   <g class="bodyg"><ellipse cx="240" cy="304" rx="124" ry="66" fill="url(#kB)"/>
+    <g fill="none" stroke="#bd6428" stroke-width="7" stroke-linecap="round" opacity=".7"><path d="M230 244q8 22 0 44M262 242q8 24 0 48M294 248q8 22 0 42M326 260q6 16 0 32"/></g></g>
+   <g class="head" style="--hs:translate(14px,58px) rotate(-8deg)">
+    <g class="ear" style="--es:rotate(-10deg)"><path d="M96 190l6-62 50 40z" fill="#e4873c"/><path d="M106 178l4-34 26 22z" fill="#f4b3a8"/></g>
+    <g class="ear" style="--es:rotate(10deg)"><path d="M204 190l-6-62-50 40z" fill="#e4873c"/><path d="M194 178l-4-34-26 22z" fill="#f4b3a8"/></g>
+    <ellipse cx="150" cy="214" rx="68" ry="58" fill="url(#kB)"/>
+    <g fill="none" stroke="#bd6428" stroke-width="5" stroke-linecap="round" opacity=".7"><path d="M140 160v16M150 158v18M160 160v16"/></g>
+    <ellipse cx="150" cy="244" rx="38" ry="26" fill="url(#kW)"/>
+    ${eyesO([[124, 212], [176, 212]], 9.5, "#2a3a1a")}${eyesC([[124, 214], [176, 214]], 10)}
+    <path d="M143 236h14l-7 8z" fill="#e98b8f"/>
+    ${smile(150, 252, 8, "#8c5c4c", 2.6)}${yawn(150, 254, 8)}
+    ${cheeks([[110, 236], [190, 236]], 9)}${whiskers(150, 244)}
+   </g>
+   <g class="paws"><ellipse cx="122" cy="360" rx="28" ry="14" fill="url(#kW)"/><ellipse cx="184" cy="362" rx="28" ry="14" fill="url(#kW)"/></g>
+  </g>`;
+}
+
+/* ───────────── Vadon élő állatok ───────────── */
+function suni() {
+  // Sün: tüskék köröskörül, hegyes orr
+  let sp = ""; const r = rnd(9);
+  for (let row = 0; row < 3; row++) for (let k = 0; k <= 22; k++) {
+    const a = Math.PI * (1.0 + k / 22), rx = 140 - row * 22, ry = 96 - row * 18;
+    const x = 236 + Math.cos(a) * rx, y = 310 + Math.sin(a) * ry, ox = Math.cos(a) * 28, oy = Math.sin(a) * 28;
+    const j = (r() - .5) * 10;
+    sp += `<path d="M${(x - 9).toFixed(0)} ${y.toFixed(0)} L${(x + ox + j).toFixed(0)} ${(y + oy).toFixed(0)} L${(x + 9).toFixed(0)} ${(y + 3).toFixed(0)}z" fill="${row % 2 ? "#5a4433" : "#6e5640"}"/>`;
+  }
+  let tips = ""; for (let k = 0; k < 40; k++) { const a = Math.PI * (1.03 + r() * .94), rr = 104 + r() * 50; tips += `<circle cx="${(236 + Math.cos(a) * rr).toFixed(0)}" cy="${(310 + Math.sin(a) * rr * .72).toFixed(0)}" r="2.6"/>`; }
+  return `<defs>${rg("sB", "#7d6248", "#3f2f22")}${rg("sF", "#f4e3c6", "#d4b48c")}</defs>
+  ${shadow(236, 150)}
+  <g class="whole">
+   <g class="bodyg"><ellipse cx="236" cy="310" rx="140" ry="72" fill="url(#sB)"/>${sp}<g fill="#e9d6b4" opacity=".8">${tips}</g></g>
+   <g class="head" style="--hs:translate(18px,34px) rotate(-10deg)">
+    <g class="ear" style="--es:rotate(-20deg)"><circle cx="112" cy="232" r="15" fill="#c9a57a"/><circle cx="112" cy="232" r="8" fill="#e8b3a2"/></g>
+    <g class="ear" style="--es:rotate(20deg)"><circle cx="188" cy="232" r="15" fill="#c9a57a"/><circle cx="188" cy="232" r="8" fill="#e8b3a2"/></g>
+    <path d="M90 268c0-40 30-54 60-54s60 14 60 54c0 20-26 30-38 40-8 6-14 18-22 18s-14-12-22-18c-12-10-38-20-38-40z" fill="url(#sF)"/>
+    ${eyesO([[128, 262], [172, 262]], 7.5, "#160f0a")}${eyesC([[128, 264], [172, 264]], 8.5)}
+    <ellipse cx="150" cy="320" rx="11" ry="9" fill="#1a1210"/><circle cx="146" cy="317" r="3" fill="#fff" opacity=".6"/>
+    ${cheeks([[112, 284], [188, 284]], 9)}
+    ${smile(150, 298, 7, "#7a5a40", 2.6)}${yawn(150, 300, 6)}
+   </g>
+   <g class="paws"><ellipse cx="128" cy="364" rx="16" ry="9" fill="#c9a57a"/><ellipse cx="174" cy="366" rx="16" ry="9" fill="#c9a57a"/></g>
+  </g>`;
+}
+
+function roka() {
+  // Róka: alváskor a dús farkát maga elé teríti
+  return `<defs>${rg("rB", "#f59a52", "#c4541c")}${rg("rW", "#ffffff", "#efe2d4")}${lg("rT", "#e47a33", "#c4541c", 1, 0)}</defs>
+  ${shadow(236, 156)}
+  <g class="whole">
+   <g class="bodyg"><ellipse cx="244" cy="304" rx="126" ry="66" fill="url(#rB)"/></g>
+   <g class="head" style="--hs:translate(16px,58px) rotate(-8deg)">
+    <g class="ear" style="--es:rotate(-12deg)"><path d="M92 196l4-80 56 50z" fill="#d9662a"/><path d="M98 180l4-48 30 30z" fill="#2a1d16"/></g>
+    <g class="ear" style="--es:rotate(12deg)"><path d="M208 196l-4-80-56 50z" fill="#d9662a"/><path d="M202 180l-4-48-30 30z" fill="#2a1d16"/></g>
+    <path d="M78 200c0-36 34-52 72-52s72 16 72 52c0 22-30 34-46 52-10 12-18 22-26 22s-16-10-26-22c-16-18-46-30-46-52z" fill="url(#rB)"/>
+    <path d="M86 214c18 4 42 14 52 40l12 20 12-20c10-26 34-36 52-40-8 18-30 28-44 48-8 12-14 22-20 22s-12-10-20-22c-14-20-36-30-44-48z" fill="url(#rW)"/>
+    ${eyesO([[124, 204], [176, 204]], 8.5, "#2a170c")}${eyesC([[124, 206], [176, 206]], 9.5)}
+    <ellipse cx="150" cy="268" rx="11" ry="8.5" fill="#1a1210"/><circle cx="146" cy="265" r="3" fill="#fff" opacity=".6"/>
+    ${smile(150, 282, 7, "#7a5a40", 2.4)}
+    ${cheeks([[112, 226], [188, 226]], 8)}
+   </g>
+   <g class="paws"><ellipse cx="122" cy="360" rx="24" ry="13" fill="#2a1d16"/><ellipse cx="184" cy="362" rx="24" ry="13" fill="#2a1d16"/></g>
+   <g class="tailw" style="--ts:rotate(-62deg) translate(-26px,20px)">
+    <path d="M352 318c40-10 56-60 30-96-4 30-20 40-44 52-24 14-14 50 14 44z" fill="url(#rT)"/>
+    <path d="M382 222c-4 22-12 32-22 38 12-2 24-12 30-24z" fill="#fff"/>
+   </g>
+  </g>`;
+}
+
+function nyuszi() {
+  // Mezei nyúl: hosszú fülek, alváskor hátrahajtja őket
+  return `<defs>${rg("nB", "#c9a47c", "#8b6745")}${rg("nW", "#fffaf2", "#eadccb")}</defs>
+  ${shadow(232, 140)}
+  <g class="whole">
+   <g class="tailw"><circle cx="352" cy="296" r="22" fill="url(#nW)"/></g>
+   <g class="bodyg"><ellipse cx="244" cy="306" rx="116" ry="64" fill="url(#nB)"/></g>
+   <g class="head" style="--hs:translate(14px,54px) rotate(-6deg)">
+    <g class="ear" style="--es:rotate(-62deg) translate(-6px,30px)"><path d="M128 162c-26-50-30-110-6-118 22-6 30 60 26 116z" fill="url(#nB)"/><path d="M130 150c-14-40-16-84-4-90 10-2 14 46 12 88z" fill="#efb8a6"/></g>
+    <g class="ear" style="--es:rotate(62deg) translate(6px,30px)"><path d="M172 162c26-50 30-110 6-118-22-6-30 60-26 116z" fill="url(#nB)"/><path d="M170 150c14-40 16-84 4-90-10-2-14 46-12 88z" fill="#efb8a6"/></g>
+    <ellipse cx="150" cy="218" rx="62" ry="56" fill="url(#nB)"/>
+    <ellipse cx="150" cy="246" rx="34" ry="22" fill="url(#nW)"/>
+    ${eyesO([[126, 210], [174, 210]], 9, "#24160c")}${eyesC([[126, 212], [174, 212]], 9.5)}
+    <path d="M142 236q8-6 16 0l-8 8z" fill="#e79a98"/>
+    <path class="smile" d="M150 244v6m0 0q-6 6-12 2m12-2q6 6 12 2" fill="none" stroke="#7a5a40" stroke-width="2.6" stroke-linecap="round"/>${yawn(150, 256, 7)}
+    ${cheeks([[114, 236], [186, 236]], 9)}${whiskers(150, 244, "#f6efe4")}
+   </g>
+   <g class="paws"><ellipse cx="124" cy="360" rx="24" ry="13" fill="url(#nW)"/><ellipse cx="182" cy="362" rx="24" ry="13" fill="url(#nW)"/></g>
+  </g>`;
+}
+
+function ozike() {
+  // Őzgida fehér pöttyökkel
+  const r = rnd(21); let sp = "";
+  for (let k = 0; k < 22; k++) { const x = 170 + r() * 190, y = 262 + r() * 40; sp += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(4 + r() * 3).toFixed(1)}" ry="${(3 + r() * 2).toFixed(1)}" fill="#fff5e4" opacity=".9"/>`; }
+  return `<defs>${rg("oB", "#dc9a5a", "#a8662c")}${rg("oW", "#fff8ee", "#ecdcc6")}</defs>
+  ${shadow(236, 152)}
+  <g class="whole">
+   <g class="tailw"><ellipse cx="362" cy="284" rx="12" ry="18" fill="#fff6ea"/></g>
+   <g class="bodyg"><ellipse cx="244" cy="304" rx="126" ry="64" fill="url(#oB)"/>${sp}<ellipse cx="230" cy="350" rx="90" ry="16" fill="#fff1dd" opacity=".35"/></g>
+   <g class="head" style="--hs:translate(18px,56px) rotate(-10deg)">
+    <g class="ear" style="--es:rotate(-28deg)"><ellipse cx="88" cy="160" rx="22" ry="44" transform="rotate(-38 88 160)" fill="url(#oB)"/><ellipse cx="90" cy="162" rx="12" ry="30" transform="rotate(-38 90 162)" fill="#f0c3a8"/></g>
+    <g class="ear" style="--es:rotate(28deg)"><ellipse cx="212" cy="160" rx="22" ry="44" transform="rotate(38 212 160)" fill="url(#oB)"/><ellipse cx="210" cy="162" rx="12" ry="30" transform="rotate(38 210 162)" fill="#f0c3a8"/></g>
+    <path d="M96 208c0-36 26-52 54-52s54 16 54 52c0 26-20 40-30 58-6 12-14 18-24 18s-18-6-24-18c-10-18-30-32-30-58z" fill="url(#oB)"/>
+    <path d="M122 254c8 20 16 30 28 30s20-10 28-30c-10 6-18 8-28 8s-18-2-28-8z" fill="url(#oW)"/>
+    ${eyesO([[124, 210], [176, 210]], 10.5, "#1a0f08")}${eyesC([[124, 212], [176, 212]], 10.5)}
+    <ellipse cx="150" cy="266" rx="12" ry="9" fill="#1a1210"/><circle cx="146" cy="263" r="3" fill="#fff" opacity=".6"/>
+    ${smile(150, 280, 7, "#6b4a30", 2.4)}
+    ${cheeks([[112, 234], [188, 234]], 8)}
+   </g>
+   <g class="paws"><path d="M98 364c4-14 30-14 34 0zM164 366c4-14 30-14 34 0z" fill="url(#oB)"/><path d="M104 366h10v6h-10zM170 368h10v6h-10z" fill="#3b2a20"/></g>
+  </g>`;
+}
+
+function golya() {
+  // Gólya a fészkében: alváskor a csőrét a mellébe dugja
+  const r = rnd(4); let twigs = "";
+  for (let k = 0; k < 30; k++) { const x = 70 + r() * 270, y = 318 + r() * 46, l = 30 + r() * 50, a = (r() - .5) * .6; twigs += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l${(Math.cos(a) * l).toFixed(0)} ${(Math.sin(a) * l).toFixed(0)}" stroke="${r() > .5 ? "#7a5634" : "#5c3f25"}"/>`; }
+  return `<defs>${rg("gW", "#ffffff", "#d9dde6")}${lg("gN", "#8a6440", "#4c3420")}${lg("gR", "#f0663a", "#c9381c", 1, 1)}</defs>
+  ${shadow(205, 170)}
+  <g class="whole">
+   <g class="bodyg"><path d="M150 270c10-58 80-74 140-50 40 16 64 50 70 82-50 20-140 26-200 6z" fill="url(#gW)"/>
+    <path d="M250 228c40 6 80 34 110 74-40 10-80 10-110 2z" fill="#1d1c22"/>
+    <path d="M262 240c30 10 52 30 66 50" stroke="#3a3842" stroke-width="3" fill="none"/></g>
+   <g class="head" style="--hs:rotate(46deg) translate(10px,30px)">
+    <path d="M186 262c-26-30-26-80-6-116" fill="none" stroke="url(#gW)" stroke-width="30" stroke-linecap="round"/>
+    <ellipse cx="174" cy="136" rx="30" ry="28" fill="url(#gW)"/>
+    <path d="M152 140l-92 50 6 6 92-40z" fill="url(#gR)"/>
+    <g class="eo"><g class="eye"><circle cx="168" cy="128" r="7" fill="#1a1210"/><circle cx="170" cy="125" r="2.4" fill="#fff"/></g></g>
+    <path class="ec" d="M161 128q7 6 14 0" fill="none" stroke="#2c2522" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="180" cy="148" rx="8" ry="5" fill="#f08f8f" opacity=".42"/>
+   </g>
+   <g class="paws"><path d="M54 330c30 34 270 38 300 0 10 20-10 44-150 46S44 352 54 330z" fill="url(#gN)"/><g stroke-width="5" stroke-linecap="round" fill="none">${twigs}</g></g>
+  </g>`;
+}
+
+function bagoly() {
+  // Kuvik a farönkön: nagy sárga szemek, alváskor felborzolja a tollát
+  const r = rnd(13); let sp = "";
+  for (let k = 0; k < 30; k++) { const x = 140 + r() * 140, y = 180 + r() * 150; if (((x - 210) / 82) ** 2 + ((y - 252) / 96) ** 2 > .82) continue; sp += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(3 + r() * 2.5).toFixed(1)}"/>`; }
+  return `<defs>${rg("oW2", "#a48466", "#5d432e")}${rg("oF", "#e9d8bf", "#bfa181")}${lg("oS", "#7a5a3c", "#4a3423")}</defs>
+  ${shadow(210, 130)}
+  <g class="whole">
+   <g class="paws"><path d="M110 300h200l10 72H100z" fill="url(#oS)"/><ellipse cx="210" cy="300" rx="100" ry="18" fill="#a98560"/><ellipse cx="210" cy="300" rx="70" ry="11" fill="none" stroke="#7a5a3c" stroke-width="3"/><ellipse cx="210" cy="300" rx="38" ry="6" fill="none" stroke="#7a5a3c" stroke-width="3"/></g>
+   <g class="bodyg"><ellipse cx="210" cy="246" rx="86" ry="74" fill="url(#oW2)"/><g fill="#f2e6d0" opacity=".85">${sp}</g>
+    <path d="M128 226c-12 40 0 70 20 80 6-40 0-66-20-80zM292 226c12 40 0 70-20 80-6-40 0-66 20-80z" fill="#4e3826"/>
+    <path d="M182 300c-4 8 8 8 6 0M214 302c-4 8 8 8 6 0M232 300c-4 8 8 8 6 0" stroke="#d9a440" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+   <g class="head" style="--hs:translate(4px,10px) rotate(10deg)">
+    <ellipse cx="210" cy="168" rx="80" ry="64" fill="url(#oW2)"/>
+    <g fill="#f2e6d0" opacity=".85"><circle cx="170" cy="126" r="4"/><circle cx="196" cy="116" r="3.5"/><circle cx="226" cy="116" r="3.5"/><circle cx="252" cy="126" r="4"/></g>
+    <ellipse cx="180" cy="172" rx="34" ry="32" fill="url(#oF)"/><ellipse cx="240" cy="172" rx="34" ry="32" fill="url(#oF)"/>
+    <path d="M150 142q30 -16 56 10M270 142q-30 -16 -56 10" stroke="#f6efe2" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <g class="eo"><g class="eye"><circle cx="182" cy="172" r="20" fill="#f5c32c"/><circle cx="182" cy="174" r="11" fill="#1a1210"/><circle cx="187" cy="168" r="4" fill="#fff"/></g>
+     <g class="eye"><circle cx="238" cy="172" r="20" fill="#f5c32c"/><circle cx="238" cy="174" r="11" fill="#1a1210"/><circle cx="243" cy="168" r="4" fill="#fff"/></g></g>
+    ${eyesC([[182, 174], [238, 174]], 17, "#5a3f2a")}
+    <path d="M202 190l8 18 8-18z" fill="#d8c08a"/>
+    ${cheeks([[160, 200], [260, 200]], 9)}
+   </g>
+  </g>`;
+}
+
+/* ───────────── Kisgyerek (pizsamában, maci a kezében) ───────────── */
+function kid() {
+  const stars = [[112, 210], [178, 232], [140, 270], [196, 290], [104, 300], [160, 316]].map(([x, y]) => `<path d="M${x} ${y - 6}l2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1z" fill="#fff4c2"/>`).join("");
+  return `<defs>${lg("kP", "#8aa0f0", "#5d6fd0")}${rg("kS", "#ffe3cf", "#f1bd9b")}${rg("kT", "#c9925a", "#8e5d32")}</defs>
+  <ellipse cx="150" cy="392" rx="90" ry="12" fill="#050816" opacity=".4"/>
+  <g class="kidbody">
+   <path d="M118 300h28v74h-28zM154 300h28v74h-28z" fill="url(#kP)"/>
+   <ellipse cx="130" cy="380" rx="22" ry="11" fill="#f6c6d4"/><ellipse cx="170" cy="380" rx="22" ry="11" fill="#f6c6d4"/>
+   <path d="M98 190q52-22 104 0l18 120q-70 22-140 0z" fill="url(#kP)"/>${stars}
+   <g class="arm-w"><path d="M198 196q34 20 36 58" fill="none" stroke="#6f82dc" stroke-width="26" stroke-linecap="round"/><circle cx="234" cy="262" r="14" fill="url(#kS)"/></g>
+   <g transform="translate(98 268)"><circle cx="-20" cy="-36" r="11" fill="url(#kT)"/><circle cx="20" cy="-36" r="11" fill="url(#kT)"/><circle cx="0" cy="-20" r="25" fill="url(#kT)"/>
+    <ellipse cx="0" cy="18" rx="28" ry="30" fill="url(#kT)"/><ellipse cx="0" cy="-12" rx="10" ry="7" fill="#e8c497"/><circle cx="0" cy="-15" r="3" fill="#2a1d14"/>
+    <circle cx="-8" cy="-24" r="2.8" fill="#2a1d14"/><circle cx="8" cy="-24" r="2.8" fill="#2a1d14"/></g>
+   <path d="M104 198q-10 40 -6 72" fill="none" stroke="#6f82dc" stroke-width="26" stroke-linecap="round"/><circle cx="104" cy="276" r="14" fill="url(#kS)"/>
+   <circle cx="88" cy="124" r="14" fill="url(#kS)"/><circle cx="212" cy="124" r="14" fill="url(#kS)"/>
+   <circle cx="150" cy="122" r="62" fill="url(#kS)"/>
+   <path d="M92 108c6-30 30-44 58-44s52 14 58 44c-18-12-36-14-58-14s-40 2-58 14z" fill="#8a5a36"/>
+   <path d="M86 98c4-46 40-64 72-62 32 4 54 26 66 58 10 26 18 40 34 50-18 4-32-10-40-30-34-6-90-10-132-16z" fill="#6474d4"/>
+   <path d="M86 96q66-14 140 0" stroke="#fff6e4" stroke-width="13" stroke-linecap="round" fill="none"/>
+   <circle cx="262" cy="148" r="14" fill="#fff6e4"/>
+   <g fill="#fff4c2"><circle cx="130" cy="58" r="3"/><circle cx="170" cy="52" r="3"/><circle cx="200" cy="70" r="3"/></g>
+   <g class="eo">${eyesO([[128, 126], [172, 126]], 7.5)}</g>${eyesC([[128, 128], [172, 128]], 8)}
+   ${cheeks([[112, 146], [188, 146]], 10)}
+   ${smile(150, 152, 10, "#a35a4c")}${yawn(150, 156, 9)}
+  </g>`;
+}
+
+/* ───────────── Lámpák (240×420-as doboz, talp y=410) ───────────── */
+const glowDefs = `<radialGradient id="glw"><stop offset="0" stop-color="#ffdc8a" stop-opacity=".95"/><stop offset=".35" stop-color="#ffc560" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>`;
+function lantern() {
+  return `<defs>${lg("ln1", "#8a6a3a", "#4e3a1e")}<radialGradient id="ln2"><stop offset="0" stop-color="#fff6c8"/><stop offset=".6" stop-color="#ffd25c"/><stop offset="1" stop-color="#e88a1e"/></radialGradient></defs>
+  <path d="M86 92q34-60 68 0" fill="none" stroke="#3a2c18" stroke-width="7"/>
+  <path d="M70 110h100l-10 26H80z" fill="url(#ln1)"/><rect x="104" y="96" width="32" height="16" rx="4" fill="#4e3a1e"/>
+  <ellipse cx="120" cy="230" rx="62" ry="94" fill="#2b3550" opacity=".55"/>
+  <g class="lit"><ellipse cx="120" cy="230" rx="62" ry="94" fill="url(#ln2)" opacity=".85"/><path class="flame" d="M120 196c18 26 16 54 0 62-16-8-18-36 0-62z" fill="#fffbe6"/></g>
+  <g class="unlit"><path d="M120 240c6 8 6 16 0 18-6-2-6-10 0-18z" fill="#4a4036"/></g>
+  <path d="M120 136v188M78 170q42 30 84 0M78 290q42-30 84 0" stroke="#3a2c18" stroke-width="5" fill="none"/>
+  <ellipse cx="120" cy="230" rx="62" ry="94" fill="none" stroke="#3a2c18" stroke-width="6"/>
+  <path d="M64 326h112l14 40H50z" fill="url(#ln1)"/><rect x="40" y="364" width="160" height="40" rx="10" fill="url(#ln1)"/>
+  <ellipse cx="120" cy="408" rx="96" ry="8" fill="#050816" opacity=".35"/>`;
+}
+function mushroom() {
+  return `<defs>${rg("mu1", "#ff7a62", "#b8281c")}${lg("mu2", "#fff6df", "#e6d2ae")}<radialGradient id="mu3"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#ffd27a"/></radialGradient></defs>
+  <path d="M86 230c-6 80-14 140-22 176h112c-8-36-16-96-22-176z" fill="url(#mu2)"/>
+  <g class="lit"><path d="M86 230c-6 80-14 140-22 176h112c-8-36-16-96-22-176z" fill="url(#mu3)" opacity=".9"/>
+   <g fill="#fff8d6"><circle cx="104" cy="300" r="6"/><circle cx="132" cy="330" r="5"/><circle cx="116" cy="370" r="6"/><circle cx="140" cy="270" r="4"/></g></g>
+  <path d="M10 236c0-90 50-150 110-150s110 60 110 150c-60 16-160 16-220 0z" fill="url(#mu1)"/>
+  <g class="lit"><path d="M20 232c50 10 150 10 200 0-4 10-10 16-14 18-50 8-120 8-172 0-4-2-10-8-14-18z" fill="#ffe7a0" opacity=".9"/></g>
+  <g fill="#fff6e6"><ellipse cx="70" cy="160" rx="18" ry="14"/><ellipse cx="128" cy="120" rx="22" ry="15"/><ellipse cx="180" cy="168" rx="16" ry="13"/><ellipse cx="114" cy="196" rx="14" ry="10"/><ellipse cx="40" cy="214" rx="10" ry="8"/><ellipse cx="206" cy="216" rx="10" ry="8"/></g>
+  <ellipse cx="120" cy="408" rx="80" ry="8" fill="#050816" opacity=".35"/>`;
+}
+function jar() {
+  const flies = [[100, 240], [140, 270], [118, 310], [150, 220], [92, 330], [134, 348]].map(([x, y], i) =>
+    `<g class="ff" style="animation-delay:${(-i * .7).toFixed(1)}s"><circle cx="${x}" cy="${y}" r="10" fill="#fff3a0" opacity=".45"/><circle cx="${x}" cy="${y}" r="4.5" fill="#fffce0"/></g>`).join("");
+  return `<defs>${lg("ja1", "#c9e2ff", "#7fa3d4", 1, 0)}<radialGradient id="ja2"><stop offset="0" stop-color="#fff3b8" stop-opacity=".9"/><stop offset="1" stop-color="#ffd25c" stop-opacity=".25"/></radialGradient></defs>
+  <path d="M60 200c0-20 10-30 20-34h80c10 4 20 14 20 34v176c0 20-14 30-30 30H90c-16 0-30-10-30-30z" fill="url(#ja1)" opacity=".35"/>
+  <g class="lit"><path d="M64 206c0-18 10-26 18-30h76c8 4 18 12 18 30v168c0 18-12 28-28 28H92c-16 0-28-10-28-28z" fill="url(#ja2)"/>${flies}</g>
+  <g class="unlit" fill="#8a8f6a" opacity=".6"><circle cx="110" cy="390" r="3"/><circle cx="128" cy="392" r="3"/><circle cx="96" cy="388" r="2.6"/></g>
+  <path d="M60 200c0-20 10-30 20-34h80c10 4 20 14 20 34v176c0 20-14 30-30 30H90c-16 0-30-10-30-30z" fill="none" stroke="#dcecff" stroke-width="5" opacity=".75"/>
+  <path d="M78 220v130" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".5"/>
+  <rect x="70" y="140" width="100" height="30" rx="8" fill="#8a6440"/><path d="M76 146c20 10 68 10 88 0" stroke="#e7d2a8" stroke-width="5" fill="none"/>
+  <path d="M84 140c10-20 62-20 72 0" stroke="#d9c49b" stroke-width="4" fill="none"/>
+  <ellipse cx="120" cy="408" rx="70" ry="7" fill="#050816" opacity=".35"/>`;
+}
+function shade() {
+  const st = [[70, 180], [110, 150], [150, 190], [96, 226], [170, 140], [140, 240], [60, 246]].map(([x, y]) => `<path d="M${x} ${y - 8}l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#d9b25a" opacity=".75"/>`).join("");
+  return `<defs>${rg("sh1", "#fff6d6", "#e9c98a", "50%", "40%")}${lg("sh2", "#c6935c", "#8a5c34")}</defs>
+  <path d="M60 110h120l44 150H16z" fill="#e7dcc4"/>
+  <g class="lit"><path d="M60 110h120l44 150H16z" fill="url(#sh1)"/></g>${st}
+  <path d="M16 260q13 14 26 0q13 14 26 0q13 14 26 0q13 14 26 0q13 14 26 0q13 14 26 0q13 14 26 0q13 14 26 0" fill="#e2d4b4" stroke="#cdb98e" stroke-width="2"/>
+  <path d="M110 276h20v30h-20z" fill="#9a6a3c"/>
+  <path d="M120 300c-50 0-62 40-50 70 8 22 30 36 50 36s42-14 50-36c12-30 0-70-50-70z" fill="url(#sh2)"/>
+  <ellipse cx="102" cy="336" rx="10" ry="18" fill="#e7b880" opacity=".45"/>
+  <ellipse cx="120" cy="408" rx="74" ry="7" fill="#050816" opacity=".35"/>`;
+}
+const LAMPS = { lantern, mushroom, jar, shade };
+
+/* ───────────── Kapcsoló (180×230-as doboz) ───────────── */
+function switchSVG() {
+  return `<defs>${rg("sw1", "#e8b878", "#b47c42")}${rg("sw2", "#fffbe8", "#ffe08a")}${rg("sw3", "#3b4790", "#1c2357")}</defs>
+  <rect x="80" y="170" width="20" height="58" rx="6" fill="#6b4a2a"/>
+  <ellipse cx="90" cy="96" rx="82" ry="92" fill="url(#sw1)" stroke="#8a5a2e" stroke-width="4"/>
+  <ellipse cx="90" cy="96" rx="70" ry="80" fill="none" stroke="#f3d3a0" stroke-width="3" opacity=".6"/>
+  <circle class="ring" cx="90" cy="100" r="60" fill="none" stroke="#ffe08a" stroke-width="7"/>
+  <g class="press">
+   <circle cx="90" cy="100" r="62" fill="#a86f3a"/>
+   <g class="btn-on"><circle cx="90" cy="100" r="54" fill="url(#sw2)"/>
+    <g stroke="#f0a92a" stroke-width="5" stroke-linecap="round"><path d="M90 52v-8M60 64l-6-6M120 64l6-6M50 96h-8M130 96h8"/></g>
+    <path d="M90 62c-20 0-32 14-32 30 0 12 8 18 12 26 2 4 2 8 2 10h36c0-2 0-6 2-10 4-8 12-14 12-26 0-16-12-30-32-30z" fill="#ffd23a" stroke="#d89418" stroke-width="3"/>
+    <path d="M74 132h32M77 140h26M82 148h16" stroke="#8a6a44" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="81" cy="92" r="3.4" fill="#6a4a1e"/><circle cx="99" cy="92" r="3.4" fill="#6a4a1e"/><path d="M82 104q8 7 16 0" stroke="#6a4a1e" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+   <g class="btn-off"><circle cx="90" cy="100" r="54" fill="url(#sw3)"/>
+    <path d="M98 66a30 30 0 1 0 22 46 24 24 0 0 1-22-46z" fill="#ffe9a8"/>
+    <g fill="#ffe9a8"><circle cx="62" cy="74" r="2.6"/><circle cx="120" cy="80" r="2"/><circle cx="66" cy="128" r="2"/></g></g>
+  </g>
+  <circle class="hit" cx="90" cy="100" r="118" fill="transparent"/>`;
+}
+
+/* ───────────── Talaj ───────────── */
+function groundSVG(kind) {
+  const r = rnd(kind === "wild" ? 17 : 29); let fl = "";
+  const cols = kind === "wild" ? ["#9a82e0", "#b49aea", "#7f6bd0", "#f2f0ff", "#d79be0"] : ["#f09ac0", "#ffd36a", "#b9a0ef", "#ffffff", "#f6b27a"];
+  for (let k = 0; k < 70; k++) { const x = r() * 1000, y = 40 + r() * 150, c = cols[k % cols.length]; fl += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(2 + r() * 3.5).toFixed(1)}" fill="${c}" opacity="${(.55 + r() * .4).toFixed(2)}"/>`; }
+  let gr = ""; for (let k = 0; k < 90; k++) { const x = r() * 1000, h = 14 + r() * 30; gr += `<path d="M${x.toFixed(0)} 60q${(r() * 8 - 4).toFixed(0)} -${(h / 2).toFixed(0)} ${(r() * 10 - 5).toFixed(0)} -${h.toFixed(0)}"/>`; }
+  return `<defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${kind === "wild" ? "#24402e" : "#2b4a28"}"/><stop offset="1" stop-color="#0d1a14"/></linearGradient></defs>
+  <path d="M0 64C160 40 300 30 500 44s360 12 500-6V190H0z" fill="url(#gd)"/>
+  <g stroke="#3f6a3a" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8" transform="translate(0 2)">${gr}</g>${fl}`;
+}
+
+/* ───────────── Jelenetek ───────────── */
+const ANIMALS = [
+  { id: "barany", kind: "farm", draw: barany, lamp: "lantern", snd: "bee", zz: [430, 640] },
+  { id: "malac", kind: "farm", draw: malac, lamp: "mushroom", snd: "rof", zz: [430, 640] },
+  { id: "borju", kind: "farm", draw: borju, lamp: "lantern", snd: "mu", zz: [430, 640] },
+  { id: "tyuk", kind: "farm", draw: tyuk, lamp: "jar", snd: "kot", zz: [420, 650] },
+  { id: "liba", kind: "farm", draw: liba, lamp: "mushroom", snd: "ga", zz: [520, 640] },
+  { id: "puli", kind: "farm", draw: puli, lamp: "lantern", snd: "vau", zz: [430, 640] },
+  { id: "cica", kind: "farm", draw: cica, lamp: "jar", snd: "miau", zz: [430, 640] },
+  { id: "suni", kind: "wild", draw: suni, lamp: "mushroom", snd: "szusz", zz: [440, 680] },
+  { id: "roka", kind: "wild", draw: roka, lamp: "lantern", snd: "chime", zz: [430, 640] },
+  { id: "nyuszi", kind: "wild", draw: nyuszi, lamp: "jar", snd: "chime2", zz: [430, 640] },
+  { id: "ozike", kind: "wild", draw: ozike, lamp: "mushroom", snd: "chime3", zz: [430, 640] },
+  { id: "golya", kind: "wild", draw: golya, lamp: "jar", snd: "kelep", zz: [480, 600] },
+  { id: "bagoly", kind: "wild", draw: bagoly, lamp: "lantern", snd: "hu", zz: [520, 590] },
+];
+
+let order = [], idx = 0, lightOn = true, sleeping = false, timers = [], hintTimer = 0, busy = false;
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+const later = (ms, f) => timers.push(setTimeout(f, ms));
+
+function fireflies(n) {
+  let s = ""; const r = rnd(idx * 7 + 3);
+  for (let k = 0; k < n; k++) s += `<g class="fly" style="animation-delay:${(-r() * 7).toFixed(1)}s;animation-duration:${(6 + r() * 5).toFixed(1)}s"><circle cx="${(r() * 1000).toFixed(0)}" cy="${(420 + r() * 380).toFixed(0)}" r="${(3 + r() * 2).toFixed(1)}" fill="#fff6b0" style="animation-delay:${(-r() * 2).toFixed(1)}s"/></g>`;
+  return s;
+}
+
+function sceneSVG(a) {
+  const lampX = 640, lampY = 540, lampS = .88;
+  return `<defs>${glowDefs}</defs>
+  <g id="glow"><circle cx="${lampX + 120 * lampS}" cy="${lampY + 230 * lampS}" r="430" fill="url(#glw)" opacity=".55"/></g>
+  <ellipse cx="500" cy="960" rx="520" ry="70" fill="#0c1a12" opacity=".55"/>
+  <svg x="${lampX}" y="${lampY}" width="${240 * lampS}" height="${420 * lampS}" viewBox="0 0 240 420" class="lamp" overflow="visible">${LAMPS[a.lamp]()}</svg>
+  <svg x="20" y="618" width="220" height="293" viewBox="0 0 300 400" class="kid" id="kid" overflow="visible">${kid()}</svg>
+  <svg x="230" y="528" width="440" height="440" viewBox="0 0 400 400" class="anim" id="animal" overflow="visible">${a.draw()}</svg>
+  <g class="zz" transform="translate(${a.zz[0]} ${a.zz[1]})"><text font-size="44">z</text><text x="18" y="-8" font-size="56">z</text><text x="40" y="-20" font-size="68">Z</text></g>
+  <svg x="808" y="752" width="170" height="217" viewBox="0 0 180 230" class="switch" id="switch" overflow="visible" role="button" aria-label="Lámpa kapcsoló">${switchSVG()}</svg>
+  ${fireflies(7)}`;
+}
+
+function bedroomSVG() {
+  // A kisgyerek szobája: ablak holddal, ágy, éjjeliszekrény lámpával
+  const r = rnd(2); let st = ""; for (let k = 0; k < 22; k++) st += `<circle cx="${(590 + r() * 260).toFixed(0)}" cy="${(140 + r() * 260).toFixed(0)}" r="${(1.5 + r() * 2).toFixed(1)}" fill="#fff6d0" opacity="${(.5 + r() * .5).toFixed(2)}"/>`;
+  let bstars = ""; for (let k = 0; k < 14; k++) bstars += `<path transform="translate(${(380 + r() * 320).toFixed(0)} ${(740 + r() * 140).toFixed(0)})" d="M0 -7l2 5 6 1-4 4 1 6-5-3-5 3 1-6-4-4 6-1z" fill="#ffe9a8" opacity=".8"/>`;
+  return `<defs>${glowDefs}${lg("wn", "#0f1a4a", "#2a2f78")}${lg("wd", "#b9834c", "#7a522c")}${lg("bl", "#7c8ee8", "#4b5ac0")}${rg("kS2", "#ffe3cf", "#f1bd9b")}${rg("kT2", "#c9925a", "#8e5d32")}</defs>
+  <rect x="560" y="110" width="320" height="320" rx="12" fill="url(#wn)" stroke="#8a5a2e" stroke-width="16"/>${st}
+  <path d="M780 170a44 44 0 1 0 34 70 36 36 0 0 1-34-70z" fill="#ffe9a8"/>
+  <path d="M720 110v320M560 270h320" stroke="#8a5a2e" stroke-width="12"/>
+  <path d="M540 92c40 100 40 240 0 360l-30 0V92zM900 92c-40 100-40 240 0 360l30 0V92z" fill="#3d4a9a" opacity=".9"/>
+  <rect x="520" y="80" width="420" height="16" rx="8" fill="#8a5a2e"/>
+  <g transform="translate(120 170)"><rect width="190" height="160" rx="10" fill="#f6ecd6" stroke="#8a5a2e" stroke-width="10"/><circle cx="95" cy="80" r="38" fill="#fffdf7"/><circle cx="70" cy="62" r="18" fill="#fffdf7"/><circle cx="120" cy="62" r="18" fill="#fffdf7"/><ellipse cx="95" cy="92" rx="22" ry="26" fill="#efe3d0"/><path d="M85 92q5 4 10 0M100 92q5 4 10 0" stroke="#6a4a1e" stroke-width="3" fill="none"/></g>
+  <g id="glow"><circle cx="830" cy="700" r="420" fill="url(#glw)" opacity=".6"/></g>
+  <rect x="0" y="930" width="1000" height="70" fill="#5a3a22"/>
+  <rect x="760" y="770" width="170" height="180" rx="10" fill="url(#wd)"/><rect x="776" y="800" width="138" height="56" rx="6" fill="#9a6a3c"/><circle cx="845" cy="828" r="7" fill="#f3d3a0"/>
+  <svg x="760" y="470" width="170" height="298" viewBox="0 0 240 420" class="lamp" overflow="visible">${shade()}</svg>
+  <path d="M60 640h40v300H60zM640 700h40v240h-40z" fill="url(#wd)"/>
+  <rect x="80" y="800" width="590" height="90" rx="14" fill="url(#wd)"/>
+  <ellipse cx="200" cy="720" rx="120" ry="46" fill="#fff8ec"/>
+  <g class="anim" id="animal">
+   <svg x="90" y="560" width="220" height="293" viewBox="0 0 300 400" overflow="visible"><g class="whole"><g class="head" style="--hs:rotate(-8deg) translate(0,6px)">
+    <circle cx="150" cy="122" r="62" fill="url(#kS2)"/>
+    <path d="M92 108c6-30 30-44 58-44s52 14 58 44c-18-12-36-14-58-14s-40 2-58 14z" fill="#8a5a36"/>
+    <path d="M86 98c4-46 40-64 72-62 32 4 54 26 66 58 10 26 18 40 34 50-18 4-32-10-40-30-34-6-90-10-132-16z" fill="#6474d4"/>
+    <path d="M86 96q66-14 140 0" stroke="#fff6e4" stroke-width="13" stroke-linecap="round" fill="none"/><circle cx="262" cy="148" r="14" fill="#fff6e4"/>
+    ${eyesO([[128, 126], [172, 126]], 7.5)}${eyesC([[128, 128], [172, 128]], 8)}
+    ${cheeks([[112, 146], [188, 146]], 10)}${smile(150, 152, 10, "#a35a4c")}${yawn(150, 156, 9)}
+   </g></g></svg>
+   <g class="bodyg"><path d="M250 700c120-30 300-20 420 10v120H230c-30-60-20-110 20-130z" fill="url(#bl)"/>${bstars}
+    <path d="M250 700c-30 20-36 60-24 96" stroke="#fff6e4" stroke-width="16" fill="none" stroke-linecap="round"/></g>
+   <g transform="translate(330 700)"><circle cx="-20" cy="-36" r="13" fill="url(#kT2)"/><circle cx="20" cy="-36" r="13" fill="url(#kT2)"/><circle cx="0" cy="-16" r="30" fill="url(#kT2)"/><ellipse cx="0" cy="-6" rx="12" ry="8" fill="#e8c497"/><circle cx="0" cy="-9" r="3.4" fill="#2a1d14"/>
+    <g class="eo"><circle cx="-9" cy="-22" r="3.2" fill="#2a1d14"/><circle cx="9" cy="-22" r="3.2" fill="#2a1d14"/></g><g class="ec" stroke="#2a1d14" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M-13 -22q4 4 8 0M5 -22q4 4 8 0"/></g></g>
+  </g>
+  <g class="zz" transform="translate(280 560)"><text font-size="44">z</text><text x="18" y="-8" font-size="56">z</text><text x="40" y="-20" font-size="68">Z</text></g>
+  <svg x="590" y="480" width="150" height="192" viewBox="0 0 180 230" class="switch" id="switch" overflow="visible" role="button" aria-label="Lámpa kapcsoló">${switchSVG()}</svg>`;
+}
+
+/* ───────────── Hang: halk altatózene (WebAudio), állathangok beszéd nélkül ───────────── */
+const A = { ctx: null, master: null, music: null, sfx: null, rev: null, on: store.get("joejt-snd") !== "0", next: 0, bar: 0, timer: 0, crick: 0 };
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function audioInit() {
+  if (A.ctx) { if (A.ctx.state === "suspended") A.ctx.resume(); return; }
+  try { A.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  const c = A.ctx;
+  A.master = c.createGain(); A.master.gain.value = A.on ? 1 : 0; A.master.connect(c.destination);
+  A.music = c.createGain(); A.music.gain.value = .5; A.music.connect(A.master);
+  A.sfx = c.createGain(); A.sfx.gain.value = .8; A.sfx.connect(A.master);
+  // egyszerű visszhang
+  const len = c.sampleRate * 3, buf = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+  A.rev = c.createConvolver(); A.rev.buffer = buf; const rg = c.createGain(); rg.gain.value = .32; A.rev.connect(rg); rg.connect(A.master);
+  A.next = c.currentTime + .3;
+  A.timer = setInterval(schedule, 250);
+}
+function send(node, bus, wet = .5) { node.connect(bus); if (A.rev && wet > 0) { const g = A.ctx.createGain(); g.gain.value = wet; node.connect(g); g.connect(A.rev); } }
+function bell(m, t, v = .12, bus = A.music, dec = 2.4) {
+  const c = A.ctx, f = mtof(m), g = c.createGain();
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + dec);
+  [[1, 1], [2, .22], [3.01, .05]].forEach(([k, a]) => { const o = c.createOscillator(), og = c.createGain(); o.type = "sine"; o.frequency.value = f * k; og.gain.value = a; o.connect(og); og.connect(g); o.start(t); o.stop(t + dec + .1); });
+  send(g, bus, .6);
+}
+function pad(ms, t, dur, v = .035) {
+  const c = A.ctx, lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
+  const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 1.1); g.gain.setValueAtTime(v, t + dur - .4); g.gain.linearRampToValueAtTime(0, t + dur + 1.2);
+  ms.forEach((m) => [-5, 5].forEach((dt) => { const o = c.createOscillator(); o.type = "triangle"; o.frequency.value = mtof(m); o.detune.value = dt; o.connect(lp); o.start(t); o.stop(t + dur + 1.3); }));
+  lp.connect(g); send(g, A.music, .4);
+}
+const CH = { F: [53, 57, 60], Dm: [50, 53, 57], Bb: [46, 53, 58], C: [48, 52, 55], Am: [45, 52, 57], Gm: [43, 50, 55] };
+const SONG = [
+  ["F", [[72, 2], [69, 1]]], ["Dm", [[74, 2], [69, 1]]], ["Bb", [[65, 1], [67, 1], [69, 1]]], ["C", [[67, 3]]],
+  ["F", [[69, 2], [72, 1]]], ["Am", [[76, 2], [72, 1]]], ["Bb", [[74, 1], [72, 1], [69, 1]]], ["C", [[67, 2], [64, 1]]],
+  ["F", [[77, 2], [76, 1]]], ["Dm", [[74, 2], [69, 1]]], ["Bb", [[70, 2], [74, 1]]], ["C", [[72, 3]]],
+  ["F", [[69, 1], [72, 1], [77, 1]]], ["Am", [[76, 2], [72, 1]]], ["Gm", [[74, 2], [70, 1]]], ["F", [[69, 3]]],
+  ["F", null], ["Dm", null], ["Bb", null], ["C", null], ["F", null], ["Am", null], ["Gm", null], ["C", null],
+];
+const BEAT = 1.05;
+function schedule() {
+  const c = A.ctx; if (!c) return;
+  while (A.next < c.currentTime + 1.2) {
+    const t = A.next, [ch, mel] = SONG[A.bar % SONG.length], cm = CH[ch];
+    pad(cm.map((m) => m + 12), t, BEAT * 3);
+    bell(cm[0] - 12, t, .05, A.music, 3);
+    if (mel) { let b = 0; mel.forEach(([m, d]) => { bell(m, t + b * BEAT + (Math.random() * .02), .085); b += d; }); }
+    else { [2, 1, 0].forEach((k, i) => bell(cm[k] + 24, t + i * BEAT, .04)); }
+    A.next += BEAT * 3; A.bar++;
+  }
+  if (c.currentTime > A.crick) { crickets(c.currentTime + .1); A.crick = c.currentTime + 3 + Math.random() * 4; }
+}
+function crickets(t) {
+  const c = A.ctx;
+  for (let k = 0; k < 3; k++) for (let p = 0; p < 4; p++) {
+    const tt = t + k * .32 + p * .045, o = c.createOscillator(), g = c.createGain(); o.frequency.value = 4300 + Math.random() * 120;
+    g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.006, tt + .008); g.gain.linearRampToValueAtTime(0, tt + .03);
+    o.connect(g); g.connect(A.master); o.start(tt); o.stop(tt + .04);
+  }
+}
+function noise(t, dur, f, q, v, bus = A.sfx) {
+  const c = A.ctx, n = c.sampleRate * dur, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(); s.buffer = b; const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = q;
+  const g = c.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  s.connect(bp); bp.connect(g); send(g, bus, .2); s.start(t);
+}
+function voice({ t, type = "sawtooth", f0, f1 = f0, f2, dur, filt = 1000, ft = "lowpass", q = 1, v = .1, vib = 0, vr = 6, trem = 0, tr = 8, att = .03 }) {
+  const c = A.ctx, o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t);
+  if (f2) { o.frequency.linearRampToValueAtTime(f1, t + dur * .45); o.frequency.linearRampToValueAtTime(f2, t + dur); } else o.frequency.linearRampToValueAtTime(f1, t + dur);
+  if (vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = vr; lg.gain.value = vib; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + .1); }
+  const fl = c.createBiquadFilter(); fl.type = ft; fl.frequency.value = filt; fl.Q.value = q;
+  const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + att); g.gain.setValueAtTime(v, t + dur * .7); g.gain.linearRampToValueAtTime(0, t + dur);
+  let out = g;
+  if (trem) { const tg = c.createGain(), l = c.createOscillator(), lg = c.createGain(); tg.gain.value = 1 - trem / 2; l.frequency.value = tr; lg.gain.value = trem / 2; l.connect(lg); lg.connect(tg.gain); l.start(t); l.stop(t + dur + .1); g.connect(tg); out = tg; }
+  o.connect(fl); fl.connect(g); send(out, A.sfx, .25); o.start(t); o.stop(t + dur + .05);
+}
+function sfx(name) {
+  if (!A.ctx || !A.on) return;
+  const t = A.ctx.currentTime + .02;
+  switch (name) {
+    case "click": noise(t, .04, 2500, .8, .25); voice({ t, type: "sine", f0: 900, f1: 700, dur: .06, filt: 4000, v: .08, att: .003 }); break;
+    case "off": [84, 81, 77, 72].forEach((m, i) => bell(m, t + .1 + i * .28, .07, A.sfx, 2.6)); break;
+    case "on": [72, 77, 81, 84].forEach((m, i) => bell(m, t + .05 + i * .12, .06, A.sfx, 1.6)); break;
+    case "spark": bell([84, 86, 89, 91, 93, 96][Math.floor(Math.random() * 6)], t, .05, A.sfx, 1.8); break;
+    case "sleep": bell(65, t, .05, A.sfx, 3); bell(72, t + .5, .04, A.sfx, 3); break;
+    case "bee": voice({ t, f0: 440, f1: 410, dur: .75, filt: 1300, ft: "bandpass", q: 2.5, v: .22, vib: 10, vr: 7, trem: .7, tr: 11 }); break;
+    case "mu": voice({ t, f0: 210, f1: 240, f2: 170, dur: 1, filt: 750, v: .2, att: .12 }); break;
+    case "rof": [0, .2].forEach((d) => { voice({ t: t + d, f0: 120, f1: 95, dur: .16, filt: 600, v: .22, trem: 1, tr: 40, att: .01 }); noise(t + d, .14, 500, 1.5, .1); }); break;
+    case "kot": [0, .12, .24].forEach((d) => voice({ t: t + d, type: "square", f0: 640, f1: 560, dur: .07, filt: 1200, ft: "bandpass", q: 3, v: .09, att: .005 }));
+      voice({ t: t + .4, type: "square", f0: 720, f1: 820, f2: 600, dur: .32, filt: 1300, ft: "bandpass", q: 3, v: .09 }); break;
+    case "ga": [0, .32].forEach((d) => voice({ t: t + d, type: "square", f0: 390, f1: 360, dur: .22, filt: 1100, ft: "bandpass", q: 4, v: .1, att: .01 })); break;
+    case "vau": voice({ t, f0: 330, f1: 200, dur: .14, filt: 900, v: .2, att: .005 }); noise(t, .1, 700, 1, .08); voice({ t: t + .26, f0: 300, f1: 190, dur: .12, filt: 900, v: .14, att: .005 }); break;
+    case "miau": voice({ t, f0: 520, f1: 820, f2: 540, dur: .75, filt: 1500, ft: "bandpass", q: 1.8, v: .16, att: .06 }); break;
+    case "szusz": [0, .12, .24].forEach((d) => noise(t + d, .07, 3200, 2, .18)); break;
+    case "kelep": for (let k = 0; k < 12; k++) noise(t + k * .045, .025, 2400, 3, .22); break;
+    case "hu": voice({ t, type: "sine", f0: 560, f1: 520, dur: .35, filt: 2000, v: .16, vib: 6, vr: 5, att: .05 }); voice({ t: t + .55, type: "sine", f0: 520, f1: 470, dur: .6, filt: 2000, v: .16, vib: 6, vr: 5, att: .08 }); break;
+    case "chime": [79, 84, 88].forEach((m, i) => bell(m, t + i * .09, .07, A.sfx, 1.6)); break;
+    case "chime2": bell(86, t, .07, A.sfx, 1.4); voice({ t: t + .1, type: "sine", f0: 90, f1: 60, dur: .15, filt: 400, v: .2, att: .005 }); break;
+    case "chime3": [76, 81, 83, 88].forEach((m, i) => bell(m, t + i * .11, .06, A.sfx, 1.8)); break;
+    case "kid": [81, 84].forEach((m, i) => bell(m, t + i * .15, .06, A.sfx, 1.5)); break;
+  }
+}
+function setSound(on) {
+  A.on = on; store.set("joejt-snd", on ? "1" : "0"); $("snd").classList.toggle("mute", !on);
+  if (A.ctx) A.master.gain.setTargetAtTime(on ? 1 : 0, A.ctx.currentTime, .2);
+}
+function fadeMusic(sec) { if (A.ctx) { A.music.gain.cancelScheduledValues(A.ctx.currentTime); A.music.gain.setTargetAtTime(0, A.ctx.currentTime, sec / 4); } }
+function musicUp() { if (A.ctx) { A.music.gain.cancelScheduledValues(A.ctx.currentTime); A.music.gain.setTargetAtTime(.5, A.ctx.currentTime, .6); } }
+
+/* ───────────── Méretezés ───────────── */
+// A jelenet tartalma a négyzet alsó ~55%-án van, így fekvő képernyőn nagyobbra nagyíthatjuk
+function resize() { const bed = order[idx] === "bed"; document.documentElement.style.setProperty("--u", (bed ? Math.min(innerWidth, innerHeight) / 1000 : Math.min(innerWidth / 1000, innerHeight / 580)) + "px"); }
+addEventListener("resize", resize); resize();
+
+/* ───────────── Játékmenet ───────────── */
+const isBed = () => order[idx] === "bed";
+function buildProgress() { $("prog").innerHTML = order.map(() => "<i></i>").join(""); }
+function markProgress() { [...$("prog").children].forEach((el, i) => { el.classList.toggle("on", i < idx || (i === idx && sleeping)); el.classList.toggle("cur", i === idx); }); }
+
+function loadScene() {
+  clearTimers(); clearTimeout(hintTimer); $("hand").classList.remove("show"); $("next").classList.remove("show");
+  lightOn = true; sleeping = false; app.classList.remove("off", "done", "asleep-scene");
+  const key = order[idx];
+  if (key === "bed") {
+    $("bg").hidden = true; $("wall").hidden = false; $("ground").innerHTML = ""; stage.innerHTML = bedroomSVG();
+  } else {
+    const a = ANIMALS.find((x) => x.id === key);
+    $("bg").hidden = false; $("wall").hidden = true; $("bg").src = "img/" + a.id + ".jpg";
+    $("ground").innerHTML = groundSVG(a.kind); stage.innerHTML = sceneSVG(a);
+  }
+  markProgress(); resize();
+  bindScene();
+  hintTimer = setTimeout(showHint, 5000);
+}
+function showHint() {
+  if (!lightOn) return;
+  const b = stage.querySelector("#switch .press")?.getBoundingClientRect(); if (!b) return;
+  const h = $("hand"); h.style.left = b.left + b.width * .55 + "px"; h.style.top = b.top + b.height * .55 + "px"; h.classList.add("show");
+}
+function bindScene() {
+  const sw = stage.querySelector("#switch");
+  sw.addEventListener("pointerdown", (e) => { e.stopPropagation(); sw.classList.add("down"); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((n) => sw.addEventListener(n, () => sw.classList.remove("down")));
+  sw.addEventListener("click", (e) => { e.stopPropagation(); toggle(); });
+  stage.querySelectorAll(".lamp").forEach((l) => l.addEventListener("click", (e) => { e.stopPropagation(); toggle(); }));
+  const an = stage.querySelector("#animal");
+  an.addEventListener("click", (e) => { e.stopPropagation(); touchAnimal(e); });
+  const kd = stage.querySelector("#kid");
+  if (kd) kd.addEventListener("click", (e) => { e.stopPropagation(); kd.classList.remove("wave"); void kd.getBoundingClientRect(); kd.classList.add("wave"); sfx("kid"); particle(e.clientX, e.clientY, "heart"); });
+}
+function toggle() {
+  if (busy) return;
+  audioInit(); sfx("click");
+  $("hand").classList.remove("show"); clearTimeout(hintTimer);
+  lightOn = !lightOn; app.classList.toggle("off", !lightOn);
+  const an = stage.querySelector("#animal"), kd = stage.querySelector("#kid");
+  clearTimers();
+  if (!lightOn) {
+    sfx("off");
+    later(500, () => { an.classList.add("yawning"); if (kd) { kd.classList.remove("wave"); void kd.getBoundingClientRect(); kd.classList.add("wave"); } });
+    later(2300, () => { an.classList.remove("yawning"); an.classList.add("asleep"); sleeping = true; app.classList.add("asleep-scene", "done"); markProgress(); sfx("sleep"); });
+    later(5200, () => { if (!isBed()) $("next").classList.add("show"); });
+    later(isBed() ? 5200 : 11000, goNext);
+  } else {
+    sfx("on");
+    an.classList.remove("yawning", "asleep", "stir"); sleeping = false; app.classList.remove("asleep-scene", "done"); $("next").classList.remove("show"); markProgress();
+    hintTimer = setTimeout(showHint, 6000);
+  }
+}
+function touchAnimal(e) {
+  audioInit();
+  const an = stage.querySelector("#animal");
+  if (sleeping) {
+    an.classList.remove("stir"); void an.getBoundingClientRect(); an.classList.add("stir");
+    sfx("spark"); particle(e.clientX, e.clientY, "star");
+  } else if (!an.classList.contains("yawning")) {
+    an.classList.remove("boing"); void an.getBoundingClientRect(); an.classList.add("boing");
+    const a = ANIMALS.find((x) => x.id === order[idx]); sfx(a ? a.snd : "kid");
+    particle(e.clientX, e.clientY, "heart");
+  }
+}
+const PT = {
+  heart: `<svg viewBox="0 0 32 32"><path d="M16 28C6 20 2 15 2 10a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 5-4 10-14 18z" fill="#ff9ab8" stroke="#fff" stroke-width="2"/></svg>`,
+  star: `<svg viewBox="0 0 32 32"><path d="M16 2l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#ffe9a8"/></svg>`,
+};
+function particle(x, y, kind) {
+  if (reduced) return;
+  for (let i = 0; i < (kind === "heart" ? 3 : 2); i++) {
+    const d = document.createElement("div"); d.className = "pt"; d.innerHTML = PT[kind];
+    d.style.left = x + (Math.random() - .5) * 40 + "px"; d.style.top = y + "px"; d.style.setProperty("--dx", (Math.random() - .5) * 90 + "px"); d.style.animationDelay = i * .12 + "s";
+    fx.appendChild(d); setTimeout(() => d.remove(), 1700);
+  }
+}
+// Háttér érintése: csillagszikra
+app.addEventListener("click", (e) => {
+  if (e.target.closest("button,a,.screen")) return;
+  if ($("intro").hidden && $("end").hidden) { audioInit(); sfx("spark"); particle(e.clientX, e.clientY, "star"); }
+});
+
+function goNext() {
+  if (busy) return; busy = true; clearTimers(); $("next").classList.remove("show");
+  $("fade").style.opacity = 1;
+  setTimeout(() => {
+    idx++;
+    if (idx >= order.length) { busy = false; ending(); return; }
+    loadScene(); const img = $("bg");
+    const show = () => { $("fade").style.opacity = 0; busy = false; };
+    if (!img.hidden && !img.complete) { img.onload = show; setTimeout(show, 1500); } else setTimeout(show, 60);
+  }, 950);
+}
+
+function start(long) {
+  audioInit(); musicUp();
+  const farm = ANIMALS.filter((a) => a.kind === "farm").map((a) => a.id), wild = ANIMALS.filter((a) => a.kind === "wild").map((a) => a.id);
+  if (long) order = [...farm, ...wild];
+  else { const pick = (arr, n) => arr.slice().sort(() => Math.random() - .5).slice(0, n); const f = pick(farm, 3), w = pick(wild, 3); order = ANIMALS.map((a) => a.id).filter((id) => f.includes(id) || w.includes(id)); }
+  order.push("bed"); idx = 0; buildProgress();
+  $("fade").style.opacity = 1;
+  setTimeout(() => { $("intro").hidden = true; $("end").hidden = true; loadScene(); setTimeout(() => ($("fade").style.opacity = 0), 120); }, 700);
+}
+
+/* ───────────── Befejezés: alvó képek, aztán a házban sorban kialszanak a fények ───────────── */
+const LIGHTS = [[374, 531, 12, 12], [350, 556, 10, 10], [605, 526, 18, 26], [476, 530, 48, 54], [805, 530, 60, 54], [657, 535, 20, 28], [741, 354, 32, 42]];
+function placeCottage(box) {
+  const W = innerWidth, H = innerHeight, k = Math.max(W / 1792, H / 1008);
+  box.style.width = 1792 * k + "px"; box.style.height = 1008 * k + "px";
+}
+function setupLights(box) {
+  box.querySelectorAll(".wl").forEach((n) => n.remove());
+  LIGHTS.forEach(([x, y, w, h]) => { const d = document.createElement("div"); d.className = "wl"; d.style.left = (x - w / 2) / 17.92 + "%"; d.style.top = (y - h / 2) / 10.08 + "%"; d.style.width = w / 17.92 + "%"; d.style.height = h / 10.08 + "%"; box.appendChild(d); });
+}
+let endTimers = [];
+function ending() {
+  const end = $("end"), slides = [...end.querySelectorAll(".slide")], box = $("cotEnd");
+  endTimers.forEach(clearTimeout); endTimers = [];
+  placeCottage(box); setupLights(box); box.classList.remove("sleep");
+  $("final").classList.remove("on"); $("again").classList.remove("on"); slides.forEach((s) => s.classList.remove("on"));
+  end.hidden = false; $("fade").style.opacity = 0;
+  const at = (ms, f) => endTimers.push(setTimeout(f, ms));
+  slides.slice(0, 3).forEach((s, i) => { at(400 + i * 6500, () => { slides.forEach((x) => x.classList.remove("on")); s.classList.add("on"); }); });
+  const t0 = 400 + 3 * 6500;
+  at(t0, () => { slides.forEach((x) => x.classList.remove("on")); slides[3].classList.add("on"); });
+  [...box.querySelectorAll(".wl")].forEach((w, i) => at(t0 + 2500 + i * 1300, () => { w.classList.add("out"); sfx("spark"); }));
+  at(t0 + 2500 + LIGHTS.length * 1300, () => { box.classList.add("sleep"); fadeMusic(30); });
+  at(t0 + 5000 + LIGHTS.length * 1300, () => $("final").classList.add("on"));
+  at(t0 + 9000 + LIGHTS.length * 1300, () => $("again").classList.add("on"));
+}
+
+/* ───────────── Gombok ───────────── */
+$("goShort").addEventListener("click", () => start(false));
+$("goLong").addEventListener("click", () => start(true));
+$("next").addEventListener("click", (e) => { e.stopPropagation(); goNext(); });
+$("snd").addEventListener("click", (e) => { e.stopPropagation(); audioInit(); setSound(!A.on); });
+$("againBtn").addEventListener("click", () => { endTimers.forEach(clearTimeout); $("end").hidden = true; $("intro").hidden = false; musicUp(); });
+setSound(A.on);
+// Kezdőlap gomb: 1,2 mp nyomva tartás (nehogy a kicsi véletlenül kilépjen)
+let holdT = 0; const home = $("home");
+home.addEventListener("pointerdown", (e) => { e.stopPropagation(); home.classList.add("holding"); holdT = setTimeout(() => { clearTimers(); location.href = "../"; }, 1200); });
+["pointerup", "pointerleave", "pointercancel"].forEach((n) => home.addEventListener(n, () => { home.classList.remove("holding"); clearTimeout(holdT); }));
+home.addEventListener("click", (e) => e.stopPropagation());
+addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && $("intro").hidden && $("end").hidden && document.activeElement === document.body) { e.preventDefault(); toggle(); } });
+document.addEventListener("visibilitychange", () => { if (!A.ctx) return; if (document.hidden) A.ctx.suspend(); else A.ctx.resume(); });
+
+// Kezdőkép: a ház, előtöltjük a jelenetek képeit
+placeCottage($("cotIntro")); addEventListener("resize", () => { placeCottage($("cotIntro")); placeCottage($("cotEnd")); });
+$("fade").style.opacity = 0;
+const pre = []; ANIMALS.forEach((a) => { const i = new Image(); i.src = "img/" + a.id + ".jpg"; pre.push(i); });
+["alvo-barany", "alvo-borju", "alvo-roka-suni"].forEach((n) => { const i = new Image(); i.src = "img/" + n + ".jpg"; pre.push(i); });
+// Teszteléshez: ?jelenet=<állat> közvetlenül megnyit egy jelenetet
+const q = new URLSearchParams(location.search).get("jelenet");
+if (q) { order = q === "bed" ? ["bed"] : [q, "bed"]; idx = 0; buildProgress(); $("intro").hidden = true; loadScene(); }
+})();
+</script>
+<script src="../update.js"></script>
+</body>
+</html>

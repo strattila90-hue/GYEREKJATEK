@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Gyerekjáték</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Játékok kicsiknek: Brekike, Ugri Béka, Grimasz Baba és Színes formák.">
+<meta name="description" content="Játékok kicsiknek: Brekike, Jó éjt, állatok!, Ugri Béka, Grimasz Baba és Színes formák.">
 <meta name="theme-color" content="#1b3fd1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -63,7 +63,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: c
 }
 .tile:active { transform: translateY(6px); box-shadow: 0 3px 0 var(--ink); }
 .tile:focus-visible { outline: 5px solid var(--sun); outline-offset: 4px; }
-.tile canvas { display: block; width: 100%; aspect-ratio: 16 / 10; max-width: 100%; border-bottom: 5px solid var(--ink); }
+.tile canvas, .tile .thumb { display: block; width: 100%; aspect-ratio: 16 / 10; max-width: 100%; border-bottom: 5px solid var(--ink); object-fit: cover; }
 .tile .body { padding: 16px 20px 20px; display: flex; align-items: center; gap: 14px; }
 .tile h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2rem; line-height: 1; }
 .tile p { margin: 4px 0 0; font-size: .95rem; line-height: 1.4; color: #3b4258; }
@@ -76,6 +76,8 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: c
 .t-baba .go { background: var(--red); }
 .t-forma .go { background: #ff8a1f; }
 .t-brekike .age { background: #c6f2a8; }
+.t-ejt .go { background: #8f9cf2; }
+.t-ejt .age { background: #ffe9a8; }
 
 .parents { background: var(--mat-deep); border-radius: 26px; padding: 22px; display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; }
 @media (max-width: 560px) { .parents { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
@@ -113,6 +115,16 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
           <p>Gondozd a kis ebihalat: etesd, fürdesd, altasd, és békává nő!</p>
         </div>
         <span class="age">3–7 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-ejt" href="jo-ejt/">
+      <img class="thumb" src="jo-ejt/img/csempe.jpg" alt="" loading="lazy">
+      <div class="body">
+        <div>
+          <h2>Jó éjt, állatok!</h2>
+          <p>Kapcsold le a lámpát, és a háztáji meg az erdei állatok elalszanak.</p>
+        </div>
+        <span class="age">2–6 év<small>&nbsp;</small></span>
       </div>
     </a>
     <a class="tile t-beka" href="ugri-beka/">
