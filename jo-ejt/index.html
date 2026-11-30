@@ -179,6 +179,8 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(2.4rem, 8vw, 4.2rem); line-he
 @keyframes kb2 { from { transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%) scale(1.06); } }
 #end .final { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 7%); opacity: 0; transition: opacity 3s ease; }
 #end .final.on { opacity: 1; }
+#end .sleepdim { position: absolute; inset: 0; background: #020310; opacity: 0; transition: opacity 12s ease; pointer-events: none; }
+#end.dim .sleepdim { opacity: .9; }
 #end .again { opacity: 0; transition: opacity 2s; pointer-events: none; }
 #end .again.on { opacity: .8; pointer-events: auto; }
 
@@ -240,6 +242,7 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(2.4rem, 8vw, 4.2rem); line-he
     <div class="panel final" id="final">
       <h1>Jó éjszakát!</h1>
     </div>
+    <div class="sleepdim"></div>
     <div class="row again" id="again" style="position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);left:0;right:0">
       <button class="big" id="againBtn" type="button" style="font-size:1rem;padding:6px 16px 6px 10px">
         <svg viewBox="0 0 48 48" fill="none" stroke="#ffe9a8" stroke-width="4.5" stroke-linecap="round" aria-hidden="true"><path d="M38 22a14 14 0 1 1-4-9.5"/><path d="M35 5v9h-9"/></svg><span>Újra</span>
@@ -897,12 +900,19 @@ function setSound(on) {
   if (A.ctx) A.master.gain.setTargetAtTime(on ? 1 : 0, A.ctx.currentTime, .2);
 }
 function fadeMusic(sec) { if (A.ctx) { A.music.gain.cancelScheduledValues(A.ctx.currentTime); A.music.gain.setTargetAtTime(0, A.ctx.currentTime, sec / 4); } }
-function musicUp() { if (A.ctx) { A.music.gain.cancelScheduledValues(A.ctx.currentTime); A.music.gain.setTargetAtTime(.5, A.ctx.currentTime, .6); } }
+// A mese végén a zene elhalkul, utána leállítjuk a zenét és a tücsköket is, hogy alvás közben ne fogyassza az akkut
+function musicSleep() { if (!A.ctx) return; clearInterval(A.timer); A.timer = 0; A.sleeping = true; A.ctx.suspend().catch(() => {}); }
+function musicUp() {
+  if (!A.ctx) return; A.sleeping = false;
+  if (A.ctx.state === "suspended") A.ctx.resume().catch(() => {});
+  if (!A.timer) { A.next = A.ctx.currentTime + .3; A.timer = setInterval(schedule, 250); }
+  A.music.gain.cancelScheduledValues(A.ctx.currentTime); A.music.gain.setTargetAtTime(.5, A.ctx.currentTime, .6);
+}
 
 /* ───────────── Méretezés ───────────── */
 // A jelenet tartalma a négyzet alsó ~55%-án van, így fekvő képernyőn nagyobbra nagyíthatjuk
 function resize() { const bed = order[idx] === "bed"; document.documentElement.style.setProperty("--u", (bed ? Math.min(innerWidth, innerHeight) / 1000 : Math.min(innerWidth / 1000, innerHeight / 580)) + "px"); }
-addEventListener("resize", resize); resize();
+addEventListener("resize", () => { resize(); $("hand").classList.remove("show"); }); resize();
 
 /* ───────────── Játékmenet ───────────── */
 const isBed = () => order[idx] === "bed";
@@ -1001,8 +1011,10 @@ function goNext() {
   }, 950);
 }
 
+let starting = false;
 function start(long) {
-  audioInit(); musicUp();
+  if (starting) return; starting = true; setTimeout(() => (starting = false), 1200);
+  audioInit(); musicUp(); keepScreen(true);
   const farm = ANIMALS.filter((a) => a.kind === "farm").map((a) => a.id), wild = ANIMALS.filter((a) => a.kind === "wild").map((a) => a.id);
   if (long) order = [...farm, ...wild];
   else { const pick = (arr, n) => arr.slice().sort(() => Math.random() - .5).slice(0, n); const f = pick(farm, 3), w = pick(wild, 3); order = ANIMALS.map((a) => a.id).filter((id) => f.includes(id) || w.includes(id)); }
@@ -1024,7 +1036,10 @@ function setupLights(box) {
 let endTimers = [];
 function ending() {
   const end = $("end"), slides = [...end.querySelectorAll(".slide")], box = $("cotEnd");
-  endTimers.forEach(clearTimeout); endTimers = [];
+  endTimers.forEach(clearTimeout); endTimers = []; clearTimers(); clearTimeout(hintTimer);
+  // a jelenet animációi ne fussanak tovább a záróképek alatt
+  stage.innerHTML = ""; $("ground").innerHTML = ""; $("hand").classList.remove("show"); $("next").classList.remove("show"); app.classList.remove("off", "done", "asleep-scene");
+  end.classList.remove("dim");
   placeCottage(box); setupLights(box); box.classList.remove("sleep");
   $("final").classList.remove("on"); $("again").classList.remove("on"); slides.forEach((s) => s.classList.remove("on"));
   end.hidden = false; $("fade").style.opacity = 0;
@@ -1036,17 +1051,26 @@ function ending() {
   at(t0 + 2500 + LIGHTS.length * 1300, () => { box.classList.add("sleep"); fadeMusic(30); });
   at(t0 + 5000 + LIGHTS.length * 1300, () => $("final").classList.add("on"));
   at(t0 + 9000 + LIGHTS.length * 1300, () => { $("again").classList.add("on"); keepScreen(false); });
+  at(t0 + 40000 + LIGHTS.length * 1300, () => { musicSleep(); end.classList.add("dim"); });
 }
 
 // Az Android app ébren tartja a képernyőt; a mese végén elengedjük, hogy a telefon magától elsötétüljön
-function keepScreen(on) { try { if (window.AndroidScreen) window.AndroidScreen.keepOn(on); } catch {} }
+// Böngészőben a Screen Wake Lock teszi ugyanezt: játék közben ébren tart, a végén elenged
+let wakeLock = null, wantAwake = false;
+function keepScreen(on) {
+  wantAwake = on;
+  try { if (window.AndroidScreen) window.AndroidScreen.keepOn(on); } catch {}
+  if (!("wakeLock" in navigator)) return;
+  if (on && !wakeLock) navigator.wakeLock.request("screen").then((l) => { wakeLock = l; l.addEventListener("release", () => { wakeLock = null; }); if (!wantAwake) l.release(); }).catch(() => {});
+  if (!on && wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+}
 
 /* ───────────── Gombok ───────────── */
 $("goShort").addEventListener("click", () => start(false));
 $("goLong").addEventListener("click", () => start(true));
 $("next").addEventListener("click", (e) => { e.stopPropagation(); goNext(); });
 $("snd").addEventListener("click", (e) => { e.stopPropagation(); audioInit(); setSound(!A.on); });
-$("againBtn").addEventListener("click", () => { keepScreen(true); endTimers.forEach(clearTimeout); $("end").hidden = true; $("intro").hidden = false; musicUp(); });
+$("againBtn").addEventListener("click", () => { endTimers.forEach(clearTimeout); $("end").classList.remove("dim"); $("end").hidden = true; $("intro").hidden = false; audioInit(); musicUp(); });
 setSound(A.on);
 // Kezdőlap gomb: 1,2 mp nyomva tartás (nehogy a kicsi véletlenül kilépjen)
 let holdT = 0; const home = $("home");
@@ -1054,7 +1078,10 @@ home.addEventListener("pointerdown", (e) => { e.stopPropagation(); home.classLis
 ["pointerup", "pointerleave", "pointercancel"].forEach((n) => home.addEventListener(n, () => { home.classList.remove("holding"); clearTimeout(holdT); }));
 home.addEventListener("click", (e) => e.stopPropagation());
 addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && $("intro").hidden && $("end").hidden && document.activeElement === document.body) { e.preventDefault(); toggle(); } });
-document.addEventListener("visibilitychange", () => { if (!A.ctx) return; if (document.hidden) A.ctx.suspend(); else A.ctx.resume(); });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && wantAwake) keepScreen(true);
+  if (!A.ctx) return; if (document.hidden) A.ctx.suspend(); else if (!A.sleeping) A.ctx.resume();
+});
 
 // Kezdőkép: a ház, előtöltjük a jelenetek képeit
 placeCottage($("cotIntro")); addEventListener("resize", () => { placeCottage($("cotIntro")); placeCottage($("cotEnd")); });
