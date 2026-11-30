@@ -16,6 +16,7 @@ Játékok a legkisebbeknek, egy helyen. Telepíthető webapp: QR-kóddal bárki 
 - `qr-plakat.png`: nyomtatható QR-kód a platform címével (mind az öt játékkal)
 - `qr-letoltes.png`: nyomtatható QR-kód az Android alkalmazás (APK) letöltéséhez
 - `manifest.webmanifest`, `sw.js`: telepíthetőség és offline működés
+- `gyerekzar.js`: gyerekzár minden játékban: a „vissza a játékokhoz” gombok és a Vissza gomb/gesztus csak a szülői kapun át lépnek ki (sárga gomb 3 mp nyomva tartása). Az Android appban a Vissza gomb sem lép ki magától, a kezdőlapon pedig a „Gyerekzár bekapcsolása” gomb rögzíti az appot a képernyőn (képernyőrögzítés).
 - `update.js`: automatikus frissítés (új verziónál a kezdőlap azonnal, játék közben egy Frissítés gomb, vagy 20 mp tétlenség után magától frissít); a kezdőlapon kézi Frissítés gomb és verziószám
 
 ## GitHub Pages bekapcsolása (egyszer kell)
