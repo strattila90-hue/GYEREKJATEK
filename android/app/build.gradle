@@ -7,8 +7,26 @@ android {
         applicationId "hu.gyerekjatek.app"
         minSdk 24
         targetSdk 34
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
+    }
+    // Állandó aláíró kulcs: a GitHub Actions a titkos APK_KEYSTORE / APK_KEY_PASSWORD értékekből állítja elő.
+    // Így minden új APK ugyanazzal a kulccsal készül, és eltávolítás nélkül települ a régi fölé.
+    signingConfigs {
+        stable {
+            def ks = System.getenv("GYJ_KEYSTORE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("GYJ_KEY_PASS")
+                keyAlias "gyerekjatek"
+                keyPassword System.getenv("GYJ_KEY_PASS")
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (System.getenv("GYJ_KEYSTORE")) signingConfig signingConfigs.stable
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
