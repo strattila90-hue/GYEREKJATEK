@@ -90,6 +90,7 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new TtsBridge(), "AndroidTTS");
         web.addJavascriptInterface(new ScreenBridge(), "AndroidScreen");
+        web.addJavascriptInterface(new LockBridge(), "AndroidLock");
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(web, TTS_SHIM, Collections.singleton("https://" + HOST));
         }
@@ -161,6 +162,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void keepOn(boolean on) { runOnUiThread(() -> setKeepOn(on)); }
     }
 
+    /** Gyerekzár: képernyő rögzítése (screen pinning) és szülői kilépés a weboldal szülői kapujáról. */
+    private class LockBridge {
+        @JavascriptInterface public void pin() { runOnUiThread(() -> { try { startLockTask(); } catch (Exception e) { } }); }
+        @JavascriptInterface public void unpin() { runOnUiThread(() -> { try { stopLockTask(); } catch (Exception e) { } }); }
+        @JavascriptInterface public boolean isPinned() {
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            return am != null && am.getLockTaskModeState() != android.app.ActivityManager.LOCK_TASK_MODE_NONE;
+        }
+        @JavascriptInterface public void exit() { runOnUiThread(() -> { try { stopLockTask(); } catch (Exception e) { } finishAndRemoveTask(); }); }
+    }
+
     private class TtsBridge {
         @JavascriptInterface public boolean hasHu() { return ttsHu; }
         @JavascriptInterface public void speak(String text, double pitch, double rate) {
@@ -211,8 +223,11 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        // A Vissza gomb nem lép ki: a weboldal szülői kapuja dönt (3 mp nyomva tartás). Ha az oldalon nincs kapu (pl. hibaoldal), a régi viselkedés marad.
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("(function(){if(window.GYJ_back){window.GYJ_back();return 1}return 0})()", v -> {
+            if (!"1".equals(v)) { if (web.canGoBack()) web.goBack(); else finish(); }
+        });
     }
 
     @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); if (tts != null) tts.stop(); }

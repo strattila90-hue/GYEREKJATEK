@@ -62,6 +62,11 @@ button { font: inherit; color: inherit; }
 .anim .tailw { transform-origin: 10% 80%; animation: wag 4s ease-in-out infinite; transition: transform 2.4s ease; }
 .anim.asleep .tailw { animation: none; transform: var(--ts, rotate(10deg)); }
 .anim .chick { transition: transform 2.4s ease; }
+.anim .blanket { opacity: 0; transform: translateY(-70px); transition: opacity 1s ease .9s, transform 1.6s cubic-bezier(.3, 1.3, .5, 1) .9s; }
+.anim.asleep .blanket { opacity: 1; transform: none; }
+/* Hullócsillag */
+.shoot { position: absolute; width: 140px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, rgba(255,246,208,0), #fff6d0); pointer-events: none; animation: shoot 1.4s ease-in forwards; }
+@keyframes shoot { 0% { opacity: 0; transform: translate(0, 0) rotate(var(--a)); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--a)); } }
 .anim.asleep .chick { transform: var(--cs); }
 .anim .whole { transform-origin: 50% 100%; }
 .anim.boing .whole { animation: boing .75s ease; }
@@ -198,7 +203,7 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(2.4rem, 8vw, 4.2rem); line-he
   <div id="dark"></div>
   <div id="fx"></div>
 
-  <button class="ui round" id="home" type="button" aria-label="Vissza a kezdőképernyőre (tartsd nyomva)">
+  <button class="ui round" id="home" type="button" aria-label="Vissza a játékokhoz (szülőknek)">
     <svg viewBox="0 0 48 48" fill="none" stroke="#fff6e4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 23 24 9l16 14"/><path d="M13 20v19h22V20"/><path d="M21 39V29h6v10"/></svg>
     <span class="hold"></span>
   </button>
@@ -719,17 +724,17 @@ function groundSVG(kind) {
 
 /* ───────────── Jelenetek ───────────── */
 const ANIMALS = [
-  { id: "barany", kind: "farm", draw: barany, lamp: "lantern", snd: "bee", zz: [430, 640] },
-  { id: "malac", kind: "farm", draw: malac, lamp: "mushroom", snd: "rof", zz: [430, 640] },
-  { id: "borju", kind: "farm", draw: borju, lamp: "lantern", snd: "mu", zz: [430, 640] },
+  { id: "barany", kind: "farm", draw: barany, lamp: "lantern", snd: "bee", zz: [430, 640], bk: [252, 214, 124] },
+  { id: "malac", kind: "farm", draw: malac, lamp: "mushroom", snd: "rof", zz: [430, 640], bk: [252, 212, 124] },
+  { id: "borju", kind: "farm", draw: borju, lamp: "lantern", snd: "mu", zz: [430, 640], bk: [252, 208, 128] },
   { id: "tyuk", kind: "farm", draw: tyuk, lamp: "jar", snd: "kot", zz: [420, 650] },
-  { id: "liba", kind: "farm", draw: liba, lamp: "mushroom", snd: "ga", zz: [520, 640] },
-  { id: "puli", kind: "farm", draw: puli, lamp: "lantern", snd: "vau", zz: [430, 640] },
-  { id: "cica", kind: "farm", draw: cica, lamp: "jar", snd: "miau", zz: [430, 640] },
+  { id: "liba", kind: "farm", draw: liba, lamp: "mushroom", snd: "ga", zz: [520, 640], bk: [256, 214, 128] },
+  { id: "puli", kind: "farm", draw: puli, lamp: "lantern", snd: "vau", zz: [430, 640], bk: [252, 206, 128] },
+  { id: "cica", kind: "farm", draw: cica, lamp: "jar", snd: "miau", zz: [430, 640], bk: [252, 216, 122] },
   { id: "suni", kind: "wild", draw: suni, lamp: "mushroom", snd: "szusz", zz: [440, 680] },
-  { id: "roka", kind: "wild", draw: roka, lamp: "lantern", snd: "chime", zz: [430, 640] },
-  { id: "nyuszi", kind: "wild", draw: nyuszi, lamp: "jar", snd: "chime2", zz: [430, 640] },
-  { id: "ozike", kind: "wild", draw: ozike, lamp: "mushroom", snd: "chime3", zz: [430, 640] },
+  { id: "roka", kind: "wild", draw: roka, lamp: "lantern", snd: "chime", zz: [430, 640], bk: [254, 216, 122] },
+  { id: "nyuszi", kind: "wild", draw: nyuszi, lamp: "jar", snd: "chime2", zz: [430, 640], bk: [254, 222, 114] },
+  { id: "ozike", kind: "wild", draw: ozike, lamp: "mushroom", snd: "chime3", zz: [430, 640], bk: [254, 216, 124] },
   { id: "golya", kind: "wild", draw: golya, lamp: "jar", snd: "kelep", zz: [480, 600] },
   { id: "bagoly", kind: "wild", draw: bagoly, lamp: "lantern", snd: "hu", zz: [520, 590] },
 ];
@@ -738,23 +743,37 @@ let order = [], idx = 0, lightOn = true, sleeping = false, timers = [], hintTime
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
 const later = (ms, f) => timers.push(setTimeout(f, ms));
 
-function fireflies(n) {
+function fireflies(n, yr = [420, 800]) {
   let s = ""; const r = rnd(idx * 7 + 3);
-  for (let k = 0; k < n; k++) s += `<g class="fly" style="animation-delay:${(-r() * 7).toFixed(1)}s;animation-duration:${(6 + r() * 5).toFixed(1)}s"><circle cx="${(r() * 1000).toFixed(0)}" cy="${(420 + r() * 380).toFixed(0)}" r="${(3 + r() * 2).toFixed(1)}" fill="#fff6b0" style="animation-delay:${(-r() * 2).toFixed(1)}s"/></g>`;
+  for (let k = 0; k < n; k++) s += `<g class="fly" style="animation-delay:${(-r() * 7).toFixed(1)}s;animation-duration:${(6 + r() * 5).toFixed(1)}s"><circle cx="${(r() * 1000).toFixed(0)}" cy="${(yr[0] + r() * (yr[1] - yr[0])).toFixed(0)}" r="${(3 + r() * 2).toFixed(1)}" fill="#fff6b0" style="animation-delay:${(-r() * 2).toFixed(1)}s"/></g>`;
   return s;
 }
 
+// Álló képernyőn (magas, keskeny) más az elrendezés: nagyobb állat, a kapcsoló bal lent, a gyerek jobb lent a lámpa előtt
+const isPortrait = () => innerHeight > innerWidth * 1.15;
+const LAYOUT = {
+  land: { h: 1000, lamp: [640, 540, .88], kid: [20, 618, 220, 293], an: [230, 528, 440], sw: [808, 752, 170, 217], ground: [500, 960, 520, 70], ffy: [420, 800] },
+  port: { h: 1400, lamp: [760, 820, .7], kid: [790, 1080, 190, 253], an: [150, 740, 640], sw: [10, 1080, 200, 255], ground: [500, 1345, 560, 70], ffy: [520, 1280] },
+};
+// Csillagos takaró, ami elalváskor ráborul az állatra (állat-koordinátákban: közép x, ív teteje y, fél szélesség w)
+function blanket([x, y, w]) {
+  const st = [[x - w * .5, y + 70], [x, y + 46], [x + w * .45, y + 78], [x - w * .1, y + 110], [x + w * .7, y + 120]].map(([sx, sy]) => `<path transform="translate(${sx.toFixed(0)} ${sy.toFixed(0)})" d="M0 -8l2.4 5.6 6 .6-4.6 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.6-4 6-.6z" fill="#ffe9a8"/>`).join("");
+  let hem = ""; for (let k = 0; k <= 10; k++) hem += `<circle cx="${(x - w + k * w * .2).toFixed(0)}" cy="366" r="${(w * .1).toFixed(0)}" fill="#6a7ce0"/>`;
+  return `<g class="blanket">${hem}<path d="M${x - w} 368C${x - w} ${y - 10} ${x + w} ${y - 10} ${x + w} 368z" fill="#8e9ef2" stroke="#4d5cc4" stroke-width="4"/>
+  <path d="M${x - w * .86} 330C${x - w * .8} ${y + 20} ${x + w * .8} ${y + 20} ${x + w * .86} 330" fill="none" stroke="#c9d1ff" stroke-width="8" stroke-linecap="round" opacity=".7"/>${st}</g>`;
+}
 function sceneSVG(a) {
-  const lampX = 640, lampY = 540, lampS = .88;
+  const L = isPortrait() ? LAYOUT.port : LAYOUT.land, [lx, ly, ls] = L.lamp, [ax, ay, as] = L.an;
+  let body = a.draw(); if (a.bk) body = body.replace('<g class="head"', blanket(a.bk) + '<g class="head"');
   return `<defs>${glowDefs}</defs>
-  <g id="glow"><circle cx="${lampX + 120 * lampS}" cy="${lampY + 230 * lampS}" r="430" fill="url(#glw)" opacity=".55"/></g>
-  <ellipse cx="500" cy="960" rx="520" ry="70" fill="#0c1a12" opacity=".55"/>
-  <svg x="${lampX}" y="${lampY}" width="${240 * lampS}" height="${420 * lampS}" viewBox="0 0 240 420" class="lamp" overflow="visible">${LAMPS[a.lamp]()}</svg>
-  <svg x="20" y="618" width="220" height="293" viewBox="0 0 300 400" class="kid" id="kid" overflow="visible">${kid()}</svg>
-  <svg x="230" y="528" width="440" height="440" viewBox="0 0 400 400" class="anim" id="animal" overflow="visible">${a.draw()}</svg>
-  <g class="zz" transform="translate(${a.zz[0]} ${a.zz[1]})"><text font-size="44">z</text><text x="18" y="-8" font-size="56">z</text><text x="40" y="-20" font-size="68">Z</text></g>
-  <svg x="808" y="752" width="170" height="217" viewBox="0 0 180 230" class="switch" id="switch" overflow="visible" role="button" aria-label="Lámpa kapcsoló">${switchSVG()}</svg>
-  ${fireflies(7)}`;
+  <g id="glow"><circle cx="${lx + 120 * ls}" cy="${ly + 230 * ls}" r="${L.h === 1000 ? 430 : 520}" fill="url(#glw)" opacity=".55"/></g>
+  <ellipse cx="${L.ground[0]}" cy="${L.ground[1]}" rx="${L.ground[2]}" ry="${L.ground[3]}" fill="#0c1a12" opacity=".55"/>
+  <svg x="${lx}" y="${ly}" width="${240 * ls}" height="${420 * ls}" viewBox="0 0 240 420" class="lamp" overflow="visible">${LAMPS[a.lamp]()}</svg>
+  <svg x="${L.kid[0]}" y="${L.kid[1]}" width="${L.kid[2]}" height="${L.kid[3]}" viewBox="0 0 300 400" class="kid" id="kid" overflow="visible">${kid()}</svg>
+  <svg x="${ax}" y="${ay}" width="${as}" height="${as}" viewBox="0 0 400 400" class="anim" id="animal" overflow="visible">${body}</svg>
+  <g class="zz" transform="translate(${(ax + (a.zz[0] - 230) / 440 * as).toFixed(0)} ${(ay + (a.zz[1] - 528) / 440 * as).toFixed(0)})"><text font-size="44">z</text><text x="18" y="-8" font-size="56">z</text><text x="40" y="-20" font-size="68">Z</text></g>
+  <svg x="${L.sw[0]}" y="${L.sw[1]}" width="${L.sw[2]}" height="${L.sw[3]}" viewBox="0 0 180 230" class="switch" id="switch" overflow="visible" role="button" aria-label="Lámpa kapcsoló">${switchSVG()}</svg>
+  ${fireflies(7, L.ffy)}`;
 }
 
 function bedroomSVG() {
@@ -911,7 +930,19 @@ function musicUp() {
 
 /* ───────────── Méretezés ───────────── */
 // A jelenet tartalma a négyzet alsó ~55%-án van, így fekvő képernyőn nagyobbra nagyíthatjuk
-function resize() { const bed = order[idx] === "bed"; document.documentElement.style.setProperty("--u", (bed ? Math.min(innerWidth, innerHeight) / 1000 : Math.min(innerWidth / 1000, innerHeight / 580)) + "px"); }
+let layoutP = null;
+function resize() {
+  const bed = order[idx] === "bed", P = !bed && isPortrait();
+  const u = bed ? Math.min(innerWidth, innerHeight) / 1000 : P ? Math.min(innerWidth / 1000, innerHeight / 920) : Math.min(innerWidth / 1000, innerHeight / 580);
+  document.documentElement.style.setProperty("--u", u + "px");
+  const h = P ? 1400 : 1000; stage.setAttribute("viewBox", "0 0 1000 " + h); stage.style.height = `calc(var(--u) * ${h})`;
+  // elforgatáskor újrarajzoljuk a jelenetet az új elrendezéssel; az állat állapota (ébren/alszik) megmarad
+  if (layoutP !== null && P !== layoutP && !bed && stage.querySelector("#animal") && $("intro").hidden && $("end").hidden) {
+    const a = ANIMALS.find((x) => x.id === order[idx]);
+    if (a) { stage.innerHTML = sceneSVG(a); if (sleeping) stage.querySelector("#animal").classList.add("asleep"); bindScene(); }
+  }
+  layoutP = P;
+}
 addEventListener("resize", () => { resize(); $("hand").classList.remove("show"); }); resize();
 
 /* ───────────── Játékmenet ───────────── */
@@ -955,12 +986,12 @@ function toggle() {
   audioInit(); sfx("click");
   $("hand").classList.remove("show"); clearTimeout(hintTimer);
   lightOn = !lightOn; app.classList.toggle("off", !lightOn);
-  const an = stage.querySelector("#animal"), kd = stage.querySelector("#kid");
+  const an = stage.querySelector("#animal");
   clearTimers();
   if (!lightOn) {
     sfx("off");
-    later(500, () => { an.classList.add("yawning"); if (kd) { kd.classList.remove("wave"); void kd.getBoundingClientRect(); kd.classList.add("wave"); } });
-    later(2300, () => { an.classList.remove("yawning"); an.classList.add("asleep"); sleeping = true; app.classList.add("asleep-scene", "done"); markProgress(); sfx("sleep"); });
+    later(500, () => { const an = stage.querySelector("#animal"), kd = stage.querySelector("#kid"); if (!an) return; an.classList.add("yawning"); if (kd) { kd.classList.remove("wave"); void kd.getBoundingClientRect(); kd.classList.add("wave"); } });
+    later(2300, () => { const an = stage.querySelector("#animal"); if (!an) return; an.classList.remove("yawning"); an.classList.add("asleep"); sleeping = true; app.classList.add("asleep-scene", "done"); markProgress(); sfx("sleep"); });
     later(5200, () => { if (!isBed()) $("next").classList.add("show"); });
     later(isBed() ? 5200 : 11000, goNext);
   } else {
@@ -1065,6 +1096,18 @@ function keepScreen(on) {
   if (!on && wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
 }
 
+/* Hullócsillag: játék közben 12–25 mp-enként átsuhan egy az égen */
+let shootT = 0;
+function shootingStar() {
+  clearTimeout(shootT); shootT = setTimeout(shootingStar, 12000 + Math.random() * 13000);
+  if (reduced || !$("intro").hidden || !$("end").hidden || document.hidden || isBed()) return;
+  const d = document.createElement("div"), dir = Math.random() < .5 ? 1 : -1, ang = dir > 0 ? 22 : 158;
+  d.className = "shoot"; d.style.left = (dir > 0 ? 10 + Math.random() * 40 : 50 + Math.random() * 40) + "%"; d.style.top = (6 + Math.random() * 22) + "%";
+  d.style.setProperty("--a", ang + "deg"); d.style.setProperty("--dx", dir * 260 + "px"); d.style.setProperty("--dy", "110px");
+  fx.appendChild(d); setTimeout(() => d.remove(), 1500);
+}
+shootingStar();
+
 /* ───────────── Gombok ───────────── */
 $("goShort").addEventListener("click", () => start(false));
 $("goLong").addEventListener("click", () => start(true));
@@ -1074,7 +1117,8 @@ $("againBtn").addEventListener("click", () => { endTimers.forEach(clearTimeout);
 setSound(A.on);
 // Kezdőlap gomb: 1,2 mp nyomva tartás (nehogy a kicsi véletlenül kilépjen)
 let holdT = 0; const home = $("home");
-home.addEventListener("pointerdown", (e) => { e.stopPropagation(); home.classList.add("holding"); holdT = setTimeout(() => { clearTimers(); location.href = "../"; }, 1200); });
+home.addEventListener("pointerdown", (e) => { e.stopPropagation(); if (window.GYJ_gate) return; home.classList.add("holding"); holdT = setTimeout(() => { clearTimers(); location.href = "../"; }, 3000); });
+home.addEventListener("click", () => { if (window.GYJ_gate) window.GYJ_gate(); });
 ["pointerup", "pointerleave", "pointercancel"].forEach((n) => home.addEventListener(n, () => { home.classList.remove("holding"); clearTimeout(holdT); }));
 home.addEventListener("click", (e) => e.stopPropagation());
 addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && $("intro").hidden && $("end").hidden && document.activeElement === document.body) { e.preventDefault(); toggle(); } });
@@ -1094,5 +1138,6 @@ if (q) { order = q === "bed" ? ["bed"] : [q, "bed"]; idx = 0; buildProgress(); $
 })();
 </script>
 <script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
 </body>
 </html>
