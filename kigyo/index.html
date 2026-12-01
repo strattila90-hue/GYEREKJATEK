@@ -440,23 +440,41 @@ function draw() {
   drawFinger(c); drawSnake(c); drawParts(c);
 }
 
-/* ───────── Érintés ───────── */
+/* ───────── Érintés ─────────
+   Egységes bemenet: érintés (touch események) ÉS egér/toll (pointer események).
+   - Régebbi Android WebView-ban a pointer események hiányozhatnak: ott a touch események működnek.
+   - Ahol mindkettő van, az érintést csak a touch események kezelik (nincs dupla).
+   - Hosszú nyomás (az ujj egy helyben tartása) nem szakítja meg: a felugró menüt letiltjuk, és
+     a "megszakítás" (cancel) esetén is az utolsó ujjpozíció marad érvényes, amíg az ujj fent nincs. */
 function pos(e) { return { x: e.clientX, y: e.clientY }; }
-cv.addEventListener("pointerdown", (e) => {
-  audio(); if (mode === 3) { retroPointer(e, "down"); return; }
-  touch = pos(e); swipe0 = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+let swipe0 = null, touchActive = false, tid = null;
+function inDown(x, y) {
+  audio(); const p = { x, y }; if (mode === 3) { retroPointer(p, "down"); return; }
+  touch = p; swipe0 = p;
   // Nagyoknak: koppintásra a koppintás felé fordul
-  if (mode === 2 && snake) { const dx = touch.x - snake.x, dy = touch.y - snake.y; if (Math.hypot(dx, dy) > 30 * U) swipe = Math.atan2(dy, dx); }
-});
-let swipe0 = null;
-cv.addEventListener("pointermove", (e) => {
-  if (mode === 3) { retroPointer(e, "move"); return; }
-  if (!touch) return; touch = pos(e);
+  if (mode === 2 && snake) { const dx = x - snake.x, dy = y - snake.y; if (Math.hypot(dx, dy) > 30 * U) swipe = Math.atan2(dy, dx); }
+}
+function inMove(x, y) {
+  const p = { x, y }; if (mode === 3) { retroPointer(p, "move"); return; }
+  if (!touch) return; touch = p;
   // Nagyoknak: húzásra a húzás irányába fordul (bárhol a képernyőn), nem kering az ujj körül
-  if (mode === 2 && snake && swipe0) { const dx = touch.x - swipe0.x, dy = touch.y - swipe0.y; if (Math.hypot(dx, dy) > 22 * U) { swipe = Math.atan2(dy, dx); swipe0 = touch; } }
-});
-const up = () => { touch = null; swipe0 = null; if (mode === 3) retroPointer(null, "up"); };
-cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  if (mode === 2 && snake && swipe0) { const dx = x - swipe0.x, dy = y - swipe0.y; if (Math.hypot(dx, dy) > 22 * U) { swipe = Math.atan2(dy, dx); swipe0 = p; } }
+}
+function inUp() { touch = null; swipe0 = null; if (mode === 3) retroPointer(null, "up"); }
+// touch események (telefon, tablet, Android app)
+const tpt = (e) => { const l = e.touches; for (let i = 0; i < l.length; i++) if (l[i].identifier === tid) return l[i]; return null; };
+cv.addEventListener("touchstart", (e) => { e.preventDefault(); touchActive = true; if (tid !== null && tpt(e)) return; const t = e.changedTouches[0]; tid = t.identifier; inDown(t.clientX, t.clientY); }, { passive: false });
+cv.addEventListener("touchmove", (e) => { e.preventDefault(); const t = tpt(e); if (t) inMove(t.clientX, t.clientY); }, { passive: false });
+const tend = (e) => { e.preventDefault(); if (tid !== null && !tpt(e)) { tid = null; inUp(); } };
+cv.addEventListener("touchend", tend, { passive: false }); cv.addEventListener("touchcancel", tend, { passive: false });
+// pointer események (egér, toll); az érintést a touch események intézik
+const fromTouch = (e) => e.pointerType === "touch" || touchActive && e.pointerType !== "mouse";
+cv.addEventListener("pointerdown", (e) => { if (fromTouch(e)) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} inDown(e.clientX, e.clientY); });
+cv.addEventListener("pointermove", (e) => { if (fromTouch(e)) return; if (e.pointerType === "mouse" && !touch && mode !== 3) return; inMove(e.clientX, e.clientY); });
+cv.addEventListener("pointerup", (e) => { if (!fromTouch(e)) inUp(); }); cv.addEventListener("pointercancel", (e) => { if (!fromTouch(e)) inUp(); });
+// régi böngésző, ahol se pointer, se touch nincs: egér
+if (!window.PointerEvent) { cv.addEventListener("mousedown", (e) => inDown(e.clientX, e.clientY)); addEventListener("mousemove", (e) => { if (touch || mode === 3) inMove(e.clientX, e.clientY); }); addEventListener("mouseup", inUp); }
+cv.addEventListener("contextmenu", (e) => e.preventDefault());
 addEventListener("keydown", (e) => {
   const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (!d) return; e.preventDefault();
   if (mode === 3) retroTurn(d[0], d[1]); else if (mode === 2 && snake) swipe = Math.atan2(d[1], d[0]);
@@ -485,8 +503,8 @@ function retroStart() {
 function retroFood() { let p; do { p = [Math.floor(Math.random() * R.cols), Math.floor(Math.random() * R.rows)]; } while (R.body.some((b) => b[0] === p[0] && b[1] === p[1])); R.food = p; }
 function retroTurn(dx, dy) { const last = R.next.length ? R.next[R.next.length - 1] : R.dir; if (dx === -last[0] && dy === -last[1]) return; if (dx === last[0] && dy === last[1]) return; if (R.next.length < 3) R.next.push([dx, dy]); }
 function retroPointer(e, k) {
-  if (k === "down") R.sw = pos(e);
-  else if (k === "move" && R.sw) { const p = pos(e), dx = p.x - R.sw.x, dy = p.y - R.sw.y; if (Math.hypot(dx, dy) > 24) { if (Math.abs(dx) > Math.abs(dy)) retroTurn(Math.sign(dx), 0); else retroTurn(0, Math.sign(dy)); R.sw = p; } }
+  if (k === "down") R.sw = e;
+  else if (k === "move" && R.sw) { const p = e, dx = p.x - R.sw.x, dy = p.y - R.sw.y; if (Math.hypot(dx, dy) > 24) { if (Math.abs(dx) > Math.abs(dy)) retroTurn(Math.sign(dx), 0); else retroTurn(0, Math.sign(dy)); R.sw = p; } }
   else R.sw = null;
 }
 function retroUpdate(dt) {
@@ -546,7 +564,8 @@ $("m2").addEventListener("click", () => startMode(2));
 $("m3").addEventListener("click", () => startMode(3));
 $("again").addEventListener("click", () => { $("over").hidden = true; sfx.tap(); retroStart(); });
 $("toMenu").addEventListener("click", () => { $("over").hidden = true; $("pad").hidden = true; $("hud").hidden = true; mode = 0; snake = null; $("menu").hidden = false; sfx.tap(); });
-document.querySelectorAll("#pad button").forEach((b) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); audio(); const [dx, dy] = b.dataset.d.split(",").map(Number); retroTurn(dx, dy); sfx.tap(); }));
+document.querySelectorAll("#pad button").forEach((b) => { let lastT = 0; const go2 = (e) => { e.preventDefault(); const now = performance.now(); if (now - lastT < 250) return; lastT = now; audio(); const [dx, dy] = b.dataset.d.split(",").map(Number); retroTurn(dx, dy); sfx.tap(); };
+  b.addEventListener("touchstart", go2, { passive: false }); b.addEventListener("pointerdown", go2); b.addEventListener("click", (e) => e.preventDefault()); });
 // minden gombnyomásra koppanás
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button.mode"); if (b) sfx.tap(); }, true);
 
@@ -554,6 +573,7 @@ resize();
 requestAnimationFrame(frame);
 // Teszteléshez: ?mod=1|2|3 közvetlenül indít
 
+window.__s = () => snake; window.__R = R;
 const qm = +new URLSearchParams(location.search).get("mod"); if (qm >= 1 && qm <= 3) startMode(qm);
 })();
 </script>
