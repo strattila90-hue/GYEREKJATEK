@@ -61,6 +61,9 @@ h1{margin:0;font-size:clamp(46px,12vw,66px);line-height:.95;color:#5fcf4f;-webki
 @media (max-width:560px) and (orientation:portrait){ #pad{left:50%;right:auto;transform:translateX(-50%)} }
 .big{padding:10px 26px;font-size:24px;background:var(--sun)}
 .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+@media (min-width:768px) and (min-height:600px){ .round{width:72px;height:72px} .round svg{width:36px;height:36px} #hud{font-size:34px;padding:6px 22px 6px 10px} #hud canvas{width:54px;height:54px}
+  #say{font-size:28px;top:calc(env(safe-area-inset-top,0px) + 104px);padding:8px 24px} .panel{max-width:760px;padding:30px} h1{font-size:84px} .mode{font-size:26px} .mode small{font-size:16px} .mode canvas{max-width:170px} .small{font-size:17px}
+  #pad{grid-template-columns:repeat(3,84px);grid-template-rows:repeat(3,84px)} #pad button{width:84px;height:84px;font-size:38px} .big{font-size:30px;padding:12px 34px} }
 </style>
 </head>
 <body>
@@ -458,10 +461,10 @@ addEventListener("keydown", (e) => {
 /* ───────── Régi telefon: a klasszikus kockás kígyó ───────── */
 const R = { cols: 20, rows: 14, cell: 20, ox: 0, oy: 0, body: [], dir: [1, 0], next: [], food: null, t: 0, step: 0.16, score: 0, best: +(store("kigyo-rekord") || 0), dead: false, flash: 0, sw: null };
 function retroLayout() {
-  const portrait = H > W * 1.1, padH = portrait ? 220 : 0, padW = portrait ? 0 : 220;
+  const portrait = H > W * 1.1, pd = W >= 768 && H >= 600 ? 280 : 220, padH = portrait ? pd : 0, padW = portrait ? 0 : pd;
   R.cols = portrait ? 16 : 22; R.rows = portrait ? 20 : 14;
-  R.cell = Math.floor(Math.min((W - 40 - padW) / R.cols, (H - 140 - padH) / R.rows));
-  R.ox = Math.round((W - padW - R.cols * R.cell) / 2); R.oy = Math.round(122 + (H - 136 - padH - R.rows * R.cell) / 2);
+  R.cell = Math.floor(Math.min((W - 40 - padW) / R.cols, (H - 170 - padH) / R.rows));
+  R.ox = Math.round((W - padW - R.cols * R.cell) / 2); R.oy = Math.round(108 + (H - 170 - padH - R.rows * R.cell) / 2);
 }
 function retroStart() {
   $("hud").hidden = true; $("pad").hidden = false; retroLayout();
@@ -495,8 +498,8 @@ function retroDraw(c) {
   c.fillStyle = "#2f3a2b"; c.beginPath(); c.roundRect ? c.roundRect(x0 - 16, y0 - 16, w + 32, h + 32, 18) : c.rect(x0 - 16, y0 - 16, w + 32, h + 32); c.fill();
   c.fillStyle = R.flash > 0 ? "#d8ffe6" : bg; c.fillRect(x0, y0, w, h);
   c.fillStyle = "rgba(67,82,61,.07)"; for (let i = 0; i < R.cols; i++) for (let j = 0; j < R.rows; j++) c.fillRect(x0 + i * cs + 1, y0 + j * cs + 1, cs - 2, cs - 2);
-  c.fillStyle = fg; c.font = `800 ${Math.round(cs * 0.9)}px "Courier New", monospace`; c.textBaseline = "bottom";
-  c.fillText(String(R.score).padStart(4, "0"), x0, y0 - 18); c.textAlign = "right"; c.fillText("REKORD " + R.best, x0 + w, y0 - 18); c.textAlign = "start";
+  c.fillStyle = "#dff5e6"; c.font = `800 ${Math.round(clamp(cs * 0.9, 16, 30))}px "Courier New", monospace`; c.textBaseline = "top";
+  c.fillText("PONT " + String(R.score).padStart(4, "0"), x0, y0 + h + 22); c.textAlign = "right"; c.fillText("REKORD " + R.best, x0 + w, y0 + h + 22); c.textAlign = "start";
   R.body.forEach((b, i) => { const px = x0 + b[0] * cs, py = y0 + b[1] * cs; c.fillStyle = fg; c.fillRect(px + 1, py + 1, cs - 2, cs - 2); if (i === 0) { c.fillStyle = bg; c.fillRect(px + cs * 0.55, py + cs * 0.25, cs * 0.2, cs * 0.2); } else { c.fillStyle = bg; c.fillRect(px + cs * 0.35, py + cs * 0.35, cs * 0.3, cs * 0.3); } });
   if (R.food) { const px = x0 + R.food[0] * cs, py = y0 + R.food[1] * cs, k = cs / 4; c.fillStyle = fg; [[1, 0], [0, 1], [2, 1], [1, 2]].forEach(([i, j]) => c.fillRect(px + k * 0.5 + i * k, py + k * 0.5 + j * k, k, k)); }
 }
