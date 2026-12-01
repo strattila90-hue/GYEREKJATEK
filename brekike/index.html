@@ -229,7 +229,7 @@ body.egg #nav,body.egg #tray,body.egg #meters,body.egg #tasks{visibility:hidden}
 <canvas id="scene" aria-label="Brekike szobája"></canvas>
 
 <div id="top">
-  <a class="peb s1 sm" id="homeBtn" href="../" aria-label="Vissza a játékokhoz" data-ic="home"></a>
+  <a class="peb s1 sm" id="homeBtn" href="../" aria-label="Vissza a játékokhoz" data-ic="home" data-gyj-home></a>
   <div id="meters">
     <button class="meter" data-k="food" aria-label="Pocak"><svg class="ring" viewBox="0 0 48 48"><circle class="trk" cx="24" cy="24" r="20"/><circle class="val" cx="24" cy="24" r="20"/></svg><span class="ic" data-ic="food"></span></button>
     <button class="meter" data-k="clean" aria-label="Tisztaság"><svg class="ring" viewBox="0 0 48 48"><circle class="trk" cx="24" cy="24" r="20"/><circle class="val" cx="24" cy="24" r="20"/></svg><span class="ic" data-ic="clean"></span></button>
@@ -549,6 +549,7 @@ paintIcons(document);
 
 /* ====================== Hang ====================== */
 let AC = null, master = null, noiseBuf = null;
+window.GYJ_mute = () => !S.set.sound;
 function audio(){
   if(!S.set.sound) return null;
   if(!AC){ const A = window.AudioContext || window.webkitAudioContext; if(!A) return null; AC = new A(); master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination); }
@@ -2427,6 +2428,7 @@ function frame(now){ const dt = Math.min(0.05, (now - lastF) / 1000); lastF = no
 requestAnimationFrame(frame);
 })();
 </script>
+<script>window.GYJ_ownTap = true;</script>
 <script src="../update.js"></script>
 <script src="../gyerekzar.js"></script>
 </body>

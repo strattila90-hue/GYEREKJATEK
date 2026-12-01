@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Tekergő</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gyerekjáték">
+<meta name="theme-color" content="#a8e07a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<style>
+/* Tekergő: a régi telefonos kígyós játék gyerekeknek újragondolva.
+   Kicsiknek: az ujjad után kúszik, nem lehet veszíteni, a gyümölcsök színe a testén csíkként marad.
+   Nagyoknak: húzással kanyarodik, feladat: "Egyél 3 piros gyümölcsöt!", kövek az úton; ha megharapja a farkát, a vége leválik.
+   Régi telefon: a klasszikus, kockás, zöld kijelzős változat a nagyobbaknak és a szülőknek. */
+:root{
+  --ink:#24331f; --card:#fffaf0; --sun:#ffcf26; --leaf:#7ccf4a; --grass:#a8e07a;
+  --font:"Baloo 2","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  color-scheme:light;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--grass);color:var(--ink);font-family:var(--font);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#cv{position:fixed;inset:0;display:block;touch-action:none}
+.btn{appearance:none;border:4px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;font-family:var(--font);font-weight:800;cursor:pointer;box-shadow:0 5px 0 var(--ink);transition:transform .08s;text-decoration:none}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+.round{width:58px;height:58px;display:grid;place-items:center;padding:0}
+.round svg{width:30px;height:30px}
+#home{position:fixed;z-index:12;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 10px)}
+#snd{position:fixed;z-index:12;top:calc(env(safe-area-inset-top,0px) + 14px);right:calc(env(safe-area-inset-right,0px) + 10px)}
+#hud{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;
+  background:var(--card);border:4px solid var(--ink);border-radius:999px;padding:4px 16px 4px 8px;font-size:26px;font-weight:800;box-shadow:0 5px 0 var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+#hud canvas{width:40px;height:40px}
+#hud .of{opacity:.55;font-size:20px}
+#say{position:fixed;z-index:5;left:50%;top:calc(env(safe-area-inset-top,0px) + 84px);transform:translateX(-50%) scale(.9);max-width:min(560px,calc(100% - 32px));
+  background:var(--card);border:4px solid var(--ink);border-radius:24px;padding:6px 18px;font-size:22px;font-weight:800;text-align:center;box-shadow:0 5px 0 var(--ink);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+#say.on{opacity:1;transform:translateX(-50%) scale(1)}
+.overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow-y:auto;padding:84px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));background:rgba(40,70,20,.3)}
+.panel{margin:auto;background:linear-gradient(180deg,#fffdf4,#f1ffd9);border:5px solid var(--ink);border-radius:36px;box-shadow:0 10px 0 var(--ink);padding:22px 22px 26px;max-width:min(560px,100%);width:100%;
+  text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+h1{margin:0;font-size:clamp(46px,12vw,66px);line-height:.95;color:#5fcf4f;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
+.mode{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 12px;border-radius:26px;font-size:19px;line-height:1.05}
+.mode canvas{width:100%;max-width:120px;aspect-ratio:1;border-radius:18px;border:3px solid var(--ink);background:#dff5c5}
+.mode small{font-size:13px;font-weight:600;opacity:.8}
+.mode.m1{background:#ffe27a}.mode.m2{background:#bfe9ff}.mode.m3{background:#c7f0d8}
+.small{font-family:system-ui,sans-serif;font-size:14px;line-height:1.4;color:#4a5a3a;margin:0;max-width:44ch}
+@media (max-width:460px){ .modes{grid-template-columns:1fr} .mode{flex-direction:row;justify-content:flex-start;gap:12px;padding:8px 14px;text-align:left} .mode canvas{width:72px;flex:none} }
+@media (max-height:540px){ .overlay{padding-top:12px} .panel{padding:12px 18px 16px;gap:8px} h1{font-size:40px} .small{display:none} .mode canvas{max-width:80px} }
+/* Régi telefon: nyilak a képernyő alján */
+#pad{position:fixed;z-index:4;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:4px}
+#pad button{width:64px;height:64px;border-radius:18px;font-size:30px;display:grid;place-items:center;padding:0;background:#dfe8d0}
+#pad .u{grid-area:1/2}#pad .l{grid-area:2/1}#pad .r{grid-area:2/3}#pad .d{grid-area:3/2}
+@media (max-width:560px) and (orientation:portrait){ #pad{left:50%;right:auto;transform:translateX(-50%)} }
+.big{padding:10px 26px;font-size:24px;background:var(--sun)}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Tekergő, a kígyó"></canvas>
+
+<a class="btn round" id="home" href="../" aria-label="Vissza a játékokhoz" data-gyj-home>
+  <svg viewBox="0 0 48 48" fill="none" stroke="#24331f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 23 24 8l17 15"/><path d="M12 20v19h24V20" fill="#fff6d8"/><path d="M20 39V29h8v10" fill="#ff9a3c"/></svg>
+</a>
+<button class="btn round" id="snd" type="button" aria-label="Hang be vagy ki">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#24331f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#24331f"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9l5 6M21 9l-5 6" stroke="#ef3b3b"/></svg>
+</button>
+<div id="hud" hidden><canvas id="hudIc" width="80" height="80"></canvas><span id="hudN">0</span><span class="of" id="hudOf"></span></div>
+<div id="say" aria-live="polite"></div>
+<div id="pad" hidden>
+  <button class="btn u" data-d="0,-1" aria-label="Fel">▲</button><button class="btn l" data-d="-1,0" aria-label="Balra">◀</button>
+  <button class="btn r" data-d="1,0" aria-label="Jobbra">▶</button><button class="btn d" data-d="0,1" aria-label="Le">▼</button>
+</div>
+
+<div class="overlay" id="menu">
+  <div class="panel">
+    <h1>Tekergő</h1>
+    <div class="modes">
+      <button class="btn mode m1" id="m1" type="button"><canvas width="240" height="240"></canvas><span>Kicsiknek<br><small>az ujjad után kúszik</small></span></button>
+      <button class="btn mode m2" id="m2" type="button"><canvas width="240" height="240"></canvas><span>Nagyoknak<br><small>színes feladatok</small></span></button>
+      <button class="btn mode m3" id="m3" type="button"><canvas width="240" height="240"></canvas><span>Régi telefon<br><small>a klasszikus kígyó</small></span></button>
+    </div>
+    <p class="small">Tekergő gyümölcsöt eszik, és minden gyümölcs színe csíkként a testén marad. Kicsiknek: húzd az ujjad, és utánad kúszik. Nagyoknak: húzással kanyarodik, és a kért színű gyümölcsöt kell megenni. Régi telefon: nyilakkal vagy húzással, ahogy régen.</p>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="panel">
+    <h1 id="overT">Vége!</h1>
+    <p id="overP" style="margin:0;font-size:24px;font-weight:800"></p>
+    <div class="row">
+      <button class="btn big" id="again" type="button">Újra</button>
+      <button class="btn big" id="toMenu" type="button" style="background:#fff">Másik játék</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+const INK = "#24331f";
+
+/* ───────── Gyümölcsök: név, szín, színnév ───────── */
+const FRUITS = [
+  { id: "alma", name: "alma", col: "#e8363a", cn: "piros", acc: "almát" },
+  { id: "narancs", name: "narancs", col: "#ff9a1f", cn: "narancssárga", acc: "narancsot" },
+  { id: "banan", name: "banán", col: "#ffd23a", cn: "sárga", acc: "banánt" },
+  { id: "korte", name: "körte", col: "#8bd14a", cn: "zöld", acc: "körtét" },
+  { id: "szilva", name: "szilva", col: "#4a6fe0", cn: "kék", acc: "szilvát" },
+  { id: "szolo", name: "szőlő", col: "#9a5ad8", cn: "lila", acc: "szőlőt" },
+  { id: "malna", name: "málna", col: "#ff5fa0", cn: "rózsaszín", acc: "málnát" },
+];
+const COLWORD = { "piros": "piros", "narancssárga": "narancssárga", "sárga": "sárga", "zöld": "zöld", "kék": "kék", "lila": "lila", "rózsaszín": "rózsaszín" };
+const NUM = ["nulla", "egy", "kettő", "három", "négy", "öt", "hat", "hét", "nyolc", "kilenc", "tíz", "tizenegy", "tizenkettő", "tizenhárom", "tizennégy", "tizenöt", "tizenhat", "tizenhét", "tizennyolc", "tizenkilenc", "húsz"];
+const NUMA = ["nulla", "egy", "két", "három", "négy", "öt", "hat", "hét", "nyolc", "kilenc", "tíz"];
+
+function ol(c, w, col) { c.lineWidth = w; c.strokeStyle = col || INK; c.lineJoin = "round"; c.lineCap = "round"; }
+function drawFruit(c, f, x, y, s, t = 0) {
+  c.save(); c.translate(x, y); c.rotate(Math.sin(t / 500 + x) * 0.08); const L = Math.max(2, s * 0.09);
+  const shine = () => { c.fillStyle = "rgba(255,255,255,.6)"; c.beginPath(); c.ellipse(-s * 0.28, -s * 0.22, s * 0.12, s * 0.2, -0.5, 0, TAU); c.fill(); };
+  const leaf = (lx, ly, a) => { c.save(); c.translate(lx, ly); c.rotate(a); c.beginPath(); c.ellipse(s * 0.2, 0, s * 0.22, s * 0.1, 0, 0, TAU); c.fillStyle = "#5fbf3a"; c.fill(); ol(c, L * 0.8); c.stroke(); c.restore(); };
+  if (f.id === "alma" || f.id === "korte" || f.id === "narancs" || f.id === "szilva") {
+    c.beginPath();
+    if (f.id === "korte") { c.moveTo(0, -s * 0.75); c.bezierCurveTo(s * 0.3, -s * 0.75, s * 0.25, -s * 0.2, s * 0.6, s * 0.25); c.bezierCurveTo(s * 0.8, s * 0.85, -s * 0.8, s * 0.85, -s * 0.6, s * 0.25); c.bezierCurveTo(-s * 0.25, -s * 0.2, -s * 0.3, -s * 0.75, 0, -s * 0.75); }
+    else if (f.id === "alma") { c.moveTo(0, -s * 0.5); c.bezierCurveTo(s * 0.5, -s * 0.85, s * 1.05, -s * 0.3, s * 0.75, s * 0.4); c.bezierCurveTo(s * 0.55, s * 0.9, s * 0.15, s * 0.85, 0, s * 0.72); c.bezierCurveTo(-s * 0.15, s * 0.85, -s * 0.55, s * 0.9, -s * 0.75, s * 0.4); c.bezierCurveTo(-s * 1.05, -s * 0.3, -s * 0.5, -s * 0.85, 0, -s * 0.5); }
+    else if (f.id === "szilva") c.ellipse(0, s * 0.05, s * 0.62, s * 0.75, 0.15, 0, TAU);
+    else c.arc(0, s * 0.05, s * 0.75, 0, TAU);
+    c.fillStyle = f.col; c.fill(); ol(c, L); c.stroke(); shine();
+    if (f.id === "narancs") { c.fillStyle = "rgba(160,70,0,.3)"; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(Math.cos(i * 1.7) * s * 0.4, Math.sin(i * 2.3) * s * 0.4 + s * 0.05, s * 0.04, 0, TAU); c.fill(); } }
+    if (f.id === "szilva") { ol(c, L * 0.7, "rgba(20,30,90,.45)"); c.beginPath(); c.moveTo(s * 0.05, -s * 0.6); c.quadraticCurveTo(s * 0.25, 0, s * 0.05, s * 0.7); c.stroke(); }
+    ol(c, L * 1.1, "#6b4a2a"); c.beginPath(); c.moveTo(0, -s * (f.id === "korte" ? 0.72 : 0.5)); c.lineTo(s * 0.08, -s * (f.id === "korte" ? 1.0 : 0.85)); c.stroke();
+    leaf(s * 0.06, -s * (f.id === "korte" ? 0.9 : 0.72), -0.5);
+  } else if (f.id === "banan") {
+    c.beginPath(); c.moveTo(-s * 0.85, -s * 0.35); c.quadraticCurveTo(-s * 0.2, s * 0.95, s * 0.85, -s * 0.15); c.quadraticCurveTo(s * 0.15, s * 0.45, -s * 0.85, -s * 0.35);
+    c.fillStyle = f.col; c.fill(); ol(c, L); c.stroke();
+    c.fillStyle = "#6b4a2a"; c.beginPath(); c.arc(-s * 0.85, -s * 0.35, s * 0.08, 0, TAU); c.fill(); c.beginPath(); c.arc(s * 0.85, -s * 0.15, s * 0.08, 0, TAU); c.fill();
+    c.fillStyle = "rgba(255,255,255,.55)"; c.beginPath(); c.ellipse(-s * 0.05, s * 0.18, s * 0.3, s * 0.06, 0.2, 0, TAU); c.fill();
+  } else if (f.id === "szolo") {
+    const g = [[0, -0.45], [-0.3, -0.3], [0.3, -0.3], [-0.45, 0], [0, -0.05], [0.45, 0], [-0.22, 0.3], [0.22, 0.3], [0, 0.6]];
+    for (const [gx, gy] of g) { c.beginPath(); c.arc(gx * s, gy * s, s * 0.26, 0, TAU); c.fillStyle = f.col; c.fill(); ol(c, L * 0.8); c.stroke(); c.fillStyle = "rgba(255,255,255,.5)"; c.beginPath(); c.arc(gx * s - s * 0.08, gy * s - s * 0.08, s * 0.06, 0, TAU); c.fill(); }
+    leaf(0, -s * 0.7, -0.4);
+  } else if (f.id === "malna") {
+    c.beginPath(); c.moveTo(0, s * 0.8); c.bezierCurveTo(-s * 0.9, s * 0.3, -s * 0.7, -s * 0.6, 0, -s * 0.55); c.bezierCurveTo(s * 0.7, -s * 0.6, s * 0.9, s * 0.3, 0, s * 0.8);
+    c.fillStyle = f.col; c.fill(); ol(c, L); c.stroke();
+    c.fillStyle = "rgba(255,255,255,.45)"; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = s * (0.15 + (i % 3) * 0.15); c.beginPath(); c.arc(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.8 + s * 0.05, s * 0.07, 0, TAU); c.fill(); }
+    c.fillStyle = "#5fbf3a"; c.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.55; c.lineTo(Math.cos(a) * s * 0.35, -s * 0.55 + Math.sin(a) * s * 0.25); c.lineTo(Math.cos(a + 0.27) * s * 0.12, -s * 0.55 + Math.sin(a + 0.27) * s * 0.08); } c.closePath(); c.fill(); ol(c, L * 0.7); c.stroke();
+  } else if (f.id === "csillag") {
+    c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.42 : s * 0.9; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath();
+    c.fillStyle = "#ffd23a"; c.fill(); ol(c, L); c.stroke(); shine();
+  }
+  c.restore();
+}
+
+/* ───────── Hang ───────── */
+let AC = null, master = null, nbuf = null, sndOn = store("kigyo-hang") !== "off";
+function audio() {
+  if (!sndOn) return null;
+  if (!AC) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; AC = new A(); master = AC.createGain(); master.gain.value = 0.55; master.connect(AC.destination); }
+  if (AC.state === "suspended") AC.resume().catch(() => {});
+  return AC;
+}
+function tone(f, d, o = {}) {
+  const a = audio(); if (!a) return; const t0 = a.currentTime + (o.at || 0), os = a.createOscillator(), g = a.createGain();
+  os.type = o.type || "sine"; os.frequency.setValueAtTime(f, t0); if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t0 + d);
+  const v = o.vol || 0.2; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + Math.min(0.015, d * 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+  os.connect(g); g.connect(master); os.start(t0); os.stop(t0 + d + 0.05);
+}
+function noise(d, o = {}) {
+  const a = audio(); if (!a) return;
+  if (!nbuf) { nbuf = a.createBuffer(1, a.sampleRate, a.sampleRate); const ch = nbuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+  const t0 = a.currentTime + (o.at || 0), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), v = o.vol || 0.12;
+  s.buffer = nbuf; s.loop = true; f.type = o.type || "lowpass"; f.frequency.setValueAtTime(o.f || 1500, t0); if (o.fTo) f.frequency.exponentialRampToValueAtTime(o.fTo, t0 + d); if (o.q) f.Q.value = o.q;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t0); s.stop(t0 + d + 0.05);
+}
+const sfx = {
+  tap() { tone(560, 0.07, { to: 900, vol: 0.1, type: "triangle" }); },
+  hiss() { noise(0.5, { type: "highpass", f: 4500, vol: 0.07 }); },
+  chomp() { noise(0.06, { f: 1800, vol: 0.2 }); noise(0.06, { at: 0.11, f: 1400, vol: 0.16 }); tone(300, 0.12, { to: 160, vol: 0.18, at: 0.02 }); },
+  yum(i) { const n = [523, 587, 659, 784, 880, 1047, 1175][i % 7]; tone(n, 0.16, { type: "triangle", vol: 0.14, at: 0.1 }); tone(n * 1.5, 0.22, { type: "triangle", vol: 0.08, at: 0.18 }); },
+  wrong() { tone(330, 0.13, { type: "triangle", vol: 0.13 }); tone(262, 0.22, { type: "triangle", vol: 0.13, at: 0.13 }); },
+  bump() { tone(140, 0.18, { to: 70, vol: 0.28 }); noise(0.1, { f: 600, vol: 0.12 }); },
+  ouch() { tone(700, 0.12, { to: 400, vol: 0.13, type: "triangle" }); tone(520, 0.2, { to: 300, vol: 0.12, type: "triangle", at: 0.12 }); },
+  boing() { tone(220, 0.25, { to: 620, vol: 0.15 }); },
+  yay() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.22, { type: "triangle", vol: 0.14, at: i * 0.11 })); },
+  star() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.18, { type: "triangle", vol: 0.1, at: i * 0.07 })); },
+  // régi telefon hangok: rövid négyszögjel csipogás
+  beep() { tone(1760, 0.05, { type: "square", vol: 0.05 }); },
+  eat8() { tone(1318, 0.06, { type: "square", vol: 0.06 }); tone(1760, 0.08, { type: "square", vol: 0.06, at: 0.06 }); },
+  over8() { [880, 660, 494, 330].forEach((f, i) => tone(f, 0.16, { type: "square", vol: 0.06, at: i * 0.16 })); },
+};
+let huVoice = null;
+function pickVoice() { try { const vs = speechSynthesis.getVoices(); huVoice = vs.find((v) => /^hu(-|_|$)/i.test(v.lang)) || null; } catch (e) { huVoice = null; } }
+try { pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) {}
+function speak(text) {
+  if (!sndOn) return; if (!huVoice) pickVoice(); if (!huVoice) return;
+  try { const u = new SpeechSynthesisUtterance(text); u.voice = huVoice; u.lang = huVoice.lang; u.pitch = 1.3; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+let sayT = 0;
+function say(text, ms, voice = true) { const el = $("say"); el.textContent = text; el.classList.add("on"); clearTimeout(sayT); sayT = setTimeout(() => el.classList.remove("on"), ms || Math.max(2200, text.length * 70)); if (voice) speak(text); }
+function renderSnd() { const b = $("snd"); b.querySelector(".on").style.display = sndOn ? "" : "none"; b.querySelector(".off").style.display = sndOn ? "none" : ""; }
+$("snd").addEventListener("click", () => { sndOn = !sndOn; store("kigyo-hang", sndOn ? "on" : "off"); if (!sndOn) { try { speechSynthesis.cancel(); } catch (e) {} } else sfx.tap(); renderSnd(); });
+renderSnd();
+window.GYJ_mute = () => !sndOn;
+
+/* ───────── Méret ───────── */
+let W = 0, H = 0, DPR = 1, U = 1;
+function resize() {
+  DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); U = clamp(Math.min(W, H) / 520, 0.65, 1.6);
+  if (mode === 3) retroLayout();
+}
+addEventListener("resize", resize);
+
+/* ───────── Kertek (pályák háttere) ───────── */
+const GARDENS = [
+  { name: "Virágos kert", a: "#bdf08f", b: "#93d866", dot: "#d8f7b6", fl: ["#ff7eb6", "#ffd23a", "#fff", "#9a80f5"] },
+  { name: "Homokos part", a: "#ffe7a8", b: "#f6cf7a", dot: "#fff3cf", fl: ["#ffffff", "#f7a5a5", "#8fd6ff"] },
+  { name: "Őszi erdő", a: "#f3c98a", b: "#d9a35f", dot: "#f8ddb0", fl: ["#e8603a", "#ffb02e", "#b5462a"] },
+  { name: "Havas rét", a: "#eef7ff", b: "#cfe3f5", dot: "#ffffff", fl: ["#8fd6ff", "#ffffff", "#c7b8ff"] },
+];
+let bgCache = null, bgKey = "";
+function drawBg(c, g) {
+  const key = W + "x" + H + g.name;
+  if (bgKey !== key) {
+    bgKey = key; bgCache = document.createElement("canvas"); bgCache.width = cv.width; bgCache.height = cv.height;
+    const b = bgCache.getContext("2d"); b.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const gr = b.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, g.a); gr.addColorStop(1, g.b); b.fillStyle = gr; b.fillRect(0, 0, W, H);
+    b.fillStyle = g.dot; const st = 46 * U; for (let y = 0; y < H + st; y += st) for (let x = ((y / st) % 2) * st / 2; x < W + st; x += st) { b.beginPath(); b.arc(x, y, 5 * U, 0, TAU); b.fill(); }
+    let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < Math.round(W * H / 26000); i++) { const x = r() * W, y = r() * H, s = (6 + r() * 6) * U, col = g.fl[i % g.fl.length];
+      b.fillStyle = col; for (let k = 0; k < 5; k++) { b.beginPath(); b.arc(x + Math.cos(k * 1.257) * s, y + Math.sin(k * 1.257) * s, s * 0.62, 0, TAU); b.fill(); }
+      b.fillStyle = "#ffd23a"; b.beginPath(); b.arc(x, y, s * 0.5, 0, TAU); b.fill(); }
+    b.strokeStyle = "rgba(36,51,31,.18)"; b.lineWidth = 10 * U; b.strokeRect(5 * U, 5 * U, W - 10 * U, H - 10 * U);
+  }
+  c.drawImage(bgCache, 0, 0, W, H);
+}
+
+/* ───────── Kígyó (sima mozgás: a fej útját jegyezzük, a test ezen az úton követi) ───────── */
+let mode = 0, snake = null, fruits = [], rocks = [], parts = [], T = 0, touch = null, goal = 0, eaten = 0, level = 0, task = null, busy = 0, idleT = 0, swipe = null, inv = 0, winT = 0;
+const SEG = () => 13 * U, HEAD = () => 22 * U;
+function newSnake() {
+  const x = W * 0.3, y = H * 0.6, s = { x, y, a: 0, v: 150 * U, path: [], cols: [], blink: 0, mouth: 0, tongue: 0, happy: 0, dizzy: 0 };
+  for (let i = 0; i < 160; i++) s.path.push({ x: x - i * 2, y });
+  for (let i = 0; i < 4; i++) s.cols.push(null);
+  return s;
+}
+function segPos(i) {
+  // a test i. pontja: az úton SEG távolságonként
+  const want = (i + 1) * SEG(); let d = 0, p = snake.path;
+  for (let k = 1; k < p.length; k++) { const dx = p[k - 1].x - p[k].x, dy = p[k - 1].y - p[k].y, l = Math.hypot(dx, dy); if (d + l >= want) { const t = (want - d) / (l || 1); return { x: p[k - 1].x - dx * t, y: p[k - 1].y - dy * t }; } d += l; }
+  return p[p.length - 1];
+}
+function pathLen() { return (snake.cols.length + 2) * SEG() + 40; }
+function trimPath() { let d = 0; const p = snake.path, need = pathLen(); for (let k = 1; k < p.length; k++) { d += Math.hypot(p[k - 1].x - p[k].x, p[k - 1].y - p[k].y); if (d > need) { p.length = k + 1; return; } } }
+
+function spawnFruit(f) {
+  const m = 70 * U; let x, y, ok, tries = 0;
+  do { x = rnd(m, W - m); y = rnd(m + 70 * U, H - m); ok = Math.hypot(x - snake.x, y - snake.y) > 140 * U && !rocks.some((r) => Math.hypot(r.x - x, r.y - y) < r.r + 50 * U) && !fruits.some((o) => Math.hypot(o.x - x, o.y - y) < 90 * U); } while (!ok && ++tries < 60);
+  fruits.push({ f: f || pick(FRUITS), x, y, t: 0, pop: 0 });
+}
+function addParts(x, y, col, n = 10) { for (let i = 0; i < n; i++) parts.push({ x, y, vx: rnd(-160, 160) * U, vy: rnd(-220, -40) * U, life: 1, col: col || pick(["#ffd23a", "#ff7eb6", "#fff", "#8fd6ff"]), s: rnd(5, 10) * U, star: Math.random() < 0.5 }); }
+
+/* ───────── Módok ───────── */
+function hud() { const n = mode === 2 && task ? task.got : eaten, of = mode === 2 && task ? task.n : goal; $("hudN").textContent = n; $("hudOf").textContent = "/" + of;
+  const c = $("hudIc").getContext("2d"); c.clearRect(0, 0, 80, 80); drawFruit(c, mode === 2 && task ? task.f : (fruits[0] ? fruits[0].f : FRUITS[0]), 40, 42, 26); }
+function startMode(m) {
+  mode = m; $("menu").hidden = true; $("over").hidden = true; level = +(store("kigyo-szint" + m) || 0); resize();
+  audio(); sfx.hiss();
+  if (m === 3) { retroStart(); return; }
+  $("pad").hidden = true; $("hud").hidden = false; startLevel(true);
+}
+function startLevel(first) {
+  snake = newSnake(); fruits = []; rocks = []; parts = []; eaten = 0; busy = 0; inv = 0; winT = 0;
+  const g = GARDENS[level % GARDENS.length];
+  if (mode === 1) {
+    goal = 6 + Math.min(6, level * 2);
+    spawnFruit(); spawnFruit();
+    say(first ? "Szia, én Tekergő vagyok! Húzd az ujjad, és utánad kúszom. Etess meg gyümölccsel!" : g.name + "! Egyél " + NUM[goal] + " gyümölcsöt!", 4500);
+  } else {
+    const nr = Math.min(6, 1 + level);
+    for (let i = 0; i < nr; i++) { let x, y, tries = 0; do { x = rnd(90 * U, W - 90 * U); y = rnd(150 * U, H - 90 * U); } while ((Math.hypot(x - snake.x, y - snake.y) < 200 * U || rocks.some((r) => Math.hypot(r.x - x, r.y - y) < 120 * U)) && ++tries < 50); rocks.push({ x, y, r: rnd(24, 36) * U, a: rnd(0, TAU) }); }
+    newTask(); goal = 3;
+    say((first ? "Húzd az ujjad arra, amerre menjen! " : g.name + "! ") + taskText(), 5000);
+  }
+  hud();
+}
+function newTask() {
+  const n = Math.min(5, 2 + Math.floor(level / 2)), f = pick(FRUITS);
+  task = { f, n, got: 0 }; fruits = [];
+  spawnFruit(f); spawnFruit(f);
+  const others = FRUITS.filter((x) => x.cn !== f.cn); for (let i = 0; i < 2 + Math.min(2, level); i++) spawnFruit(pick(others));
+}
+function taskText() { return "Egyél " + NUMA[task.n] + " " + task.f.cn + " gyümölcsöt!"; }
+
+function steer(dt) {
+  const s = snake; let ta = null;
+  if (mode === 1) {
+    if (touch) { const dx = touch.x - s.x, dy = touch.y - s.y; if (Math.hypot(dx, dy) > 18 * U) ta = Math.atan2(dy, dx); idleT = 0; }
+    else { idleT += dt; if (idleT > 5 && fruits[0]) ta = Math.atan2(fruits[0].y - s.y, fruits[0].x - s.x); else ta = s.a + Math.sin(T / 900) * 0.6; }
+  } else {
+    if (swipe) ta = swipe;
+  }
+  if (ta !== null) { let d = ta - s.a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; const turn = (mode === 1 ? 4.2 : 6) * dt; s.a += clamp(d, -turn, turn); }
+  const speed = mode === 1 ? (touch || idleT > 5 ? 1 : 0.55) * s.v * (1 + level * 0.04) : s.v * (1 + level * 0.06);
+  s.x += Math.cos(s.a) * speed * dt; s.y += Math.sin(s.a) * speed * dt;
+  // falak: visszapattan, mint egy labda (nem lehet kimenni, nem lehet veszíteni)
+  const m = HEAD();
+  if (s.x < m) { s.x = m; s.a = Math.PI - s.a; bonk(); } else if (s.x > W - m) { s.x = W - m; s.a = Math.PI - s.a; bonk(); }
+  if (s.y < m) { s.y = m; s.a = -s.a; bonk(); } else if (s.y > H - m) { s.y = H - m; s.a = -s.a; bonk(); }
+  s.path.unshift({ x: s.x, y: s.y }); trimPath();
+}
+let bonkT = 0;
+function bonk() { if (T - bonkT > 400) { bonkT = T; sfx.boing(); } if (mode === 2) swipe = snake.a; }
+
+function update(dt) {
+  T += dt * 1000; const s = snake; if (!s) return;
+  s.blink = (T % 3800) < 130 ? 1 : 0; s.tongue = Math.max(0, s.tongue - dt); if (Math.random() < dt * 0.6) s.tongue = 0.5;
+  s.happy = Math.max(0, s.happy - dt); s.dizzy = Math.max(0, s.dizzy - dt); inv = Math.max(0, inv - dt);
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * U * dt; p.life -= dt * 0.9; } parts = parts.filter((p) => p.life > 0);
+  for (const f of fruits) { f.t += dt; f.pop = Math.min(1, f.pop + dt * 3); }
+  if (winT > 0) { winT -= dt; s.a += dt * 3; s.x += Math.cos(s.a) * 90 * U * dt; s.y += Math.sin(s.a) * 90 * U * dt; s.x = clamp(s.x, HEAD(), W - HEAD()); s.y = clamp(s.y, HEAD(), H - HEAD()); s.path.unshift({ x: s.x, y: s.y }); trimPath(); if (Math.random() < dt * 8) addParts(rnd(0, W), rnd(0, H * 0.5)); if (winT <= 0) { level++; store("kigyo-szint" + mode, level); startLevel(false); } return; }
+  if (s.dizzy > 0) { s.a += dt * 6; s.path.unshift({ x: s.x, y: s.y }); trimPath(); return; }
+  steer(dt);
+  // szájat tátja, ha gyümölcs közelében van
+  let near = 1e9; for (const f of fruits) near = Math.min(near, Math.hypot(f.x - s.x, f.y - s.y)); s.mouth = lerp(s.mouth, near < 110 * U ? 1 : 0, dt * 8);
+  // evés
+  for (let i = fruits.length - 1; i >= 0; i--) { const f = fruits[i]; if (Math.hypot(f.x - s.x, f.y - s.y) < 36 * U * (0.8 + U * 0.2)) { fruits.splice(i, 1); eat(f); } }
+  // kövek (Nagyoknak)
+  if (mode === 2 && inv <= 0) for (const r of rocks) if (Math.hypot(r.x - s.x, r.y - s.y) < r.r + HEAD() * 0.7) {
+    inv = 1.4; s.a += Math.PI; swipe = s.a; s.x += Math.cos(s.a) * 20 * U; s.y += Math.sin(s.a) * 20 * U; sfx.bump(); s.dizzy = 0.6;
+    if (s.cols.length > 4) { const lost = s.cols.splice(-2, 2); lost.forEach((c) => { const p = segPos(s.cols.length + 1); addParts(p.x, p.y, c || "#7ccf4a", 4); }); }
+    say(pick(["Bumm! Vigyázz a kőre!", "Jaj, egy kő! Kerüld ki!"]), 2000); break; }
+  // saját farok megharapása (Nagyoknak): a vége leválik, és csillaggá válik
+  if (mode === 2 && inv <= 0 && s.cols.length > 10) for (let i = 9; i < s.cols.length; i++) { const p = segPos(i); if (Math.hypot(p.x - s.x, p.y - s.y) < SEG() * 0.8) {
+    const lost = s.cols.splice(i); lost.forEach((c, k) => { const q = segPos(i + k); addParts(q.x, q.y, c || "#7ccf4a", 3); }); inv = 1; sfx.ouch(); say("Jaj, megharaptad a farkad!", 2000); break; } }
+}
+function eat(f) {
+  const s = snake; sfx.chomp(); s.happy = 0.8; addParts(f.x, f.y, f.f.col, 12);
+  const grow = 3; for (let i = 0; i < grow; i++) s.cols.unshift(f.f.col);
+  if (mode === 1) {
+    eaten++; sfx.yum(eaten); hud();
+    if (eaten >= goal) return win();
+    speak(f.f.cn + " " + f.f.name + "! " + NUM[eaten] + ".");
+    spawnFruit(); if (fruits.length < 2) spawnFruit();
+  } else {
+    if (f.f.cn === task.f.cn) { task.got++; sfx.yum(task.got); hud(); speak(f.f.cn + "! " + NUM[task.got] + ".");
+      if (task.got >= task.n) { eaten++; if (eaten >= goal) return win(); sfx.star(); setTimeout(() => { newTask(); hud(); say("Ügyes! " + taskText(), 3500); }, 600); }
+      else spawnFruit(task.f);
+    } else { sfx.wrong(); say("Ez " + f.f.cn + "! Most " + task.f.cn + " kell.", 2400); spawnFruit(pick(FRUITS.filter((x) => x.cn !== task.f.cn))); }
+  }
+}
+function win() {
+  winT = 3.2; fruits = []; sfx.yay(); addParts(W / 2, H / 3, null, 40);
+  say(mode === 1 ? "Ügyes vagy! Jóllaktam! Nézd, milyen színes lettem!" : "Hurrá! Minden feladat kész! Jöhet a következő kert!", 3200);
+}
+
+/* ───────── Rajzolás ───────── */
+function drawSnake(c) {
+  const s = snake, n = s.cols.length, sw = SEG() * 1.55;
+  // test a faroktól a fejig
+  const pts = []; for (let i = n; i >= 0; i--) pts.push(segPos(i));
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], idx = n - i, k = idx / Math.max(1, n), r = sw * (0.55 + 0.45 * (1 - k * 0.6)) * 0.5 + 2 * U;
+    c.beginPath(); c.arc(p.x, p.y, r + 2.6 * U, 0, TAU); c.fillStyle = INK; c.fill();
+  }
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], idx = n - i, k = idx / Math.max(1, n), r = sw * (0.55 + 0.45 * (1 - k * 0.6)) * 0.5 + 2 * U;
+    const col = s.cols[idx - 1] || "#7ccf4a";
+    c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.fillStyle = col; c.fill();
+    c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.arc(p.x - r * 0.3, p.y - r * 0.35, r * 0.35, 0, TAU); c.fill();
+  }
+  // fej
+  const hr = HEAD(), a = s.a; c.save(); c.translate(s.x, s.y); c.rotate(a);
+  if (s.tongue > 0 && s.mouth < 0.5) { ol(c, 3.5 * U, "#ff4d6d"); const tl = hr * (0.5 + Math.sin(s.tongue * 20) * 0.2); c.beginPath(); c.moveTo(hr * 0.9, 0); c.lineTo(hr * 0.9 + tl, 0); c.lineTo(hr * 1.05 + tl, -5 * U); c.moveTo(hr * 0.9 + tl, 0); c.lineTo(hr * 1.05 + tl, 5 * U); c.stroke(); }
+  c.beginPath(); c.ellipse(0, 0, hr * 1.15, hr * 0.95, 0, 0, TAU); c.fillStyle = "#86dc5c"; c.fill(); ol(c, 3.5 * U); c.stroke();
+  c.fillStyle = "#b7ee90"; c.beginPath(); c.ellipse(hr * 0.15, hr * 0.35, hr * 0.7, hr * 0.38, 0, 0, TAU); c.fill();
+  // száj
+  if (s.mouth > 0.1) { c.beginPath(); c.ellipse(hr * 0.85, 0, hr * 0.32, hr * 0.42 * s.mouth, 0, 0, TAU); c.fillStyle = "#8a2f3a"; c.fill(); ol(c, 2.5 * U); c.stroke(); }
+  else { ol(c, 2.6 * U); c.beginPath(); c.arc(hr * 0.55, 0, hr * 0.45, -0.7, 0.7); c.stroke(); }
+  // szemek (mindig felfelé néznek, ne legyen fejjel lefelé)
+  for (const sy of [-1, 1]) {
+    const ex = hr * 0.25, ey = sy * hr * 0.5;
+    c.beginPath(); c.arc(ex, ey, hr * 0.38, 0, TAU); c.fillStyle = "#fff"; c.fill(); ol(c, 2.6 * U); c.stroke();
+    if (s.dizzy > 0) { ol(c, 2.4 * U); c.beginPath(); for (let q = 0; q < 12; q++) { const r2 = hr * 0.03 * q, an = q * 1.1 + T / 80; c.lineTo(ex + Math.cos(an) * r2, ey + Math.sin(an) * r2); } c.stroke(); }
+    else if (s.blink || s.happy > 0) { ol(c, 3 * U); c.beginPath(); c.arc(ex, ey + (s.happy > 0 ? hr * 0.08 : 0), hr * 0.2, s.happy > 0 ? Math.PI + 0.4 : 0.3, s.happy > 0 ? TAU - 0.4 : Math.PI - 0.3); c.stroke(); }
+    else { const lx = touch && mode === 1 ? clamp((touch.x - s.x) / 300, -1, 1) : 0.6; c.fillStyle = INK; c.beginPath(); c.arc(ex + hr * 0.12, ey, hr * 0.2, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(ex + hr * 0.18, ey - hr * 0.08, hr * 0.07, 0, TAU); c.fill(); }
+  }
+  c.fillStyle = "rgba(255,110,140,.45)"; for (const sy of [-1, 1]) { c.beginPath(); c.ellipse(hr * 0.55, sy * hr * 0.72, hr * 0.18, hr * 0.1, 0, 0, TAU); c.fill(); }
+  c.restore();
+  if (inv > 0 && Math.floor(T / 100) % 2 === 0 && mode === 2) { c.globalAlpha = 0.35; c.beginPath(); c.arc(s.x, s.y, hr * 1.4, 0, TAU); c.fillStyle = "#fff"; c.fill(); c.globalAlpha = 1; }
+}
+function drawRock(c, r) {
+  c.save(); c.translate(r.x, r.y); c.rotate(r.a);
+  c.fillStyle = "rgba(36,51,31,.2)"; c.beginPath(); c.ellipse(4 * U, r.r * 0.55, r.r * 1.05, r.r * 0.4, 0, 0, TAU); c.fill();
+  c.beginPath(); for (let i = 0; i < 9; i++) { const an = i / 9 * TAU, rr = r.r * (0.85 + ((i * 37) % 7) / 30); c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr * 0.85); } c.closePath();
+  const g = c.createRadialGradient(-r.r * 0.3, -r.r * 0.3, 2, 0, 0, r.r * 1.2); g.addColorStop(0, "#d4d0c8"); g.addColorStop(1, "#8f8a80"); c.fillStyle = g; c.fill(); ol(c, 3.5 * U); c.stroke();
+  c.fillStyle = "#7ccf4a"; c.beginPath(); c.ellipse(-r.r * 0.2, -r.r * 0.55, r.r * 0.35, r.r * 0.14, -0.3, 0, TAU); c.fill();
+  c.restore();
+}
+function drawParts(c) {
+  for (const p of parts) { c.globalAlpha = clamp(p.life, 0, 1); c.fillStyle = p.col; c.beginPath();
+    if (p.star) { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? p.s * 0.45 : p.s; c.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); } c.closePath(); }
+    else c.arc(p.x, p.y, p.s * 0.6, 0, TAU);
+    c.fill(); }
+  c.globalAlpha = 1;
+}
+function drawFinger(c) {
+  if (!touch || mode !== 1) return;
+  c.globalAlpha = 0.5; c.beginPath(); c.arc(touch.x, touch.y, 26 * U + Math.sin(T / 120) * 3 * U, 0, TAU); ol(c, 4 * U, "#fff"); c.stroke(); c.globalAlpha = 1;
+}
+function draw() {
+  const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (mode === 3) { retroDraw(c); return; }
+  drawBg(c, GARDENS[level % GARDENS.length]);
+  if (!snake) return;
+  for (const r of rocks) drawRock(c, r);
+  for (const f of fruits) { const s = 30 * U * (0.6 + 0.4 * Math.min(1, f.pop * 1.2)) * (1 + Math.sin(f.t * 4) * 0.04);
+    c.fillStyle = "rgba(36,51,31,.15)"; c.beginPath(); c.ellipse(f.x, f.y + s * 0.95, s * 0.7, s * 0.2, 0, 0, TAU); c.fill();
+    if (mode === 2 && task && f.f.cn === task.f.cn) { c.globalAlpha = 0.35 + Math.sin(f.t * 5) * 0.15; c.beginPath(); c.arc(f.x, f.y, s * 1.35, 0, TAU); c.fillStyle = "#fff"; c.fill(); c.globalAlpha = 1; }
+    drawFruit(c, f.f, f.x, f.y, s, T); }
+  drawFinger(c); drawSnake(c); drawParts(c);
+}
+
+/* ───────── Érintés ───────── */
+function pos(e) { return { x: e.clientX, y: e.clientY }; }
+cv.addEventListener("pointerdown", (e) => {
+  audio(); if (mode === 3) { retroPointer(e, "down"); return; }
+  touch = pos(e); swipe0 = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  if (mode === 2 && snake) { const dx = touch.x - snake.x, dy = touch.y - snake.y; if (Math.hypot(dx, dy) > 30 * U) swipe = Math.atan2(dy, dx); }
+});
+let swipe0 = null;
+cv.addEventListener("pointermove", (e) => {
+  if (mode === 3) { retroPointer(e, "move"); return; }
+  if (!touch) return; touch = pos(e);
+  // Nagyoknak: az ujj iránya a fejhez képest (húzás közben folyamatosan kormányoz)
+  if (mode === 2 && snake) { const dx = touch.x - snake.x, dy = touch.y - snake.y; if (Math.hypot(dx, dy) > 30 * U) swipe = Math.atan2(dy, dx); }
+});
+const up = () => { touch = null; if (mode === 3) retroPointer(null, "up"); };
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+addEventListener("keydown", (e) => {
+  const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (!d) return; e.preventDefault();
+  if (mode === 3) retroTurn(d[0], d[1]); else if (mode === 2 && snake) swipe = Math.atan2(d[1], d[0]);
+});
+
+/* ───────── Régi telefon: a klasszikus kockás kígyó ───────── */
+const R = { cols: 20, rows: 14, cell: 20, ox: 0, oy: 0, body: [], dir: [1, 0], next: [], food: null, t: 0, step: 0.16, score: 0, best: +(store("kigyo-rekord") || 0), dead: false, flash: 0, sw: null };
+function retroLayout() {
+  const portrait = H > W * 1.1, padH = portrait ? 220 : 0, padW = portrait ? 0 : 220;
+  R.cols = portrait ? 16 : 22; R.rows = portrait ? 20 : 14;
+  R.cell = Math.floor(Math.min((W - 40 - padW) / R.cols, (H - 140 - padH) / R.rows));
+  R.ox = Math.round((W - padW - R.cols * R.cell) / 2); R.oy = Math.round(122 + (H - 136 - padH - R.rows * R.cell) / 2);
+}
+function retroStart() {
+  $("hud").hidden = true; $("pad").hidden = false; retroLayout();
+  const y = Math.floor(R.rows / 2); R.body = [[5, y], [4, y], [3, y], [2, y]]; R.dir = [1, 0]; R.next = []; R.score = 0; R.dead = false; R.t = 0; R.step = 0.17; retroFood();
+  say("Régi telefon! Nyilakkal vagy húzással irányíts. Ne harapd meg a farkad!", 3500);
+}
+function retroFood() { let p; do { p = [Math.floor(Math.random() * R.cols), Math.floor(Math.random() * R.rows)]; } while (R.body.some((b) => b[0] === p[0] && b[1] === p[1])); R.food = p; }
+function retroTurn(dx, dy) { const last = R.next.length ? R.next[R.next.length - 1] : R.dir; if (dx === -last[0] && dy === -last[1]) return; if (dx === last[0] && dy === last[1]) return; if (R.next.length < 3) R.next.push([dx, dy]); }
+function retroPointer(e, k) {
+  if (k === "down") R.sw = pos(e);
+  else if (k === "move" && R.sw) { const p = pos(e), dx = p.x - R.sw.x, dy = p.y - R.sw.y; if (Math.hypot(dx, dy) > 24) { if (Math.abs(dx) > Math.abs(dy)) retroTurn(Math.sign(dx), 0); else retroTurn(0, Math.sign(dy)); R.sw = p; } }
+  else R.sw = null;
+}
+function retroUpdate(dt) {
+  if (R.dead) return; R.flash = Math.max(0, R.flash - dt); R.t += dt; if (R.t < R.step) return; R.t -= R.step;
+  if (R.next.length) R.dir = R.next.shift();
+  // a falon átjár, mint a régi telefonon (a széleken a másik oldalon jön ki)
+  const h = R.body[0], nx = (h[0] + R.dir[0] + R.cols) % R.cols, ny = (h[1] + R.dir[1] + R.rows) % R.rows;
+  if (R.body.slice(0, -1).some((b) => b[0] === nx && b[1] === ny)) { R.dead = true; sfx.over8(); retroOver(); return; }
+  R.body.unshift([nx, ny]);
+  if (nx === R.food[0] && ny === R.food[1]) { R.score += 1; R.flash = 0.15; sfx.eat8(); retroFood(); R.step = Math.max(0.07, R.step * 0.97); }
+  else { R.body.pop(); sfx.beep(); }
+}
+function retroOver() {
+  const rec = R.score > R.best; if (rec) { R.best = R.score; store("kigyo-rekord", R.best); }
+  setTimeout(() => { $("overT").textContent = rec ? "Új rekord!" : "Vége!"; $("overP").textContent = "Pont: " + R.score + "  ·  Rekord: " + R.best; $("over").hidden = false; speak(rec ? "Új rekord! " + R.score + " pont!" : R.score + " pont!"); }, 700);
+}
+function retroDraw(c) {
+  const bg = "#c7f0d8", fg = "#43523d"; c.fillStyle = "#8fa889"; c.fillRect(0, 0, W, H);
+  const x0 = R.ox, y0 = R.oy, cs = R.cell, w = R.cols * cs, h = R.rows * cs;
+  c.fillStyle = "#2f3a2b"; c.beginPath(); c.roundRect ? c.roundRect(x0 - 16, y0 - 16, w + 32, h + 32, 18) : c.rect(x0 - 16, y0 - 16, w + 32, h + 32); c.fill();
+  c.fillStyle = R.flash > 0 ? "#d8ffe6" : bg; c.fillRect(x0, y0, w, h);
+  c.fillStyle = "rgba(67,82,61,.07)"; for (let i = 0; i < R.cols; i++) for (let j = 0; j < R.rows; j++) c.fillRect(x0 + i * cs + 1, y0 + j * cs + 1, cs - 2, cs - 2);
+  c.fillStyle = fg; c.font = `800 ${Math.round(cs * 0.9)}px "Courier New", monospace`; c.textBaseline = "bottom";
+  c.fillText(String(R.score).padStart(4, "0"), x0, y0 - 18); c.textAlign = "right"; c.fillText("REKORD " + R.best, x0 + w, y0 - 18); c.textAlign = "start";
+  R.body.forEach((b, i) => { const px = x0 + b[0] * cs, py = y0 + b[1] * cs; c.fillStyle = fg; c.fillRect(px + 1, py + 1, cs - 2, cs - 2); if (i === 0) { c.fillStyle = bg; c.fillRect(px + cs * 0.55, py + cs * 0.25, cs * 0.2, cs * 0.2); } else { c.fillStyle = bg; c.fillRect(px + cs * 0.35, py + cs * 0.35, cs * 0.3, cs * 0.3); } });
+  if (R.food) { const px = x0 + R.food[0] * cs, py = y0 + R.food[1] * cs, k = cs / 4; c.fillStyle = fg; [[1, 0], [0, 1], [2, 1], [1, 2]].forEach(([i, j]) => c.fillRect(px + k * 0.5 + i * k, py + k * 0.5 + j * k, k, k)); }
+}
+
+/* ───────── Fő ciklus ───────── */
+let last = performance.now(), paused = false;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!paused && $("menu").hidden && $("over").hidden) { if (mode === 3) retroUpdate(dt); else update(dt); }
+  else if (!$("menu").hidden) T += dt * 1000;
+  draw(); menuArt(now); requestAnimationFrame(frame);
+}
+document.addEventListener("visibilitychange", () => { paused = document.hidden; if (document.hidden) { try { speechSynthesis.cancel(); } catch (e) {} if (AC) AC.suspend(); } else if (AC && sndOn) AC.resume(); });
+
+/* ───────── Menü ───────── */
+function menuArt(t) {
+  if ($("menu").hidden) return;
+  [["m1", 0], ["m2", 1], ["m3", 2]].forEach(([id, k]) => {
+    const c = $(id).querySelector("canvas").getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0);
+    if (k === 2) { c.fillStyle = "#c7f0d8"; c.fillRect(0, 0, 240, 240); c.fillStyle = "#43523d"; const n = 9, off = Math.floor(t / 180) % 16;
+      for (let i = 0; i < n; i++) { const p = (off + i) % 16, x = 30 + (p < 8 ? p : 15 - p) * 22, y = p < 8 ? 100 : 140; c.fillRect(x, y, 20, 20); } c.fillRect(196, 60, 10, 10); c.fillRect(206, 70, 10, 10); c.fillRect(196, 80, 10, 10); c.fillRect(186, 70, 10, 10); return; }
+    c.fillStyle = k ? "#cfeaff" : "#dff5c5"; c.fillRect(0, 0, 240, 240);
+    const cols = k ? ["#e8363a", "#e8363a", "#ffd23a", "#4a6fe0"] : ["#e8363a", "#ffd23a", "#8bd14a", "#9a5ad8", "#ff9a1f"];
+    for (let i = 14; i >= 0; i--) { const x = 40 + i * 0 + (14 - i) * 12, y = 130 + Math.sin(t / 300 - i * 0.6) * 22; c.beginPath(); c.arc(x, y, 15, 0, TAU); c.fillStyle = INK; c.fill(); c.beginPath(); c.arc(x, y, 12, 0, TAU); c.fillStyle = cols[Math.floor(i / 3) % cols.length]; c.fill(); }
+    const hx = 40 + 14 * 12 + 6, hy = 130 + Math.sin(t / 300 + 0.6) * 22; c.beginPath(); c.ellipse(hx, hy, 26, 22, 0, 0, TAU); c.fillStyle = "#86dc5c"; c.fill(); ol(c, 4); c.stroke();
+    for (const sy of [-1, 1]) { c.beginPath(); c.arc(hx + 4, hy + sy * 10, 8, 0, TAU); c.fillStyle = "#fff"; c.fill(); ol(c, 3); c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(hx + 7, hy + sy * 10, 4, 0, TAU); c.fill(); }
+    drawFruit(c, k ? FRUITS[0] : FRUITS[2], 205, 60, 22, t);
+    if (k) { drawRock(c, { x: 50, y: 60, r: 20, a: 0 }); }
+  });
+}
+$("m1").addEventListener("click", () => startMode(1));
+$("m2").addEventListener("click", () => startMode(2));
+$("m3").addEventListener("click", () => startMode(3));
+$("again").addEventListener("click", () => { $("over").hidden = true; sfx.tap(); retroStart(); });
+$("toMenu").addEventListener("click", () => { $("over").hidden = true; $("pad").hidden = true; $("hud").hidden = true; mode = 0; snake = null; $("menu").hidden = false; sfx.tap(); });
+document.querySelectorAll("#pad button").forEach((b) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); audio(); const [dx, dy] = b.dataset.d.split(",").map(Number); retroTurn(dx, dy); sfx.tap(); }));
+// minden gombnyomásra koppanás
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button.mode"); if (b) sfx.tap(); }, true);
+
+resize();
+requestAnimationFrame(frame);
+// Teszteléshez: ?mod=1|2|3 közvetlenül indít
+const qm = +new URLSearchParams(location.search).get("mod"); if (qm >= 1 && qm <= 3) startMode(qm);
+})();
+</script>
+<script>window.GYJ_ownTap = true;</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>

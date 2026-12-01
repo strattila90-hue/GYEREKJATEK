@@ -33,7 +33,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--room);color:var(
 .btn:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .round{width:54px;height:54px;display:grid;place-items:center;padding:0}
 .round svg{width:28px;height:28px}
-#topbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);display:flex;gap:10px;z-index:5}
+#topbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);display:flex;gap:10px;z-index:11}
 #hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 10px);z-index:5;display:flex;align-items:center;gap:6px;
   background:var(--card);border:4px solid var(--ink);border-radius:999px;padding:4px 14px 4px 8px;font-size:24px;font-weight:800;box-shadow:0 5px 0 var(--ink);font-variant-numeric:tabular-nums}
 #hud svg{width:30px;height:30px}
@@ -58,7 +58,7 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
   <span id="stars">0</span>
 </div>
 <div id="topbar">
-  <a class="btn round" href="../" aria-label="Vissza a játékokhoz">
+  <a class="btn round" href="../" aria-label="Vissza a játékokhoz" data-gyj-home>
     <svg viewBox="0 0 24 24" fill="none" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
   </a>
   <button class="btn round" id="sndBtn" aria-label="Hang be/ki">
@@ -150,6 +150,7 @@ function say(text){
 }
 function setSnd(on){ sndOn = on; store("forma-hang", on ? "on" : "off"); $("sndOn").hidden = !on; $("sndOff").hidden = on; if(!on){ try{ speechSynthesis.cancel(); }catch(e){} } }
 setSnd(sndOn);
+window.GYJ_mute = () => !sndOn;
 document.addEventListener("visibilitychange", () => { if(!AC) return; if(document.hidden) AC.suspend(); else AC.resume(); });
 
 /* ====== Kör (forduló) ====== */
