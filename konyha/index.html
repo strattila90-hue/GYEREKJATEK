@@ -1350,7 +1350,7 @@ function updFx(st, dt) {
     if (p.t === "liq" || p.t === "shk" || p.t === "blob") {
       // célba ér: tároló szája, pizza, serpenyő, fagyi, mosogató
       let hit = false;
-      for (const it of st.items) { if (it.held && p.t !== "shk") continue; if (it.k === K[p.from]?.k) continue; const top = recvTop(it); if (!top) continue; if (p.x > top.x0 && p.x < top.x1 && py0 <= top.y + 2 && p.y >= top.y) { if (recv(st, it, p)) { hit = true; break; } } }
+      for (const it of st.items) { if (it.held && p.t !== "shk") continue; if (p.from && it.k === p.from) continue; const top = recvTop(it); if (!top) continue; if (p.x > top.x0 && p.x < top.x1 && py0 <= top.y + 2 && p.y >= top.y) { if (recv(st, it, p)) { hit = true; break; } } }
       if (hit) { p.life = 0; continue; }
       if (st === ST.kave && p.x > st.tray.x0 && p.x < st.tray.x1 && p.y >= st.tray.y && py0 < st.tray.y + 2) { st.m.drip = Math.min(1.2, st.m.drip + (p.amt || 0.02) * 0.9); if (st.m.drip > 1 && Math.random() < 0.2) { decal(st, st.tray.x1 + s * 0.3, st.cy, liqColor({ liq: { [p.liq || "kave"]: 1 } }), s * 0.12); if (!st.toldDrip) { st.toldDrip = 1; say("Tele a csepptálca! Koppints rá, és kiürítem."); } } p.life = 0; continue; }
       if (st === ST.mosogato && p.x > st.B.x - st.B.w / 2 && p.x < st.B.x + st.B.w / 2 && p.y > st.cy + st.B.d * (0.85 - st.m.water)) { if (p.liq === "szappan") st.m.foam = Math.min(1, st.m.foam + 0.03); if (Math.random() < 0.2) bubbles(p.x, p.y, 1); p.life = 0; continue; }
@@ -1411,8 +1411,8 @@ function hitItem(st, p) {
   return null;
 }
 function hitShelf(st, p) { for (const sl of st.sh.slots) if (Math.abs(p.x - sl.x) < sl.w / 2 && p.y > sl.y - st.sh.rowH + s * 0.1 && p.y < sl.y + s * 0.2) return sl; return null; }
-cv.addEventListener("pointerdown", (e) => {
-  A(); idle = 0; if (drag) return; const p = pos(e), st = cur(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+function onDown(e) {
+  A(); idle = 0; if (drag) return; const p = pos(e), st = cur(); if (typeof e.pointerId === "number") try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   const sw = switchPos(st); if (Math.hypot(p.x - sw.x, p.y - sw.y) < Math.max(s * 0.6, 28)) { toggleLight(); return; }
   if (serveZone && st.id !== "asztal" && st.id !== "mosogato") { const z = serveZone(st); if (Math.hypot(p.x - (z.x + z.w / 2 + z.w * 0.18), p.y - (st.cy - s * 0.3)) < s * 0.4) { S.hotel(); return; } }
   const ctl = st.ctl.find((k) => k.hit(p)), it = hitItem(st, p);
@@ -1420,21 +1420,21 @@ cv.addEventListener("pointerdown", (e) => {
   if (it) { startDrag(st, it, p, e.pointerId); return; }
   const sl = hitShelf(st, p); if (sl) { spawn(st, sl, p, e.pointerId); return; }
   S.knock();
-});
+}
 function spawn(st, sl, p, pid) {
   const k = sl.e.k; if (CLEAN[k] !== undefined) { if (CLEAN[k] <= 0) { S.err(); say(`Nincs több tiszta ${K[k].name}! Mosogass el!`, 2600); callNav("mosogato"); return; } CLEAN[k]--; }
   if (st.items.length > 34) { const old = st.items.find((o) => !o.zone && !isCont(o) && o.k !== "szivacs"); if (old) st.items.splice(st.items.indexOf(old), 1); }
   const it = mk(k, p.x, p.y, sl.e.d); st.items.push(it); S.tap(); speak(sl.e.n); startDrag(st, it, p, pid); drag.fromShelf = true;
 }
 function startDrag(st, it, p, pid) { st.items.splice(st.items.indexOf(it), 1); st.items.push(it); const z = it.zone; it.held = true; it.zone = null; drag = { it, st, ox: p.x - it.x, oy: p.y - it.y, vx: 0, vy: 0, lx: p.x, ly: p.y, lt: performance.now(), moved: 0, t0: performance.now(), z0: z, id: pid, hist: [] }; it.wig = 0.25; }
-cv.addEventListener("pointermove", (e) => {
+function onMove(e) {
   if (!drag || e.pointerId !== drag.id) return; const p = pos(e); idle = 0;
   if (drag.ctl) { drag.ctl.move(p); return; }
   const it = drag.it, now = performance.now(), dt2 = Math.max(1, now - drag.lt) / 1000;
   const nx = p.x - drag.ox, ny = p.y - drag.oy; drag.vx = lerp(drag.vx, (nx - it.x) / dt2, 0.5); drag.vy = lerp(drag.vy, (ny - it.y) / dt2, 0.5);
   drag.moved += Math.hypot(nx - it.x, ny - it.y); it.x = clamp(nx, it.w * 0.3, W - it.w * 0.3); it.y = clamp(ny, TOPH * 0.4, SB - it.h * 0.3); drag.lt = now;
   drag.hist.push({ t: now, x: it.x, y: it.y }); while (drag.hist.length > 2 && now - drag.hist[0].t > 110) drag.hist.shift();
-});
+}
 const up = (e) => {
   if (!drag || (e && e.pointerId !== drag.id)) return; const d0 = drag; drag = null;
   if (d0.ctl) { d0.ctl.up(); return; }
@@ -1443,7 +1443,20 @@ const up = (e) => {
   if (d0.moved < 10 && performance.now() - d0.t0 < 400 && !d0.fromShelf) { it.zone = d0.z0; tapItem(st, it); return; }
   release(st, it, d0);
 };
-cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+/* Bemenet: érintés touch eseményekkel (régi Android WebView-ban is működik), egér/toll pointer eseményekkel.
+   Az érintést csak a touch események kezelik, így nincs dupla esemény; a hosszú nyomás nem szakítja meg a húzást. */
+let touchActive = false;
+const fromTouch = (e) => e.pointerType === "touch" || (touchActive && e.pointerType !== "mouse");
+cv.addEventListener("pointerdown", (e) => { if (!fromTouch(e)) onDown(e); });
+cv.addEventListener("pointermove", (e) => { if (!fromTouch(e)) onMove(e); });
+cv.addEventListener("pointerup", (e) => { if (!fromTouch(e)) up(e); }); cv.addEventListener("pointercancel", (e) => { if (!fromTouch(e)) up(e); });
+const fakeE = (t) => ({ clientX: t.clientX, clientY: t.clientY, pointerId: "t" + t.identifier, pointerType: "touch" });
+cv.addEventListener("touchstart", (e) => { e.preventDefault(); touchActive = true; for (const t of e.changedTouches) onDown(fakeE(t)); }, { passive: false });
+cv.addEventListener("touchmove", (e) => { e.preventDefault(); for (const t of e.changedTouches) onMove(fakeE(t)); }, { passive: false });
+const tEnd = (e) => { e.preventDefault(); for (const t of e.changedTouches) up(fakeE(t)); };
+cv.addEventListener("touchend", tEnd, { passive: false }); cv.addEventListener("touchcancel", tEnd, { passive: false });
+if (!window.PointerEvent) { const me = (e) => ({ clientX: e.clientX, clientY: e.clientY, pointerId: "m", pointerType: "mouse" }); cv.addEventListener("mousedown", (e) => onDown(me(e))); addEventListener("mousemove", (e) => onMove(me(e))); addEventListener("mouseup", (e) => up(me(e))); }
+cv.addEventListener("contextmenu", (e) => e.preventDefault());
 function tapItem(st, it) {
   if (st.id === "asztal" && edible(it)) { eat(it, it.x, it.y - it.h * 0.3, false); return; }
   it.wig = 0.5;
