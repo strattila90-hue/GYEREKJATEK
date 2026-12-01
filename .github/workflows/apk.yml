@@ -41,8 +41,9 @@ jobs:
             echo "$KS" | base64 -d > "$RUNNER_TEMP/gyerekjatek.jks"
             echo "GYJ_KEYSTORE=$RUNNER_TEMP/gyerekjatek.jks" >> "$GITHUB_ENV"
           else
-            echo "::error::Hiányzik az APK_KEYSTORE vagy az APK_KEY_PASSWORD titkos érték (Settings › Secrets and variables › Actions)."
-            exit 1
+            # Nincs beállítva állandó kulcs: ideiglenes kulccsal épül, hogy az APK akkor is elkészüljön.
+            # Ilyenkor egy új APK csak a régi eltávolítása után telepíthető.
+            echo "::warning::Nincs APK_KEYSTORE / APK_KEY_PASSWORD titkos érték, ideiglenes aláíró kulccsal épül."
           fi
 
       - name: APK építése
