@@ -465,10 +465,17 @@ addEventListener("keydown", (e) => {
 /* ───────── Régi telefon: a klasszikus kockás kígyó ───────── */
 const R = { cols: 20, rows: 14, cell: 20, ox: 0, oy: 0, body: [], dir: [1, 0], next: [], food: null, t: 0, step: 0.16, score: 0, best: +(store("kigyo-rekord") || 0), dead: false, flash: 0, sw: null };
 function retroLayout() {
-  const portrait = H > W * 1.1, pd = W >= 768 && H >= 600 ? 280 : 220, padH = portrait ? pd : 0, padW = portrait ? 0 : pd;
+  const portrait = H > W * 1.1, pd = W >= 768 && H >= 600 ? 280 : 220;
   R.cols = portrait ? 16 : 22; R.rows = portrait ? 20 : 14;
-  R.cell = Math.floor(Math.min((W - 40 - padW) / R.cols, (H - 170 - padH) / R.rows));
-  R.ox = Math.round((W - padW - R.cols * R.cell) / 2); R.oy = Math.round(108 + (H - 170 - padH - R.rows * R.cell) / 2);
+  if (portrait) {
+    R.cell = Math.floor(Math.min((W - 40) / R.cols, (H - 170 - pd) / R.rows));
+    R.ox = Math.round((W - R.cols * R.cell) / 2); R.oy = Math.round(108 + (H - 170 - pd - R.rows * R.cell) / 2);
+  } else {
+    // fekvő: balra hely a házikó gombnak, jobbra a nyilaknak; fent-lent csak keret és pontszám
+    const L = 96, avW = W - L - pd - 10, avH = H - 66;
+    R.cell = Math.floor(Math.min(avW / R.cols, avH / R.rows));
+    R.ox = Math.round(L + (avW - R.cols * R.cell) / 2); R.oy = Math.round(20 + (avH - R.rows * R.cell) / 2);
+  }
 }
 function retroStart() {
   $("hud").hidden = true; $("pad").hidden = false; retroLayout();

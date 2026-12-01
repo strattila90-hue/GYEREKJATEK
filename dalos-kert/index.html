@@ -44,6 +44,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#8fd6ff;color:var(--in
 @media (min-width:768px) and (min-height:600px){ .round{width:72px;height:72px} .round svg{width:38px;height:38px} #modes .btn{height:68px;font-size:24px;padding:0 20px 0 10px} #modes .btn svg{width:44px;height:44px}
   #say{font-size:28px;top:calc(env(safe-area-inset-top,0px) + 104px)} #songs{top:calc(env(safe-area-inset-top,0px) + 100px)} #songs .btn{font-size:24px;padding:6px 22px} }
 @media (min-width:768px) and (max-width:1000px) and (orientation:portrait){ #say{top:calc(env(safe-area-inset-top,0px) + 180px)} }
+@media (max-height:520px) and (orientation:landscape){ body.songmode #say{top:calc(env(safe-area-inset-top,0px) + 150px)} #songs .btn{font-size:16px;padding:2px 12px} }
 </style>
 </head>
 <body>
@@ -294,6 +295,7 @@ function setMode(m) {
   mode = m; clearDemo(); echo = null; song = null; sfx.tap();
   document.querySelectorAll("#modes .btn").forEach((b) => b.classList.toggle("on", b.dataset.m === m));
   $("songs").hidden = m !== "song";
+  document.body.classList.toggle("songmode", m === "song");
   if (m === "free") say("Zenélj! Koppints a virágokra, akár több ujjal is!", 2600);
   else if (m === "echo") echoStart();
   else { const s = SONGS.find((x) => x.id === store("dalos-dal")) || SONGS[0]; songStart(s); }
