@@ -1,5 +1,5 @@
 // Gyerekjáték – offline gyorsítótár az egész platformhoz
-const CACHE = "gyerekjatek-v27";
+const CACHE = "gyerekjatek-v28";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png",
   "./ugri-beka/", "./ugri-beka/index.html", "./grimasz-baba/", "./grimasz-baba/index.html", "./szin-forma/", "./szin-forma/index.html",
   "./brekike/", "./brekike/index.html",

@@ -39,7 +39,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--grass);color:var
   background:var(--card);border:4px solid var(--ink);border-radius:999px;padding:4px 16px 4px 8px;font-size:26px;font-weight:800;box-shadow:0 5px 0 var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
 #hud canvas{width:40px;height:40px}
 #hud .of{opacity:.55;font-size:20px}
-#say{position:fixed;z-index:5;left:50%;top:calc(env(safe-area-inset-top,0px) + 84px);transform:translateX(-50%) scale(.9);max-width:min(560px,calc(100% - 32px));
+#say{position:fixed;z-index:5;left:50%;width:max-content;top:calc(env(safe-area-inset-top,0px) + 84px);transform:translateX(-50%) scale(.9);max-width:min(560px,calc(100% - 32px));
   background:var(--card);border:4px solid var(--ink);border-radius:24px;padding:6px 18px;font-size:22px;font-weight:800;text-align:center;box-shadow:0 5px 0 var(--ink);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
 #say.on{opacity:1;transform:translateX(-50%) scale(1)}
 .overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow-y:auto;padding:84px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));background:rgba(40,70,20,.3)}
@@ -286,7 +286,7 @@ function startMode(m) {
   $("pad").hidden = true; $("hud").hidden = false; startLevel(true);
 }
 function startLevel(first) {
-  snake = newSnake(); fruits = []; rocks = []; parts = []; eaten = 0; busy = 0; inv = 0; winT = 0;
+  snake = newSnake(); fruits = []; rocks = []; parts = []; eaten = 0; busy = 0; inv = 0; winT = 0; swipe = null; touch = null;
   const g = GARDENS[level % GARDENS.length];
   if (mode === 1) {
     goal = 6 + Math.min(6, level * 2);
@@ -309,15 +309,18 @@ function newTask() {
 function taskText() { return "Egyél " + NUMA[task.n] + " " + task.f.cn + " gyümölcsöt!"; }
 
 function steer(dt) {
-  const s = snake; let ta = null;
+  const s = snake; let ta = null, want;
   if (mode === 1) {
-    if (touch) { const dx = touch.x - s.x, dy = touch.y - s.y; if (Math.hypot(dx, dy) > 18 * U) ta = Math.atan2(dy, dx); idleT = 0; }
-    else { idleT += dt; if (idleT > 5 && fruits[0]) ta = Math.atan2(fruits[0].y - s.y, fruits[0].x - s.x); else ta = s.a + Math.sin(T / 900) * 0.6; }
-  } else {
-    if (swipe) ta = swipe;
-  }
-  if (ta !== null) { let d = ta - s.a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; const turn = (mode === 1 ? 4.2 : 6) * dt; s.a += clamp(d, -turn, turn); }
-  const speed = mode === 1 ? (touch || idleT > 5 ? 1 : 0.55) * s.v * (1 + level * 0.04) : s.v * (1 + level * 0.06);
+    if (touch) {
+      // az ujjhoz kúszik, és ott megáll (nem kering körülötte); minél messzebb van az ujj, annál gyorsabban
+      const dx = touch.x - s.x, dy = touch.y - s.y, d = Math.hypot(dx, dy); idleT = 0;
+      if (d > 24 * U) { ta = Math.atan2(dy, dx); want = Math.min(s.v * 1.7, 60 * U + d * 2.4); } else want = 0;
+    } else { idleT += dt; if (idleT > 5 && fruits[0]) ta = Math.atan2(fruits[0].y - s.y, fruits[0].x - s.x); else ta = s.a + Math.sin(T / 900) * 0.6; want = s.v * (idleT > 5 ? 0.8 : 0.5); }
+    want *= 1 + level * 0.04;
+  } else { if (swipe !== null) ta = swipe; want = s.v * (1 + level * 0.06); }
+  if (ta !== null && want > 0) { let d = ta - s.a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; const turn = (mode === 1 ? 9 : 7) * dt; s.a += clamp(d, -turn, turn); }
+  s.spd = lerp(s.spd || 0, want, Math.min(1, dt * 8)); const speed = s.spd;
+  if (speed < 2 * U) return; // áll: az út nem nő
   s.x += Math.cos(s.a) * speed * dt; s.y += Math.sin(s.a) * speed * dt;
   // falak: visszapattan, mint egy labda (nem lehet kimenni, nem lehet veszíteni)
   const m = HEAD();
@@ -442,16 +445,17 @@ function pos(e) { return { x: e.clientX, y: e.clientY }; }
 cv.addEventListener("pointerdown", (e) => {
   audio(); if (mode === 3) { retroPointer(e, "down"); return; }
   touch = pos(e); swipe0 = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  // Nagyoknak: koppintásra a koppintás felé fordul
   if (mode === 2 && snake) { const dx = touch.x - snake.x, dy = touch.y - snake.y; if (Math.hypot(dx, dy) > 30 * U) swipe = Math.atan2(dy, dx); }
 });
 let swipe0 = null;
 cv.addEventListener("pointermove", (e) => {
   if (mode === 3) { retroPointer(e, "move"); return; }
   if (!touch) return; touch = pos(e);
-  // Nagyoknak: az ujj iránya a fejhez képest (húzás közben folyamatosan kormányoz)
-  if (mode === 2 && snake) { const dx = touch.x - snake.x, dy = touch.y - snake.y; if (Math.hypot(dx, dy) > 30 * U) swipe = Math.atan2(dy, dx); }
+  // Nagyoknak: húzásra a húzás irányába fordul (bárhol a képernyőn), nem kering az ujj körül
+  if (mode === 2 && snake && swipe0) { const dx = touch.x - swipe0.x, dy = touch.y - swipe0.y; if (Math.hypot(dx, dy) > 22 * U) { swipe = Math.atan2(dy, dx); swipe0 = touch; } }
 });
-const up = () => { touch = null; if (mode === 3) retroPointer(null, "up"); };
+const up = () => { touch = null; swipe0 = null; if (mode === 3) retroPointer(null, "up"); };
 cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 addEventListener("keydown", (e) => {
   const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (!d) return; e.preventDefault();
@@ -542,6 +546,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest && e.targ
 resize();
 requestAnimationFrame(frame);
 // Teszteléshez: ?mod=1|2|3 közvetlenül indít
+
 const qm = +new URLSearchParams(location.search).get("mod"); if (qm >= 1 && qm <= 3) startMode(qm);
 })();
 </script>
