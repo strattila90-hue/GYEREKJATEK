@@ -30,7 +30,40 @@
     "[data-gyj-home]>svg{width:62%!important;height:62%!important;stroke:#1b1f45!important}" +
     "[data-gyj-home]>svg path,[data-gyj-home]>svg rect{stroke:#1b1f45!important}" +
     "@media (min-width:700px) and (min-height:520px){[data-gyj-home]{width:80px!important;height:80px!important}}";
+  // eszköz szerinti méret: telefon fekvőn kisebb, tableten nagyobb házikó
+  nat += "html.gyj-phone.gyj-landscape [data-gyj-home]{width:60px!important;height:60px!important}" +
+    "html.gyj-tablet [data-gyj-home]{width:84px!important;height:84px!important}";
   var st = document.createElement("style"); st.id = "gyjNative"; st.textContent = nat; document.head.appendChild(st);
+
+  /* ---------- Eszköz és tájolás felismerése ----------
+     A <html> elem osztályt kap: gyj-phone / gyj-tablet és gyj-portrait / gyj-landscape, valamint window.GYJ_device.
+     Elforgatáskor (és ha a böngésző címsora megjelenik/eltűnik) a játékok "resize" eseményt kapnak, akkor is,
+     ha a böngésző maga nem küldené el (egyes Android WebView-k és iOS Safari elforgatás után késve frissítenek). */
+  function device() {
+    var w = window.innerWidth, h = window.innerHeight, sw = Math.min(screen.width || w, screen.height || h);
+    var short = Math.min(w, h), tablet = short >= 600 && sw >= 600, portrait = h >= w;
+    var d = { tablet: tablet, phone: !tablet, portrait: portrait, landscape: !portrait, w: w, h: h, touch: ("ontouchstart" in window) || navigator.maxTouchPoints > 0 };
+    var cl = document.documentElement.classList;
+    cl.toggle("gyj-tablet", tablet); cl.toggle("gyj-phone", !tablet); cl.toggle("gyj-portrait", portrait); cl.toggle("gyj-landscape", !portrait); cl.toggle("gyj-touch", d.touch);
+    var changed = !window.GYJ_device || window.GYJ_device.portrait !== portrait || window.GYJ_device.tablet !== tablet;
+    window.GYJ_device = d;
+    return changed;
+  }
+  device();
+  var rt = 0, lastWH = window.innerWidth + "x" + window.innerHeight;
+  function settle() {
+    // elforgatás után néhányszor megnézzük a méretet, és ha változott, szólunk a játéknak
+    clearTimeout(rt); var n = 0;
+    (function chk() {
+      var wh = window.innerWidth + "x" + window.innerHeight;
+      if (wh !== lastWH) { lastWH = wh; device(); try { window.dispatchEvent(new Event("resize")); } catch (_) {} }
+      if (++n < 8) rt = setTimeout(chk, 120);
+    })();
+  }
+  window.addEventListener("resize", function () { lastWH = window.innerWidth + "x" + window.innerHeight; device(); });
+  window.addEventListener("orientationchange", settle);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", settle);
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener("change", settle);
   var editable = function (t) { return t && t.closest && t.closest("input,textarea,select,[contenteditable]"); };
   // iOS Safari csípéses nagyítás
   ["gesturestart", "gesturechange", "gestureend"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
