@@ -206,6 +206,9 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(2.4rem, 8vw, 4.2rem); line-he
 @media (prefers-reduced-motion: reduce) {
   .anim .bodyg, .anim.asleep .bodyg, .kid .kidbody, .moth, .moth .wing, .motes circle, .fly, .lamp .flame, #next.show, #end .slide.on > img, #end .slide.on .cottage { animation: none !important; }
 }
+/* a házikó és a zene gomb a záróképek alatt is elérhető */
+#home, #snd { z-index: 36; }
+#intro .back { display: none; }
 </style>
 </head>
 <body>
@@ -1003,6 +1006,12 @@ function resize() {
   const u = bed ? Math.min(innerWidth, innerHeight) / 1000 : P ? Math.min(innerWidth / 1000, innerHeight / 920) : Math.min(innerWidth / 1000, innerHeight / 580);
   document.documentElement.style.setProperty("--u", u + "px");
   const h = P ? 1400 : 1000; stage.setAttribute("viewBox", "0 0 1000 " + h); stage.style.height = `calc(var(--u) * ${h})`;
+  // a hálószoba álló képernyőn ne a legalján üljön kicsiben: függőlegesen középre tesszük
+  const bedP = bed && innerHeight > innerWidth * 1.15, lift = bedP ? Math.round((innerHeight - u * 1000) * 0.42) : 0;
+  stage.style.bottom = lift + "px";
+  // a padló (a jelenet alsó 70 egysége) a képernyő aljáig folytatódik
+  const fl = ((innerHeight - lift - u * 70) / innerHeight * 100).toFixed(1);
+  $("wall").style.background = bedP ? `linear-gradient(#2a2c66, #20225a ${fl}%, #5a3a22 ${fl}%)` : "";
   // elforgatáskor újrarajzoljuk a jelenetet az új elrendezéssel; az állat állapota (ébren/alszik) megmarad
   if (layoutP !== null && P !== layoutP && !bed && stage.querySelector("#animal") && $("intro").hidden && $("end").hidden) {
     const a = ANIMALS.find((x) => x.id === order[idx]);

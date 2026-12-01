@@ -34,13 +34,17 @@ html,body{height:100%;margin:0;overflow:hidden;background:#8fd6ff;color:var(--in
 #modes .btn{height:54px;padding:0 14px 0 8px;display:flex;align-items:center;gap:6px;font-size:18px;white-space:nowrap}
 #modes .btn svg{width:34px;height:34px;flex:none}
 #modes .btn.on{background:var(--sun);transform:translateY(-2px)}
-#say{position:fixed;z-index:5;left:50%;top:calc(env(safe-area-inset-top,0px) + 84px);transform:translateX(-50%) scale(.9);max-width:min(560px,calc(100% - 32px));
+#say{position:fixed;z-index:5;left:50%;width:max-content;top:calc(env(safe-area-inset-top,0px) + 84px);transform:translateX(-50%) scale(.9);max-width:min(560px,calc(100% - 32px));
   background:var(--card);border:4px solid var(--ink);border-radius:24px;padding:6px 18px;font-size:22px;font-weight:800;text-align:center;box-shadow:0 5px 0 var(--ink);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
 #say.on{opacity:1;transform:translateX(-50%) scale(1)}
 #songs{position:fixed;z-index:7;left:50%;top:calc(env(safe-area-inset-top,0px) + 82px);transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
 #songs .btn{padding:4px 16px;font-size:18px}
 #songs .btn.on{background:var(--sun)}
 @media (max-width:640px){ #modes .btn span{display:none} #modes .btn{padding:0 8px} #modes{left:auto;right:calc(env(safe-area-inset-right,0px) + 10px);transform:none;top:calc(env(safe-area-inset-top,0px) + 82px);flex-direction:column} #songs{top:calc(env(safe-area-inset-top,0px) + 82px);left:calc(env(safe-area-inset-left,0px) + 10px);transform:none;flex-direction:column;align-items:flex-start;max-width:60%} #say{top:calc(env(safe-area-inset-top,0px) + 14px);max-width:calc(100% - 160px)} }
+@media (min-width:768px) and (min-height:600px){ .round{width:72px;height:72px} .round svg{width:38px;height:38px} #modes .btn{height:68px;font-size:24px;padding:0 20px 0 10px} #modes .btn svg{width:44px;height:44px}
+  #say{font-size:28px;top:calc(env(safe-area-inset-top,0px) + 104px)} #songs{top:calc(env(safe-area-inset-top,0px) + 100px)} #songs .btn{font-size:24px;padding:6px 22px} }
+@media (min-width:768px) and (max-width:1000px) and (orientation:portrait){ #say{top:calc(env(safe-area-inset-top,0px) + 180px)} }
+@media (max-height:520px) and (orientation:landscape){ body.songmode #say{top:calc(env(safe-area-inset-top,0px) + 150px)} #songs .btn{font-size:16px;padding:2px 12px} }
 </style>
 </head>
 <body>
@@ -291,6 +295,7 @@ function setMode(m) {
   mode = m; clearDemo(); echo = null; song = null; sfx.tap();
   document.querySelectorAll("#modes .btn").forEach((b) => b.classList.toggle("on", b.dataset.m === m));
   $("songs").hidden = m !== "song";
+  document.body.classList.toggle("songmode", m === "song");
   if (m === "free") say("Zenélj! Koppints a virágokra, akár több ujjal is!", 2600);
   else if (m === "echo") echoStart();
   else { const s = SONGS.find((x) => x.id === store("dalos-dal")) || SONGS[0]; songStart(s); }
