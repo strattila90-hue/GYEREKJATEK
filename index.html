@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Gyerekjáték</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Játékok kicsiknek: Brekike, Jó éjt, állatok!, Ugri Béka, Grimasz Baba és Színes formák.">
+<meta name="description" content="Játékok kicsiknek: Brekike, Jó éjt, állatok!, Tekergő, Dalos Kert, Ugri Béka, Grimasz Baba és Színes formák.">
 <meta name="theme-color" content="#1b3fd1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -78,6 +78,14 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: c
 .t-brekike .age { background: #c6f2a8; }
 .t-ejt .go { background: #8f9cf2; }
 .t-ejt .age { background: #ffe9a8; }
+.t-kigyo .age { background: #c6f2a8; }
+.t-dal .age { background: #bfe9ff; }
+.lockrow { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 14px; border-radius: 18px; background: rgba(255,255,255,.08); }
+.lockrow p { margin: 0; font-size: .9rem; }
+.sw { appearance: none; flex: none; width: 64px; height: 36px; border-radius: 999px; border: 3px solid var(--card); background: transparent; position: relative; cursor: pointer; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--card); transition: transform .15s; }
+.sw[aria-checked="true"] { background: var(--sun); border-color: var(--sun); }
+.sw[aria-checked="true"]::after { transform: translateX(28px); background: var(--ink); }
 
 .parents { background: var(--mat-deep); border-radius: 26px; padding: 22px; display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; }
 @media (max-width: 560px) { .parents { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
@@ -127,6 +135,26 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
         <span class="age">2–6 év<small>&nbsp;</small></span>
       </div>
     </a>
+    <a class="tile t-kigyo" href="kigyo/">
+      <canvas id="cvKigyo" aria-hidden="true"></canvas>
+      <div class="body">
+        <div>
+          <h2>Tekergő</h2>
+          <p>A régi kígyós játék újragondolva: gyümölcsöt eszik, és színes lesz tőle.</p>
+        </div>
+        <span class="age">2–10 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-dal" href="dalos-kert/">
+      <canvas id="cvDal" aria-hidden="true"></canvas>
+      <div class="body">
+        <div>
+          <h2>Dalos Kert</h2>
+          <p>Éneklő virágok: zenélj, utánozz dallamot, és játszd el a János bácsit!</p>
+        </div>
+        <span class="age">1–6 év<small>&nbsp;</small></span>
+      </div>
+    </a>
     <a class="tile t-beka" href="ugri-beka/">
       <canvas id="cvBeka" aria-hidden="true"></canvas>
       <div class="body">
@@ -173,6 +201,10 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
         <button class="btn" id="lock" type="button" hidden>Gyerekzár bekapcsolása</button>
         <a class="btn primary" id="apk" href="https://github.com/strattila90-hue/GYEREKJATEK/releases/download/apk/gyerekjatek.apk" style="text-decoration:none">Android alkalmazás (APK)</a>
       </div>
+      <div class="lockrow">
+        <button class="sw" id="kidlock" type="button" role="switch" aria-checked="false" aria-label="Gyerekzár a játékokban"></button>
+        <p id="kidlockTxt"></p>
+      </div>
       <p class="apk-note" id="apkNote" style="font-size:.85rem;opacity:.85;margin:10px 0 0">Androidon: töltsd le, nyisd meg, és engedélyezd a telepítést ismeretlen forrásból. A játékok a weboldalról frissülnek, új APK ritkán kell.</p>
     </div>
   </section>
@@ -213,6 +245,15 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     document.addEventListener("visibilitychange", upd);
   }
   if (window.AndroidLock) $("apkNote").textContent = "Gyerekzár: a gomb rögzíti az appot a képernyőn, így a gyerek nem tud kilépni belőle. A Vissza gomb az appban mindig a szülői kaput nyitja (3 mp nyomva tartás).";
+
+  // Gyerekzár a játékokban: alapból a gyerek is ki tud lépni a nagy házikó gombbal; bekapcsolva csak a szülő (3 mp nyomva tartás)
+  const kl = $("kidlock"), klTxt = () => {
+    const on = !!(window.GYJ_locked && window.GYJ_locked()); kl.setAttribute("aria-checked", on ? "true" : "false");
+    $("kidlockTxt").innerHTML = on ? "<b>Gyerekzár bekapcsolva.</b> A játékokból csak a szülő léphet ki: a házikó gomb után a sárga gombot 3 másodpercig nyomva kell tartani."
+      : "<b>Gyerekzár kikapcsolva.</b> A gyerek is kiléphet a játékokból a nagy sárga házikó gombbal. Bekapcsolva csak a szülő tud kilépni.";
+  };
+  kl.addEventListener("click", () => { if (window.GYJ_setLock) window.GYJ_setLock(!(window.GYJ_locked && window.GYJ_locked())); klTxt(); });
+  addEventListener("load", klTxt);
 
   // Telepítés
   let deferred = null;
@@ -344,7 +385,38 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     c.moveTo(-k, ky); c.lineTo(-k * 1.1, ky - k * 0.8); c.lineTo(-k * 0.5, ky - k * 0.35); c.lineTo(0, ky - k); c.lineTo(k * 0.5, ky - k * 0.35); c.lineTo(k * 1.1, ky - k * 0.8); c.lineTo(k, ky); c.closePath(); c.fill(); c.stroke();
     c.restore();
   }
-  function loop(t) { brekike(t); beka(t); baba(t); forma(t); if (!reduced) requestAnimationFrame(loop); }
+  function kigyo(t) {
+    const [c, w, h] = setup($("cvKigyo")), INK = "#24331f";
+    c.fillStyle = "#bdf08f"; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#d8f7b6"; for (let y = 10; y < h; y += 28) for (let x = ((y / 28) % 2) * 14; x < w; x += 28) { c.beginPath(); c.arc(x, y, 3, 0, Math.PI * 2); c.fill(); }
+    const cols = ["#e8363a", "#ff9a1f", "#ffd23a", "#8bd14a", "#4a6fe0", "#9a5ad8", "#ff5fa0"], s = Math.min(w, h) * 0.06, n = 14;
+    const P = (i) => ({ x: w * 0.1 + i * s * 1.25, y: h * 0.58 + Math.sin(t / 260 - i * 0.55) * h * 0.12 });
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) { const p = P(i); c.beginPath(); c.arc(p.x, p.y, pass ? s : s + 3, 0, Math.PI * 2); c.fillStyle = pass ? (i > n - 3 ? "#7ccf4a" : cols[Math.floor(i / 3) % cols.length]) : INK; c.fill(); }
+    const hd = P(n), r = s * 1.8; c.beginPath(); c.ellipse(hd.x, hd.y, r * 1.1, r * 0.9, 0, 0, Math.PI * 2); c.fillStyle = "#86dc5c"; c.fill(); c.lineWidth = 3.5; c.strokeStyle = INK; c.stroke();
+    for (const sy of [-1, 1]) { c.beginPath(); c.arc(hd.x + r * 0.2, hd.y + sy * r * 0.45, r * 0.32, 0, Math.PI * 2); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 2.5; c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(hd.x + r * 0.32, hd.y + sy * r * 0.45, r * 0.15, 0, Math.PI * 2); c.fill(); }
+    c.beginPath(); c.arc(hd.x + r * 0.5, hd.y, r * 0.38, -0.7, 0.7); c.lineWidth = 2.5; c.stroke();
+    // alma
+    const ax = w * 0.86, ay = h * 0.3 + Math.sin(t / 400) * 4, ar = s * 1.6;
+    c.beginPath(); c.arc(ax, ay, ar, 0, Math.PI * 2); c.fillStyle = "#e8363a"; c.fill(); c.lineWidth = 3; c.stroke();
+    c.fillStyle = "rgba(255,255,255,.6)"; c.beginPath(); c.ellipse(ax - ar * 0.35, ay - ar * 0.3, ar * 0.15, ar * 0.25, -0.5, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(ax, ay - ar); c.lineTo(ax + 3, ay - ar * 1.45); c.strokeStyle = "#6b4a2a"; c.lineWidth = 3; c.stroke(); c.strokeStyle = INK;
+    c.beginPath(); c.ellipse(ax + ar * 0.35, ay - ar * 1.2, ar * 0.35, ar * 0.16, -0.4, 0, Math.PI * 2); c.fillStyle = "#5fbf3a"; c.fill(); c.lineWidth = 2.5; c.stroke();
+  }
+  function dal(t) {
+    const [c, w, h] = setup($("cvDal")), INK = "#22304a";
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#7fd0ff"); g.addColorStop(1, "#d6f1ff"); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#86cc5e"; c.fillRect(0, h * 0.84, w, h * 0.16);
+    const cols = ["#9a5ad8", "#e8363a", "#ff9a1f", "#ffd23a", "#7ccf4a", "#3fc1c9", "#4a6fe0", "#ff5fa0"], n = 8, gw = w / (n + 0.5), act = Math.floor(t / 380) % n;
+    for (let i = 0; i < n; i++) {
+      const x = gw * (i + 0.75), b = i === act ? Math.max(0, 1 - ((t % 380) / 380)) : 0, y = h * (0.62 - i * 0.04) - b * 8, r = Math.min(gw * 0.42, h * 0.13);
+      c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(x, h * 0.86); c.lineTo(x, y); c.stroke(); c.strokeStyle = "#5fbf3a"; c.lineWidth = 3; c.stroke();
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; c.beginPath(); c.ellipse(x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.7, r * 0.42, r * 0.28, a, 0, Math.PI * 2); c.fillStyle = cols[i]; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); }
+      c.beginPath(); c.arc(x, y, r * 0.5, 0, Math.PI * 2); c.fillStyle = "#fff3b0"; c.fill(); c.stroke();
+      c.fillStyle = INK; if (b > 0) { c.beginPath(); c.ellipse(x, y + r * 0.15, r * 0.14, r * 0.18, 0, 0, Math.PI * 2); c.fill(); } else { c.beginPath(); c.arc(x, y + r * 0.05, r * 0.18, 0.3, Math.PI - 0.3); c.lineWidth = 2; c.stroke(); }
+      if (b > 0) { const ny = y - r * 1.4 - (1 - b) * 20; c.globalAlpha = b; c.fillStyle = cols[i]; c.beginPath(); c.ellipse(x + 6, ny, 6, 4.5, -0.4, 0, Math.PI * 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(x + 11, ny); c.lineTo(x + 11, ny - 16); c.stroke(); c.globalAlpha = 1; }
+    }
+  }
+  function loop(t) { brekike(t); beka(t); baba(t); forma(t); kigyo(t); dal(t); if (!reduced) requestAnimationFrame(loop); }
   requestAnimationFrame(loop);
   addEventListener("resize", () => { if (reduced) loop(0); });
 })();

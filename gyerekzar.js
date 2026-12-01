@@ -1,14 +1,84 @@
-// Gyerekjáték – gyerekzár: a játékokból (és az Android appból) csak a szülő tud kilépni.
-// - A játékok "vissza a játékokhoz" gombjai és a böngésző/telefon Vissza gombja egy szülői kaput nyitnak:
-//   a nagy gombot 3 másodpercig nyomva kell tartani. Egy koppintásra nem lép ki.
-// - Android appban a kezdőlapon a Vissza gomb sem lép ki magától az appból; a kapuval lehet kilépni.
-// - window.GYJ_gate(): a kapu kézi megnyitása (pl. a játékok saját kilépőgombjáról).
+// Gyerekjáték – közös réteg minden oldalon:
+// 1) Natív app érzet: nincs nagyítás (csípés, dupla koppintás, Ctrl+görgő), nincs szövegkijelölés, hosszú nyomásra felugró menü,
+//    képhúzás, "visszapattanó" görgetés. A beviteli mezők (pl. név) továbbra is szerkeszthetők.
+// 2) Kilépés: a játékok nagy házikó gombja ([data-gyj-home] vagy a kezdőlapra mutató link) a gyerekeknek is működik,
+//    egy koppintással hazavisz. Ha a szülő a kezdőlapon bekapcsolja a gyerekzárat, akkor szülői kapu jön (3 mp nyomva tartás).
+// 3) Android app: a Vissza gomb ugyanígy viselkedik (gyerekzár nélkül hazavisz, a kezdőlapon kilép).
+// - window.GYJ_gate(): a kapu kézi megnyitása; window.GYJ_home(): hazamenés a beállítás szerint; window.GYJ_locked(): be van-e kapcsolva a zár.
 (function () {
   var base = new URL(".", document.currentScript.src).href;
   var isHub = new URL(".", location.href).href === base;
   var app = !!window.AndroidLock;
   var HOLD = 3000, allow = false, pushed = false, el = null;
+  function locked() { try { return localStorage.getItem("gyj_lock") === "1"; } catch (_) { return false; } }
+  window.GYJ_locked = locked;
+  window.GYJ_setLock = function (on) { try { localStorage.setItem("gyj_lock", on ? "1" : "0"); } catch (_) {} };
 
+  /* ---------- 1) Natív érzet ---------- */
+  var vp = document.querySelector('meta[name="viewport"]');
+  if (!vp) { vp = document.createElement("meta"); vp.name = "viewport"; document.head.appendChild(vp); }
+  vp.content = "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+  var nat = "html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:" + (isHub ? "pan-y" : "manipulation") + "}" +
+    "html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}" +
+    "img,svg,canvas{-webkit-user-drag:none;user-drag:none}" +
+    "input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}" +
+    "a,button,[role=button]{-webkit-touch-callout:none;touch-action:manipulation}" +
+    // a nagy házikó gomb (a játékok kilépőgombja)
+    "[data-gyj-home]{width:68px!important;height:68px!important;min-width:68px;border-radius:50%!important;background:#ffcf26!important;border:4px solid #1b1f45!important;" +
+    "box-shadow:0 5px 0 #1b1f45,0 0 0 4px rgba(255,255,255,.55)!important;display:grid!important;place-items:center!important;padding:0!important;color:#1b1f45!important;cursor:pointer;opacity:1!important}" +
+    "[data-gyj-home]:active{transform:translateY(3px)!important;box-shadow:0 2px 0 #1b1f45!important}" +
+    "[data-gyj-home]>svg{width:62%!important;height:62%!important;stroke:#1b1f45!important}" +
+    "[data-gyj-home]>svg path,[data-gyj-home]>svg rect{stroke:#1b1f45!important}" +
+    "@media (min-width:700px) and (min-height:520px){[data-gyj-home]{width:80px!important;height:80px!important}}";
+  var st = document.createElement("style"); st.id = "gyjNative"; st.textContent = nat; document.head.appendChild(st);
+  var editable = function (t) { return t && t.closest && t.closest("input,textarea,select,[contenteditable]"); };
+  // iOS Safari csípéses nagyítás
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+  // két ujjas nagyítás (Android Chrome régebbi verziók, ahol a user-scalable=no nem elég)
+  document.addEventListener("touchmove", function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  // dupla koppintásos nagyítás: a viewport (user-scalable=no) és a touch-action:manipulation tiltja; a gyors koppintásokat nem nyeljük el
+  document.addEventListener("dblclick", function (e) { if (!editable(e.target)) e.preventDefault(); }, { passive: false });
+  // Ctrl/Cmd + görgő vagy + / - billentyű
+  addEventListener("wheel", function (e) { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
+  addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && /^(\+|-|=|0)$/.test(e.key)) e.preventDefault(); });
+  // hosszú nyomás menü, kijelölés, képhúzás
+  document.addEventListener("contextmenu", function (e) { if (!editable(e.target)) e.preventDefault(); });
+  document.addEventListener("selectstart", function (e) { if (!editable(e.target)) e.preventDefault(); });
+  document.addEventListener("dragstart", function (e) { if (!editable(e.target)) e.preventDefault(); });
+
+  /* ---------- hangok: koppanás minden gombra, kis dallam a kilépéshez ---------- */
+  // A saját hangot adó játékok beállítják: window.GYJ_ownTap = true; a némítást a játék jelzi: window.GYJ_mute = function () { return true/false; }
+  var ac = null;
+  function muted() { try { return !!(window.GYJ_mute && window.GYJ_mute()); } catch (_) { return false; } }
+  function tapSnd() {
+    if (window.GYJ_ownTap || muted()) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume();
+      var t = ac.currentTime + 0.005, o = ac.createOscillator(), g = ac.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(560, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.07);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.12);
+    } catch (_) {}
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var b = t.closest("button,a[href],summary,label"); if (!b || b.closest("[data-gyj-home]") || b.closest("#gyjGate") || b.closest("[data-gyj-nosnd]")) return;
+    tapSnd();
+  }, true);
+  function bye() {
+    if (muted()) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      var t = ac.currentTime + 0.01;
+      [784, 659, 523].forEach(function (f, i) {
+        var o = ac.createOscillator(), g = ac.createGain(); o.type = "triangle"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + i * 0.09); g.gain.exponentialRampToValueAtTime(0.14, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.22);
+        o.connect(g); g.connect(ac.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.3);
+      });
+    } catch (_) {}
+  }
+
+  /* ---------- 2) Szülői kapu ---------- */
   var css = "#gyjGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;" +
     "background:rgba(10,14,40,.62);font-family:'Baloo 2','Arial Rounded MT Bold',system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}" +
     "#gyjGate .box{background:#fffaf0;color:#1b1f45;border:5px solid #1b1f45;border-radius:32px;box-shadow:0 8px 0 #1b1f45;padding:18px 22px 20px;max-width:360px;width:100%;text-align:center}" +
@@ -35,33 +105,43 @@
     var stop = function () { clearTimeout(t); h.classList.remove("on"); };
     h.addEventListener("pointerdown", function (e) { e.preventDefault(); clearTimeout(auto); h.classList.add("on"); try { h.setPointerCapture(e.pointerId); } catch (_) {} t = setTimeout(function () { close(); done(); }, HOLD); });
     ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { h.addEventListener(n, stop); });
-    h.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     el.querySelector(".no").addEventListener("click", close);
     el.addEventListener("pointerdown", function (e) { if (e.target === el) close(); });
     document.body.appendChild(el);
   }
-  function toHub() { allow = true; location.href = base; }
+  function toHub() { allow = true; bye(); setTimeout(function () { location.href = base; }, 120); }
   function exitApp() { try { window.AndroidLock.exit(); } catch (_) {} }
   window.GYJ_gate = function () {
     if (isHub && app) gate(exitApp, "Kilépés az alkalmazásból", "Csak szülőknek: tartsd nyomva a sárga gombot 3 másodpercig.");
-    else if (!isHub) gate(toHub, "Vissza a játékokhoz", "Csak szülőknek: tartsd nyomva a sárga gombot 3 másodpercig.");
+    else if (!isHub) gate(toHub, "Vissza a játékokhoz", "Gyerekzár: tartsd nyomva a sárga gombot 3 másodpercig.");
+  };
+  window.GYJ_home = function () {
+    if (isHub) return;
+    if (locked()) window.GYJ_gate(); else toHub();
   };
 
-  // A játékok "vissza" hivatkozásai a kezdőlapra: csak a kapun át
+  // A játékok házikó gombjai és a kezdőlapra mutató linkek
   document.addEventListener("click", function (e) {
     if (isHub || allow) return;
-    var a = e.target && e.target.closest && e.target.closest("a[href]"); if (!a || a.closest("[data-gyj-free]")) return;
-    var u; try { u = new URL(a.getAttribute("href"), location.href).href.split("#")[0]; } catch (_) { return; }
-    if (u === base || u === base + "index.html") { e.preventDefault(); e.stopPropagation(); window.GYJ_gate(); }
+    var t = e.target; if (!t || !t.closest) return;
+    var h = t.closest("[data-gyj-home]");
+    if (h) { e.preventDefault(); e.stopPropagation(); window.GYJ_home(); return; }
+    var a = t.closest("a[href]"); if (!a || a.closest("[data-gyj-free]")) return;
+    var u; try { u = new URL(a.getAttribute("href"), location.href).href.split("#")[0].split("?")[0]; } catch (_) { return; }
+    if (u === base || u === base + "index.html") { e.preventDefault(); e.stopPropagation(); window.GYJ_home(); }
   }, true);
 
   // Android Vissza gomb (az app a weboldalnak szól, nem lép ki magától)
-  window.GYJ_back = function () { if (el) { close(); return; } window.GYJ_gate(); };
+  window.GYJ_back = function () {
+    if (el) { close(); return; }
+    if (isHub) { if (locked()) window.GYJ_gate(); else exitApp(); return; }
+    window.GYJ_home();
+  };
 
-  // Böngészőben a Vissza gomb/gesztus: az első érintés után beteszünk egy előzmény-bejegyzést, és visszafogjuk
+  // Böngészőben a Vissza gomb/gesztus: gyerekzárnál visszafogjuk, és a kaput nyitjuk
   if (!isHub && !app) {
-    var arm = function () { if (pushed) return; pushed = true; try { history.pushState({ gyj: 1 }, ""); } catch (_) {} };
-    addEventListener("pointerdown", arm, { capture: true, once: true });
-    addEventListener("popstate", function () { if (allow) return; pushed = false; arm(); window.GYJ_gate(); });
+    var arm = function () { if (pushed || !locked()) return; pushed = true; try { history.pushState({ gyj: 1 }, ""); } catch (_) {} };
+    addEventListener("pointerdown", arm, { capture: true });
+    addEventListener("popstate", function () { if (allow || !locked()) return; pushed = false; arm(); window.GYJ_gate(); });
   }
 })();

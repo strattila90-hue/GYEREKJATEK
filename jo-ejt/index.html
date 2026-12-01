@@ -81,9 +81,17 @@ button { font: inherit; color: inherit; }
 @keyframes earw { 30% { transform: rotate(-14deg); } 65% { transform: rotate(10deg); } }
 
 /* Gyerek */
-.kid .arm-w { transform-origin: 8% 12%; transition: transform .5s ease; }
-.kid.wave .arm-w { animation: wave 1.6s ease; }
-@keyframes wave { 15%, 85% { transform: rotate(-125deg); } 35%, 65% { transform: rotate(-150deg); } 50% { transform: rotate(-112deg); } }
+.kid .arm-w { transform-box: view-box; transform-origin: 196px 206px; transition: transform .5s ease; }
+.kid.wave .arm-w { animation: wave 1.8s ease; }
+/* a kar a feje mellett, kifelé integet (nem takarja a fej, nem válik el a vállától) */
+@keyframes wave { 15%, 85% { transform: rotate(-112deg); } 32%, 68% { transform: rotate(-128deg); } 50% { transform: rotate(-100deg); } }
+.kid .kidbody { transform-box: view-box; transform-origin: 150px 390px; animation: kbr 3.6s ease-in-out infinite; }
+@keyframes kbr { 50% { transform: scale(1.012, 1.02); } }
+.kid .eye { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 4.8s infinite; }
+.kid .ec { opacity: 0; transition: opacity .6s; } .kid .eo { transition: opacity .6s; }
+.kid .yawn { opacity: 0; transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(.3); transition: opacity .4s, transform .8s; }
+.kid .smile { transition: opacity .4s; }
+.kid.yawning .yawn { opacity: 1; transform: none; } .kid.yawning .smile { opacity: 0; } .kid.yawning .eo { opacity: 0; } .kid.yawning .ec { opacity: 1; }
 
 /* Lámpa */
 .lamp .lit { transition: opacity 1.4s ease; }
@@ -95,6 +103,14 @@ button { font: inherit; color: inherit; }
 .lamp .ff { animation: ffly 4s ease-in-out infinite alternate; }
 @keyframes ffly { 50% { transform: translate(6px, -9px); opacity: .5; } 100% { transform: translate(-5px, 4px); } }
 #glow { transition: opacity 1.6s ease; }
+.moth { animation: moth 6s ease-in-out infinite; transition: opacity 1.2s; }
+.moth .wing { transform-box: fill-box; transform-origin: 50% 100%; animation: flap .18s ease-in-out infinite alternate; }
+@keyframes moth { 0% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(46px, -30px) rotate(14deg); } 50% { transform: translate(6px, -64px) rotate(-8deg); } 75% { transform: translate(-44px, -24px) rotate(-16deg); } 100% { transform: translate(0, 0) rotate(0); } }
+@keyframes flap { to { transform: scaleY(.45); } }
+.motes circle { animation: mote 5s ease-in-out infinite alternate; transition: opacity 1.4s; }
+@keyframes mote { 0% { transform: translate(0, 0); opacity: .2; } 50% { opacity: .85; } 100% { transform: translate(10px, -26px); opacity: .3; } }
+.off .moth, .off .motes circle { opacity: 0; }
+#ground .pool { transition: opacity 1.6s ease; } .off #ground .pool { opacity: 0; }
 .off #glow { opacity: 0; }
 
 /* Kapcsoló: fa tábla, rajta nagy kerek gomb. Égő lámpánál napsárga villanykörte, lekapcsolva hold. */
@@ -133,8 +149,6 @@ button { font: inherit; color: inherit; }
 .round svg { width: 30px; height: 30px; }
 .round:focus-visible, .big:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 #home { top: calc(env(safe-area-inset-top, 0px) + 12px); left: calc(env(safe-area-inset-left, 0px) + 12px); }
-#home .hold { position: absolute; inset: -3px; border-radius: 50%; border: 4px solid var(--moon); clip-path: inset(100% 0 0 0); }
-#home.holding .hold { transition: clip-path 1.2s linear; clip-path: inset(0 0 0 0); }
 #snd { top: calc(env(safe-area-inset-top, 0px) + 12px); right: calc(env(safe-area-inset-right, 0px) + 12px); }
 #snd .x { display: none; }
 #snd.mute .x { display: block; }
@@ -190,7 +204,7 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(2.4rem, 8vw, 4.2rem); line-he
 #end .again.on { opacity: .8; pointer-events: auto; }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim .bodyg, .anim.asleep .bodyg, .fly, .lamp .flame, #next.show, #end .slide.on > img, #end .slide.on .cottage { animation: none !important; }
+  .anim .bodyg, .anim.asleep .bodyg, .kid .kidbody, .moth, .moth .wing, .motes circle, .fly, .lamp .flame, #next.show, #end .slide.on > img, #end .slide.on .cottage { animation: none !important; }
 }
 </style>
 </head>
@@ -203,9 +217,8 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(2.4rem, 8vw, 4.2rem); line-he
   <div id="dark"></div>
   <div id="fx"></div>
 
-  <button class="ui round" id="home" type="button" aria-label="Vissza a játékokhoz (szülőknek)">
+  <button class="ui round" id="home" type="button" aria-label="Vissza a játékokhoz" data-gyj-home>
     <svg viewBox="0 0 48 48" fill="none" stroke="#fff6e4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 23 24 9l16 14"/><path d="M13 20v19h22V20"/><path d="M21 39V29h6v10"/></svg>
-    <span class="hold"></span>
   </button>
   <div class="ui" id="prog" aria-hidden="true"></div>
   <button class="ui round" id="snd" type="button" aria-label="Zene be/ki">
@@ -219,8 +232,8 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(2.4rem, 8vw, 4.2rem); line-he
   <div class="screen" id="intro">
     <div class="cottage" id="cotIntro"><img src="img/haz.jpg" alt=""></div>
     <div class="shade"></div>
-    <a class="round back" href="../" aria-label="Vissza a játékokhoz">
-      <svg viewBox="0 0 48 48" fill="none" stroke="#fff6e4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 10 16 24l14 14"/></svg>
+    <a class="round back" href="../" aria-label="Vissza a játékokhoz" data-gyj-home>
+      <svg viewBox="0 0 48 48" fill="none" stroke="#1b1f45" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 23 24 8l17 15"/><path d="M12 20v19h24V20" fill="#fff6d8"/><path d="M20 39V29h8v10" fill="#ff9a3c"/></svg>
     </a>
     <div class="panel">
       <h1>Jó éjt, állatok!</h1>
@@ -615,31 +628,65 @@ function bagoly() {
 
 /* ───────────── Kisgyerek (pizsamában, maci a kezében) ───────────── */
 function kid() {
-  const stars = [[112, 210], [178, 232], [140, 270], [196, 290], [104, 300], [160, 316]].map(([x, y]) => `<path d="M${x} ${y - 6}l2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1z" fill="#fff4c2"/>`).join("");
-  return `<defs>${lg("kP", "#8aa0f0", "#5d6fd0")}${rg("kS", "#ffe3cf", "#f1bd9b")}${rg("kT", "#c9925a", "#8e5d32")}</defs>
-  <ellipse cx="150" cy="392" rx="90" ry="12" fill="#050816" opacity=".4"/>
+  // Pizsamás kisgyerek macival. A karok a vállból indulnak (a vállpont a testen belül van), az integető kar
+  // ekörül a pont körül fordul (CSS: transform-origin 196px 206px), így semmilyen helyzetben nem válik el a testtől.
+  const stars = [[116, 236], [176, 226], [150, 266], [190, 288], [112, 296], [162, 318], [132, 336], [186, 340]].map(([x, y]) =>
+    `<path d="M${x} ${y - 7}l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z" fill="#fff4c2"/>`).join("");
+  const sleeve = (d) => `<path d="${d}" fill="none" stroke="#3f4fb0" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="url(#kP)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const hand = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><ellipse cx="0" cy="-12" rx="13" ry="5" fill="#c9d2ff"/><ellipse cx="0" cy="2" rx="12.5" ry="13" fill="url(#kS)" stroke="#d9a07e" stroke-width="2"/>
+    <ellipse cx="-11" cy="-1" rx="5" ry="8" transform="rotate(-25 -11 -1)" fill="url(#kS)" stroke="#d9a07e" stroke-width="2"/><path d="M-4 10v4M1 11v4M6 9v4" stroke="#d9a07e" stroke-width="1.6" stroke-linecap="round"/></g>`;
+  return `<defs>${lg("kP", "#93a8f6", "#5d6fd0")}${lg("kP2", "#7b8fe6", "#4c5cc0")}${rg("kS", "#ffe6d4", "#f0b994")}${rg("kT", "#d29a5e", "#8e5d32")}${rg("kTb", "#f3d6a8", "#d2a670")}
+   <linearGradient id="kH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a42"/><stop offset="1" stop-color="#6d4526"/></linearGradient></defs>
+  <ellipse cx="150" cy="392" rx="92" ry="12" fill="#050816" opacity=".42"/>
   <g class="kidbody">
-   <path d="M118 300h28v74h-28zM154 300h28v74h-28z" fill="url(#kP)"/>
-   <ellipse cx="130" cy="380" rx="22" ry="11" fill="#f6c6d4"/><ellipse cx="170" cy="380" rx="22" ry="11" fill="#f6c6d4"/>
-   <path d="M98 190q52-22 104 0l18 120q-70 22-140 0z" fill="url(#kP)"/>${stars}
-   <g class="arm-w"><path d="M198 196q34 20 36 58" fill="none" stroke="#6f82dc" stroke-width="26" stroke-linecap="round"/><circle cx="234" cy="262" r="14" fill="url(#kS)"/></g>
-   <g transform="translate(98 268)"><circle cx="-20" cy="-36" r="11" fill="url(#kT)"/><circle cx="20" cy="-36" r="11" fill="url(#kT)"/><circle cx="0" cy="-20" r="25" fill="url(#kT)"/>
-    <ellipse cx="0" cy="18" rx="28" ry="30" fill="url(#kT)"/><ellipse cx="0" cy="-12" rx="10" ry="7" fill="#e8c497"/><circle cx="0" cy="-15" r="3" fill="#2a1d14"/>
-    <circle cx="-8" cy="-24" r="2.8" fill="#2a1d14"/><circle cx="8" cy="-24" r="2.8" fill="#2a1d14"/></g>
-   <path d="M104 198q-10 40 -6 72" fill="none" stroke="#6f82dc" stroke-width="26" stroke-linecap="round"/><circle cx="104" cy="276" r="14" fill="url(#kS)"/>
-   <circle cx="88" cy="124" r="14" fill="url(#kS)"/><circle cx="212" cy="124" r="14" fill="url(#kS)"/>
+   <!-- lábak, papucs -->
+   <path d="M116 296h32v78h-32zM152 296h32v78h-32z" fill="url(#kP2)"/>
+   <path d="M116 360h32M152 360h32" stroke="#c9d2ff" stroke-width="6"/>
+   <g><ellipse cx="128" cy="382" rx="26" ry="12" fill="#f6c6d4" stroke="#d98ea6" stroke-width="2.5"/><circle cx="112" cy="372" r="7" fill="#fff"/><circle cx="122" cy="368" r="7" fill="#fff"/>
+    <ellipse cx="172" cy="382" rx="26" ry="12" fill="#f6c6d4" stroke="#d98ea6" stroke-width="2.5"/><circle cx="188" cy="372" r="7" fill="#fff"/><circle cx="178" cy="368" r="7" fill="#fff"/></g>
+   <!-- hátsó kar (a macit öleli): a vállból indul, a testen belülről -->
+   ${sleeve("M112 212 Q92 250 108 286")}
+   <!-- test: pizsamafelső -->
+   <path d="M98 196q52-26 104 0l18 112q-70 24-140 0z" fill="url(#kP)" stroke="#3f4fb0" stroke-width="3"/>
+   <path d="M90 300q60 18 120 0" stroke="#c9d2ff" stroke-width="8" fill="none" stroke-linecap="round"/>
+   ${stars}
+   <path d="M150 192v104" stroke="#4c5cc0" stroke-width="2.4" stroke-dasharray="2 0"/>
+   <g fill="#fff4c2" stroke="#4c5cc0" stroke-width="1.5"><circle cx="150" cy="226" r="4.5"/><circle cx="150" cy="254" r="4.5"/><circle cx="150" cy="282" r="4.5"/></g>
+   <path d="M122 190q28 22 56 0l-6 16q-22 12-44 0z" fill="#c9d2ff" stroke="#3f4fb0" stroke-width="2.5"/>
+   <!-- maci -->
+   <g transform="translate(110 268)">
+    <circle cx="-22" cy="-40" r="12" fill="url(#kT)"/><circle cx="22" cy="-40" r="12" fill="url(#kT)"/><circle cx="-22" cy="-40" r="6" fill="#f3d6a8"/><circle cx="22" cy="-40" r="6" fill="#f3d6a8"/>
+    <ellipse cx="0" cy="20" rx="30" ry="32" fill="url(#kT)"/><ellipse cx="0" cy="24" rx="16" ry="18" fill="url(#kTb)"/>
+    <circle cx="0" cy="-22" r="27" fill="url(#kT)"/><ellipse cx="0" cy="-12" rx="12" ry="9" fill="url(#kTb)"/><ellipse cx="0" cy="-16" rx="4.2" ry="3.4" fill="#2a1d14"/>
+    <path d="M-5 -8q5 4 10 0" stroke="#2a1d14" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="-9" cy="-27" r="3.2" fill="#2a1d14"/><circle cx="9" cy="-27" r="3.2" fill="#2a1d14"/><circle cx="-8" cy="-28" r="1" fill="#fff"/><circle cx="10" cy="-28" r="1" fill="#fff"/>
+    <path d="M-14 -2l14 10 14-10-4 12h-20z" fill="#ff8fb1" stroke="#c75c80" stroke-width="2"/>
+    <ellipse cx="-24" cy="44" rx="10" ry="8" fill="url(#kT)"/><ellipse cx="24" cy="44" rx="10" ry="8" fill="url(#kT)"/>
+   </g>
+   <!-- a hátsó kar keze a macin -->
+   ${hand(116, 290, -20)}
+   <!-- nyak, fej -->
+   <rect x="138" y="170" width="24" height="26" rx="8" fill="#f0b994"/>
+   <circle cx="88" cy="128" r="14" fill="url(#kS)"/><circle cx="212" cy="128" r="14" fill="url(#kS)"/><circle cx="88" cy="129" r="7" fill="#f2a98c" opacity=".6"/><circle cx="212" cy="129" r="7" fill="#f2a98c" opacity=".6"/>
    <circle cx="150" cy="122" r="62" fill="url(#kS)"/>
-   <path d="M92 108c6-30 30-44 58-44s52 14 58 44c-18-12-36-14-58-14s-40 2-58 14z" fill="#8a5a36"/>
-   <path d="M86 98c4-46 40-64 72-62 32 4 54 26 66 58 10 26 18 40 34 50-18 4-32-10-40-30-34-6-90-10-132-16z" fill="#6474d4"/>
-   <path d="M86 96q66-14 140 0" stroke="#fff6e4" stroke-width="13" stroke-linecap="round" fill="none"/>
-   <circle cx="262" cy="148" r="14" fill="#fff6e4"/>
-   <g fill="#fff4c2"><circle cx="130" cy="58" r="3"/><circle cx="170" cy="52" r="3"/><circle cx="200" cy="70" r="3"/></g>
-   <g class="eo">${eyesO([[128, 126], [172, 126]], 7.5)}</g>${eyesC([[128, 128], [172, 128]], 8)}
-   ${cheeks([[112, 146], [188, 146]], 10)}
+   <path d="M92 110c4-34 30-50 58-50s54 16 58 50c-10-10-20-14-30-14 4 6 4 12 2 16-8-10-20-16-32-16 2 6 0 12-4 16-6-10-16-16-28-16-10 0-18 4-24 14z" fill="url(#kH)"/>
+   <!-- hálósapka bojttal -->
+   <path d="M86 98c4-46 40-64 72-62 32 4 54 26 66 58 10 26 18 40 34 50-18 4-32-10-40-30-34-6-90-10-132-16z" fill="#6474d4" stroke="#3f4fb0" stroke-width="3"/>
+   <g fill="#fff4c2"><circle cx="130" cy="58" r="3"/><circle cx="170" cy="52" r="3"/><circle cx="200" cy="70" r="3"/><circle cx="222" cy="98" r="2.6"/></g>
+   <path d="M86 96q66-14 140 0" stroke="#fff6e4" stroke-width="14" stroke-linecap="round" fill="none"/>
+   <path d="M86 96q66-14 140 0" stroke="#e3dcc6" stroke-width="3" stroke-dasharray="4 6" fill="none"/>
+   <circle cx="262" cy="148" r="15" fill="#fff6e4"/><circle cx="258" cy="144" r="5" fill="#fff" opacity=".8"/>
+   <!-- arc -->
+   <path d="M116 108q12-6 22 0M162 108q12-6 22 0" stroke="#7a4f30" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+   ${eyesO([[128, 126], [172, 126]], 7.5)}${eyesC([[128, 128], [172, 128]], 8)}
+   ${cheeks([[112, 146], [188, 146]], 11)}
+   <g fill="#d99a7a" opacity=".55"><circle cx="106" cy="138" r="1.6"/><circle cx="114" cy="134" r="1.6"/><circle cx="186" cy="134" r="1.6"/><circle cx="194" cy="138" r="1.6"/></g>
+   <path d="M147 136q3 4 6 0" stroke="#d99a7a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
    ${smile(150, 152, 10, "#a35a4c")}${yawn(150, 156, 9)}
+   <!-- integető kar: a vállpont (196, 206) a testen belül van, ekörül fordul -->
+   <g class="arm-w">${sleeve("M190 210 Q222 236 228 270")}${hand(229, 284, -10)}</g>
   </g>`;
 }
-
 /* ───────────── Lámpák (240×420-as doboz, talp y=410) ───────────── */
 const glowDefs = `<radialGradient id="glw"><stop offset="0" stop-color="#ffdc8a" stop-opacity=".95"/><stop offset=".35" stop-color="#ffc560" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>`;
 function lantern() {
@@ -717,9 +764,24 @@ function groundSVG(kind) {
   const cols = kind === "wild" ? ["#9a82e0", "#b49aea", "#7f6bd0", "#f2f0ff", "#d79be0"] : ["#f09ac0", "#ffd36a", "#b9a0ef", "#ffffff", "#f6b27a"];
   for (let k = 0; k < 70; k++) { const x = r() * 1000, y = 40 + r() * 150, c = cols[k % cols.length]; fl += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(2 + r() * 3.5).toFixed(1)}" fill="${c}" opacity="${(.55 + r() * .4).toFixed(2)}"/>`; }
   let gr = ""; for (let k = 0; k < 90; k++) { const x = r() * 1000, h = 14 + r() * 30; gr += `<path d="M${x.toFixed(0)} 60q${(r() * 8 - 4).toFixed(0)} -${(h / 2).toFixed(0)} ${(r() * 10 - 5).toFixed(0)} -${h.toFixed(0)}"/>`; }
-  return `<defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${kind === "wild" ? "#24402e" : "#2b4a28"}"/><stop offset="1" stop-color="#0d1a14"/></linearGradient></defs>
+  // gazdagabb előtér: százszorszépek, lóhere, kavicsok, kis gombák, magas fűcsomók a szélén
+  let daisy = ""; for (let k = 0; k < 16; k++) { const x = 20 + r() * 960, y = 70 + r() * 105, sc = .6 + r() * .6, c = kind === "wild" ? "#d9d2ff" : "#ffffff";
+    let pet = ""; for (let q = 0; q < 8; q++) pet += `<ellipse cx="0" cy="-7" rx="2.6" ry="6" transform="rotate(${q * 45})" fill="${c}"/>`;
+    daisy += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${sc.toFixed(2)})"><path d="M0 4q-2 14 1 26" stroke="#3f6a3a" stroke-width="2.4" fill="none"/>${pet}<circle r="3.6" fill="#ffd25c"/></g>`; }
+  let clover = ""; for (let k = 0; k < 10; k++) { const x = r() * 1000, y = 90 + r() * 90;
+    clover += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})" fill="#4f8a46" opacity=".85"><circle cx="-5" cy="0" r="5.5"/><circle cx="5" cy="0" r="5.5"/><circle cx="0" cy="-8" r="5.5"/><path d="M0 2q2 8 -2 14" stroke="#3f6a3a" stroke-width="2" fill="none"/></g>`; }
+  let peb = ""; for (let k = 0; k < 12; k++) { const x = r() * 1000, y = 110 + r() * 75, w = 6 + r() * 10;
+    peb += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${w.toFixed(1)}" ry="${(w * .6).toFixed(1)}" fill="#5c6670" opacity=".8"/><ellipse cx="${(x - w * .25).toFixed(0)}" cy="${(y - w * .2).toFixed(0)}" rx="${(w * .4).toFixed(1)}" ry="${(w * .2).toFixed(1)}" fill="#a9b3bd" opacity=".5"/>`; }
+  let shroom = ""; for (const x of [70 + r() * 60, 880 + r() * 80]) { const y = 120 + r() * 40;
+    shroom += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><path d="M-4 0h8l-1 -16h-6z" fill="#f3e6cf"/><path d="M-16 -14q16 -22 32 0z" fill="#c7402e"/><circle cx="-6" cy="-18" r="2.4" fill="#fff"/><circle cx="5" cy="-20" r="2" fill="#fff"/></g>`; }
+  let tall = ""; for (const x0 of [0, 940]) for (let k = 0; k < 9; k++) { const x = x0 + r() * 60, h = 50 + r() * 70;
+    tall += `<path d="M${x.toFixed(0)} 190q${(r() * 16 - 8).toFixed(0)} -${(h / 2).toFixed(0)} ${(r() * 24 - 12).toFixed(0)} -${h.toFixed(0)}"/>`; }
+  return `<defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${kind === "wild" ? "#24402e" : "#2b4a28"}"/><stop offset="1" stop-color="#0d1a14"/></linearGradient>
+   <radialGradient id="pool" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset=".6" stop-color="#ffc560" stop-opacity=".18"/><stop offset="1" stop-color="#ffc560" stop-opacity="0"/></radialGradient></defs>
   <path d="M0 64C160 40 300 30 500 44s360 12 500-6V190H0z" fill="url(#gd)"/>
-  <g stroke="#3f6a3a" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8" transform="translate(0 2)">${gr}</g>${fl}`;
+  <ellipse class="pool" cx="${isPortrait() ? 840 : 760}" cy="70" rx="300" ry="60" fill="url(#pool)"/>
+  <g stroke="#3f6a3a" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8" transform="translate(0 2)">${gr}</g>${fl}${peb}${clover}${daisy}${shroom}
+  <g stroke="#1c3320" stroke-width="5" stroke-linecap="round" fill="none">${tall}</g>`;
 }
 
 /* ───────────── Jelenetek ───────────── */
@@ -769,6 +831,8 @@ function sceneSVG(a) {
   <g id="glow"><circle cx="${lx + 120 * ls}" cy="${ly + 230 * ls}" r="${L.h === 1000 ? 430 : 520}" fill="url(#glw)" opacity=".55"/></g>
   <ellipse cx="${L.ground[0]}" cy="${L.ground[1]}" rx="${L.ground[2]}" ry="${L.ground[3]}" fill="#0c1a12" opacity=".55"/>
   <svg x="${lx}" y="${ly}" width="${240 * ls}" height="${420 * ls}" viewBox="0 0 240 420" class="lamp" overflow="visible">${LAMPS[a.lamp]()}</svg>
+  <g class="moths" transform="translate(${lx + 120 * ls} ${ly + 200 * ls})">${[0, 1, 2].map((i) => `<g class="moth" style="animation-delay:${-i * 1.7}s;animation-duration:${5 + i * 1.3}s"><g transform="translate(${(i - 1) * 40} ${-60 + i * 30})"><path class="wing" d="M0 0c-12-12-22-6-16 4 4 6 12 2 16-4zM0 0c12-12 22-6 16 4-4 6-12 2-16-4z" fill="#f3ead2" opacity=".9"/><ellipse rx="2.4" ry="6" fill="#9c8a6a"/></g></g>`).join("")}</g>
+  <g class="motes">${Array.from({ length: 10 }, (_, i) => `<circle cx="${(lx + 120 * ls + Math.cos(i * 2.4) * 150 * ls).toFixed(0)}" cy="${(ly + 230 * ls + Math.sin(i * 1.7) * 160 * ls).toFixed(0)}" r="${(2 + (i % 3)).toFixed(0)}" fill="#fff2c4" style="animation-delay:${(-i * .9).toFixed(1)}s"/>`).join("")}</g>
   <svg x="${L.kid[0]}" y="${L.kid[1]}" width="${L.kid[2]}" height="${L.kid[3]}" viewBox="0 0 300 400" class="kid" id="kid" overflow="visible">${kid()}</svg>
   <svg x="${ax}" y="${ay}" width="${as}" height="${as}" viewBox="0 0 400 400" class="anim" id="animal" overflow="visible">${body}</svg>
   <g class="zz" transform="translate(${(ax + (a.zz[0] - 230) / 440 * as).toFixed(0)} ${(ay + (a.zz[1] - 528) / 440 * as).toFixed(0)})"><text font-size="44">z</text><text x="18" y="-8" font-size="56">z</text><text x="40" y="-20" font-size="68">Z</text></g>
@@ -807,6 +871,9 @@ function bedroomSVG() {
     <path d="M250 700c-30 20-36 60-24 96" stroke="#fff6e4" stroke-width="16" fill="none" stroke-linecap="round"/></g>
    <g transform="translate(330 700)"><circle cx="-20" cy="-36" r="13" fill="url(#kT2)"/><circle cx="20" cy="-36" r="13" fill="url(#kT2)"/><circle cx="0" cy="-16" r="30" fill="url(#kT2)"/><ellipse cx="0" cy="-6" rx="12" ry="8" fill="#e8c497"/><circle cx="0" cy="-9" r="3.4" fill="#2a1d14"/>
     <g class="eo"><circle cx="-9" cy="-22" r="3.2" fill="#2a1d14"/><circle cx="9" cy="-22" r="3.2" fill="#2a1d14"/></g><g class="ec" stroke="#2a1d14" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M-13 -22q4 4 8 0M5 -22q4 4 8 0"/></g></g>
+   <!-- a kisgyerek karja a takaró alól előbújva átöleli a macit -->
+   <path d="M262 748 Q292 732 316 718" fill="none" stroke="#3f4fb0" stroke-width="27" stroke-linecap="round"/><path d="M262 748 Q292 732 316 718" fill="none" stroke="#93a8f6" stroke-width="21" stroke-linecap="round"/>
+   <ellipse cx="322" cy="714" rx="13" ry="12" fill="url(#kS2)" stroke="#d9a07e" stroke-width="2"/>
   </g>
   <g class="zz" transform="translate(280 560)"><text font-size="44">z</text><text x="18" y="-8" font-size="56">z</text><text x="40" y="-20" font-size="68">Z</text></g>
   <svg x="590" y="480" width="150" height="192" viewBox="0 0 180 230" class="switch" id="switch" overflow="visible" role="button" aria-label="Lámpa kapcsoló">${switchSVG()}</svg>`;
@@ -991,6 +1058,7 @@ function toggle() {
   if (!lightOn) {
     sfx("off");
     later(500, () => { const an = stage.querySelector("#animal"), kd = stage.querySelector("#kid"); if (!an) return; an.classList.add("yawning"); if (kd) { kd.classList.remove("wave"); void kd.getBoundingClientRect(); kd.classList.add("wave"); } });
+    later(1900, () => { const kd = stage.querySelector("#kid"); if (kd) { kd.classList.add("yawning"); later(1500, () => kd.classList.remove("yawning")); } });
     later(2300, () => { const an = stage.querySelector("#animal"); if (!an) return; an.classList.remove("yawning"); an.classList.add("asleep"); sleeping = true; app.classList.add("asleep-scene", "done"); markProgress(); sfx("sleep"); });
     later(5200, () => { if (!isBed()) $("next").classList.add("show"); });
     later(isBed() ? 5200 : 11000, goNext);
@@ -1115,12 +1183,9 @@ $("next").addEventListener("click", (e) => { e.stopPropagation(); goNext(); });
 $("snd").addEventListener("click", (e) => { e.stopPropagation(); audioInit(); setSound(!A.on); });
 $("againBtn").addEventListener("click", () => { endTimers.forEach(clearTimeout); $("end").classList.remove("dim"); $("end").hidden = true; $("intro").hidden = false; audioInit(); musicUp(); });
 setSound(A.on);
-// Kezdőlap gomb: 1,2 mp nyomva tartás (nehogy a kicsi véletlenül kilépjen)
-let holdT = 0; const home = $("home");
-home.addEventListener("pointerdown", (e) => { e.stopPropagation(); if (window.GYJ_gate) return; home.classList.add("holding"); holdT = setTimeout(() => { clearTimers(); location.href = "../"; }, 3000); });
-home.addEventListener("click", () => { if (window.GYJ_gate) window.GYJ_gate(); });
-["pointerup", "pointerleave", "pointercancel"].forEach((n) => home.addEventListener(n, () => { home.classList.remove("holding"); clearTimeout(holdT); }));
-home.addEventListener("click", (e) => e.stopPropagation());
+window.GYJ_mute = () => !A.on;
+// Kezdőlap: a nagy házikó gomb (a gyerekzar.js kezeli: gyerekzár nélkül egy koppintás, bekapcsolt zárnál szülői kapu)
+const home = $("home"); home.addEventListener("pointerdown", (e) => e.stopPropagation());
 addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && $("intro").hidden && $("end").hidden && document.activeElement === document.body) { e.preventDefault(); toggle(); } });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && wantAwake) keepScreen(true);

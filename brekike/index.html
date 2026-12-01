@@ -229,7 +229,7 @@ body.egg #nav,body.egg #tray,body.egg #meters,body.egg #tasks{visibility:hidden}
 <canvas id="scene" aria-label="Brekike szobája"></canvas>
 
 <div id="top">
-  <a class="peb s1 sm" id="homeBtn" href="../" aria-label="Vissza a játékokhoz" data-ic="home"></a>
+  <a class="peb s1 sm" id="homeBtn" href="../" aria-label="Vissza a játékokhoz" data-ic="home" data-gyj-home></a>
   <div id="meters">
     <button class="meter" data-k="food" aria-label="Pocak"><svg class="ring" viewBox="0 0 48 48"><circle class="trk" cx="24" cy="24" r="20"/><circle class="val" cx="24" cy="24" r="20"/></svg><span class="ic" data-ic="food"></span></button>
     <button class="meter" data-k="clean" aria-label="Tisztaság"><svg class="ring" viewBox="0 0 48 48"><circle class="trk" cx="24" cy="24" r="20"/><circle class="val" cx="24" cy="24" r="20"/></svg><span class="ic" data-ic="clean"></span></button>
@@ -549,6 +549,7 @@ paintIcons(document);
 
 /* ====================== Hang ====================== */
 let AC = null, master = null, noiseBuf = null;
+window.GYJ_mute = () => !S.set.sound;
 function audio(){
   if(!S.set.sound) return null;
   if(!AC){ const A = window.AudioContext || window.webkitAudioContext; if(!A) return null; AC = new A(); master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination); }
@@ -559,7 +560,7 @@ function tone(f, d, o = {}){
   const a = audio(); if(!a) return; const t0 = a.currentTime + (o.at || 0), os = a.createOscillator(), g = a.createGain();
   os.type = o.type || "sine"; os.frequency.setValueAtTime(f, t0); if(o.to) os.frequency.exponentialRampToValueAtTime(o.to, t0 + d);
   const v = o.vol || 0.22; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + Math.min(0.02, d * 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-  os.connect(g); g.connect(master); os.start(t0); os.stop(t0 + d + 0.05);
+  os.connect(g); g.connect(o.out || master); os.start(t0); os.stop(t0 + d + 0.05);
 }
 function noise(d, o = {}){
   const a = audio(); if(!a) return;
@@ -567,7 +568,7 @@ function noise(d, o = {}){
   const t0 = a.currentTime + (o.at || 0), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), v = o.vol || 0.15;
   s.buffer = noiseBuf; s.loop = true; f.type = o.type || "lowpass"; f.frequency.setValueAtTime(o.f || 1200, t0); if(o.fTo) f.frequency.exponentialRampToValueAtTime(o.fTo, t0 + d);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.03); g.gain.setValueAtTime(v, t0 + Math.max(0.03, d - 0.1)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-  s.connect(f); f.connect(g); g.connect(master); s.start(t0); s.stop(t0 + d + 0.05);
+  if(o.q) f.Q.value = o.q; s.connect(f); f.connect(g); g.connect(o.out || master); s.start(t0); s.stop(t0 + d + 0.05);
 }
 // Brekegés: fűrészfog-hang sávszűrővel, gyors amplitúdó-remegéssel ("rrr"), lefelé hajló hangmagassággal
 function croakNote(at, f, len = 0.17){
@@ -601,7 +602,57 @@ const sfx = {
   flush(){ noise(1.7, { type: "bandpass", f: 300, fTo: 1600, vol: 0.22 }); noise(1.3, { at: 0.5, f: 1200, fTo: 200, vol: 0.14 }); },
   water(){ noise(3.4, { type: "bandpass", f: 2400, vol: 0.06 }); },
   spin(){ tone(90, 2.8, { to: 200, vol: 0.06, type: "triangle" }); noise(2.8, { f: 500, vol: 0.08 }); },
+  // gombnyomás: kis buborékos pattanás (minden gomb ezt kapja, ha nincs saját hangja)
+  tap(){ tone(560, 0.07, { to: 900, vol: 0.1, type: "triangle" }); tone(1200, 0.04, { vol: 0.03, at: 0.02 }); },
+  // mosógép ajtaja: tompa csukódás és kattanás
+  door(){ tone(140, 0.16, { to: 60, vol: 0.32 }); noise(0.1, { f: 500, vol: 0.18 }); tone(1600, 0.03, { vol: 0.06, type: "square", at: 0.09 }); },
+  // mosópor: szemcsés pergés
+  powder(){ noise(0.8, { type: "highpass", f: 3500, vol: 0.05 }); for(let i = 0; i < 16; i++) noise(0.025, { at: rnd(0, 0.75), type: "bandpass", f: rnd(3000, 6000), q: 3, vol: rnd(0.05, 0.12) }); },
+  // mosógép gombja: rövid elektronikus "pi-pip"
+  beep(){ tone(1568, 0.09, { type: "square", vol: 0.05 }); tone(2093, 0.13, { type: "square", vol: 0.05, at: 0.12 }); },
+  // mosás vége: a gép kis dallamot játszik
+  washDone(){ [1568, 1760, 2093, 1760, 2093].forEach((f, i) => tone(f, i === 4 ? 0.3 : 0.14, { type: "square", vol: 0.045, at: i * 0.16 })); },
+  splat(){ noise(0.12, { f: 900, fTo: 300, vol: 0.12 }); },
 };
+/* Mosógép működés közben: vízbefolyás, motorzúgás, a dob lötyögtetése, végül a centrifuga felpörög és lelassul.
+   Visszaad egy leállító függvényt (pl. ha bezárják a játékot). */
+function washerRun(dur){
+  const a = audio(); if(!a) return () => {};
+  const t0 = a.currentTime, bus = a.createGain(); bus.gain.value = 1; bus.connect(master);
+  const out = { out: bus }, washEnd = dur * 0.5, spinEnd = dur - 0.6;
+  sfx.beep();
+  noise(1.3, Object.assign({ at: 0.25, type: "bandpass", f: 1500, fTo: 900, q: 0.8, vol: 0.08 }, out));          // víz befolyik
+  noise(1.0, Object.assign({ at: 0.35, f: 400, vol: 0.06 }, out));
+  // motor: fűrészfog alul-áteresztő szűrővel, a hangmagasság a centrifugánál felmegy
+  const mo = a.createOscillator(), lp = a.createBiquadFilter(), mg = a.createGain();
+  mo.type = "sawtooth"; lp.type = "lowpass"; lp.frequency.value = 380; lp.Q.value = 4;
+  mo.frequency.setValueAtTime(42, t0); mo.frequency.setValueAtTime(42, t0 + washEnd); mo.frequency.exponentialRampToValueAtTime(150, t0 + spinEnd - 0.2); mo.frequency.exponentialRampToValueAtTime(40, t0 + dur);
+  lp.frequency.setValueAtTime(380, t0 + washEnd); lp.frequency.exponentialRampToValueAtTime(1400, t0 + spinEnd - 0.2); lp.frequency.exponentialRampToValueAtTime(300, t0 + dur);
+  mg.gain.setValueAtTime(0.0001, t0); mg.gain.exponentialRampToValueAtTime(0.09, t0 + 0.4);
+  // mosás közben a dob ide-oda fordul: a motor hangja ki-be erősödik
+  for(let t = 0.5; t < washEnd; t += 0.6){ mg.gain.setValueAtTime(0.09, t0 + t); mg.gain.linearRampToValueAtTime(0.03, t0 + t + 0.3); mg.gain.linearRampToValueAtTime(0.09, t0 + t + 0.6); }
+  mg.gain.setValueAtTime(0.09, t0 + washEnd); mg.gain.linearRampToValueAtTime(0.12, t0 + spinEnd - 0.2); mg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  mo.connect(lp); lp.connect(mg); mg.connect(bus); mo.start(t0); mo.stop(t0 + dur + 0.1);
+  // centrifuga: magas sivítás
+  tone(300, spinEnd - washEnd, Object.assign({ at: washEnd, to: 1100, vol: 0.025, type: "triangle" }, out));
+  tone(1100, 0.7, Object.assign({ at: spinEnd - 0.1, to: 200, vol: 0.02, type: "triangle" }, out));
+  // víz lötyögése a dobban
+  for(let t = 0.6; t < washEnd; t += rnd(0.28, 0.42)) noise(rnd(0.18, 0.3), Object.assign({ at: t, f: rnd(500, 900), fTo: 250, vol: rnd(0.08, 0.14) }, out));
+  // a gép rázkódik centrifugáláskor
+  noise(spinEnd - washEnd + 0.4, Object.assign({ at: washEnd, f: 140, fTo: 260, q: 2, vol: 0.14 }, out));
+  for(let t = washEnd + 0.2; t < spinEnd; t += 0.22) noise(0.05, Object.assign({ at: t, f: 220, vol: 0.06 }, out));
+  let done = false;
+  return () => { if(done) return; done = true; try{ const n = a.currentTime; bus.gain.cancelScheduledValues(n); bus.gain.setValueAtTime(bus.gain.value, n); bus.gain.linearRampToValueAtTime(0, n + 0.15); setTimeout(() => { try{ bus.disconnect(); mo.stop(); }catch(e){} }, 300); }catch(e){} };
+}
+// Melyik hangot játszottuk le utoljára: ha egy gombnyomásnak nincs saját hangja, kap egy alap koppanást.
+let lastSfx = 0;
+for(const k of Object.keys(sfx)){ const f = sfx[k]; sfx[k] = (...args) => { lastSfx = performance.now(); return f(...args); }; }
+function tapSound(e){
+  const t0 = performance.now(); audio();
+  setTimeout(() => { if(lastSfx < t0 - 1) sfx.tap(); }, 0);
+}
+document.addEventListener("click", (e) => { if(e.target.closest && e.target.closest("button, .meter, .task, [role=button]")) tapSound(e); }, true);
+document.addEventListener("pointerdown", (e) => { if(e.target.id === "scene" || e.target.id === "gcv") tapSound(e); }, true);
 // Altatódal: saját, egyszerű zenedoboz-dallam (pentaton), halkan ismétlődik alvás közben
 const LULL = [0, 4, 7, 9, 7, 4, 2, 4, 0, -3, 0, 2, 4, 2, 0, null];
 let lullT = null, lullI = 0;
@@ -1330,8 +1381,11 @@ function drawRoom(c){
     const ly = sceneTop + (hz - sceneTop) * 0.2; c.beginPath(); c.moveTo(0, ly); c.quadraticCurveTo(W / 2, ly + 30, W, ly); ol(c, 2.5); c.stroke();
     const cl = [["polo", "#ef4b3b"], ["zokni", "#47b6f0"], ["nadrag", "#5fcf4f"], ["zokni", "#ffcf26"], ["torolkozo", "#ff9ccc"], ["polo", "#fffaf0"]], cs = Math.min(18 * UI, W * 0.045);
     cl.forEach(([t, col], i) => { const u = (i + 0.6) / (cl.length + 0.2), x = u * W, y = ly + (1 - Math.pow(2 * u - 1, 2)) * 15; c.save(); c.translate(x, y); c.rotate(Math.sin(T / 900 + i) * 0.06); drawCloth(c, t, col, cs, true); c.restore(); });
-    washer(c, W * 0.14, fy, Math.min(W * 0.24, base * 0.95), T, false, []);
-    basket(c, W * 0.87, fy, Math.min(W * 0.22, base * 0.85), ["#ef4b3b", "#fffaf0", "#3f8ff0", "#ffcf26"], null);
+    const mw = Math.min(W * 0.24, base * 0.95), bw2 = Math.min(W * 0.22, base * 0.85), on = T < roomWash.until;
+    const m = washer(c, W * 0.14, fy, mw, T, on, on ? ["#ef4b3b", "#3f8ff0", "#ffcf26"] : []);
+    roomWash.box = { x: W * 0.14 - mw / 2, y: m.top, w: mw, h: fy - m.top };
+    basket(c, W * 0.87, fy, bw2, ["#ef4b3b", "#fffaf0", "#3f8ff0", "#ffcf26"], null);
+    roomWash.bbox = { x: W * 0.87 - bw2 * 0.6, y: fy - bw2 * 0.8, w: bw2 * 1.2, h: bw2 * 0.8 };
   } else {
     roomBg(c, "ruha", (g) => { g.fillStyle = "#ffd9ec"; g.fillRect(0, 0, W, hz);
       g.fillStyle = "#ffcde5"; const sw = 44 * UI; for(let x = 0; x < W; x += sw) g.fillRect(x, 0, sw / 2, hz);
@@ -1346,6 +1400,8 @@ function drawRoom(c){
 }
 // Szivárvány tányér: minden színű gyümölcs/zöldség, amit ma evett, kiszíneződik
 let rainbowBox = null;
+const roomWash = { until: 0, box: null, bbox: null, stop: null };
+const inBox = (b, x, y) => b && x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h;
 function rainbowPlate(c, x, y, w){
   const rr = w * 0.085, eaten = Array.isArray(S.rainbow) ? S.rainbow : [];
   rainbowBox = { x: x - w / 2 - 8, y: y - rr - 10, w: w + 16, h: rr * 2 + 20 };
@@ -1611,6 +1667,11 @@ cv.addEventListener("pointerdown", (e) => {
     const left = RAINBOW.filter((k) => !(S.rainbow || []).includes(k)); sfx.pop();
     talk(left.length ? "Egyél minden színből! Még ezek hiányoznak: " + left.map((k) => RB_NAME[k]).join(", ") + "." : "Ma már minden színből ettél. Ügyes!"); down = null; return; }
   if(S.stage === 0){ if(Math.hypot(x - pet.x, y - pet.y) < pet.s * 1.2) tapEgg(); return; }
+  if(room === "mosas" && inBox(roomWash.box, x, y)){ down = null;
+    if(T < roomWash.until){ if(roomWash.stop) roomWash.stop(); roomWash.until = 0; sfx.beep(); talk("Megállt a mosógép."); return; }
+    roomWash.until = T + 4000; if(roomWash.stop) roomWash.stop(); roomWash.stop = washerRun(4); setTimeout(() => { if(room === "mosas" && roomWash.until && T >= roomWash.until - 100) sfx.washDone(); }, 4000);
+    talk(pick(["Brrr, zúg a mosógép!", "Forog a mosógép dobja!", "Ez a mosógép. Kimossa a piszkos ruhát."])); return; }
+  if(room === "mosas" && inBox(roomWash.bbox, x, y)){ down = null; sfx.splat(); talk("Ez a szennyeskosár. Nyomd meg a Mossunk! gombot!"); return; }
   if(tapVisitor(x, y) || tapToy(x, y)){ down = null; return; }
   // hosszan nyomva: ölelés
   if(!sleeping && !eating && Math.hypot(x - pet.x, y - pet.y) < pet.s * 1.0) down.hugT = setTimeout(() => { if(down && down.moved < 14){ down.hugged = true; hugPet(); } }, 650);
@@ -1671,7 +1732,7 @@ function drawVisitor(c){
 }
 function tapVisitor(x, y){
   if(!vis || Math.hypot(x - vis.x, y - vis.y) > 56 * UI) return false;
-  sparkles(12, vis.x, vis.y, 24); S.catchN = (S.catchN || 0) + 1; addCoins(1); A.giggle = 0.7;
+  sparkles(12, vis.x, vis.y, 24); sfx.coin(); S.catchN = (S.catchN || 0) + 1; addCoins(1); A.giggle = 0.7;
   talk(vis.night ? pick(["Elkaptad a szentjánosbogarat! Világít a pocakja.", "Ügyes! A szentjánosbogár este világít."]) : pick(["Elkaptad a lepkét! Ügyes vagy!", "Hopp, megvan a lepke!", "Szép színes lepke! Kapsz egy érmét."]));
   vis = null; save(); return true;
 }
@@ -1922,6 +1983,7 @@ function goRoom(r, quiet, fromNav){
   if(sleeping && r !== "alvas") wake(false);
   if(preview) endPreview();
   if(room === "wc" && r !== "wc") wcReset();
+  if(r !== "mosas" && roomWash.stop){ roomWash.stop(); roomWash.stop = null; roomWash.until = 0; }
   const changed = r !== room; room = r; hint = null; bubbles = room === "furdo" ? bubbles : []; soap = room === "furdo" ? soap : 0;
   document.querySelectorAll(".nav").forEach((b) => { b.classList.toggle("on", b.dataset.room === r); b.classList.remove("call"); });
   if(r === "furdo") prepSpecks();
@@ -2184,6 +2246,7 @@ function gMove(){
 }
 
 // 5) Mosás: válogatás (fehér / színes), mosás (ruha be, mosópor, indítás), teregetés számolással
+const SPIN = 4.6;
 const CLOTH_NAMES = { polo: "póló", nadrag: "nadrág", zokni: "zokni", sapka: "sapka", torolkozo: "törölköző" };
 const CLOTH_COLS = [["#ef4b3b", "piros"], ["#3f8ff0", "kék"], ["#5fcf4f", "zöld"], ["#ffcf26", "sárga"], ["#ff7eb6", "rózsaszín"], ["#9a80f5", "lila"], ["#ff9a3c", "narancssárga"]];
 function gLaundry(){
@@ -2191,6 +2254,7 @@ function gLaundry(){
   const g = gCanvas(), c = g.c, N = [4, 6, 8][S.set.level] || 6, nW = Math.max(1, Math.round(N * 0.4)), types = Object.keys(CLOTH_NAMES);
   const items = shuffle(Array.from({ length: N }, (_, i) => { const t = pick(types); if(i < nW) return { t, col: "#fffaf0", cn: "fehér", light: true }; const [col, cn] = pick(CLOTH_COLS); return { t, col, cn, light: false }; }));
   const bins = { light: [], dark: [] }, washed = [];
+  let wStop = null; G.stop.push(() => { if(wStop) wStop(); });
   let phase = "sort", idx = 0, fly = null, shakeT = 0, which = "light", step = 0, spinT = 0, loadT = 0, powderT = 0, hung = 0, hangFly = null, busy = false, machine = null;
   const hud = (n, tot) => { $("lN").textContent = n; $("lDots").innerHTML = Array.from({ length: tot }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join(""); };
   hud(0, N);
@@ -2211,9 +2275,9 @@ function gLaundry(){
       if(spinT > 0 || loadT > 0 || powderT > 0 || !machine) return;
       const hitB = Math.hypot(x - G2.B.x, y - (G2.fy - G2.bw * 0.3)) < G2.bw * 0.55, hitP = Math.hypot(x - G2.P.x, y - (G2.fy - G2.bw * 0.3)) < G2.bw * 0.5;
       const hitM = x > G2.M.x - G2.M.w / 2 && x < G2.M.x + G2.M.w / 2 && y > machine.top && y < G2.M.fy;
-      if(step === 0){ if(hitB || hitM){ loadT = 0.7; sfx.pop(); } else { sfx.no(); talk("Előbb tedd be a ruhát! Koppints a kosárra."); } }
-      else if(step === 1){ if(hitP){ powderT = 0.9; sfx.rub(); } else { sfx.no(); talk("Most jöhet a mosópor! Koppints a dobozra."); } }
-      else if(hitM){ spinT = 3.2; sfx.spin(); talk("Forog, forog a mosógép!"); } else { sfx.no(); talk("Indítsd el a gépet! Koppints a gépre."); }
+      if(step === 0){ if(hitB || hitM){ loadT = 0.7; sfx.pop(); sfx.splat(); } else { sfx.no(); talk("Előbb tedd be a ruhát! Koppints a kosárra."); } }
+      else if(step === 1){ if(hitP){ powderT = 0.9; sfx.powder(); } else { sfx.no(); talk("Most jöhet a mosópor! Koppints a dobozra."); } }
+      else if(hitM){ spinT = SPIN; wStop = washerRun(SPIN); talk("Forog, forog a mosógép!"); } else { sfx.no(); talk("Indítsd el a gépet! Koppints a gépre."); }
     } else if(phase === "hang"){
       if(hangFly || hung >= washed.length) return; hangFly = { it: washed[hung], k: 0, i: hung }; sfx.pop();
     }
@@ -2236,10 +2300,10 @@ function gLaundry(){
       if(idx === 0 && !fly) drawHint(c, { x: items[0].light ? G2.L.x : G2.D.x, y: fy - bw * 0.35 });
     } else if(phase === "wash"){
       const bin = bins[which];
-      if(spinT > 0){ spinT -= dt; if(spinT <= 0){ washed.push(...bin); bin.length = 0; step = 0; sfx.ding();
+      if(spinT > 0){ spinT -= dt; if(spinT <= 0){ washed.push(...bin); bin.length = 0; step = 0; wStop = null; sfx.washDone();
         if(which === "light"){ which = "dark"; talk("Tiszta! Most jöhetnek a színes ruhák."); }
         else { phase = "hang"; $("lHud").style.display = ""; hud(0, washed.length); talk("Kész a mosás! Teregessük ki! Koppints a kosárra."); } } }
-      if(loadT > 0){ loadT -= dt; if(loadT <= 0){ step = 1; talk("Most jöhet a mosópor!"); } }
+      if(loadT > 0){ loadT -= dt; if(loadT <= 0){ step = 1; sfx.door(); talk("Most jöhet a mosópor!"); } }
       if(powderT > 0){ powderT -= dt; if(powderT <= 0){ step = 2; talk("Indítsd el a gépet!"); } }
       label(which === "light" ? "Fehér ruhák" : "Színes ruhák", w / 2, h * 0.08);
       machine = washer(c, G2.M.x, G2.M.fy, G2.M.w, now, spinT > 0, step >= 1 || loadT > 0 ? bin.map((i) => i.col) : []);
@@ -2260,7 +2324,7 @@ function gLaundry(){
       if(hangFly){ hangFly.k += dt / 0.5; const k = ease(hangFly.k), p = slot(hangFly.i, G2);
         c.save(); c.translate(lerp(w / 2, p.x, k), lerp(fy - bw * 0.7, p.y, k) - Math.sin(k * PI) * 50); drawCloth(c, hangFly.it.t, hangFly.it.col, lerp(s, hs, k), k > 0.8); c.restore();
         if(hangFly.k >= 1){ hung++; hangFly = null; speak(NUM[hung]); hud(hung, washed.length);
-          if(hung === washed.length){ busy = true; sfx.yay(); setTimeout(() => gameWin(7, "Kimostuk és kiteregettük a ruhákat! A nap és a szél megszárítja."), 1400); } } }
+          sfx.click(); if(hung === washed.length){ busy = true; sfx.yay(); setTimeout(() => gameWin(7, "Kimostuk és kiteregettük a ruhákat! A nap és a szél megszárítja."), 1400); } } }
       else if(hung === 0) drawHint(c, { x: w / 2, y: fy - bw * 0.35 });
     }
     c.textAlign = "start";
@@ -2364,6 +2428,7 @@ function frame(now){ const dt = Math.min(0.05, (now - lastF) / 1000); lastF = no
 requestAnimationFrame(frame);
 })();
 </script>
+<script>window.GYJ_ownTap = true;</script>
 <script src="../update.js"></script>
 <script src="../gyerekzar.js"></script>
 </body>
