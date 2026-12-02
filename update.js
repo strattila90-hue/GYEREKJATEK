@@ -5,7 +5,7 @@
 //    és ha 20 másodpercig senki nem érinti a képernyőt (vagy az app háttérből visszajön), magától frissít.
 // 4) window.GYJ_forceUpdate(): kézi frissítés (törli a gyorsítótárat és újratölt) a szülői gombokhoz.
 (function () {
-  var VERSION = "2026.12.04";
+  var VERSION = "2026.12.04b";
   window.GYJ_VERSION = VERSION;
   var base = new URL(".", document.currentScript.src).href;
 
