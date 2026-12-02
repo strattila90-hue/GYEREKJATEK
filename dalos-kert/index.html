@@ -21,7 +21,8 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:#8fd6ff;color:var(--ink);font-family:var(--font);
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-#cv{position:fixed;inset:0;display:block;touch-action:none}
+/* A vászon CSS-mérete mindig a képernyőé: méret nélkül a böngésző a pixelszámot venné (nagy felbontású telefonon 2–3× nagyobb, kilóg) */
+#cv{position:fixed;inset:0;display:block;touch-action:none;width:100%;height:100%}
 .btn{appearance:none;border:4px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;font-family:var(--font);font-weight:800;cursor:pointer;box-shadow:0 5px 0 var(--ink);transition:transform .08s;text-decoration:none}
 .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .btn:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
