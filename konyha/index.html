@@ -150,6 +150,8 @@ const VOX = {
   nyam: (at) => vox([{ n: 1, d: 0.07, v: 0.18 }, { f1: 850, f2: 1500, d: 0.17, p: 1.12 }, { n: 1, d: 0.16, p: 0.9, v: 0.18 }], { f0: rnd(280, 330), at }),
   mmm: (at) => vox([{ n: 1, d: 0.25, p: 1.15, v: 0.2 }, { n: 1, d: 0.35, p: 0.85, v: 0.2 }], { f0: rnd(240, 280), at }),
   ahh: (at) => vox([{ f1: 800, f2: 1250, d: 0.45, p: 0.8, v: 0.18 }], { f0: 300, at }),
+  // büfi: mély, rövid, kerek „böff” (alacsony alaphang, ö-szerű formánsok, kis mély zörej)
+  burp: (at) => { vox([{ n: 1, d: 0.04, v: 0.16 }, { f1: 420, f2: 1050, d: 0.32, p: 0.72, v: 0.34 }, { f1: 380, f2: 900, d: 0.12, p: 0.6, v: 0.12 }], { f0: rnd(95, 115), at }); noise(0.36, { f: 260, vol: 0.12, col: "b", at: (at || 0) + 0.03 }); },
   ham: (at) => vox([{ f1: 700, f2: 1200, d: 0.07, v: 0.12 }, { f1: 850, f2: 1400, d: 0.12, p: 1.1 }, { n: 1, d: 0.12, p: 0.9 }], { f0: 310, at }),
   maci: (at) => vox([{ n: 1, d: 0.08, v: 0.2 }, { f1: 700, f2: 1100, d: 0.2, p: 1.08 }, { n: 1, d: 0.2, p: 0.85 }], { f0: rnd(170, 200), at }),
 };
@@ -338,7 +340,8 @@ def("szivacs", { name: "szivacs", w: 0.95, h: 0.55, mat: "soft", cat: "tool", in
 
 let UID = 1;
 function mk(k, x, y, data) { const d = K[k]; const it = { id: UID++, k, x, y, vx: 0, vy: 0, a: 0, tilt: 0, held: false, zone: null, temp: 0, wig: 0, still: 0, data: Object.assign({}, d.init ? d.init() : {}, data ? JSON.parse(JSON.stringify(data)) : {}) }; size(it); return it; }
-function size(it) { const d = K[it.k]; let w = d.w, h = d.h; if (it.k === "pizza") { const f = it.data.flat; w = lerp(1.2, 3.2, f); h = lerp(1.2, 1.25, f); } it.w = w * s; it.h = h * s; }
+let IS = 1; // tárgyméret-szorzó: telefonon nagyobb tárgyak a kis ujjaknak
+function size(it) { const d = K[it.k]; let w = d.w, h = d.h; if (it.k === "pizza") { const f = it.data.flat; w = lerp(1.2, 3.2, f); h = lerp(1.2, 1.25, f); } it.w = w * s * IS; it.h = h * s * IS; }
 const isCont = (it) => ["bogre", "tal", "labas", "kehely"].includes(it.k);
 
 /* ─────────── Tárgyak rajza (a tárgy közepe a 0,0) ─────────── */
@@ -625,13 +628,15 @@ function drawDecals(c, st) {
 }
 
 /* ═══════════════════════ Kezelőszervek ═══════════════════════ */
-function knob(o) { return Object.assign({ t: "knob", n: 2, step: PI / 6, a0: -PI * 0.75,
-  hit(p) { return Math.hypot(p.x - this.x, p.y - this.y) < Math.max(this.r * 1.3, 26); },
+// Gyerekujj: minden gomb és tekerő legalább kb. 44–50 px átmérőjű (telefonon s*0.6, tableten s*0.5); rMax: ha a gép nem enged többet
+const touchR = (r, mx) => Math.min(Math.max(r || 0, Math.max(20, s * (tablet ? 0.5 : 0.6))), mx || 1e9);
+function knob(o) { o.r = touchR(o.r, o.rMax); return Object.assign({ t: "knob", n: 2, step: PI / 6, a0: -PI * 0.75,
+  hit(p) { return Math.hypot(p.x - this.x, p.y - this.y) < Math.max(this.r * 1.35, 30); },
   down(p) { this.da = Math.atan2(p.y - this.y, p.x - this.x); this.acc = 0; this.moved = false; this.pr = 1; },
   move(p) { const a = Math.atan2(p.y - this.y, p.x - this.x); let d = a - this.da; while (d > PI) d -= TAU; while (d < -PI) d += TAU; this.da = a; this.acc += d; if (Math.abs(this.acc) > 0.08) this.moved = true;
     while (Math.abs(this.acc) >= this.step * 0.8) { const dir = Math.sign(this.acc); this.acc -= dir * this.step; const v = clamp(this.get() + dir, 0, this.n - 1); if (v !== this.get()) { const old = this.get(); this.set(v, old); S.click(); } } },
   up() { this.pr = 0; if (!this.moved) { const old = this.get(), v = this.tap ? this.tap(old) : (old + 1) % this.n; if (v !== old) { this.set(v, old); S.click(); } } } }, o); }
-function btn(o) { return Object.assign({ t: "btn", hit(p) { return Math.hypot(p.x - this.x, p.y - this.y) < Math.max(this.r * 1.35, 24); }, down() { this.pr = 1; S.press(); }, move() {}, up() { this.pr = 0; if (this.press) this.press(); } }, o); }
+function btn(o) { o.r = touchR(o.r, o.rMax); return Object.assign({ t: "btn", hit(p) { return Math.hypot(p.x - this.x, p.y - this.y) < Math.max(this.r * 1.4, 30); }, down() { this.pr = 1; S.press(); }, move() {}, up() { this.pr = 0; if (this.press) this.press(); } }, o); }
 function zone(o) { return Object.assign({ t: "zone", hit(p) { return p.x > this.x && p.x < this.x + this.w && p.y > this.y && p.y < this.y + this.h; }, down() {}, move() {}, up() { if (this.tap) this.tap(); } }, o); }
 function drawKnob(c, k) {
   const r = k.r, a = k.a0 + k.get() * k.step, L = lw();
@@ -660,7 +665,7 @@ function surf(st) { return st.surfaces || [{ x0: 0, x1: W, y: st.cy }]; }
 function shelfLayout(st) {
   const ents = st.shelf || []; if (!ents.length) { st.sh = { slots: [], y0: TOPH, y1: TOPH, rowH: 0 }; return; }
   // fekvő telefonon a polc a felső sávban van, a házikó és a jobb oldali gombok között
-  const pl = phoneL ? 84 : s * 0.4, pr = phoneL ? 140 : s * 0.4, aw = W - pl - pr, sw = s * (tablet ? 1.45 : phoneL ? 1.25 : 1.6), cols = Math.max(3, Math.floor(aw / sw)), rows = Math.ceil(ents.length / cols), rowH = s * 1.7;
+  const pl = phoneL ? 84 : s * 0.4, pr = phoneL ? 140 : s * 0.4, aw = W - pl - pr, sw = s * (tablet ? 1.45 * IS : phoneL ? 1.2 : 1.6 * IS), cols = Math.max(3, Math.floor(aw / sw)), rows = Math.ceil(ents.length / cols), rowH = s * 1.7 * IS;
   const slots = []; ents.forEach((e, i) => { const r = Math.floor(i / cols), ci = i % cols, n = Math.min(cols, ents.length - r * cols), gw = aw / cols, x0 = pl + (aw - gw * n) / 2; slots.push({ e, x: x0 + gw * (ci + 0.5), y: TOPH + rowH * (r + 1) - s * 0.2, w: gw }); });
   st.sh = { slots, y0: TOPH, y1: TOPH + rowH * rows, rowH };
 }
@@ -746,7 +751,7 @@ ST.kave = { id: "kave", name: "Kávé", wall: "#fff1dc", cab: "#9fd3c7", app: 5,
   shelf: [E("bogre"), E("kavebab"), E("tej"), E("cukor", "kockacukor"), E("kakao"), E("keksz"), E("tanyer")],
   m: { beans: 0.3, busy: null, drip: 0 },
   layout() {
-    const mw = Math.min(W * (portrait ? 0.56 : 0.3), s * 5.2), mh = Math.min(mw * 1.2, this.cy - this.sh.y1 - s * 0.9);
+    const mw = Math.min(W * (portrait ? 0.7 : 0.34), s * 6.2), mh = Math.min(mw * 1.2, this.cy - this.sh.y1 - s * 0.9);
     const M = this.M = { x: portrait ? W * 0.52 : W * 0.48, w: mw, h: mh, y0: this.cy - mh };
     this.tray = { x0: M.x - mw * 0.3, x1: M.x + mw * 0.3, y: this.cy - mh * 0.05 };
     this.spout = { x: M.x, y: M.y0 + mh * 0.5 };
@@ -845,10 +850,10 @@ ST.mikro = { id: "mikro", name: "Mikró", wall: "#eaf4ff", cab: "#ffcf9e", app: 
     const px = M.x0 + mw * 0.835, kr = Math.max(14, mw * 0.055), self = this, m = this.m;
     this.disp = { x: px - mw * 0.12, y: M.y0 + mh * 0.1, w: mw * 0.24, h: mh * 0.14 };
     this.ctl = [
-      knob({ x: px, y: M.y0 + mh * 0.42, r: kr, n: 31, step: PI / 18, a0: -PI * 0.85, get: () => Math.round(m.time / 10), set: (v) => { m.time = v * 10; }, tap: (v) => Math.min(30, v + 3), marks: ["0", "", "", "", "", "", "1", "", "", "", "", "", "2", "", "", "", "", "", "3", "", "", "", "", "", "4", "", "", "", "", "", "5"] }),
-      knob({ x: px, y: M.y0 + mh * 0.7, r: kr * 0.8, n: 5, step: PI / 4, a0: -PI * 0.5 - PI / 2, get: () => m.power - 1, set: (v) => { m.power = v + 1; }, col: "#b0263a" }),
-      btn({ x: px - mw * 0.06, y: M.y0 + mh * 0.9, r: Math.max(12, mw * 0.04), col: "#7ccf4a", press: () => self.toggleRun(), lit: () => m.run }),
-      btn({ x: px + mw * 0.06, y: M.y0 + mh * 0.9, r: Math.max(12, mw * 0.04), col: "#d9dde3", press: () => self.door(!m.openT) }),
+      knob({ x: px, y: M.y0 + mh * 0.42, r: kr, rMax: Math.max(15, Math.min(mw * 0.1, mh * 0.14)), n: 31, step: PI / 18, a0: -PI * 0.85, get: () => Math.round(m.time / 10), set: (v) => { m.time = v * 10; }, tap: (v) => Math.min(30, v + 3), marks: ["0", "", "", "", "", "", "1", "", "", "", "", "", "2", "", "", "", "", "", "3", "", "", "", "", "", "4", "", "", "", "", "", "5"] }),
+      knob({ x: px, y: M.y0 + mh * 0.7, r: kr * 0.8, rMax: Math.max(13, Math.min(mw * 0.09, mh * 0.11)), n: 5, step: PI / 4, a0: -PI * 0.5 - PI / 2, get: () => m.power - 1, set: (v) => { m.power = v + 1; }, col: "#b0263a" }),
+      btn({ x: px - mw * 0.075, y: M.y0 + mh * 0.9, r: Math.max(12, mw * 0.05), rMax: mw * 0.068, col: "#7ccf4a", press: () => self.toggleRun(), lit: () => m.run }),
+      btn({ x: px + mw * 0.075, y: M.y0 + mh * 0.9, r: Math.max(12, mw * 0.05), rMax: mw * 0.068, col: "#d9dde3", press: () => self.door(!m.openT) }),
       zone({ x: D.x, y: D.y, w: D.w, h: D.h, pri: 0, tap: () => self.door(!(m.openT > 0)) }),
       // nyitva: a kifordult ajtólapra koppintva becsukódik
       zone({ x: D.x - s * 0.7, y: D.y - s * 0.3, w: s * 0.9, h: D.h + s * 0.6, pri: 1, hit(p) { return m.openT && p.x > this.x && p.x < this.x + this.w && p.y > this.y && p.y < this.y + this.h; }, tap: () => self.door(false) }),
@@ -928,7 +933,7 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
   m: { open: 0, openT: 0, temp: 0, timer: 0, heat: 0 },
   win() { return [W * 0.08, this.sh.y1 + s * 0.6, Math.min(W * 0.26, s * 3.2), Math.min(s * 2.2, this.cy - this.sh.y1 - s * 3)]; },
   layout() {
-    const ow = Math.min(W * (portrait ? 0.62 : 0.4), s * 6.6), fy = SB - s * 0.45, oy = this.cy + s * 0.32;
+    const ow = Math.min(W * (portrait ? 0.7 : 0.42), s * 7.2), fy = SB - s * 0.45, oy = this.cy + s * 0.32;
     const O = this.O = { x0: portrait ? W * 0.34 : W * 0.5, y0: oy, w: ow, h: fy - oy - s * 0.1 };
     O.x0 = Math.min(O.x0, W - ow - s * 0.3);
     const ph = Math.min(s * 1.25, O.h * 0.26);
@@ -1067,7 +1072,7 @@ ST.fagyi = { id: "fagyi", name: "Fagyi", wall: "#fff0f6", cab: "#ffb3d1", app: 5
   shelf: [E("tolcser"), E("kehely"), E("szorocukor"), E("csokiszosz"), E("meggy"), E("ostya")],
   m: { lev: [0, 0, 0] },
   layout() {
-    const mw = Math.min(W * (portrait ? 0.78 : 0.44), s * 6.6), mh = Math.min(mw * 0.95, this.cy - this.sh.y1 - s * 0.6);
+    const mw = Math.min(W * (portrait ? 0.84 : 0.46), s * 7.2), mh = Math.min(mw * 0.95, this.cy - this.sh.y1 - s * 0.6);
     const M = this.M = { x: portrait ? W * 0.5 : W * 0.48, w: mw, h: mh, y0: this.cy - mh };
     this.noz = [-1, 0, 1].map((k) => ({ x: M.x + k * mw * 0.28, y: M.y0 + mh * 0.5 }));
     const self = this;
@@ -1119,7 +1124,7 @@ ST.mosogato = { id: "mosogato", name: "Mosogatás", wall: "#eef9f1", cab: "#a8d8
   m: { flow: 0, water: 0, foam: 0, rack: [], dw: { open: 0, dishes: [], run: null, prog: 1, done: false } },
   win() { const B = this.B || { x: W / 2, w: s * 4 }; return [B.x - B.w * 0.45, this.sh.y1 + s * 0.5, B.w * 0.9, Math.min(s * 2, this.cy - this.sh.y1 - s * 3.3)]; },
   layout() {
-    const bw = Math.min(W * (portrait ? 0.46 : 0.28), s * 4.6), bx = portrait ? W * 0.62 : W * 0.5;
+    const bw = Math.min(W * (portrait ? 0.52 : 0.3), s * 5.2), bx = portrait ? W * 0.62 : W * 0.5;
     const B = this.B = { x: bx, w: bw, y: this.cy, d: s * 1.5 };
     this.F = { x: bx + bw * 0.32, base: this.cy, top: this.cy - s * 3, spx: bx - bw * 0.02, spy: this.cy - s * 2.4 };
     this.R = { x0: bx + bw * 0.62, x1: Math.min(W - s * 0.4, bx + bw * 0.62 + s * 3.2), y: this.cy };
@@ -1129,8 +1134,8 @@ ST.mosogato = { id: "mosogato", name: "Mosogatás", wall: "#eef9f1", cab: "#a8d8
     this.ctl = [
       { t: "lever", x: this.F.x, y: this.F.base - s * 0.55, hit(p) { return Math.hypot(p.x - this.x, p.y - this.y) < s * 0.7; }, down(p) { this.p0 = p; this.f0 = m.flow; this.moved = false; }, move(p) { const v = clamp(this.f0 + (this.p0.y - p.y) / (s * 1.5), 0, 1); if (Math.abs(v - m.flow) > 0.02) this.moved = true; m.flow = v; }, up() { if (!this.moved) m.flow = m.flow > 0 ? 0 : 0.8; S.clack(); } },
       zone({ x: DW.x, y: DW.y, w: DW.w, h: s * 0.6, tap: () => self.dwDoor() }),
-      knob({ x: DW.x + DW.w * 0.3, y: DW.y + s * 0.3, r: Math.max(12, s * 0.26), n: 3, step: PI / 3, a0: -PI / 2 - PI / 3, get: () => m.dw.prog, set: (v) => { m.dw.prog = v; }, marks: ["G", "N", "I"] }),
-      btn({ x: DW.x + DW.w * 0.82, y: DW.y + s * 0.3, r: Math.max(11, s * 0.2), col: "#7ccf4a", press: () => self.dwStart(), lit: () => !!m.dw.run }),
+      knob({ x: DW.x + DW.w * 0.3, y: DW.y + s * 0.3, r: Math.max(12, s * 0.26), rMax: s * 0.4, n: 3, step: PI / 3, a0: -PI / 2 - PI / 3, get: () => m.dw.prog, set: (v) => { m.dw.prog = v; }, marks: ["G", "N", "I"] }),
+      btn({ x: DW.x + DW.w * 0.82, y: DW.y + s * 0.3, r: Math.max(11, s * 0.2), rMax: s * 0.36, col: "#7ccf4a", press: () => self.dwStart(), lit: () => !!m.dw.run }),
       zone({ x: DW.x, y: DW.y + s * 0.6, w: DW.w, h: DW.h - s * 0.6, tap: () => self.dwTap() }),
     ];
     this.ctl[1].pri = 0;
@@ -1214,10 +1219,11 @@ ST.mosogato = { id: "mosogato", name: "Mosogatás", wall: "#eef9f1", cab: "#a8d8
 
 /* ═══════════════════════ ASZTAL ═══════════════════════ */
 ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", table: 1, app: 4, shelf: [],
-  m: { chew: 0, look: 0, happy: 0, blink: 0 },
+  m: { chew: 0, look: 0, happy: 0, blink: 0, feed: null, open: 0, full: 0, burp: 0, nope: 0 },
+  locked(it) { return !!it.feeding; },
   win() { return [W * 0.07, TOPH + s * 0.5, Math.min(W * 0.24, s * 3), Math.min(s * 2.4, this.cy - TOPH - s * 3)]; },
   layout() {
-    const mr = Math.min(s * 1.5, (this.cy - TOPH) * 0.3, W * 0.13);
+    const mr = Math.min(s * 1.9, (this.cy - TOPH) * 0.32, W * 0.17);
     this.B = { x: W / 2, y: this.cy - mr * 0.95, r: mr };
     this.tub = { x: W - s * 2.2, w: s * 1.9, y: this.cy - s * 1.1, h: s * 1.2 };
     this.surfaces = [{ x0: 0, x1: W, y: this.cy }];
@@ -1228,17 +1234,37 @@ ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", table: 1, app: 4, s
   drop(it) {
     const tb = this.tub, M = this.mouth();
     if (["tanyer", "bogre", "tal", "kehely"].includes(it.k) && inZ(tb, it.x, it.y)) { if ((it.data.food && it.data.food.length) || liqTotal(it.data) > 0.05 || (it.data.ice && it.data.ice.length)) { say("Előbb edd meg!"); return false; } toSink(it); S.clink("ceramic", 0.7); say("Viszem a mosogatóba!", 1600); return "moved"; }
-    if (Math.hypot(it.x - M.x, it.y - M.y) < this.B.r * 1.1) { eat(it, it.x, it.y - it.h * 0.3, true); return false; }
+    if (Math.hypot(it.x - M.x, it.y - M.y) < this.B.r * 1.3 && edible(it)) { it.held = false; this.feed(it); return false; }
     return false;
   },
-  update(dt) { const m = this.m; m.chew = Math.max(0, m.chew - dt); m.happy = Math.max(0, m.happy - dt); m.blink = (T % 4200) < 140 ? 1 : 0; },
+  update(dt) { const m = this.m; m.chew = Math.max(0, m.chew - dt); m.happy = Math.max(0, m.happy - dt); m.blink = (T % 4200) < 140 ? 1 : 0;
+    m.burp = Math.max(0, m.burp - dt); m.nope = Math.max(0, m.nope - dt); m.full = Math.max(0, m.full - dt * 0.05); // lassan emészt
+    // etetés: az étel odarepül Maci szájához, ő kitátja a száját, harap, aztán az étel visszakerül a helyére
+    const f = m.feed; if (!f) { m.open = Math.max(0, m.open - dt * 4); return; }
+    const it = f.it, M = this.mouth(); f.t += dt;
+    const tx = M.x, ty = M.y + it.h * 0.28, GO = 0.42, HOLD = 0.3, BACK = 0.38;
+    if (f.t < GO) { const k = f.t / GO, e = k * k * (3 - 2 * k); it.x = lerp(f.x0, tx, e); it.y = lerp(f.y0, ty, e) - Math.sin(k * PI) * s * 0.9; it.a = Math.sin(k * PI) * 0.25 * (f.x0 < tx ? 1 : -1); m.open = Math.min(1, k * 1.4); }
+    else if (!f.bit) { f.bit = true; it.x = tx; it.y = ty; m.open = 0; eat(it, M.x, M.y, true); if (!ST.asztal.items.includes(it)) { m.feed = null; return; } }
+    else if (f.t < GO + HOLD) { it.x = tx; it.y = ty; }
+    else if (f.t < GO + HOLD + BACK) { const k = (f.t - GO - HOLD) / BACK, e = k * k * (3 - 2 * k); it.x = lerp(tx, f.x0, e); it.y = lerp(ty, f.y0, e) - Math.sin(k * PI) * s * 0.5; it.a = 0; }
+    else { it.x = f.x0; it.y = f.y0; it.a = 0; it.feeding = false; it.vx = it.vy = 0; m.feed = null; }
+  },
+  feed(it) {
+    const m = this.m; if (m.feed || !edible(it)) return false;
+    if (m.burp > 0) return true; // épp büfizik: egy pillanat
+    if (m.full >= 9) { m.nope = 0.9; S.err(); say(pick(["Most tele a pocakom! Várj egy kicsit!", "Uh, ez most nem fér belém! Majd kicsit később."]), 2200); return true; }
+    it.held = false; it.feeding = true; it.zone = null; m.feed = { it, t: 0, x0: it.x, y0: it.y }; S.whoosh && S.whoosh(); return true;
+  },
   back(c) {
     const B = this.B, L = lw(), m = this.m, r = B.r;
     const tgt = drag && drag.it ? drag.it : null; const lx = tgt ? clamp((tgt.x - B.x) / (W * 0.4), -1, 1) : Math.sin(T / 2000) * 0.3, ly = tgt ? clamp((tgt.y - B.y) / (H * 0.4), -1, 1) : 0.2;
     // fülek, fej
     for (const sx of [-1, 1]) { c.beginPath(); c.arc(B.x + sx * r * 0.72, B.y - r * 0.72, r * 0.34, 0, TAU); fs(c, "#b9824a", L); c.beginPath(); c.arc(B.x + sx * r * 0.72, B.y - r * 0.72, r * 0.18, 0, TAU); c.fillStyle = "#f2c49a"; c.fill(); }
-    // test a terítő mögött
-    c.beginPath(); c.ellipse(B.x, this.cy + r * 0.2, r * 1.15, r * 0.9, 0, PI, 0); fs(c, "#b9824a", L);
+    // test a terítő mögött: minél többet evett, annál gömbölyűbb a pocak
+    const fu = clamp(m.full / 9, 0, 1), bu = m.burp > 0 ? Math.sin((1.6 - m.burp) * 9) * 0.04 * m.burp : 0, sh = m.nope > 0 ? Math.sin(m.nope * 30) * r * 0.08 : 0;
+    c.beginPath(); c.ellipse(B.x, this.cy + r * 0.2, r * (1.15 + fu * 0.35), r * (0.9 + fu * 0.25), 0, PI, 0); fs(c, "#b9824a", L);
+    c.beginPath(); c.ellipse(B.x, this.cy - r * 0.02, r * (0.55 + fu * 0.3), r * (0.28 + fu * 0.18), 0, PI, 0); c.fillStyle = "#e8c095"; c.fill();
+    c.save(); c.translate(sh, 0); c.translate(B.x, B.y); c.scale(1 + fu * 0.04 + bu, 1 - bu * 0.6); c.translate(-B.x, -B.y);
     c.beginPath(); c.arc(B.x, B.y, r, 0, TAU); c.fillStyle = rgr(c, B.x - r * 0.3, B.y - r * 0.4, 2, r * 1.2, [[0, "#d9a46a"], [1, "#a8703a"]]); c.fill(); ol(c, L); c.stroke();
     ell(c, B.x, B.y + r * 0.35, r * 0.5, r * 0.38); c.fillStyle = "#f2d2ac"; c.fill(); ol(c, L * 0.8); c.stroke();
     for (const sx of [-1, 1]) { const ex = B.x + sx * r * 0.36, ey = B.y - r * 0.12;
@@ -1247,10 +1273,22 @@ ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", table: 1, app: 4, s
     c.fillStyle = "rgba(255,120,140,.45)"; for (const sx of [-1, 1]) { ell(c, B.x + sx * r * 0.6, B.y + r * 0.22, r * 0.14, r * 0.08); c.fill(); }
     ell(c, B.x, B.y + r * 0.18, r * 0.14, r * 0.1); c.fillStyle = INK; c.fill();
     const ch = m.chew > 0 ? Math.abs(Math.sin(m.chew * 14)) : 0;
-    if (ch > 0.1) { ell(c, B.x, B.y + r * 0.46, r * 0.17, r * 0.12 * ch + r * 0.03); c.fillStyle = "#8a2f3a"; c.fill(); ol(c, L * 0.8); c.stroke(); }
+    if (m.burp > 0) { // büfi: kerek „O” száj
+      const k = Math.min(1, (1.6 - m.burp) * 5) * Math.min(1, m.burp * 2); ell(c, B.x, B.y + r * 0.46, r * 0.16 * (0.6 + k * 0.5), r * 0.16 * (0.5 + k * 0.6)); c.fillStyle = "#8a2f3a"; c.fill(); ol(c, L * 0.8); c.stroke(); }
+    else if (m.open > 0.05) { // nagyra tátott száj, amikor jön a falat
+      ell(c, B.x, B.y + r * 0.47, r * 0.24, r * 0.2 * m.open + r * 0.03); c.fillStyle = "#8a2f3a"; c.fill(); ol(c, L * 0.8); c.stroke();
+      ell(c, B.x, B.y + r * 0.47 + r * 0.1 * m.open, r * 0.13, r * 0.07 * m.open); c.fillStyle = "#ff7e96"; c.fill(); }
+    else if (ch > 0.1) { ell(c, B.x, B.y + r * 0.46, r * 0.17, r * 0.12 * ch + r * 0.03); c.fillStyle = "#8a2f3a"; c.fill(); ol(c, L * 0.8); c.stroke(); }
     else { ol(c, L * 0.9); c.beginPath(); c.moveTo(B.x, B.y + r * 0.28); c.lineTo(B.x, B.y + r * 0.38); c.moveTo(B.x - r * 0.18, B.y + r * 0.42); c.quadraticCurveTo(B.x, B.y + r * 0.56, B.x + r * 0.18, B.y + r * 0.42); c.stroke(); }
+    c.restore();
+    // pirospozsgás, teli pofi
+    if (fu > 0.3) { c.fillStyle = `rgba(255,110,130,${0.25 * fu})`; for (const sx of [-1, 1]) { ell(c, B.x + sx * r * 0.62, B.y + r * 0.24, r * 0.2, r * 0.12); c.fill(); } }
+    // büfi-felhő
+    if (m.burp > 0) { const k = 1.6 - m.burp, a = Math.min(1, m.burp * 1.5), bx = B.x + r * 0.9, by = B.y - r * 0.2 - k * r * 0.6;
+      c.globalAlpha = a; for (const [dx, dy, rr0] of [[0, 0, 0.42], [0.36, -0.1, 0.32], [-0.34, -0.06, 0.3], [0.05, -0.3, 0.3]]) { c.beginPath(); c.arc(bx + dx * r, by + dy * r, rr0 * r, 0, TAU); c.fillStyle = "#f1ffe8"; c.fill(); }
+      c.fillStyle = INK; c.font = `900 ${Math.max(14, r * 0.34)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Böff!", bx, by - r * 0.04); c.textBaseline = "alphabetic"; c.globalAlpha = 1; }
     // mancsok az asztal szélén
-    for (const sx of [-1, 1]) { ell(c, B.x + sx * r * 0.95, this.cy - r * 0.05, r * 0.3, r * 0.2); fs(c, "#b9824a", L); }
+    for (const sx of [-1, 1]) { ell(c, B.x + sx * r * (0.95 + fu * 0.2), this.cy - r * 0.05, r * 0.3, r * 0.2); fs(c, "#b9824a", L); }
     // előke
     c.beginPath(); c.moveTo(B.x - r * 0.6, B.y + r * 0.85); c.quadraticCurveTo(B.x, B.y + r * 1.25, B.x + r * 0.6, B.y + r * 0.85); c.lineTo(B.x + r * 0.5, this.cy); c.lineTo(B.x - r * 0.5, this.cy); c.closePath(); fs(c, "#ffffff", L * 0.8); c.fillStyle = "#ff7eb6"; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(B.x - r * 0.3 + i * r * 0.2, B.y + r * 1.05, r * 0.04, 0, TAU); c.fill(); }
     // lavór
@@ -1277,6 +1315,9 @@ function eat(it, px, py, byBear) {
   else { say(pick(["Ezt nem lehet megenni!", "Hmm, ez nem étel!"])); S.err(); return; }
   S.bite(snd); if (snd !== "slurp" && snd !== "lick") S.chew(3); bear.chew = 1.1; if (col) crumbs(px, py, col, 5);
   const v = Math.random(); if (v < 0.35) VOX.nyam(0.15); else if (v < 0.6) VOX.mmm(0.6); else if (v < 0.75) VOX.ham(0.1);
+  bear.full += snd === "slurp" || snd === "lick" ? 0.6 : 1;
+  if (bear.full >= 9 && !bear.burpQ) { bear.burpQ = 1; setTimeout(() => { bear.burpQ = 0; bear.burp = 1.6; bear.chew = 0; VOX.burp(); vib(60);
+      say(pick(["Böff! Jaj, bocsánat! Tele a pocakom!", "Böööff! Hű, de jóllaktam!", "Böff! Ez nagyon finom volt!"]), 2600); }, 900); return; }
   if (done) { bear.happy = 1.6; setTimeout(() => { S.sparkle(); say(pick(["Nyami! Ez nagyon finom volt!", "Köszönöm, ízlett!", "Mmm! Még ilyet kérek!", "Jóllaktam! Köszönöm!"])); }, 700); }
   else if (Math.random() < 0.25) say(pick(["Nyami!", "Mmm, finom!", "Hamm!", "Ez ízlik!"]), 1500, false);
 }
@@ -1304,7 +1345,7 @@ for (const id of STIDS) { const st = ST[id]; st.items = []; st.decals = []; st.c
   st.shelfPos = function (k) { const sl = this.sh.slots.find((q) => q.e.k === k); return sl ? { x: sl.x, y: sl.y - s * 0.6 } : null; }; }
 function layoutAll() {
   DPR = Math.min(devicePixelRatio || 1, 2); const oW = W, oS = s; W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  portrait = H > W * 1.05; tablet = Math.min(W, H) >= 600; phoneL = !tablet && !portrait;
+  portrait = H > W * 1.05; tablet = Math.min(W, H) >= 600; phoneL = !tablet && !portrait; IS = tablet ? 1.08 : phoneL ? 1.1 : 1.22; // fekvő telefonon kevés a hely: a polc egy sorban maradjon
   const nr = $("nav").getBoundingClientRect(); SB = nr.top || H - 70; TOPH = tablet ? 100 : portrait ? 74 : 4;
   // álló képernyőn hely a buboréknak a gombsor alatt (a házikó gomb alja + buborék kb. 3 sora); a vízszintes méret úgyis szűkebb
   if (portrait) { const hb = $("home").getBoundingClientRect(); TOPH = Math.max(TOPH, (hb.bottom || 80) + (tablet ? 96 : 112)); }
@@ -1322,7 +1363,7 @@ const G = () => 2400 * s / 50;
 function physics(st, dt) {
   for (const it of st.items.slice()) {
     it.wig = Math.max(0, it.wig - dt);
-    if (it.held) continue;
+    if (it.held || it.feeding) continue;
     if (it.zone) { const p = st.zp(it.zone, it); if (!p) { it.zone = null; continue; } it.x = p.x - (st.zx ? st.zx(it) : 0); it.y = p.b - it.h / 2 * (p.sc || 1); it.vx = it.vy = 0; it.a = lerp(it.a, 0, dt * 8); continue; }
     it.a = lerp(it.a, 0, dt * 8); it.tilt = lerp(it.tilt, 0, dt * 6);
     const pb = it.y + it.h / 2; it.vy += G() * dt; it.x += it.vx * dt; it.y += it.vy * dt;
@@ -1495,7 +1536,7 @@ cv.addEventListener("touchend", tEnd, { passive: false }); cv.addEventListener("
 if (!window.PointerEvent) { const me = (e) => ({ clientX: e.clientX, clientY: e.clientY, pointerId: "m", pointerType: "mouse" }); cv.addEventListener("mousedown", (e) => onDown(me(e))); addEventListener("mousemove", (e) => onMove(me(e))); addEventListener("mouseup", (e) => up(me(e))); }
 cv.addEventListener("contextmenu", (e) => e.preventDefault());
 function tapItem(st, it) {
-  if (st.id === "asztal" && edible(it)) { eat(it, it.x, it.y - it.h * 0.3, false); return; }
+  if (st.id === "asztal" && edible(it)) { ST.asztal.feed(it); return; }
   it.wig = 0.5;
   if (it.k === "serpenyo" && it.data.pc && it.data.pc.amt > 0.2 && !it.data.pc.flip) { const p = it.data.pc, ck = p.side ? p.b : p.a; if (ck < 0.25) { say("Még nyers! Várj egy kicsit."); return; } p.flip = 0.001; S.whoosh(); say(pick(["Hopp!", "Fordul a palacsinta!", "Hoppá-hopp!"]), 1200, false); return; }
   if (it.k === "pattogatott" && it.data.popped > 0.8) { say("Pattogatott kukorica! Tálald fel!"); return; }
@@ -1588,7 +1629,7 @@ function draw() {
   const c = ctx, st = cur(); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.lineJoin = "round"; c.lineCap = "round";
   drawBg(c, st);
   // polc tárgyai
-  for (const sl of st.sh.slots) { const kd = K[sl.e.k], w = kd.w * s, h = kd.h * s, sc = Math.min(1, s * 1.3 / Math.max(w, h)); c.save(); c.translate(sl.x, sl.y - h * sc / 2); c.scale(sc, sc); const d = Object.assign({}, kd.init ? kd.init() : {}, sl.e.d ? JSON.parse(JSON.stringify(sl.e.d)) : {}); if (d.col && sl.e.k !== "tal") d.col = "#ffffff"; KD(c, sl.e.k, w, h, d); c.restore();
+  for (const sl of st.sh.slots) { const kd = K[sl.e.k], w = kd.w * s * IS, h = kd.h * s * IS, sc = Math.min(1, s * 1.3 * IS / Math.max(w, h)); c.save(); c.translate(sl.x, sl.y - h * sc / 2); c.scale(sc, sc); const d = Object.assign({}, kd.init ? kd.init() : {}, sl.e.d ? JSON.parse(JSON.stringify(sl.e.d)) : {}); if (d.col && sl.e.k !== "tal") d.col = "#ffffff"; KD(c, sl.e.k, w, h, d); c.restore();
     if (CLEAN[sl.e.k] !== undefined) { const n = CLEAN[sl.e.k]; c.fillStyle = n > 0 ? "#3fae4a" : "#e8363a"; c.beginPath(); c.arc(sl.x + s * 0.5, sl.y - s * 1.1, s * 0.22, 0, TAU); c.fill(); ol(c, 2, "#fff"); c.stroke(); c.fillStyle = "#fff"; c.font = `800 ${s * 0.28}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(n, sl.x + s * 0.5, sl.y - s * 1.08); c.textBaseline = "alphabetic"; } }
   if (!["asztal", "mosogato"].includes(st.id)) { drawServe(c, st); }
   if (st.id !== "asztal") drawTrash(c, st);
