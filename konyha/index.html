@@ -38,15 +38,15 @@ html,body{height:100%;margin:0;overflow:hidden;background:#ffe8c8;color:var(--in
 #nav{position:fixed;z-index:10;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:6px max(6px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 6px) max(6px,env(safe-area-inset-left,0px));
   background:linear-gradient(#fff6e6,#ffe7c2);border-top:4px solid var(--ink)}
 .nav{appearance:none;flex:1 1 0;max-width:110px;min-width:0;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:1px;font-family:var(--font);font-weight:800;font-size:11px;color:var(--ink);cursor:pointer}
-.nav i{width:44px;height:42px;border-radius:14px;border:3px solid var(--ink);background:var(--card);display:grid;place-items:center;box-shadow:0 4px 0 var(--ink);transition:transform .12s}
-.nav i svg{width:30px;height:30px}
+.nav i{width:52px;height:50px;border-radius:16px;border:3px solid var(--ink);background:var(--card);display:grid;place-items:center;box-shadow:0 4px 0 var(--ink);transition:transform .12s}
+.nav i svg{width:34px;height:34px}
 .nav.on i{background:var(--sun);transform:translateY(-5px)}
 .nav.call i{animation:call 1s ease-in-out infinite}
 @keyframes call{50%{transform:translateY(-6px) scale(1.08);background:#ffe27a}}
 .nav span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 html.gyj-phone.gyj-landscape .nav span{display:none}
-html.gyj-phone.gyj-landscape .nav i{width:40px;height:34px}
-html.gyj-phone.gyj-landscape .nav i svg{width:24px;height:24px}
+html.gyj-phone.gyj-landscape .nav i{width:52px;height:42px}
+html.gyj-phone.gyj-landscape .nav i svg{width:30px;height:30px}
 html.gyj-phone.gyj-landscape #nav{padding-top:4px}
 html.gyj-tablet .round{width:72px;height:72px} html.gyj-tablet .round svg{width:38px;height:38px}
 html.gyj-tablet .nav{font-size:15px;max-width:140px} html.gyj-tablet .nav i{width:66px;height:58px;border-radius:18px} html.gyj-tablet .nav i svg{width:42px;height:42px}
@@ -1411,21 +1411,41 @@ function recv(st, it, p) {
 let drag = null; // { it?, ctl?, ox, oy, vx, vy, lx, ly, lt, moved, t0 }
 function pos(e) { return { x: e.clientX, y: e.clientY }; }
 function hitItem(st, p) {
-  for (let i = st.items.length - 1; i >= 0; i--) { const it = st.items[i]; if (st.locked && st.locked(it)) continue; const ex = Math.max(0, 26 - Math.min(it.w, it.h) / 2);
+  const r = hitItem0(st, p); if (r) return r;
+  // gyerekujj: ha pont mellé nyúlt, a legközelebbi (nem lezárt) tárgy egy ujjnyi távolságon belül
+  let best = null, bd = Math.max(44, s * 1.1);
+  for (const it of st.items) { if (st.locked && st.locked(it)) continue; const d = Math.hypot(p.x - it.x, p.y - it.y) - Math.min(it.w, it.h) / 2; if (d < bd) { bd = d; best = it; } }
+  return best;
+}
+function hitItem0(st, p) {
+  for (let i = st.items.length - 1; i >= 0; i--) { const it = st.items[i]; if (st.locked && st.locked(it)) continue; const ex = Math.max(0, 36 - Math.min(it.w, it.h) / 2);
     const w = it.zone && st.zp(it.zone) && st.zp(it.zone).sc ? it.w * st.zp(it.zone).sc : it.w, h = it.zone && st.zp(it.zone) && st.zp(it.zone).sc ? it.h * st.zp(it.zone).sc : it.h;
     if (Math.abs(p.x - it.x) < w / 2 + ex && Math.abs(p.y - it.y) < h / 2 + ex) return it; }
   return null;
 }
-function hitShelf(st, p) { for (const sl of st.sh.slots) if (Math.abs(p.x - sl.x) < sl.w / 2 && p.y > sl.y - st.sh.rowH + s * 0.1 && p.y < sl.y + s * 0.2) return sl; return null; }
+function hitShelf(st, p) { for (const sl of st.sh.slots) if (Math.abs(p.x - sl.x) < sl.w / 2 && p.y > sl.y - st.sh.rowH && p.y < sl.y + s * 0.55) return sl; return null; }
 function onDown(e) {
   A(); idle = 0; if (drag) return; const p = pos(e), st = cur(); if (typeof e.pointerId === "number") try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   const sw = switchPos(st); if (Math.hypot(p.x - sw.x, p.y - sw.y) < Math.max(s * 0.6, 28)) { toggleLight(); return; }
   if (serveZone && st.id !== "asztal" && st.id !== "mosogato") { const z = serveZone(st); if (Math.hypot(p.x - (z.x + z.w / 2 + z.w * 0.18), p.y - (st.cy - s * 0.3)) < s * 0.4) { S.hotel(); return; } }
-  const ctl = st.ctl.find((k) => k.hit(p)), it = hitItem(st, p);
-  if (ctl && (ctl.t !== "zone" || ctl.pri || !it)) { drag = { ctl, p0: p, id: e.pointerId }; ctl.down(p); return; }
-  if (it) { startDrag(st, it, p, e.pointerId); return; }
+  // sorrend: pontosan eltalált kezelő > tárgy > polc > a közelben lévő gomb/tekerő (gyerekujjnak) > koppanás
+  const ctl = pickCtl(st, p, false), it0 = hitItem0(st, p), it = it0 || hitItem(st, p);
+  if (ctl && (ctl.t !== "zone" || ctl.pri || !it0)) { drag = { ctl, p0: p, id: e.pointerId }; ctl.down(p); return; }
+  if (it0) { startDrag(st, it0, p, e.pointerId); return; }
   const sl = hitShelf(st, p); if (sl) { spawn(st, sl, p, e.pointerId); return; }
+  const near = pickCtl(st, p, true);
+  if (near && (!it || Math.hypot(p.x - near.x, p.y - near.y) < Math.hypot(p.x - it.x, p.y - it.y))) { drag = { ctl: near, p0: p, id: e.pointerId }; near.down(p); return; }
+  if (it) { startDrag(st, it, p, e.pointerId); return; }
   S.knock();
+}
+function pickCtl(st, p, nearOk) {
+  const dist = (k) => (typeof k.x === "number" && typeof k.y === "number" && k.t !== "zone") ? Math.hypot(p.x - k.x, p.y - k.y) : 0;
+  const hits = st.ctl.filter((k) => k.hit(p));
+  if (hits.length) return hits.sort((a, b) => dist(a) - dist(b))[0];
+  if (!nearOk) return null;
+  let best = null, bd = Math.max(38, s * 0.9);
+  for (const k of st.ctl) { if (k.t === "zone" || typeof k.x !== "number" || typeof k.y !== "number") continue; const d = Math.hypot(p.x - k.x, p.y - k.y) - (k.r || 0); if (d < bd) { bd = d; best = k; } }
+  return best;
 }
 function spawn(st, sl, p, pid) {
   const k = sl.e.k; if (CLEAN[k] !== undefined) { if (CLEAN[k] <= 0) { S.err(); say(`Nincs több tiszta ${K[k].name}! Mosogass el!`, 2600); callNav("mosogato"); return; } CLEAN[k]--; }
@@ -1457,7 +1477,18 @@ cv.addEventListener("pointerdown", (e) => { if (!fromTouch(e)) onDown(e); });
 cv.addEventListener("pointermove", (e) => { if (!fromTouch(e)) onMove(e); });
 cv.addEventListener("pointerup", (e) => { if (!fromTouch(e)) up(e); }); cv.addEventListener("pointercancel", (e) => { if (!fromTouch(e)) up(e); });
 const fakeE = (t) => ({ clientX: t.clientX, clientY: t.clientY, pointerId: "t" + t.identifier, pointerType: "touch" });
-cv.addEventListener("touchstart", (e) => { e.preventDefault(); touchActive = true; for (const t of e.changedTouches) onDown(fakeE(t)); }, { passive: false });
+// Ha egy érintés vége elveszett (rendszergesztus, értesítés, tenyér a képernyő szélén), a húzás nem ragadhat be:
+// az új érintés előtt elengedjük. Ha egy ujj (pl. tenyér) régóta egy helyben nyugszik, az új ujj átveszi.
+function unstick(e) {
+  if (!drag) return;
+  const ids = new Set([...e.touches].map((t) => "t" + t.identifier)), now = performance.now();
+  const lost = typeof drag.id === "string" && drag.id[0] === "t" && !ids.has(drag.id);
+  const resting = !drag.ctl && (drag.moved || 0) < 8 && now - (drag.t0 || now) > 700;
+  if (lost || resting) { const id = drag.id; up({ pointerId: id, clientX: drag.lx || 0, clientY: drag.ly || 0 }); }
+}
+cv.addEventListener("touchstart", (e) => { e.preventDefault(); touchActive = true; unstick(e); for (const t of e.changedTouches) onDown(fakeE(t)); }, { passive: false });
+const dropAll = () => { if (drag) up({ pointerId: drag.id, clientX: drag.lx || 0, clientY: drag.ly || 0 }); };
+document.addEventListener("visibilitychange", () => { if (document.hidden) dropAll(); }); addEventListener("blur", dropAll);
 cv.addEventListener("touchmove", (e) => { e.preventDefault(); for (const t of e.changedTouches) onMove(fakeE(t)); }, { passive: false });
 const tEnd = (e) => { e.preventDefault(); for (const t of e.changedTouches) up(fakeE(t)); };
 cv.addEventListener("touchend", tEnd, { passive: false }); cv.addEventListener("touchcancel", tEnd, { passive: false });
