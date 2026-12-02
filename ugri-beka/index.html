@@ -206,7 +206,7 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="../vendor/qrcode.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1238,10 +1238,12 @@ $('musicBtn').addEventListener('click', () => { initAudio(); setMusic(!musicOn);
 let qrData = null;
 function makeQr(){
   const url = shareUrl(); $('qrUrl').textContent = url;
-  if(typeof QRCode === 'undefined'){ $('qrImg').hidden = true; $('dlBtn').hidden = true; $('qrHint').textContent = 'A QR kód most nem tölthető be. Másold ki a linket, és küldd el.'; return; }
-  const tmp = document.createElement('div');
-  new QRCode(tmp, {text:url, width:512, height:512, colorDark:'#1d3a2a', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M});
-  const src = tmp.querySelector('canvas');
+  if(typeof qrcode !== 'function'){ $('qrImg').hidden = true; $('dlBtn').hidden = true; $('qrHint').textContent = 'A QR kód most nem tölthető be. Másold ki a linket, és küldd el.'; return; }
+  // helyi QR-generátor (../vendor/qrcode.js), internet nélkül is működik
+  const q = qrcode(0, 'M'); q.addData(url); q.make();
+  const n = q.getModuleCount(), src = document.createElement('canvas'); src.width = src.height = 512;
+  const sc = src.getContext('2d'), cell = 512 / (n + 4); sc.fillStyle = '#ffffff'; sc.fillRect(0,0,512,512); sc.fillStyle = '#1d3a2a';
+  for(let r=0;r<n;r++) for(let k=0;k<n;k++) if(q.isDark(r,k)) sc.fillRect(Math.floor((k+2)*cell), Math.floor((r+2)*cell), Math.ceil(cell), Math.ceil(cell));
   const out = document.createElement('canvas'); out.width = 640; out.height = 760; const c = out.getContext('2d');
   c.fillStyle = '#fffaf0'; c.fillRect(0,0,640,760); c.drawImage(src, 64, 64, 512, 512);
   c.fillStyle = '#2f6b23'; c.font = '800 64px "Baloo 2", "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.fillText('Gyerekjáték', 320, 660);
