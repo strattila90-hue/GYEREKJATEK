@@ -15,7 +15,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800;900&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
 /* Layout: meleg, krémszínű „papír” háttér, rajta nagy, ujjbarát játékcsempék (széles képernyőn kettő-három egymás mellett).
    A csempék képei állók (nem villódznak); minden csempén nagy zöld „Játék” háromszög, így olvasás nélkül is érthető.
@@ -114,7 +113,12 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .agePick button[aria-pressed="true"] { background: var(--leaf); }
 .parents p { margin: 0 0 10px; line-height: 1.5; color: var(--muted); max-width: 52ch; }
 .parents p b { color: var(--ink); }
-#qr { width: 180px; aspect-ratio: 1; max-width: 100%; background: #fff; border-radius: 18px; padding: 12px; }
+.qrbox { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#qr { width: 200px; aspect-ratio: 1; max-width: 100%; background: #fff; border-radius: 18px; padding: 12px; border: 3px solid var(--ink); }
+.qrtabs { display: flex; gap: 6px; }
+.qrtabs button { appearance: none; min-height: 48px; padding: 6px 12px; border: 3px solid var(--ink); border-radius: 14px; background: var(--card); color: var(--ink); font: 800 .9rem var(--font-display); cursor: pointer; line-height: 1.1; }
+.qrtabs button[aria-pressed="true"] { background: var(--leaf); }
+.qrcap { margin: 0; font-size: .85rem; font-weight: 700; text-align: center; max-width: 220px; }
 #qr svg { width: 100%; height: 100%; display: block; }
 .url { font-family: ui-monospace, Menlo, monospace; font-size: .8rem; word-break: break-all; color: var(--ink); -webkit-user-select: all; user-select: all; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
@@ -270,7 +274,14 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     </button>
   </div>
   <section class="parents" id="parents" aria-label="Szülőknek" hidden>
-    <div id="qr" role="img" aria-label="QR-kód a Gyerekjáték címével"></div>
+    <div class="qrbox">
+      <div class="qrtabs" role="group" aria-label="Melyik QR-kód">
+        <button type="button" data-qr="web" aria-pressed="true">Weboldal</button>
+        <button type="button" data-qr="apk" aria-pressed="false">Android app</button>
+      </div>
+      <div id="qr" role="img" aria-label="QR-kód"></div>
+      <p class="qrcap" id="qrCap"></p>
+    </div>
     <div>
       <h3>Korosztály</h3>
       <p>Az új játékok (Árnyékkereső, Számoló Mókus, Mintasor, Párkereső) és a Színes formák ehhez igazítják a nehézséget.</p>
@@ -288,6 +299,8 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
         <button class="btn" id="upd" type="button">Frissítés</button>
         <button class="btn" id="lock" type="button" hidden>Gyerekzár bekapcsolása</button>
         <a class="btn primary" id="apk" href="https://github.com/strattila90-hue/GYEREKJATEK/releases/download/apk/gyerekjatek.apk" style="text-decoration:none">Android alkalmazás (APK)</a>
+        <a class="btn" href="qr-letoltes.png" download="gyerekjatek-qr-android-letoltes.png" style="text-decoration:none">Nyomtatható QR: Android app</a>
+        <a class="btn" href="qr-plakat.png" download="gyerekjatek-qr-weboldal.png" style="text-decoration:none">Nyomtatható QR: weboldal</a>
       </div>
       <div class="lockrow">
         <button class="sw" id="kidlock" type="button" role="switch" aria-checked="false" aria-label="Gyerekzár a játékokban"></button>
@@ -303,6 +316,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
 <script>
 (() => {
   const URL_ = "https://strattila90-hue.github.io/GYEREKJATEK/";
+  const APK_ = "https://github.com/strattila90-hue/GYEREKJATEK/releases/download/apk/gyerekjatek.apk";
   const $ = (id) => document.getElementById(id);
 
   // Szülői rész: csak 3 mp nyomva tartás után nyílik ki (a gyerek ne kattintson véletlenül linkre vagy beállításra)
@@ -315,8 +329,21 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
 
   // QR
   $("url").textContent = URL_;
-  try { const q = qrcode(0, "M"); q.addData(URL_); q.make(); $("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); }
-  catch { $("qr").hidden = true; }
+  // Két QR-kód: a weboldal (iPhone-on és Androidon is), és az Android alkalmazás (APK) közvetlen letöltése.
+  // A másik telefon kamerájával beolvasva azonnal megnyílik / letöltődik.
+  const QRS = {
+    web: { url: URL_, cap: "Weboldal: bármelyik telefonon megnyílik, és a kezdőképernyőre tehető.", svg: "qr-web.svg" },
+    apk: { url: APK_, cap: "Android app letöltése: beolvasás után letöltődik; telepítéskor engedélyezd az ismeretlen forrást.", svg: "qr-apk.svg" },
+  };
+  function showQr(k) {
+    const d = QRS[k];
+    document.querySelectorAll(".qrtabs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.qr === k)));
+    $("qrCap").textContent = d.cap; $("qr").setAttribute("aria-label", "QR-kód: " + d.url);
+    // saját, előre elkészített SVG: külső könyvtár és internet nélkül is megjelenik
+    $("qr").innerHTML = '<img src="' + d.svg + '" alt="" style="width:100%;height:100%;display:block">';
+  }
+  document.querySelector(".qrtabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showQr(b.dataset.qr); });
+  showQr("web");
 
   // Másolás / megosztás
   $("copy").addEventListener("click", async () => {
