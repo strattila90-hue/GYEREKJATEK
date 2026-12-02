@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Árnyékkereső</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fbf6ec">
+<style>
+/* Két nyugodt sáv: fent a halvány „fal” az árnyékokkal, lent a fű a színes tárgyakkal. Fekvő képernyőn egymás mellett. */
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;
+  padding:calc(env(safe-area-inset-top,0px) + 96px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(14px,env(safe-area-inset-left,0px))}
+.band{flex:1;display:grid;place-content:center;gap:14px;border-radius:36px;border:4px solid var(--ink);position:relative}
+#wall{background:linear-gradient(180deg,#eaf2f7,#dce9f1);box-shadow:inset 0 -10px 0 rgba(111,156,188,.15)}
+#grass{background:linear-gradient(180deg,#d7e6c8,#c4d9b2);box-shadow:inset 0 10px 0 rgba(255,255,255,.25)}
+html.land #stage{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
+.slot,.obj{width:var(--sz);height:var(--sz);display:grid;place-items:center;font-size:calc(var(--sz) * .68);line-height:1;border-radius:28px;position:relative;
+  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.slot{background:rgba(255,255,255,.45);border:3px dashed rgba(74,59,47,.25)}
+.slot .sh{filter:brightness(0) opacity(.3);transition:filter .5s ease}
+.slot.done{background:rgba(255,253,247,.85);border:3px solid var(--sage-d)}
+.slot.done .sh{filter:none}
+.obj{background:var(--paper);border:4px solid var(--ink);box-shadow:0 6px 0 rgba(74,59,47,.85);z-index:2}
+.obj.gone{visibility:hidden}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(251,246,236,.92)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900;color:var(--ink)}
+.demo{display:flex;gap:18px;font-size:64px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.demo span:first-child{filter:brightness(0) opacity(.3)}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Árnyékkereső: húzd a képet az árnyékára">
+  <section class="band" id="wall" aria-label="Árnyékok"></section>
+  <section class="band" id="grass" aria-label="Képek"></section>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start">
+  <div class="card">
+    <h1>Árnyékkereső</h1>
+    <div class="demo" aria-hidden="true"><span>🐘</span><span>👉</span><span>🐘</span></div>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$;
+// témák: kicsiknél jól megkülönböztethető formák, nagyoknál hasonlóbbak is (pl. több négylábú)
+const THEMES = [
+  [["🐘","elefánt"],["🦒","zsiráf"],["🐢","teknős"],["🐇","nyuszi"],["🦆","kacsa"],["🐌","csiga"],["🐟","hal"],["🦔","süni"]],
+  [["🍎","alma"],["🍐","körte"],["🍌","banán"],["🍇","szőlő"],["🍓","eper"],["🥕","répa"],["🍄","gomba"],["🥦","brokkoli"]],
+  [["🚗","autó"],["🚲","bicikli"],["🚂","vonat"],["⛵","vitorlás"],["🚁","helikopter"],["✈️","repülő"],["🚜","traktor"],["🛴","roller"]],
+  [["🐄","tehén"],["🐖","malac"],["🐑","bárány"],["🐓","kakas"],["🐎","ló"],["🐐","kecske"],["🐈","cica"],["🐕","kutya"]],
+  [["☂️","esernyő"],["🎈","lufi"],["⭐","csillag"],["🌙","hold"],["❤️","szív"],["🔑","kulcs"],["🎸","gitár"],["⚽","labda"]],
+];
+let round = 0, items = [], done = 0;
+
+function sizeUp() {
+  const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
+  const n = items.length, portrait = !land;
+  const cols = portrait && n > 3 ? Math.ceil(n / 2) : (land && n > 3 ? 2 : n), rows = Math.ceil(n / cols);
+  ["wall", "grass"].forEach((id) => { $(id).style.gridTemplateColumns = "repeat(" + cols + ", auto)"; });
+  const bw = land ? (innerWidth - 220) / 2 : innerWidth - 40, bh = land ? innerHeight - 50 : (innerHeight - 140) / 2;
+  const sz = Math.max(84, Math.min(170, (bw - 30) / cols - 16, (bh - 30) / rows - 16));
+  document.documentElement.style.setProperty("--sz", Math.floor(sz) + "px");
+}
+addEventListener("resize", sizeUp);
+
+function newRound() {
+  const nagy = KIT.age() === "nagy";
+  const n = nagy ? (round < 2 ? 4 : 5) : (round < 2 ? 2 : 3);
+  items = KIT.shuffle(THEMES[round % THEMES.length].slice()).slice(0, n);
+  done = 0; $("next").hidden = true;
+  const wall = $("wall"), grass = $("grass"); wall.innerHTML = ""; grass.innerHTML = "";
+  KIT.shuffle(items.slice()).forEach((it) => {
+    const s = KIT.el("div", "slot", '<span class="sh"></span>'); s.querySelector(".sh").textContent = it[0]; s.dataset.k = it[0]; s.setAttribute("aria-label", "árnyék"); wall.appendChild(s);
+  });
+  KIT.shuffle(items.slice()).forEach((it) => {
+    const o = KIT.el("div", "obj"); o.textContent = it[0]; o.dataset.k = it[0]; o.setAttribute("role", "img"); o.setAttribute("aria-label", it[1]); grass.appendChild(o);
+    KIT.drag(o, {
+      snap: 46,
+      targets: () => [...wall.querySelectorAll(".slot:not(.done)")],
+      accept: (t) => t.dataset.k === it[0],
+      onTap: () => { KIT.squish(o); KIT.sfx.pop(); KIT.say(it[1]); },
+      onDrop: (t) => {
+        o.classList.add("gone"); o.dataset.lock = "1"; t.classList.add("done"); KIT.squish(t); KIT.sfx.snap(done); KIT.say(it[1] + "!");
+        done++; if (done === items.length) finish();
+      },
+      onMiss: (t) => {
+        KIT.sfx.back();
+        if (t) { KIT.sfx.hmm(); KIT.wiggle(t); // nem baj: kicsiknél megmutatjuk a jó árnyékot
+          if (!nagy) { const ok = wall.querySelector('.slot[data-k="' + it[0] + '"]'); if (ok) { ok.classList.add("kit-hint"); setTimeout(() => ok.classList.remove("kit-hint"), 2600); } } }
+      },
+    });
+  });
+  sizeUp();
+}
+function finish() {
+  setTimeout(() => { KIT.sfx.win(); KIT.celebrate(); KIT.say("Ügyes vagy! Mindenki megtalálta az árnyékát."); }, 450);
+  setTimeout(() => { $("next").hidden = false; KIT.squish($("next")); }, 1600);
+}
+// tétlenségnél finoman megmutatjuk, melyik kép hová illik
+KIT.onIdle(() => {
+  const o = $("grass").querySelector(".obj:not(.gone)"); if (!o) return;
+  const t = $("wall").querySelector('.slot[data-k="' + o.dataset.k + '"]');
+  KIT.wiggle(o); if (t) { t.classList.add("kit-hint"); setTimeout(() => t.classList.remove("kit-hint"), 3000); }
+}, 10000);
+
+$("next").addEventListener("click", () => { round++; newRound(); });
+$("play").addEventListener("click", () => { $("start").hidden = true; newRound(); KIT.say("Húzd a képet az árnyékára!"); });
+KIT.init({ onAge: () => { if ($("start").hidden) newRound(); } });
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>

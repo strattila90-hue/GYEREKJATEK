@@ -1,0 +1,281 @@
+// Gyerekjáték – közös játékkészlet az új játékokhoz (Árnyékkereső, Számoló Mókus, Mintasor, Párkereső).
+// Alapelvek: nyugodt, kiszámítható jelenetek; nincs büntetés, nincs időzítő, nincs pontgyűjtés;
+// meleg pasztell színek; legalább 80 px-es célpontok; mágneses ráhúzás; egyszerre csak egy ujj húz (a tenyér nem zavar);
+// marimbaszerű, halk hangok; a beállítások (korosztály, hang, zene) csak szülői kapu mögött.
+//
+// Használat: <script src="../kit.js"></script>, majd KIT.init({ title, onAge }) és KIT.drag(el, {...}).
+(function () {
+  "use strict";
+  var KIT = (window.KIT = {});
+  var reduced = false;
+  try { reduced = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (_) {}
+  KIT.reduced = reduced;
+
+  /* ---------- tárolás ---------- */
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) { return null; } }
+  KIT.store = store;
+  KIT.age = function () { return store("gyj_kor") === "nagy" ? "nagy" : "kicsi"; };
+  KIT.setAge = function (a) { store("gyj_kor", a === "nagy" ? "nagy" : "kicsi"); };
+  var sndOn = store("gyj_hang") !== "off", musicOn = store("gyj_zene") === "on";
+  window.GYJ_mute = function () { return !sndOn; };
+  window.GYJ_ownTap = true; // a készlet maga ad hangot a gombokra
+
+  /* ---------- véletlen, segédek ---------- */
+  KIT.shuffle = function (a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  KIT.pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  KIT.$ = function (id) { return document.getElementById(id); };
+  KIT.el = function (tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  KIT.wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  /* ---------- hang: marimba / xilofon jellegű, halk ---------- */
+  var AC = null, master = null, musicBus = null;
+  function audio() {
+    if (!AC) {
+      var A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+      AC = new A(); master = AC.createGain(); master.gain.value = 0.55;
+      // lágyító szűrő: elveszi az éles felhangokat
+      var lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 4200;
+      master.connect(lp); lp.connect(AC.destination);
+      musicBus = AC.createGain(); musicBus.gain.value = 0.18; musicBus.connect(master);
+    }
+    if (AC.state === "suspended") AC.resume().catch(function () {});
+    return AC;
+  }
+  KIT.audio = audio;
+  document.addEventListener("visibilitychange", function () { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });
+  // marimbahang: alaphang + 4× felhang gyors lecsengéssel
+  function note(f, at, dur, vol, bus) {
+    var a = audio(); if (!a || !sndOn) return;
+    var t = a.currentTime + (at || 0), d = dur || 0.5, v = vol || 0.22;
+    [[1, v], [3.98, v * 0.22], [9.9, v * 0.05]].forEach(function (p, i) {
+      var o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = f * p[0];
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p[1], t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (i ? d * 0.35 : d));
+      o.connect(g); g.connect(bus || master); o.start(t); o.stop(t + d + 0.05);
+    });
+  }
+  KIT.note = note;
+  // C-dúr pentaton: mindig harmonikus
+  var PENTA = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 1047];
+  KIT.PENTA = PENTA;
+  KIT.sfx = {
+    tap: function () { note(587, 0, 0.25, 0.12); },
+    pick: function () { note(523, 0, 0.3, 0.14); note(784, 0.05, 0.3, 0.08); },
+    // jó helyre került: emelkedő hármashangzat
+    snap: function (i) { var b = (i || 0) % 3; note(PENTA[3 + b], 0, 0.5, 0.18); note(PENTA[5 + b], 0.09, 0.5, 0.15); note(PENTA[7 + b], 0.18, 0.7, 0.13); },
+    // nem oda való: semleges, kérdő „hmm?” (nem bántó, nem ereszkedő)
+    hmm: function () { note(392, 0, 0.35, 0.1); note(440, 0.16, 0.45, 0.1); },
+    // visszacsúszás a helyére
+    back: function () { note(330, 0, 0.3, 0.08); },
+    pop: function () { note(659, 0, 0.3, 0.12); },
+    count: function (n) { note(PENTA[Math.min(PENTA.length - 1, 2 + n)], 0, 0.45, 0.16); },
+    win: function () { [0, 2, 4, 5, 7].forEach(function (k, i) { note(PENTA[k + 2], i * 0.14, 0.7, 0.14); }); note(PENTA[9], 0.75, 1.2, 0.1); },
+    flip: function () { note(440, 0, 0.2, 0.08); note(660, 0.04, 0.2, 0.05); },
+  };
+  // halk háttérzene (alapból kikapcsolva): lassú, véletlen pentaton dallam
+  var musicT = 0;
+  function musicTick() {
+    clearTimeout(musicT);
+    if (!musicOn || !sndOn || document.hidden) { musicT = setTimeout(musicTick, 2000); return; }
+    if (AC) { var n = PENTA[Math.floor(Math.random() * 6)]; note(n / 2, 0, 1.6, 0.16, musicBus); if (Math.random() < 0.5) note(n, 0.6, 1.4, 0.08, musicBus); }
+    musicT = setTimeout(musicTick, 1800 + Math.random() * 1600);
+  }
+  musicTick();
+
+  /* ---------- beszéd (magyar hang, ha van a készüléken) ---------- */
+  var huVoice = null;
+  function pickVoice() { try { var vs = speechSynthesis.getVoices(); huVoice = vs.filter(function (v) { return /^hu(-|_|$)/i.test(v.lang); })[0] || null; } catch (_) { huVoice = null; } }
+  try { pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (_) {}
+  KIT.say = function (text) {
+    if (!sndOn) return; if (!huVoice) pickVoice(); if (!huVoice) return;
+    try { var u = new SpeechSynthesisUtterance(text); u.voice = huVoice; u.lang = huVoice.lang; u.pitch = 1.15; u.rate = 0.82; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (_) {}
+  };
+  KIT.NUM = ["nulla", "egy", "kettő", "három", "négy", "öt", "hat", "hét", "nyolc", "kilenc", "tíz"];
+
+  /* ---------- stílus ---------- */
+  var css = [
+    ":root{--cream:#fbf6ec;--paper:#fffdf7;--ink:#4a3b2f;--ink2:#7a6655;--sage:#a8c3a0;--sage-d:#6e8f6a;--ochre:#e9bf63;--terra:#d98a6c;--sky:#a9cce3;--sky-d:#6f9cbc;--lav:#c3b4d9;--rose:#e8a9a3;",
+    "--font:'Nunito','Quicksand','Baloo 2','Arial Rounded MT Bold',system-ui,sans-serif;color-scheme:light}",
+    "html,body{margin:0;height:100%;overflow:hidden;background:var(--cream);color:var(--ink);font-family:var(--font)}",
+    // finom papírtextúra (SVG zaj), nagyon halványan
+    "body{background-image:radial-gradient(rgba(122,102,85,.06) 1px,transparent 1.2px),radial-gradient(rgba(122,102,85,.04) 1px,transparent 1.2px);background-size:22px 22px,13px 13px;background-position:0 0,7px 9px}",
+    "[hidden]{display:none!important}",
+    ".kit-top{position:fixed;z-index:50;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}",
+    ".kit-top>*{pointer-events:auto}",
+    ".kit-btn{appearance:none;border:4px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:999px;font:800 20px var(--font);cursor:pointer;box-shadow:0 5px 0 var(--ink);transition:transform .12s ease,box-shadow .12s ease;touch-action:manipulation;min-width:72px;min-height:72px;display:inline-grid;place-items:center;padding:0 18px}",
+    ".kit-btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}",
+    ".kit-btn:focus-visible{outline:4px solid var(--sky-d);outline-offset:3px}",
+    ".kit-round{width:72px;height:72px;padding:0;border-radius:50%}",
+    ".kit-round svg{width:38px;height:38px}",
+    ".kit-gear{background:#efe6d6;opacity:.85}",
+    // szülői panel
+    ".kit-sheet{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:rgba(60,45,30,.4)}",
+    ".kit-panel{background:var(--paper);border:4px solid var(--ink);border-radius:32px;box-shadow:0 8px 0 var(--ink);padding:20px 22px 22px;max-width:440px;width:100%;box-sizing:border-box;max-height:calc(100% - 20px);overflow:auto}",
+    ".kit-panel h2{margin:0 0 12px;font-size:26px}",
+    ".kit-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:2px dashed #e4d8c4;font-weight:700;font-size:18px}",
+    ".kit-seg{display:flex;gap:8px}",
+    ".kit-seg button{appearance:none;border:3px solid var(--ink);background:#fff;border-radius:18px;padding:8px 12px;min-height:56px;min-width:64px;font:800 16px var(--font);color:var(--ink);cursor:pointer;line-height:1.1}",
+    ".kit-seg button small{display:block;font-weight:600;font-size:12px;color:var(--ink2)}",
+    ".kit-seg button[aria-pressed=true]{background:var(--sage)}",
+    ".kit-close{margin-top:14px;width:100%;background:var(--sage)}",
+    ".kit-note{font-size:14px;line-height:1.4;color:var(--ink2);margin:10px 0 0}",
+    // mikroanimációk
+    "@keyframes kit-squish{0%{transform:scale(1,1)}30%{transform:scale(1.14,.86)}55%{transform:scale(.92,1.08)}80%{transform:scale(1.03,.97)}100%{transform:scale(1,1)}}",
+    ".kit-squish{animation:kit-squish .45s ease}",
+    "@keyframes kit-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}",
+    ".kit-wiggle{animation:kit-wiggle .5s ease 2}",
+    "@keyframes kit-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}",
+    ".kit-hint{animation:kit-breathe 1.6s ease-in-out infinite}",
+    ".kit-drag{touch-action:none;cursor:grab;will-change:transform}",
+    ".kit-lift{z-index:40!important;cursor:grabbing;filter:drop-shadow(0 12px 10px rgba(74,59,47,.25))}",
+    // ünneplés: lassan felszálló csillagok és szívecskék
+    ".kit-float{position:fixed;z-index:60;pointer-events:none;font-size:42px;animation:kit-rise 2.6s ease-out forwards}",
+    "@keyframes kit-rise{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translateY(-38vh) scale(1.1)}}",
+    "@media (prefers-reduced-motion:reduce){.kit-squish,.kit-wiggle,.kit-hint{animation:none}.kit-float{animation-duration:1.2s}}",
+    "@media (min-width:768px) and (min-height:600px){.kit-btn{min-width:84px;min-height:84px}.kit-round{width:84px;height:84px}.kit-round svg{width:44px;height:44px}}",
+  ].join("\n");
+  var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+  if (!document.querySelector('link[href*="Nunito"]')) {
+    var lk = document.createElement("link"); lk.rel = "stylesheet"; lk.href = "https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap"; document.head.appendChild(lk);
+  }
+
+  KIT.squish = function (el) { if (!el) return; el.classList.remove("kit-squish"); void el.offsetWidth; el.classList.add("kit-squish"); };
+  KIT.wiggle = function (el) { if (!el) return; el.classList.remove("kit-wiggle"); void el.offsetWidth; el.classList.add("kit-wiggle"); };
+  KIT.celebrate = function (x, y, items) {
+    var list = items || ["⭐", "💛", "🌼", "⭐", "🫧", "💚"], W = innerWidth;
+    x = x == null ? W / 2 : x; y = y == null ? innerHeight * 0.55 : y;
+    list.forEach(function (ch, i) {
+      var e = KIT.el("div", "kit-float", ch);
+      e.style.left = Math.max(10, Math.min(W - 60, x - 21 + (i - list.length / 2) * 46 + (Math.random() - 0.5) * 30)) + "px";
+      e.style.top = (y + (Math.random() - 0.5) * 40) + "px"; e.style.animationDelay = (i * 0.12) + "s";
+      document.body.appendChild(e); setTimeout(function () { e.remove(); }, 3400 + i * 120);
+    });
+  };
+
+  /* ---------- felső sáv: házikó (kilépés) és fogaskerék (szülői beállítások) ---------- */
+  var ICON_HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="#4a3b2f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>';
+  var ICON_GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="#4a3b2f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg>';
+  var opts = {};
+  KIT.init = function (o) {
+    opts = o || {};
+    var top = KIT.el("div", "kit-top");
+    var home = KIT.el("a", "kit-btn kit-round", ICON_HOME); home.href = "../"; home.setAttribute("aria-label", "Vissza a játékokhoz"); home.setAttribute("data-gyj-home", "");
+    var gear = KIT.el("button", "kit-btn kit-round kit-gear", ICON_GEAR); gear.type = "button"; gear.setAttribute("aria-label", "Szülői beállítások (3 mp nyomva tartás)");
+    gear.addEventListener("click", function () {
+      audio();
+      if (window.GYJ_parent) window.GYJ_parent(openSettings, "Beállítások", "Csak szülőknek: tartsd nyomva a sárga gombot 3 másodpercig.");
+      else openSettings();
+    });
+    top.appendChild(home); top.appendChild(gear); document.body.appendChild(top);
+    // első érintéskor a hang elindul (böngésző-szabály)
+    addEventListener("pointerdown", function () { audio(); }, { once: true, capture: true });
+    document.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest && e.target.closest("button,.kit-btn"); if (b && !b.closest("[data-gyj-home]") && !b.closest("#gyjGate") && !b.closest("[data-kit-nosnd]")) KIT.sfx.tap();
+    }, true);
+  };
+
+  function openSettings() {
+    var sh = KIT.el("div", "kit-sheet"); sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", "Szülői beállítások");
+    var age = KIT.age();
+    sh.innerHTML = '<div class="kit-panel"><h2>Beállítások</h2>' +
+      '<div class="kit-row"><span>Korosztály</span><div class="kit-seg" data-k="kor">' +
+      '<button type="button" data-v="kicsi">Kicsi<small>2–4 év</small></button><button type="button" data-v="nagy">Nagy<small>5–7 év</small></button></div></div>' +
+      '<div class="kit-row"><span>Hangok és beszéd</span><div class="kit-seg" data-k="hang"><button type="button" data-v="on">Be</button><button type="button" data-v="off">Ki</button></div></div>' +
+      '<div class="kit-row"><span>Halk háttérzene</span><div class="kit-seg" data-k="zene"><button type="button" data-v="on">Be</button><button type="button" data-v="off">Ki</button></div></div>' +
+      (opts.note ? '<p class="kit-note"></p>' : "") +
+      '<p class="kit-note">A korosztály minden új játékban érvényes. Nincs időzítő, nincs pontszám, nincs reklám, és semmilyen adat nem hagyja el a készüléket.</p>' +
+      '<button type="button" class="kit-btn kit-close">Kész</button></div>';
+    if (opts.note) sh.querySelector(".kit-note").textContent = opts.note;
+    function mark() {
+      sh.querySelectorAll(".kit-seg").forEach(function (g) {
+        var cur = g.dataset.k === "kor" ? KIT.age() : g.dataset.k === "hang" ? (sndOn ? "on" : "off") : (musicOn ? "on" : "off");
+        g.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === cur)); });
+      });
+    }
+    sh.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".kit-seg button");
+      if (b) {
+        var k = b.parentNode.dataset.k, v = b.dataset.v;
+        if (k === "kor") KIT.setAge(v);
+        if (k === "hang") { sndOn = v === "on"; store("gyj_hang", v); if (!sndOn) try { speechSynthesis.cancel(); } catch (_) {} }
+        if (k === "zene") { musicOn = v === "on"; store("gyj_zene", v); musicTick(); }
+        mark(); return;
+      }
+      if (e.target === sh || (e.target.closest && e.target.closest(".kit-close"))) {
+        sh.remove(); if (KIT.age() !== age && opts.onAge) opts.onAge(KIT.age());
+      }
+    });
+    mark(); document.body.appendChild(sh);
+  }
+
+  /* ---------- húzás mágneses ráhúzással ----------
+     KIT.drag(el, {
+       targets: () => [elemek],          // lehetséges célok
+       accept: (target) => bool,         // jó-e ez a cél
+       onDrop: (target) => {},           // a ráhúzó animáció után
+       onMiss: (target|null) => {},      // rossz helyre vagy sehova: az elem visszarugózik
+       onTap: () => {},                  // csak megérintette (nem húzta)
+       snap: 44                          // ennyi px-en belül „mágnesként” a helyére ugrik
+     })
+     Egyszerre csak egy ujj húzhat; a további érintéseket (pl. tenyér a képernyő szélén) figyelmen kívül hagyja. */
+  var active = null;
+  KIT.busy = function () { return !!active; };
+  function center(r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  KIT.drag = function (el, o) {
+    el.classList.add("kit-drag");
+    var sx = 0, sy = 0, moved = false, base = "";
+    function release(e, cancel) {
+      if (!active || active.el !== el || (e && e.pointerId !== active.id)) return;
+      active = null; el.classList.remove("kit-lift");
+      try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+      var dx = e ? e.clientX - sx : 0, dy = e ? e.clientY - sy : 0;
+      if (!moved && !cancel) { el.style.transition = "transform .25s ease"; el.style.transform = base; if (o.onTap) o.onTap(); return; }
+      var c = center(el.getBoundingClientRect()), best = null, bd = 1e9, snap = o.snap == null ? 44 : o.snap;
+      if (!cancel) (o.targets ? o.targets() : []).forEach(function (t) {
+        var r = t.getBoundingClientRect(), tc = center(r), d = Math.hypot(c.x - tc.x, c.y - tc.y);
+        // a cél téglalapja a „mágnes” sugárral megnövelve
+        var inside = c.x > r.left - snap && c.x < r.right + snap && c.y > r.top - snap && c.y < r.bottom + snap;
+        if (inside && d < bd) { bd = d; best = t; }
+      });
+      if (best && (!o.accept || o.accept(best))) {
+        var tc = center(best.getBoundingClientRect());
+        el.style.transition = reduced ? "none" : "transform .3s cubic-bezier(.3,1.35,.5,1)";
+        el.style.transform = "translate(" + (dx + tc.x - c.x) + "px," + (dy + tc.y - c.y) + "px)";
+        var done = false, fin = function () { if (done) return; done = true; el.style.transition = "none"; el.style.transform = base; if (o.onDrop) o.onDrop(best); };
+        el.addEventListener("transitionend", fin, { once: true }); setTimeout(fin, reduced ? 0 : 380);
+      } else {
+        // lágy, rugalmas visszacsúszás a kiinduló helyre
+        el.style.transition = reduced ? "none" : "transform .55s cubic-bezier(.25,1.45,.45,1)";
+        el.style.transform = base;
+        if (o.onMiss) o.onMiss(best); else KIT.sfx.back();
+      }
+    }
+    el.addEventListener("pointerdown", function (e) {
+      if (active || el.dataset.lock === "1" || (e.button && e.button > 0)) return;
+      e.preventDefault(); audio();
+      active = { id: e.pointerId, el: el }; sx = e.clientX; sy = e.clientY; moved = false; base = "";
+      el.style.transition = "none"; el.classList.add("kit-lift");
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      if (o.onPick) o.onPick(); else KIT.sfx.pick();
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (!active || active.el !== el || e.pointerId !== active.id) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) > 9) moved = true;
+      el.style.transform = "translate(" + dx + "px," + dy + "px) scale(1.1)";
+    });
+    el.addEventListener("pointerup", function (e) { release(e, false); });
+    el.addEventListener("pointercancel", function (e) { release(e, true); });
+    el.addEventListener("lostpointercapture", function (e) { if (active && active.el === el && e.pointerId === active.id) release(e, !moved); });
+  };
+  // ha az app háttérbe kerül húzás közben, az elem visszamegy
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && active) { var el = active.el; active = null; el.classList.remove("kit-lift"); el.style.transition = "transform .3s ease"; el.style.transform = ""; }
+  });
+
+  /* ---------- tétlenségi segítség: ha a gyerek egy ideig nem csinál semmit, finoman megmutatjuk ---------- */
+  var idleT = 0, idleFn = null, idleMs = 9000;
+  function poke() { clearTimeout(idleT); if (idleFn) idleT = setTimeout(function () { if (idleFn && !active) idleFn(); poke(); }, idleMs); }
+  KIT.onIdle = function (fn, ms) { idleFn = fn; idleMs = ms || 9000; poke(); };
+  addEventListener("pointerdown", poke, true);
+})();

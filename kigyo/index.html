@@ -96,7 +96,7 @@ h1{margin:0;font-size:clamp(46px,12vw,66px);line-height:.95;color:#5fcf4f;-webki
 
 <div class="overlay" id="over" hidden>
   <div class="panel">
-    <h1 id="overT">Vége!</h1>
+    <h1 id="overT">Szép volt!</h1>
     <p id="overP" style="margin:0;font-size:24px;font-weight:800"></p>
     <div class="row">
       <button class="btn big" id="again" type="button">Újra</button>
@@ -193,7 +193,7 @@ const sfx = {
   hiss() { noise(0.5, { type: "highpass", f: 4500, vol: 0.07 }); },
   chomp() { noise(0.06, { f: 1800, vol: 0.2 }); noise(0.06, { at: 0.11, f: 1400, vol: 0.16 }); tone(300, 0.12, { to: 160, vol: 0.18, at: 0.02 }); },
   yum(i) { const n = [523, 587, 659, 784, 880, 1047, 1175][i % 7]; tone(n, 0.16, { type: "triangle", vol: 0.14, at: 0.1 }); tone(n * 1.5, 0.22, { type: "triangle", vol: 0.08, at: 0.18 }); },
-  wrong() { tone(330, 0.13, { type: "triangle", vol: 0.13 }); tone(262, 0.22, { type: "triangle", vol: 0.13, at: 0.13 }); },
+  wrong() { tone(392, 0.3, { vol: 0.11 }); tone(440, 0.36, { vol: 0.11, at: 0.15 }); }, // kérdő „hmm?”, nem bántó ereszkedő hang
   bump() { tone(140, 0.18, { to: 70, vol: 0.28 }); noise(0.1, { f: 600, vol: 0.12 }); },
   ouch() { tone(700, 0.12, { to: 400, vol: 0.13, type: "triangle" }); tone(520, 0.2, { to: 300, vol: 0.12, type: "triangle", at: 0.12 }); },
   boing() { tone(220, 0.25, { to: 620, vol: 0.15 }); },
@@ -519,7 +519,7 @@ function retroUpdate(dt) {
 }
 function retroOver() {
   const rec = R.score > R.best; if (rec) { R.best = R.score; store("kigyo-rekord", R.best); }
-  setTimeout(() => { $("overT").textContent = rec ? "Új rekord!" : "Vége!"; $("overP").textContent = "Pont: " + R.score + "  ·  Rekord: " + R.best; $("over").hidden = false; speak(rec ? "Új rekord! " + R.score + " pont!" : R.score + " pont!"); }, 700);
+  setTimeout(() => { $("overT").textContent = rec ? "Új rekord!" : "Szép volt!"; $("overP").textContent = "Pont: " + R.score + "  ·  Rekord: " + R.best; $("over").hidden = false; speak(rec ? "Új rekord! " + R.score + " pont!" : R.score + " pont!"); }, 700);
 }
 function retroDraw(c) {
   const bg = "#c7f0d8", fg = "#43523d"; c.fillStyle = "#8fa889"; c.fillRect(0, 0, W, H);

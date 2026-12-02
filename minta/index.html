@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Mintasor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fbf6ec">
+<style>
+/* Fent egy fa léc, rajta zsinóron a gyöngysor (a hiányzó helyek szaggatott körök); lent a választható gyöngyök egy tálban. */
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:26px;box-sizing:border-box;
+  padding:calc(env(safe-area-inset-top,0px) + 96px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(14px,env(safe-area-inset-left,0px))}
+html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
+#row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;row-gap:22px;padding:22px 16px;background:linear-gradient(180deg,#f1dcb8,#e4c79a);
+  border:4px solid var(--ink);border-radius:36px;box-shadow:0 7px 0 var(--ink)}
+.b{width:var(--b);height:var(--b);position:relative;display:grid;place-items:center;margin:0 4px}
+.b::before{content:"";position:absolute;left:-8px;right:-8px;top:50%;height:5px;margin-top:-2.5px;background:#8a6a4a;border-radius:3px;z-index:0}
+.b>.g{position:relative;z-index:1}
+.gap{border-radius:50%;}
+.gap::after{content:"";position:absolute;inset:6%;border:4px dashed rgba(74,59,47,.45);border-radius:50%;background:rgba(255,253,247,.75);z-index:1}
+.gap.next::after{border-color:var(--sky-d);background:#fffdf7}
+#tray{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;padding:18px;background:linear-gradient(180deg,#d7e6c8,#c4d9b2);border:4px solid var(--ink);border-radius:36px;align-self:center;min-width:min(520px,100%);box-sizing:border-box}
+.choice{width:var(--c);height:var(--c);display:grid;place-items:center;border-radius:28px;background:rgba(255,253,247,.75);z-index:2;position:relative}
+/* gyöngy alakok: lekerekített, puha formák, finom fénnyel */
+.g{width:78%;height:78%;background:var(--col);box-shadow:inset -6px -8px 0 rgba(0,0,0,.12),inset 6px 6px 0 rgba(255,255,255,.35);border:3px solid var(--ink)}
+.g.kor{border-radius:50%}
+.g.negyzet{border-radius:24%}
+.g.harom{border:0;clip-path:polygon(50% 4%,97% 92%,3% 92%);border-radius:0;box-shadow:inset 0 -10px 0 rgba(0,0,0,.12);filter:drop-shadow(0 0 0 var(--ink))}
+.g.rombusz{border-radius:18%;transform:rotate(45deg) scale(.8)}
+.g.csepp{border-radius:50% 50% 50% 8%;transform:rotate(-45deg) scale(.92)}
+.lit{animation:lit .5s ease}
+@keyframes lit{0%{transform:scale(1)}40%{transform:scale(1.22) translateY(-8px)}100%{transform:scale(1)}}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(251,246,236,.94)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
+#start .demo{display:flex;gap:10px}
+#start .demo .g{width:44px;height:44px}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Mintasor: mi jön a sorban?">
+  <section id="row" aria-label="gyöngysor"></section>
+  <section id="tray" aria-label="választható gyöngyök"></section>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start">
+  <div class="card">
+    <h1>Mintasor</h1>
+    <div class="demo" aria-hidden="true">
+      <div class="g kor" style="--col:#d98a6c"></div><div class="g kor" style="--col:#7fa7c9"></div><div class="g kor" style="--col:#d98a6c"></div><div class="g kor" style="--col:#7fa7c9"></div>
+    </div>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$;
+// meleg, de jól megkülönböztethető színek (színtévesztőknek is segít, hogy nagyoknál az alak is más)
+const COLS = [["#d98a6c", "piros"], ["#7fa7c9", "kék"], ["#e8bf55", "sárga"], ["#8fb685", "zöld"], ["#a993cf", "lila"], ["#e3a0ae", "rózsaszín"]];
+const SHAPES = [["kor", "kör"], ["negyzet", "négyzet"], ["harom", "háromszög"], ["csepp", "csepp"], ["rombusz", "rombusz"]];
+// minta-típusok: kicsiknek AB, nagyoknak összetettebbek is
+const KIDS = [[0, 1]], BIG = [[0, 1], [0, 1, 2], [0, 0, 1], [0, 1, 1], [0, 0, 1, 1], [0, 1, 2, 1]];
+let round = 0, seq = [], gaps = [], units = [], nagy = false, filled = 0;
+
+function layout() {
+  const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
+  const L = seq.length || 6, avail = land ? innerWidth - 240 : innerWidth - 60;
+  const perRow = land || L <= 5 ? L : Math.ceil(L / 2), rows = Math.ceil(L / perRow);
+  const vh = land ? innerHeight * 0.42 : (innerHeight - 160) * 0.45;
+  const b = Math.max(64, Math.min(120, avail / perRow - 14, vh / rows - 30));
+  document.documentElement.style.setProperty("--b", Math.floor(b) + "px");
+  const n = $("tray").children.length || 2;
+  document.documentElement.style.setProperty("--c", Math.floor(Math.max(84, Math.min(130, (avail - 40) / n - 24, land ? innerHeight * 0.32 : 130))) + "px");
+}
+addEventListener("resize", layout);
+function bead(u) { const g = KIT.el("div", "g " + u.shape[0]); g.style.setProperty("--col", u.col[0]); return g; }
+function name(u) { return nagy ? u.col[1] + " " + u.shape[1] : u.col[1]; }
+
+function newRound() {
+  nagy = KIT.age() === "nagy"; filled = 0; $("next").hidden = true;
+  const pat = nagy ? (round < 2 ? KIT.pick(BIG.slice(0, 3)) : KIT.pick(BIG)) : KIDS[0];
+  const k = Math.max(...pat) + 1, cols = KIT.shuffle(COLS.slice()), shapes = KIT.shuffle(SHAPES.slice());
+  // kicsiknél csak a szín változik (mindig kör); nagyoknál szín és alak együtt
+  units = []; for (let i = 0; i < k; i++) units.push({ id: i, col: cols[i], shape: nagy ? shapes[i] : SHAPES[0] });
+  const reps = nagy ? (pat.length >= 4 ? 2 : 3) : 3;
+  seq = []; for (let r = 0; r < reps; r++) pat.forEach((p) => seq.push(units[p]));
+  // a hiányzó helyek: kicsiknél az utolsó; nagyoknál az utolsó egy-kettő, később a közepén is
+  gaps = [seq.length - 1];
+  if (nagy && round >= 1) gaps.unshift(seq.length - 2);
+  if (nagy && round >= 3 && Math.random() < 0.5) gaps = [Math.floor(seq.length / 2), seq.length - 1];
+  const row = $("row"); row.innerHTML = "";
+  seq.forEach((u, i) => {
+    const b = KIT.el("div", "b"); b.dataset.i = i;
+    if (gaps.includes(i)) { b.classList.add("gap"); b.dataset.want = u.id; } else { b.appendChild(bead(u)); b.addEventListener("click", () => { KIT.squish(b.firstChild); KIT.note(KIT.PENTA[3 + u.id * 2], 0, 0.5, 0.16); }); }
+    row.appendChild(b);
+  });
+  markNext();
+  // választék: a minta egységei, nagyoknál egy „csaló” is
+  const opts = units.slice(); if (nagy || round >= 2) { const extra = { id: 9, col: cols[k], shape: nagy ? shapes[k] : SHAPES[0] }; opts.push(extra); }
+  const tray = $("tray"); tray.innerHTML = "";
+  KIT.shuffle(opts).forEach((u) => {
+    const c = KIT.el("div", "choice"); c.appendChild(bead(u)); c.setAttribute("role", "img"); c.setAttribute("aria-label", name(u)); tray.appendChild(c);
+    KIT.drag(c, {
+      snap: 48,
+      targets: () => [...row.querySelectorAll(".gap")],
+      accept: (t) => +t.dataset.want === u.id,
+      onTap: () => tryTap(c, u),
+      onDrop: (t) => place(t, u),
+      onMiss: (t) => { KIT.sfx.back(); if (t) wrong(t); },
+    });
+  });
+  layout();
+  setTimeout(() => KIT.say("Mi jön a sorban?"), 300);
+}
+function markNext() { $("row").querySelectorAll(".gap").forEach((g, i) => g.classList.toggle("next", i === 0)); }
+// koppintás: a következő üres helyre próbálja tenni (a 2–4 éveseknek könnyebb, mint húzni)
+function tryTap(c, u) {
+  const t = $("row").querySelector(".gap"); if (!t) return;
+  if (+t.dataset.want === u.id) {
+    const r1 = c.getBoundingClientRect(), r2 = t.getBoundingClientRect();
+    c.style.transition = KIT.reduced ? "none" : "transform .4s cubic-bezier(.3,1.3,.5,1)";
+    c.style.transform = "translate(" + (r2.left + r2.width / 2 - r1.left - r1.width / 2) + "px," + (r2.top + r2.height / 2 - r1.top - r1.height / 2) + "px)";
+    c.dataset.lock = "1"; setTimeout(() => { c.style.transition = "none"; c.style.transform = ""; c.dataset.lock = "0"; place(t, u); }, KIT.reduced ? 0 : 420);
+  } else { KIT.wiggle(c); wrong(t); }
+}
+function wrong(t) { KIT.sfx.hmm(); KIT.wiggle(t); readAlong(t); }
+function readAlong(t) {
+  // segítség: a gyerekkel együtt „felolvassuk” a sort az üres helyig
+  const i = +t.dataset.i, from = Math.max(0, i - (nagy ? 4 : 2));
+  $("row").querySelectorAll(".b").forEach((b, j) => { if (j >= from && j < i && b.firstChild) setTimeout(() => { b.firstChild.classList.remove("lit"); void b.offsetWidth; b.firstChild.classList.add("lit"); KIT.note(KIT.PENTA[3 + seq[j].id * 2], 0, 0.45, 0.14); }, (j - from) * 420 + 300); });
+}
+function place(t, u) {
+  t.classList.remove("gap", "next"); t.appendChild(bead(u)); KIT.squish(t.firstChild); KIT.sfx.snap(filled); KIT.say(name(u));
+  t.addEventListener("click", () => { KIT.squish(t.firstChild); KIT.note(KIT.PENTA[3 + u.id * 2], 0, 0.5, 0.16); });
+  filled++; markNext();
+  if (!$("row").querySelector(".gap")) setTimeout(finish, 600);
+}
+// a kész sor eljátssza a mintát dallamként (a minta = zene)
+async function finish() {
+  const bs = [...$("row").querySelectorAll(".b")];
+  for (let j = 0; j < bs.length; j++) { const g = bs[j].firstChild; if (g) { g.classList.remove("lit"); void g.offsetWidth; g.classList.add("lit"); } KIT.note(KIT.PENTA[3 + seq[j].id * 2], 0, 0.5, 0.16); await KIT.wait(KIT.reduced ? 150 : 330); }
+  KIT.celebrate(); KIT.say("Ügyes! Kész a gyöngysor!");
+  setTimeout(() => { $("next").hidden = false; KIT.squish($("next")); }, 900);
+}
+KIT.onIdle(() => { const t = $("row").querySelector(".gap"); if (t) { KIT.wiggle(t); readAlong(t); } }, 12000);
+$("next").addEventListener("click", () => { round++; newRound(); });
+$("play").addEventListener("click", () => { $("start").hidden = true; newRound(); });
+KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>
