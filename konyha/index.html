@@ -51,7 +51,10 @@ html.gyj-tablet .round{width:72px;height:72px} html.gyj-tablet .round svg{width:
 html.gyj-tablet .nav{font-size:15px;max-width:140px} html.gyj-tablet .nav i{width:66px;height:58px;border-radius:18px} html.gyj-tablet .nav i svg{width:42px;height:42px}
 html.gyj-tablet #say{font-size:26px;top:calc(env(safe-area-inset-top,0px) + 16px);max-width:min(640px,calc(100% - 240px))}
 html.gyj-phone.gyj-landscape #say{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 58px);max-width:calc(100% - 40px)}
-html.gyj-phone.gyj-portrait #say{top:calc(env(safe-area-inset-top,0px) + 76px);max-width:calc(100% - 24px)}
+/* Álló képernyőn a buborék a gombsor ALATT van, és a konyha (polcok) csak alatta kezdődik (layoutAll: TOPH),
+   így nem takarja el sem a polcon lévő dolgokat, sem a villany/hang gombot. */
+html.gyj-portrait #say{top:calc(env(safe-area-inset-top,0px) + 92px);width:calc(100% - 20px);max-width:600px;font-size:16px;line-height:1.2;padding:4px 12px}
+html.gyj-tablet.gyj-portrait #say{top:calc(env(safe-area-inset-top,0px) + 108px);font-size:22px}
 </style>
 </head>
 <body>
@@ -1302,6 +1305,8 @@ function layoutAll() {
   DPR = Math.min(devicePixelRatio || 1, 2); const oW = W, oS = s; W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   portrait = H > W * 1.05; tablet = Math.min(W, H) >= 600; phoneL = !tablet && !portrait;
   const nr = $("nav").getBoundingClientRect(); SB = nr.top || H - 70; TOPH = tablet ? 100 : portrait ? 74 : 4;
+  // álló képernyőn hely a buboréknak a gombsor alatt (a házikó gomb alja + buborék kb. 3 sora); a vízszintes méret úgyis szűkebb
+  if (portrait) { const hb = $("home").getBoundingClientRect(); TOPH = Math.max(TOPH, (hb.bottom || 80) + (tablet ? 96 : 112)); }
   s = clamp(Math.min(W / (portrait ? 10.5 : 15.5), (SB - TOPH) / (portrait ? 10.5 : phoneL ? 7.4 : 8.4)), 24, 84);
   for (const id of STIDS) { const st = ST[id], oCy = st.cy; shelfLayout(st);
     st.cy = clamp(Math.max(st.sh.y1 + s * st.app, TOPH + (SB - TOPH) * (st.cyF || (portrait ? 0.6 : 0.62))), st.sh.y1 + s * 2.4, SB - s * (st.cyF ? 3.2 : 2));
