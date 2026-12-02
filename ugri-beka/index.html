@@ -578,6 +578,14 @@ function onTap(sx, sy){
   }
   let tx, ty;
   if(best){ tx = best.x; ty = best.y; }
+  else if(MODE === 'kicsi'){
+    // Kicsiknél a vízre (vagy a képernyő szélére, pl. tenyérrel) koppintás nem ejti vízbe a békát:
+    // csak brekeg, és a legközelebbi elérhető levél finoman megbillen, hogy mutassa, hová lehet ugrani.
+    frog.puff = 1; sfxCroak(); let np = null, nd = 1e9;
+    for(const p of pads){ const dF = dist(frog.x,frog.y,p.cx,p.cy); if(p !== frog.pad && dF < MAXJ + p.r && dist(wx,wy,p.cx,p.cy) < nd){ nd = dist(wx,wy,p.cx,p.cy); np = p; } }
+    if(np){ np.bob = 1; addRipple(np.cx, np.cy, np.r + 26, 3); }
+    return;
+  }
   else { const dx = wx-frog.x, dy = wy-frog.y, d = Math.hypot(dx,dy); if(d < 8) return; const m = Math.min(d, MAXJ); tx = frog.x+dx/d*m; ty = frog.y+dy/d*m; }
   startJump(clamp(tx, 30, 370), ty, dur);
 }

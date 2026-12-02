@@ -31,8 +31,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--room);color:var(
 .btn{appearance:none;border:4px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;font-family:var(--font-display);font-weight:800;cursor:pointer;box-shadow:0 5px 0 var(--ink);transition:transform .08s;text-decoration:none}
 .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .btn:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
-.round{width:54px;height:54px;display:grid;place-items:center;padding:0}
-.round svg{width:28px;height:28px}
+.round{width:72px;height:72px;display:grid;place-items:center;padding:0}
+.round svg{width:34px;height:34px}
 #topbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);display:flex;gap:10px;z-index:11}
 #hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 10px);z-index:5;display:flex;align-items:center;gap:6px;
   background:var(--card);border:4px solid var(--ink);border-radius:999px;padding:4px 14px 4px 8px;font-size:24px;font-weight:800;box-shadow:0 5px 0 var(--ink);font-variant-numeric:tabular-nums}
@@ -46,7 +46,7 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
 .play svg{width:74px;height:74px;margin-left:10px}
 .small{font-family:system-ui,sans-serif;font-size:15px;line-height:1.4;color:#5a4a36;margin:0;max-width:34ch}
 .pill{padding:10px 18px;font-size:18px}
-@media (max-width:420px){ .round{width:46px;height:46px;border-width:3px} .round svg{width:22px;height:22px} #hud{font-size:20px;border-width:3px} }
+@media (max-width:420px){ .round{width:64px;height:64px;border-width:3px} .round svg{width:30px;height:30px} #hud{font-size:20px;border-width:3px} }
 @media (max-height:520px){ .panel{flex-direction:row;flex-wrap:wrap;justify-content:center;padding:12px 20px 16px;max-width:min(640px,100%)} h1{width:100%;font-size:38px} #startArt{display:none} .play{width:100px;height:100px} .small{display:none} }
 @media (min-width:768px) and (min-height:600px){ .round{width:70px;height:70px} .round svg{width:36px;height:36px} #hud{font-size:32px} #hud svg{width:40px;height:40px} .panel{max-width:600px;padding:34px} h1{font-size:76px} .play{width:170px;height:170px} .play svg{width:90px;height:90px} .small{font-size:18px} .pill{font-size:22px} #startArt{width:300px;height:164px} }
 /* a nagy házikó gomb ne lógjon rá a panelekre: álló képernyőn felül, fekvőn oldalt hagyunk neki helyet */
@@ -57,7 +57,7 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
 <body>
 <canvas id="game" aria-label="Színes formák: húzd a formát a helyére"></canvas>
 
-<div id="hud" aria-live="polite">
+<div id="hud" aria-live="polite" hidden><!-- belső motiváció: nincs végtelen csillaggyűjtés kijelzése -->
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#ffcf26" stroke="#2b2118" stroke-width="1.8" stroke-linejoin="round"/></svg>
   <span id="stars">0</span>
 </div>
@@ -99,9 +99,9 @@ const SHAPES = [
   { id: "csillag", name: "csillag" }, { id: "sziv", name: "szív" }, { id: "hold", name: "hold" }, { id: "rombusz", name: "rombusz" },
 ];
 const COLORS = [
-  { c: "#ef3b3b", d: "#a51d1d", name: "Piros" }, { c: "#2f7be8", d: "#1b4c9a", name: "Kék" }, { c: "#ffcf26", d: "#c79500", name: "Sárga" },
-  { c: "#3fbf5a", d: "#237a36", name: "Zöld" }, { c: "#ff8a1f", d: "#b85500", name: "Narancs" }, { c: "#9b5de5", d: "#5e2ea0", name: "Lila" },
-  { c: "#ff6fae", d: "#c23a78", name: "Rózsaszín" },
+  { c: "#e07a63", d: "#a84e3c", name: "Piros" }, { c: "#6f9fd0", d: "#44709e", name: "Kék" }, { c: "#f0c654", d: "#b58f22", name: "Sárga" },
+  { c: "#86b97a", d: "#557f4b", name: "Zöld" }, { c: "#eda05e", d: "#b26a2c", name: "Narancs" }, { c: "#a58bd0", d: "#6f569c", name: "Lila" },
+  { c: "#e99bb4", d: "#b0607b", name: "Rózsaszín" },
 ];
 function shapePath(c, id, x, y, s){
   c.beginPath();
@@ -141,11 +141,11 @@ function tone(f, t, dur, type, vol, f2){
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.3, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
 }
-const sPick = () => tone(520, 0, 0.12, "sine", 0.25, 780);
-const sSnap = () => { tone(180, 0, 0.08, "triangle", 0.4, 120); [660, 880, 1100].forEach((f, i) => tone(f, 0.06 + i * 0.07, 0.18, "triangle", 0.2)); };
-const sNo = () => tone(260, 0, 0.32, "sine", 0.25, 160);
-const sWin = () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 0.24, "triangle", 0.22));
-const sTap = () => tone(700, 0, 0.1, "sine", 0.2, 900);
+const sPick = () => { tone(523, 0, 0.25, "sine", 0.18); tone(2092, 0, 0.08, "sine", 0.03); };
+const sSnap = () => { tone(196, 0, 0.12, "sine", 0.25); [523, 659, 784].forEach((f, i) => tone(f, 0.06 + i * 0.09, 0.45, "sine", 0.16)); };
+const sNo = () => { tone(392, 0, 0.3, "sine", 0.14); tone(440, 0.15, 0.36, "sine", 0.14); };
+const sWin = () => [523, 587, 659, 784, 880, 1047].forEach((f, i) => tone(f, i * 0.15, 0.6, "sine", 0.15));
+const sTap = () => { tone(659, 0, 0.3, "sine", 0.16); tone(2636, 0, 0.08, "sine", 0.025); };
 function pickVoice(){ try{ const vs = speechSynthesis.getVoices(); huVoice = vs.find((v) => /^hu(-|_|$)/i.test(v.lang)) || null; }catch(e){ huVoice = null; } }
 try{ pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); }catch(e){}
 function say(text){
@@ -158,14 +158,16 @@ window.GYJ_mute = () => !sndOn;
 document.addEventListener("visibilitychange", () => { if(!AC) return; if(document.hidden) AC.suspend(); else AC.resume(); });
 
 /* ====== Kör (forduló) ====== */
+// közös korosztály a kezdőlap szülői beállításaiból: kicsi (2–4) vagy nagy (5–7)
+const AGE = store("gyj_kor") === "nagy" ? "nagy" : "kicsi";
 let round = null, roundNo = 0, stars = parseInt(store("forma-csillag") || "0", 10) || 0, time = 0, idleT = 0, confetti = [], drag = null, celebrate = -1;
 function newRound(){
-  const n = Math.min(2 + Math.floor(roundNo / 2), 5);
+  const n = AGE === "nagy" ? Math.min(3 + Math.floor(roundNo / 2), 6) : Math.min(2 + Math.floor(roundNo / 3), 3);
   const shapes = shuffle([...SHAPES]).slice(0, n), cols = shuffle([...COLORS]).slice(0, n);
   const pieces = shapes.map((sh, i) => ({ shape: sh, col: cols[i], x: 0, y: 0, hx: 0, hy: 0, state: "idle", bounce: 0, rot: 0, hole: null }));
   const holes = pieces.map((p) => ({ shape: p.shape, col: p.col, x: 0, y: 0, filled: false, piece: p }));
   shuffle(holes); pieces.forEach((p) => { p.hole = holes.find((h) => h.piece === p); });
-  round = { n, pieces, holes, hint: roundNo < 4, slots: shuffle([...Array(n).keys()]) };
+  round = { n, pieces, holes, hint: AGE === "kicsi" || roundNo < 2, slots: shuffle([...Array(n).keys()]) };
   layoutRound(true); celebrate = -1; idleT = 0;
 }
 function gridPos(k, i, rect){
@@ -188,7 +190,7 @@ function layoutRound(fresh){
 /* ====== Érintés ====== */
 function pos(e){ const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 cv.addEventListener("pointerdown", (e) => {
-  if(!round || celebrate >= 0) return; audioInit(); const p = pos(e); idleT = 0;
+  if(!round || celebrate >= 0 || drag) return; audioInit(); const p = pos(e); idleT = 0;
   for(let i = round.pieces.length - 1; i >= 0; i--){
     const pc = round.pieces[i]; if(pc.state === "placed" || pc.state === "snap") continue;
     if(Math.hypot(p.x - pc.x, p.y - pc.y) < S * 1.35){
@@ -208,8 +210,8 @@ function endDrag(e){
   if(!drag || (e && e.pointerId !== drag.id)) return; const pc = drag.pc, moved = drag.moved; drag = null; idleT = 0;
   if(!moved){ pc.state = "return"; pc.bounce = 1; sTap(); say(pc.col.name + " " + pc.shape.name); return; }
   const h = pc.hole, near = round.holes.find((hh) => !hh.filled && Math.hypot(hh.x - pc.x, hh.y - pc.y) < S * 1.25);
-  if(Math.hypot(h.x - pc.x, h.y - pc.y) < S * 1.3){ pc.state = "snap"; h.filled = true; sSnap(); say(pc.col.name + " " + pc.shape.name + "!"); burst(h.x, h.y, pc.col.c, 14); }
-  else { pc.state = "return"; if(near) { pc.bounce = 1; sNo(); } }
+  if(Math.hypot(h.x - pc.x, h.y - pc.y) < S * 1.3 + 36){ pc.state = "snap"; h.filled = true; sSnap(); say(pc.col.name + " " + pc.shape.name + "!"); burst(h.x, h.y, pc.col.c, 14); }
+  else { pc.state = "return"; if(near) { pc.bounce = 1; sNo(); if(AGE === "kicsi") idleT = 99; } }
 }
 cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
 
@@ -227,9 +229,9 @@ function update(dt){
   if(celebrate < 0 && round.pieces.every((p) => p.state === "placed")){
     celebrate = 0; stars++; store("forma-csillag", String(stars)); $("stars").textContent = stars; sWin();
     setTimeout(() => say("Ügyes vagy!"), 350);
-    for(let i = 0; i < 70; i++) confetti.push({ x: Math.random() * W, y: -20 - Math.random() * 200, vx: (Math.random() - 0.5) * 80, vy: 120 + Math.random() * 160, life: 2.6, col: COLORS[i % COLORS.length].c, r: 4 + Math.random() * 4, rot: Math.random() * TAU, kind: "rect" });
+    for(let i = 0; i < 24; i++) confetti.push({ x: Math.random() * W, y: -20 - Math.random() * 200, vx: (Math.random() - 0.5) * 40, vy: 70 + Math.random() * 60, life: 2.6, col: COLORS[i % COLORS.length].c, r: 4 + Math.random() * 4, rot: Math.random() * TAU, kind: "rect" });
   }
-  if(celebrate >= 0){ celebrate += dt; if(celebrate > 2.8){ roundNo++; newRound(); } }
+  if(celebrate >= 0){ celebrate += dt; if(celebrate > 3.4){ roundNo++; newRound(); } }
   for(const q of confetti){ q.x += q.vx * dt; q.y += q.vy * dt; if(q.kind !== "rect"){ q.vy += 420 * dt; q.vx *= 1 - dt * 2; } q.rot += dt * 4; q.life -= dt * (q.kind === "rect" ? 0.5 : 1.6); }
   confetti = confetti.filter((q) => q.life > 0 && q.y < H + 40);
 }
@@ -346,7 +348,7 @@ function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now; 
 })();
 
 $("playBtn").addEventListener("click", () => { audioInit(); $("startScreen").hidden = true; newRound(); say("Húzd a formát a helyére!"); });
-$("sndBtn").addEventListener("click", () => { audioInit(); setSnd(!sndOn); });
+$("sndBtn").addEventListener("click", () => { audioInit(); const go = () => setSnd(!sndOn); if(window.GYJ_parent) window.GYJ_parent(go, sndOn ? "Hang kikapcsolása" : "Hang bekapcsolása"); else go(); });
 $("stars").textContent = stars;
 if(location.search.indexOf("debug") >= 0) window.__forma = { state: () => round && { n: round.n, roundNo, celebrate, pieces: round.pieces.map((p) => ({ shape: p.shape.id, x: p.x, y: p.y, state: p.state, hx: p.hole.x, hy: p.hole.y })) } };
 resize();

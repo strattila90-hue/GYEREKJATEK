@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Gyerekjáték</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Játékok kicsiknek: Brekike, Jó éjt, állatok!, Főzőcske, Tekergő, Dalos Kert, Ugri Béka, Grimasz Baba és Színes formák.">
-<meta name="theme-color" content="#1b3fd1">
+<meta name="description" content="Nyugodt, reklámmentes játékok 2–7 éveseknek: Brekike, Jó éjt, állatok!, Főzőcske, Tekergő, Dalos Kert, Ugri Béka, Grimasz Baba, Színes formák, Árnyékkereső, Számoló Mókus, Mintasor, Párkereső.">
+<meta name="theme-color" content="#fbf6ec">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -14,32 +14,34 @@
 <meta name="apple-mobile-web-app-title" content="Gyerekjáték">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800;900&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
-/* Layout: kék "játszószőnyeg" háttér, rajta két nagy, ujjbarát játékcsempe egymás alatt (széles képernyőn egymás mellett), alul szülői rész. */
+/* Layout: meleg, krémszínű „papír” háttér, rajta nagy, ujjbarát játékcsempék (széles képernyőn kettő-három egymás mellett).
+   A csempék képei állók (nem villódznak); minden csempén nagy zöld „Játék” háromszög, így olvasás nélkül is érthető.
+   Alul a szülői rész, ami csak 3 mp nyomva tartással nyílik ki. */
 :root {
-  --mat: #1b3fd1;
-  --mat-deep: #142f9e;
-  --sun: #ffd21f;
-  --ink: #10162b;
-  --card: #fffaf0;
-  --pond: #4fbfe0;
-  --leaf: #7ccf4a;
-  --night: #0b0b0c;
-  --red: #e8202a;
-  --muted: #c9d3ff;
-  --font-display: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  --mat: #fbf6ec;
+  --mat-deep: #f1e7d6;
+  --sun: #e9bf63;
+  --ink: #4a3b2f;
+  --card: #fffdf7;
+  --pond: #a9cce3;
+  --leaf: #8fb685;
+  --night: #3a3245;
+  --red: #d98a6c;
+  --muted: #7a6655;
+  --font-display: "Nunito", "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
   --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme: dark;
+  color-scheme: light;
 }
 [hidden] { display: none !important; }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body {
-  background: var(--mat); color: var(--card); font-family: var(--font-body); font-size: 16px;
-  background-image: radial-gradient(circle at 20% 10%, rgba(255,255,255,.08) 0 18%, transparent 18.5%),
-                    radial-gradient(circle at 85% 35%, rgba(255,255,255,.06) 0 12%, transparent 12.5%);
+  background: var(--mat); color: var(--ink); font-family: var(--font-body); font-size: 16px;
+  background-image: radial-gradient(rgba(122,102,85,.06) 1px, transparent 1.2px), radial-gradient(rgba(122,102,85,.04) 1px, transparent 1.2px);
+  background-size: 22px 22px, 13px 13px; background-position: 0 0, 7px 9px;
   -webkit-tap-highlight-color: transparent;
 }
 main {
@@ -51,56 +53,75 @@ main {
 }
 header { display: flex; align-items: center; gap: 14px; }
 header img { width: 58px; height: 58px; border-radius: 16px; flex: none; }
-h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.4rem, 9vw, 3.4rem); line-height: .95; color: var(--sun); text-wrap: balance; }
+h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(2.4rem, 9vw, 3.4rem); line-height: .95; color: var(--ink); text-wrap: balance; }
 .sub { margin: 4px 0 0; color: var(--muted); font-size: 1rem; }
 
 .games { display: grid; grid-template-columns: 1fr; gap: 20px; }
 @media (min-width: 680px) { .games { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1100px) { main { max-width: 1240px; } .games { grid-template-columns: 1fr 1fr 1fr; } }
 .tile {
   position: relative; display: flex; flex-direction: column; text-decoration: none; color: var(--ink);
-  background: var(--card); border: 5px solid var(--ink); border-radius: 32px; overflow: hidden;
-  box-shadow: 0 9px 0 var(--ink); transition: transform .1s, box-shadow .1s; min-width: 0;
+  background: var(--card); border: 4px solid var(--ink); border-radius: 32px; overflow: hidden;
+  box-shadow: 0 8px 0 var(--ink); transition: transform .12s ease, box-shadow .12s ease; min-width: 0;
 }
 .tile:active { transform: translateY(6px); box-shadow: 0 3px 0 var(--ink); }
-.tile:focus-visible { outline: 5px solid var(--sun); outline-offset: 4px; }
-.tile canvas, .tile .thumb { display: block; width: 100%; aspect-ratio: 16 / 10; max-width: 100%; border-bottom: 5px solid var(--ink); object-fit: cover; }
+.tile canvas, .tile .thumb { display: block; width: 100%; aspect-ratio: 16 / 10; max-width: 100%; border-bottom: 4px solid var(--ink); object-fit: cover; }
+.tile .art { display: flex; align-items: center; justify-content: center; gap: 4%; width: 100%; aspect-ratio: 16 / 10; border-bottom: 4px solid var(--ink);
+  font-size: clamp(40px, 11vw, 72px); font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; line-height: 1; }
+@media (min-width: 680px) { .tile .art { font-size: clamp(40px, 5.5vw, 72px); } }
+.art .shade { filter: brightness(0) opacity(.28); }
+.art .bead { width: 13%; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--ink); box-shadow: inset -4px -5px 0 rgba(0,0,0,.12); }
+.art .bead.q { background: rgba(255,253,247,.8); border-style: dashed; }
+.art-arnyek { background: linear-gradient(180deg, #eaf2f7 0 55%, #d7e6c8 55%); }
+.art-szamolo { background: linear-gradient(180deg, #fbefd9, #f1dcb8); }
+.art-minta { background: linear-gradient(180deg, #f6ead2, #e9d3ab); }
+.art-par { background: linear-gradient(180deg, #e8f0e2, #d4e3c9); }
+.art-par .pc { display: grid; place-items: center; width: 20%; aspect-ratio: 5 / 6; border-radius: 14px; border: 3px solid var(--ink); background: var(--card); font-size: .75em; }
+.art-par .pc.b { background: #b9cfae; }
 .tile .body { padding: 16px 20px 20px; display: flex; align-items: center; gap: 14px; }
-.tile h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2rem; line-height: 1; }
-.tile p { margin: 4px 0 0; font-size: .95rem; line-height: 1.4; color: #3b4258; }
-.age { flex: none; margin-left: auto; font-family: var(--font-display); font-weight: 800; font-size: 1rem; line-height: 1.05; text-align: center;
+.tile h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 1.9rem; line-height: 1; }
+.tile p { margin: 4px 0 0; font-size: .95rem; line-height: 1.4; color: #6b5a4a; }
+.age { flex: none; margin-left: auto; font-family: var(--font-display); font-weight: 800; color: var(--ink); font-size: 1rem; line-height: 1.05; text-align: center;
   background: var(--sun); border: 3px solid var(--ink); border-radius: 18px; padding: 8px 10px; min-width: 76px; }
 .age small { display: block; font-size: .72rem; font-weight: 600; }
-.go { flex: none; width: 54px; height: 54px; border-radius: 50%; background: var(--leaf); border: 4px solid var(--ink); display: grid; place-items: center; }
-.go svg { width: 24px; height: 24px; margin-left: 4px; }
-.t-beka .go { background: var(--leaf); }
-.t-baba .go { background: var(--red); }
-.t-forma .go { background: #ff8a1f; }
-.t-brekike .age { background: #c6f2a8; }
-.t-ejt .go { background: #8f9cf2; }
-.t-ejt .age { background: #ffe9a8; }
-.t-kigyo .age { background: #c6f2a8; }
-.t-konyha .age { background: #ffd9b0; }
-.t-dal .age { background: #bfe9ff; }
-.lockrow { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 14px; border-radius: 18px; background: rgba(255,255,255,.08); }
+/* nagy „Játék” háromszög minden csempe képén: olvasás nélkül is egyértelmű */
+.go { position: absolute; right: 14px; top: 14px; width: 76px; height: 76px; border-radius: 50%; background: var(--leaf); border: 4px solid var(--ink);
+  display: grid; place-items: center; box-shadow: 0 5px 0 var(--ink); }
+.go svg { width: 34px; height: 34px; margin-left: 6px; }
+.age { background: #f3e2bb; }
+.t-brekike .age, .t-kigyo .age, .t-par .age { background: #d9e8cf; }
+.t-ejt .age, .t-minta .age { background: #e3dbef; }
+.t-konyha .age, .t-szamolo .age { background: #f4d8c8; }
+.t-dal .age, .t-arnyek .age { background: #d6e6f0; }
+.new { position: absolute; left: 14px; top: 14px; background: var(--sun); color: var(--ink); border: 3px solid var(--ink); border-radius: 999px; padding: 2px 12px; font: 800 .9rem var(--font-display); }
+.lockrow { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 14px; border-radius: 18px; background: rgba(255,255,255,.6); }
 .lockrow p { margin: 0; font-size: .9rem; }
-.sw { appearance: none; flex: none; width: 64px; height: 36px; border-radius: 999px; border: 3px solid var(--card); background: transparent; position: relative; cursor: pointer; }
-.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--card); transition: transform .15s; }
-.sw[aria-checked="true"] { background: var(--sun); border-color: var(--sun); }
+.sw { appearance: none; flex: none; width: 64px; height: 36px; border-radius: 999px; border: 3px solid var(--ink); background: transparent; position: relative; cursor: pointer; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+.sw[aria-checked="true"] { background: var(--leaf); }
 .sw[aria-checked="true"]::after { transform: translateX(28px); background: var(--ink); }
 
-.parents { background: var(--mat-deep); border-radius: 26px; padding: 22px; display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; }
+.parents { background: var(--mat-deep); border: 3px solid #e4d8c4; border-radius: 26px; padding: 22px; display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; }
 @media (max-width: 560px) { .parents { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
-.parents h3 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: var(--sun); }
+.parents h3 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: var(--ink); }
+.parentsGate { display: flex; justify-content: center; }
+#openParents { display: inline-flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 22px; border: 3px solid var(--ink); border-radius: 999px; background: var(--card);
+  color: var(--ink); font: 800 1.1rem var(--font-display); cursor: pointer; box-shadow: 0 4px 0 var(--ink); }
+#openParents svg { width: 30px; height: 30px; }
+.agePick { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 12px; }
+.agePick button { appearance: none; min-height: 60px; min-width: 120px; border: 3px solid var(--ink); border-radius: 18px; background: var(--card); color: var(--ink); font: 800 1.05rem var(--font-display); cursor: pointer; line-height: 1.15; }
+.agePick button small { display: block; font-weight: 600; font-size: .8rem; color: var(--muted); }
+.agePick button[aria-pressed="true"] { background: var(--leaf); }
 .parents p { margin: 0 0 10px; line-height: 1.5; color: var(--muted); max-width: 52ch; }
-.parents p b { color: var(--card); }
+.parents p b { color: var(--ink); }
 #qr { width: 180px; aspect-ratio: 1; max-width: 100%; background: #fff; border-radius: 18px; padding: 12px; }
 #qr svg { width: 100%; height: 100%; display: block; }
-.url { font-family: ui-monospace, Menlo, monospace; font-size: .8rem; word-break: break-all; color: var(--card); -webkit-user-select: all; user-select: all; }
+.url { font-family: ui-monospace, Menlo, monospace; font-size: .8rem; word-break: break-all; color: var(--ink); -webkit-user-select: all; user-select: all; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 @media (max-width: 560px) { .actions { justify-content: center; } }
-.btn { appearance: none; font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 10px 18px; border: 3px solid var(--card); background: transparent; color: var(--card); }
-.btn.primary { background: var(--sun); border-color: var(--sun); color: var(--ink); }
-.btn:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+.btn { appearance: none; font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 10px 18px; min-height: 48px; border: 3px solid var(--ink); background: var(--card); color: var(--ink); }
+.btn.primary { background: var(--sun); color: var(--ink); }
+.btn:focus-visible, .tile:focus-visible, #openParents:focus-visible { outline: 4px solid #6f9cbc; outline-offset: 3px; }
 footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 </style>
@@ -111,13 +132,57 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     <img src="icon-192.png" alt="">
     <div>
       <h1>Gyerekjáték</h1>
-      <p class="sub">Játékok a legkisebbeknek</p>
+      <p class="sub">Nyugodt játékok 2–7 éveseknek</p>
     </div>
   </header>
 
   <section class="games" aria-label="Játékok">
+    <a class="tile t-arnyek" href="arnyek/">
+      <div class="art art-arnyek" aria-hidden="true"><span class="shade">🦒</span><span>🦒</span><span class="shade">🐢</span></div>
+      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Árnyékkereső</h2>
+          <p>Húzd a képet az árnyékára! Állatok, gyümölcsök, járművek.</p>
+        </div>
+        <span class="age">2–7 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-szamolo" href="szamolo/">
+      <div class="art art-szamolo" aria-hidden="true"><span>🐿️</span><span style="font-size:.7em">🌰🌰🌰</span></div>
+      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Számoló Mókus</h2>
+          <p>Adj a mókusnak annyi makkot, amennyit kér! Számolás 1–10-ig, összeadás.</p>
+        </div>
+        <span class="age">2–7 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-minta" href="minta/">
+      <div class="art art-minta" aria-hidden="true"><span class="bead" style="background:#d98a6c"></span><span class="bead" style="background:#7fa7c9"></span><span class="bead" style="background:#d98a6c"></span><span class="bead" style="background:#7fa7c9"></span><span class="bead q"></span></div>
+      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Mintasor</h2>
+          <p>Mi jön a sorban? Folytasd a gyöngysort, és a kész minta dallammá válik.</p>
+        </div>
+        <span class="age">3–7 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-par" href="parkereso/">
+      <div class="art art-par" aria-hidden="true"><span class="pc">🦊</span><span class="pc b"></span><span class="pc b"></span><span class="pc">🦊</span></div>
+      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Párkereső</h2>
+          <p>Fordítsd meg a kártyákat, és keresd meg a párokat. Időzítő nélkül.</p>
+        </div>
+        <span class="age">2–7 év<small>&nbsp;</small></span>
+      </div>
+    </a>
     <a class="tile t-brekike" href="brekike/">
-      <canvas id="cvBrekike" aria-hidden="true"></canvas>
+      <canvas id="cvBrekike" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
       <div class="body">
         <div>
           <h2>Brekike</h2>
@@ -127,7 +192,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-ejt" href="jo-ejt/">
-      <img class="thumb" src="jo-ejt/img/csempe.jpg" alt="" loading="lazy">
+      <img class="thumb" src="jo-ejt/img/csempe.jpg" alt="" loading="lazy"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Jó éjt, állatok!</h2>
@@ -137,7 +202,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-konyha" href="konyha/">
-      <canvas id="cvKonyha" aria-hidden="true"></canvas>
+      <canvas id="cvKonyha" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
       <div class="body">
         <div>
           <h2>Főzőcske</h2>
@@ -147,7 +212,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-kigyo" href="kigyo/">
-      <canvas id="cvKigyo" aria-hidden="true"></canvas>
+      <canvas id="cvKigyo" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
       <div class="body">
         <div>
           <h2>Tekergő</h2>
@@ -157,7 +222,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-dal" href="dalos-kert/">
-      <canvas id="cvDal" aria-hidden="true"></canvas>
+      <canvas id="cvDal" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
       <div class="body">
         <div>
           <h2>Dalos Kert</h2>
@@ -167,7 +232,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-beka" href="ugri-beka/">
-      <canvas id="cvBeka" aria-hidden="true"></canvas>
+      <canvas id="cvBeka" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
       <div class="body">
         <div>
           <h2>Ugri Béka</h2>
@@ -177,7 +242,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-baba" href="grimasz-baba/">
-      <canvas id="cvBaba" aria-hidden="true"></canvas>
+      <canvas id="cvBaba" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
       <div class="body">
         <div>
           <h2>Grimasz Baba</h2>
@@ -187,20 +252,32 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-forma" href="szin-forma/">
-      <canvas id="cvForma" aria-hidden="true"></canvas>
+      <canvas id="cvForma" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
       <div class="body">
         <div>
           <h2>Színes formák</h2>
-          <p>Húzd a formát a helyére! Kimondja a színt és a formát.</p>
+          <p>Húzd a formát a helyére! Kimondja a színt és a formát. Kicsiknek és nagyoknak.</p>
         </div>
-        <span class="age">2–3 év<small>&nbsp;</small></span>
+        <span class="age">2–7 év<small>&nbsp;</small></span>
       </div>
     </a>
   </section>
 
-  <section class="parents" aria-label="Szülőknek">
+  <div class="parentsGate">
+    <button id="openParents" type="button" aria-label="Szülőknek: tartsd nyomva 3 másodpercig">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#4a3b2f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="11" y="21" width="26" height="20" rx="5"/><path d="M16 21v-5a8 8 0 0 1 16 0v5"/></svg>
+      Szülőknek
+    </button>
+  </div>
+  <section class="parents" id="parents" aria-label="Szülőknek" hidden>
     <div id="qr" role="img" aria-label="QR-kód a Gyerekjáték címével"></div>
     <div>
+      <h3>Korosztály</h3>
+      <p>Az új játékok (Árnyékkereső, Számoló Mókus, Mintasor, Párkereső) és a Színes formák ehhez igazítják a nehézséget.</p>
+      <div class="agePick" id="agePick">
+        <button type="button" data-v="kicsi">Kicsi<small>2–4 év: nagy elemek, kevés választás</small></button>
+        <button type="button" data-v="nagy">Nagy<small>5–7 év: számolás, minták, több elem</small></button>
+      </div>
       <h3>Küldd el másnak</h3>
       <p>Olvasd be a QR-kódot bármelyik telefonnal. Utána a böngésző menüjében válaszd a <b>Hozzáadás a kezdőképernyőhöz</b> pontot. Így ikonról, teljes képernyőn indul, és internet nélkül is működik.</p>
       <div class="url" id="url"></div>
@@ -220,13 +297,21 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     </div>
   </section>
 
-  <footer><span id="ver"></span> Rövid, közös játékra készült. A WHO 2 éves kor alatt nem ajánl képernyőt, ezért a Grimasz Babát a szülővel együtt, időzítve használjátok.</footer>
+  <footer><span id="ver"></span> Rövid, közös játékra készült. Nincs reklám, nincs követőkód, nem kér személyes adatot. A WHO 2 éves kor alatt nem ajánl képernyőt, ezért a Grimasz Babát a szülővel együtt, időzítve használjátok.</footer>
 </main>
 
 <script>
 (() => {
   const URL_ = "https://strattila90-hue.github.io/GYEREKJATEK/";
   const $ = (id) => document.getElementById(id);
+
+  // Szülői rész: csak 3 mp nyomva tartás után nyílik ki (a gyerek ne kattintson véletlenül linkre vagy beállításra)
+  const openP = () => { $("parents").hidden = false; $("openParents").parentNode.hidden = true; $("parents").scrollIntoView({ behavior: "smooth", block: "start" }); };
+  $("openParents").addEventListener("click", () => { if (window.GYJ_parent) window.GYJ_parent(openP, "Szülőknek", "Tartsd nyomva a sárga gombot 3 másodpercig."); else openP(); });
+  // Korosztály (közös minden új játékban)
+  const ageMark = () => { const a = (window.GYJ_age && window.GYJ_age()) || "kicsi"; $("agePick").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === a))); };
+  $("agePick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !window.GYJ_setAge) return; window.GYJ_setAge(b.dataset.v); ageMark(); });
+  addEventListener("load", ageMark);
 
   // QR
   $("url").textContent = URL_;
@@ -280,7 +365,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
   }
   function beka(t) {
     const [c, w, h] = setup($("cvBeka"));
-    c.fillStyle = "#4fbfe0"; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#a9d3e3"; c.fillRect(0, 0, w, h);
     c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 3;
     for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(w * (0.15 + i * 0.2), h * (0.2 + (i % 2) * 0.55), 22, 6, 0, 0, Math.PI * 2); c.stroke(); }
     const pads = [[0.22, 0.72], [0.78, 0.68]];
@@ -304,7 +389,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
   function baba(t) {
     const [c, w, h] = setup($("cvBaba"));
     const INK = "#0b0b0c", Y = "#ffd21f", RED = "#e8202a";
-    c.fillStyle = "#1b3fd1"; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#9fb6d9"; c.fillRect(0, 0, w, h);
     const R = h * 0.3, cx = w / 2, cy = h * 0.42 + Math.sin(t / 500) * 3;
     c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = INK;
     // csíkos rugdalózó
@@ -445,9 +530,12 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     const dy = ((t / 6) % (h * 0.25)); c.fillStyle = "#5b3418"; c.beginPath(); c.arc(mx, my - mw - h * 0.3 + dy, 4, 0, Math.PI * 2); c.fill();
     c.fillStyle = "#9aa3ad"; c.fillRect(mx - mw * 0.5, my - mw - h * 0.34, mw, h * 0.05); c.strokeRect(mx - mw * 0.5, my - mw - h * 0.34, mw, h * 0.05);
   }
-  function loop(t) { brekike(t); beka(t); baba(t); forma(t); kigyo(t); dal(t); konyha(t); if (!reduced) requestAnimationFrame(loop); }
-  requestAnimationFrame(loop);
-  addEventListener("resize", () => { if (reduced) loop(0); });
+  // A csempék képei állók: egyszer rajzoljuk ki őket (és átméretezéskor). Nincs folyamatos mozgás a menüben,
+  // ami elvonná a figyelmet (és merítené az akkumulátort).
+  function draw() { brekike(1200); beka(900); baba(400); forma(500); kigyo(600); dal(200); konyha(1000); }
+  requestAnimationFrame(draw);
+  let rz = 0; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(draw, 150); });
+  void reduced;
 })();
 </script>
 <script src="update.js"></script>

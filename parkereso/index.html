@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Párkereső</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fbf6ec">
+<style>
+/* Egyetlen nyugodt kártyarács. A kártyák hátlapja egyforma, puha zsályazöld levélmintás; nincs időzítő, nincs pontszám. */
+#stage{position:fixed;inset:0;display:grid;place-items:center;box-sizing:border-box;
+  padding:calc(env(safe-area-inset-top,0px) + 96px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(14px,env(safe-area-inset-left,0px))}
+html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
+#grid{display:grid;gap:var(--gap)}
+.card{width:var(--w);height:var(--h);perspective:700px;cursor:pointer;touch-action:manipulation;border:0;padding:0;background:none}
+.in{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.4,1.3,.5,1);transform-style:preserve-3d}
+.card.up .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:24px;border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center}
+.back{background:#b9cfae;background-image:radial-gradient(circle at 30% 30%,rgba(255,255,255,.35) 0 12%,transparent 13%),radial-gradient(circle at 70% 70%,rgba(255,255,255,.25) 0 10%,transparent 11%)}
+.back svg{width:44%;height:44%;opacity:.55}
+.front{background:var(--paper);transform:rotateY(180deg);font-size:calc(min(var(--w),var(--h)) * .6);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.card.got .front{border-color:var(--sage-d);background:#f3f8ee}
+@media (prefers-reduced-motion:reduce){.in{transition:none}}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(251,246,236,.94)}
+#start .c{text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
+#start .demo{font-size:60px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Párkereső: keresd meg a párokat"><div id="grid" data-kit-nosnd></div></main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start">
+  <div class="c">
+    <h1>Párkereső</h1>
+    <div class="demo" aria-hidden="true">🦊 🦊</div>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$;
+const PICS = [["🦊","róka"],["🐻","maci"],["🐸","béka"],["🐝","méhecske"],["🦋","pillangó"],["🐞","katica"],["🐢","teknős"],["🦔","süni"],
+  ["🍓","eper"],["🍐","körte"],["🌻","napraforgó"],["🍄","gomba"],["🐳","bálna"],["🦉","bagoly"],["🐿️","mókus"],["🐌","csiga"]];
+const LEAF = '<svg viewBox="0 0 24 24" fill="none" stroke="#4a3b2f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14z"/><path d="M5 19l8-8"/></svg>';
+let round = 0, open = [], lock = false, got = 0, pairs = 0;
+
+function layout() {
+  const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
+  const n = pairs * 2, aw = innerWidth - (land ? 220 : 40), ah = innerHeight - (land ? 40 : 120);
+  let best = null;
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols), gap = 14, w = (aw - gap * (cols - 1)) / cols, h = (ah - gap * (rows - 1)) / rows;
+    const s = Math.min(w, h / 1.2, 170); // álló kártya: 5:6 arány
+    if (!best || s > best.s) best = { cols, s };
+  }
+  const s = Math.max(70, Math.floor(best.s));
+  $("grid").style.gridTemplateColumns = "repeat(" + best.cols + ", auto)";
+  const r = document.documentElement.style; r.setProperty("--w", s + "px"); r.setProperty("--h", Math.floor(s * 1.2) + "px"); r.setProperty("--gap", "14px");
+}
+addEventListener("resize", layout);
+
+function newRound() {
+  const nagy = KIT.age() === "nagy";
+  pairs = nagy ? [4, 6, 8][Math.min(round, 2)] : [2, 3, 3][Math.min(round, 2)];
+  got = 0; open = []; lock = true; $("next").hidden = true;
+  const set = KIT.shuffle(PICS.slice()).slice(0, pairs), deck = KIT.shuffle(set.concat(set));
+  const grid = $("grid"); grid.innerHTML = "";
+  deck.forEach((p) => {
+    const c = KIT.el("button", "card up", '<div class="in"><div class="face back">' + LEAF + '</div><div class="face front"></div></div>');
+    c.type = "button"; c.dataset.k = p[0]; c.dataset.n = p[1]; c.setAttribute("aria-label", "kártya"); c.querySelector(".front").textContent = p[0];
+    c.addEventListener("click", () => flip(c)); grid.appendChild(c);
+  });
+  layout();
+  // előnézet: a kártyák először felfordítva látszanak (kicsiknél tovább), aztán lágyan megfordulnak
+  const look = nagy ? (round === 0 ? 2500 : 1500) : 3500;
+  KIT.say("Nézd meg jól a képeket!");
+  setTimeout(() => { grid.querySelectorAll(".card").forEach((c) => c.classList.remove("up")); KIT.sfx.flip(); setTimeout(() => { lock = false; }, 500); }, look);
+}
+function flip(c) {
+  if (lock || c.classList.contains("up")) { if (c.classList.contains("got")) { KIT.squish(c); KIT.say(c.dataset.n); } return; }
+  c.classList.add("up"); KIT.sfx.flip(); open.push(c); c.setAttribute("aria-label", c.dataset.n);
+  if (open.length < 2) return;
+  lock = true; const [a, b] = open; open = [];
+  if (a.dataset.k === b.dataset.k) {
+    setTimeout(() => {
+      a.classList.add("got"); b.classList.add("got"); KIT.squish(a); KIT.squish(b); KIT.sfx.snap(got); KIT.say(a.dataset.n + "!");
+      got++; lock = false; if (got === pairs) setTimeout(finish, 700);
+    }, 450);
+  } else {
+    // nem pár: nincs hiba-hang, csak nyugodtan visszafordulnak
+    setTimeout(() => { a.classList.remove("up"); b.classList.remove("up"); a.setAttribute("aria-label", "kártya"); b.setAttribute("aria-label", "kártya"); KIT.sfx.back(); setTimeout(() => { lock = false; }, 450); }, 1400);
+  }
+}
+function finish() { KIT.sfx.win(); KIT.celebrate(); KIT.say("Ügyes! Minden párt megtaláltál!"); setTimeout(() => { $("next").hidden = false; KIT.squish($("next")); }, 1400); }
+$("next").addEventListener("click", () => { round++; newRound(); });
+$("play").addEventListener("click", () => { $("start").hidden = true; newRound(); });
+KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>
