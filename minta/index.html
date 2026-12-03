@@ -74,7 +74,7 @@ const $ = KIT.$;
 const COLS = [["#d98a6c", "piros"], ["#7fa7c9", "kék"], ["#e8bf55", "sárga"], ["#8fb685", "zöld"], ["#a993cf", "lila"], ["#e3a0ae", "rózsaszín"]];
 const SHAPES = [["kor", "kör"], ["negyzet", "négyzet"], ["harom", "háromszög"], ["csepp", "csepp"], ["rombusz", "rombusz"]];
 // minta-típusok: kicsiknek AB, nagyoknak összetettebbek is
-const KIDS = [[0, 1]], BIG = [[0, 1], [0, 1, 2], [0, 0, 1], [0, 1, 1], [0, 0, 1, 1], [0, 1, 2, 1]];
+const KIDS = [[0, 1], [0, 0, 1]], BIG = [[0, 1], [0, 1, 2], [0, 0, 1], [0, 1, 1], [0, 0, 1, 1], [0, 1, 2, 1]];
 let round = 0, seq = [], gaps = [], units = [], nagy = false, filled = 0, gen = 0, done = false;
 
 function layout() {
@@ -106,7 +106,8 @@ function name(u) { return nagy ? u.col[1] + " " + u.shape[1] : u.col[1]; }
 
 function newRound() {
   nagy = KIT.age() === "nagy"; filled = 0; gen++; done = false; $("next").hidden = true;
-  const pat = nagy ? (round < 2 ? KIT.pick(BIG.slice(0, 3)) : KIT.pick(BIG)) : KIDS[0];
+  // kicsiknél sokáig AB; az 5. körtől néha AAB is jön (lassú, kíméletes fejlődés)
+  const pat = nagy ? (round < 2 ? KIT.pick(BIG.slice(0, 3)) : KIT.pick(BIG)) : (round >= 4 && Math.random() < 0.5 ? KIDS[1] : KIDS[0]);
   const k = Math.max(...pat) + 1, cols = KIT.shuffle(COLS.slice()), shapes = KIT.shuffle(SHAPES.slice());
   // kicsiknél csak a szín változik (mindig kör); nagyoknál szín és alak együtt
   units = []; for (let i = 0; i < k; i++) units.push({ id: i, col: cols[i], shape: nagy ? shapes[i] : SHAPES[0] });
