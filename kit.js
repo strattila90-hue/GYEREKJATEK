@@ -132,6 +132,8 @@
     ".kit-float{position:fixed;z-index:60;pointer-events:none;font-size:42px;animation:kit-rise 2.6s ease-out forwards}",
     "@keyframes kit-rise{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translateY(-38vh) scale(1.1)}}",
     "@media (prefers-reduced-motion:reduce){.kit-squish,.kit-wiggle,.kit-hint{animation:none}.kit-float{animation-duration:1.2s}}",
+    // alacsony (fekvő) képernyőn a kezdőlap is férjen ki
+    "@media (max-height:430px){#start h1{font-size:34px!important}#start .demo{font-size:44px!important}#start .card,#start .c{gap:10px!important;padding:8px!important}#play{width:112px!important;height:112px!important}#play svg{width:58px!important;height:58px!important}}",
     "@media (min-width:768px) and (min-height:600px){.kit-btn{min-width:84px;min-height:84px}.kit-round{width:84px;height:84px}.kit-round svg{width:44px;height:44px}}",
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
