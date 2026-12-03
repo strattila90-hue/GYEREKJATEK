@@ -58,7 +58,7 @@ const $ = KIT.$;
 const PICS = [["🦊","róka"],["🐻","maci"],["🐸","béka"],["🐝","méhecske"],["🦋","pillangó"],["🐞","katica"],["🐢","teknős"],["🦔","süni"],
   ["🍓","eper"],["🍐","körte"],["🌻","napraforgó"],["🍄","gomba"],["🐳","bálna"],["🦉","bagoly"],["🐿️","mókus"],["🐌","csiga"]];
 const LEAF = '<svg viewBox="0 0 24 24" fill="none" stroke="#4a3b2f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14z"/><path d="M5 19l8-8"/></svg>';
-let round = 0, open = [], lock = false, got = 0, pairs = 0;
+let round = 0, open = [], lock = false, got = 0, pairs = 0, gen = 0;
 
 function layout() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
@@ -78,7 +78,7 @@ addEventListener("resize", layout);
 function newRound() {
   const nagy = KIT.age() === "nagy";
   pairs = nagy ? [4, 6, 8][Math.min(round, 2)] : [2, 3, 3][Math.min(round, 2)];
-  got = 0; open = []; lock = true; $("next").hidden = true;
+  got = 0; open = []; lock = true; gen++; const g = gen; $("next").hidden = true;
   const set = KIT.shuffle(PICS.slice()).slice(0, pairs), deck = KIT.shuffle(set.concat(set));
   const grid = $("grid"); grid.innerHTML = "";
   deck.forEach((p) => {
@@ -90,24 +90,25 @@ function newRound() {
   // előnézet: a kártyák először felfordítva látszanak (kicsiknél tovább), aztán lágyan megfordulnak
   const look = nagy ? (round === 0 ? 2500 : 1500) : 3500;
   KIT.say("Nézd meg jól a képeket!");
-  setTimeout(() => { grid.querySelectorAll(".card").forEach((c) => c.classList.remove("up")); KIT.sfx.flip(); setTimeout(() => { lock = false; }, 500); }, look);
+  setTimeout(() => { if (g !== gen) return; grid.querySelectorAll(".card").forEach((c) => c.classList.remove("up")); KIT.sfx.flip(); setTimeout(() => { if (g === gen) lock = false; }, 500); }, look);
 }
 function flip(c) {
   if (lock || c.classList.contains("up")) { if (c.classList.contains("got")) { KIT.squish(c); KIT.say(c.dataset.n); } return; }
   c.classList.add("up"); KIT.sfx.flip(); open.push(c); c.setAttribute("aria-label", c.dataset.n);
   if (open.length < 2) return;
-  lock = true; const [a, b] = open; open = [];
+  lock = true; const [a, b] = open; open = []; const g = gen;
   if (a.dataset.k === b.dataset.k) {
     setTimeout(() => {
+      if (g !== gen) return;
       a.classList.add("got"); b.classList.add("got"); KIT.squish(a); KIT.squish(b); KIT.sfx.snap(got); KIT.say(a.dataset.n + "!");
-      got++; lock = false; if (got === pairs) setTimeout(finish, 700);
+      got++; lock = false; if (got === pairs) setTimeout(() => { if (g === gen) finish(); }, 700);
     }, 450);
   } else {
     // nem pár: nincs hiba-hang, csak nyugodtan visszafordulnak
-    setTimeout(() => { a.classList.remove("up"); b.classList.remove("up"); a.setAttribute("aria-label", "kártya"); b.setAttribute("aria-label", "kártya"); KIT.sfx.back(); setTimeout(() => { lock = false; }, 450); }, 1400);
+    setTimeout(() => { if (g !== gen) return; a.classList.remove("up"); b.classList.remove("up"); a.setAttribute("aria-label", "kártya"); b.setAttribute("aria-label", "kártya"); KIT.sfx.back(); setTimeout(() => { if (g === gen) lock = false; }, 450); }, 1400);
   }
 }
-function finish() { KIT.sfx.win(); KIT.celebrate(); KIT.say("Ügyes! Minden párt megtaláltál!"); setTimeout(() => { $("next").hidden = false; KIT.squish($("next")); }, 1400); }
+function finish() { const g = gen; KIT.sfx.win(); KIT.celebrate(); KIT.say("Ügyes! Minden párt megtaláltál!"); setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1400); }
 $("next").addEventListener("click", () => { round++; newRound(); });
 $("play").addEventListener("click", () => { $("start").hidden = true; newRound(); });
 KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });
