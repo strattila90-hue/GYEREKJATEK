@@ -137,9 +137,17 @@
       '<button class="no" type="button">Maradok</button></div>';
     el.querySelector("h2").textContent = title; el.querySelector("p").textContent = text;
     var h = el.querySelector(".hold"), t = 0, auto = setTimeout(close, 10000);
-    var stop = function () { clearTimeout(t); h.classList.remove("on"); };
-    h.addEventListener("pointerdown", function (e) { e.preventDefault(); clearTimeout(auto); h.classList.add("on"); try { h.setPointerCapture(e.pointerId); } catch (_) {} t = setTimeout(function () { close(); done(); }, HOLD); });
-    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { h.addEventListener(n, stop); });
+    // csak egyetlen, folyamatos nyomás számít: második ujj vagy újabb koppintás újraindítja (nem marad „árva” időzítő)
+    var pid = null;
+    var stop = function () { clearTimeout(t); t = 0; pid = null; h.classList.remove("on"); };
+    h.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); clearTimeout(auto);
+      if (pid !== null) { stop(); return; } // két ujj egyszerre: nem ér
+      stop(); pid = e.pointerId; void h.offsetWidth; h.classList.add("on");
+      try { h.setPointerCapture(e.pointerId); } catch (_) {}
+      t = setTimeout(function () { if (pid === null) return; stop(); close(); done(); }, HOLD);
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { h.addEventListener(n, function (e) { if (pid === null || e.pointerId === pid) stop(); }); });
     el.querySelector(".no").addEventListener("click", close);
     el.addEventListener("pointerdown", function (e) { if (e.target === el) close(); });
     document.body.appendChild(el);
