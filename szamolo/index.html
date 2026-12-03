@@ -75,7 +75,7 @@ const $ = KIT.$, NUM = KIT.NUM;
 const FOODS = [["🌰", "makk", "makkot"], ["🍄", "gomba", "gombát"], ["🍎", "alma", "almát"], ["🫐", "áfonya", "áfonyát"], ["🥜", "mogyoró", "mogyorót"]];
 // dobókocka-szerű pontképek (1–6), utána két sor
 const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-let round = 0, target = 0, parts = null, food = FOODS[0], nagy = false, cells = [], busy = false;
+let round = 0, target = 0, parts = null, food = FOODS[0], nagy = false, cells = [], busy = false, gen = 0, flying = 0;
 
 function layout() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
@@ -106,7 +106,7 @@ function renderCard() {
 function say(text) { KIT.say(text); }
 
 function newRound() {
-  nagy = KIT.age() === "nagy"; busy = false;
+  nagy = KIT.age() === "nagy"; busy = false; gen++; flying = 0;
   food = FOODS[round % FOODS.length];
   if (nagy) {
     target = 3 + Math.floor(Math.random() * 8); parts = null;
@@ -118,38 +118,39 @@ function newRound() {
   const count = nagy ? Math.min(12, target + 2 + Math.floor(Math.random() * 2)) : target + 2;
   for (let i = 0; i < count; i++) makeFood(ground);
   renderCard(); $("give").hidden = !nagy; $("next").hidden = true; layout();
-  setTimeout(() => say(phrase()), 300);
+  const g = gen; setTimeout(() => { if (g === gen) say(phrase()); }, 300);
 }
 function phrase() {
   if (parts) return NUM[parts[0]] + " meg " + NUM[parts[1]] + ". Tegyél annyit a kosárba!";
   return "Kérek " + NUM[target] + " " + food[2] + "!";
 }
 function inBasket() { return cells.filter((c) => c.firstChild).length; }
+function free() { return cells.filter((c) => !c.firstChild).length - flying; }
 function makeFood(ground) {
   const a = KIT.el("div", "acorn", food[0]); a.setAttribute("role", "img"); a.setAttribute("aria-label", food[1]); ground.appendChild(a);
   KIT.drag(a, {
     snap: 50,
     targets: () => [$("basket")],
-    accept: () => !busy && cells.some((c) => !c.firstChild),
-    onTap: () => { if (!busy && cells.some((c) => !c.firstChild)) flyIn(a); else KIT.squish(a); },
+    accept: () => !busy && free() > 0,
+    onTap: () => { if (!busy && free() > 0) flyIn(a); else { KIT.squish(a); if (!busy) { KIT.wiggle($("basket")); KIT.sfx.hmm(); } } },
     onDrop: () => putIn(a),
-    onMiss: (t) => { KIT.sfx.back(); if (t) { KIT.wiggle($("basket")); say("Tele van a kosár."); } },
+    onMiss: (t) => { KIT.sfx.back(); if (t && !busy) { KIT.wiggle($("basket")); say("Tele van a kosár."); } },
   });
   // a kosárban lévőt megérintve visszakerül a földre (önjavítás)
   a.addEventListener("click", () => { if (a.dataset.lock === "1" && !busy && a.parentNode.classList.contains("cell")) takeOut(a); });
 }
 function flyIn(a) {
   const c = cells.find((x) => !x.firstChild); if (!c) return;
-  const r1 = a.getBoundingClientRect(), r2 = c.getBoundingClientRect();
-  a.dataset.lock = "1"; a.style.transition = KIT.reduced ? "none" : "transform .42s cubic-bezier(.3,1.3,.5,1)";
+  const r1 = a.getBoundingClientRect(), r2 = cells.filter((x) => !x.firstChild)[Math.min(flying, free() + flying - 1)].getBoundingClientRect();
+  const g = gen; flying++; a.dataset.lock = "1"; a.style.transition = KIT.reduced ? "none" : "transform .42s cubic-bezier(.3,1.3,.5,1)";
   a.style.transform = "translate(" + (r2.left + r2.width / 2 - r1.left - r1.width / 2) + "px," + (r2.top + r2.height / 2 - r1.top - r1.height / 2) + "px)";
-  setTimeout(() => { a.style.transition = "none"; a.style.transform = ""; putIn(a); }, KIT.reduced ? 0 : 440);
+  setTimeout(() => { if (g !== gen) return; flying = Math.max(0, flying - 1); a.style.transition = "none"; a.style.transform = ""; putIn(a); }, KIT.reduced ? 0 : 440);
 }
 function putIn(a) {
-  const c = cells.find((x) => !x.firstChild); if (!c) return;
+  const c = cells.find((x) => !x.firstChild); if (!c) { a.dataset.lock = "0"; return; } // nincs hely: a makk szabadon marad
   c.appendChild(a); a.dataset.lock = "1"; KIT.squish(a);
   const n = inBasket(); KIT.sfx.count(n); KIT.say(NUM[n]);
-  if (!nagy && n === target) setTimeout(success, 700);
+  const g = gen; if (!nagy && n === target) setTimeout(() => { if (g === gen && !busy && inBasket() === target) success(); }, 700);
 }
 function takeOut(a) {
   a.dataset.lock = "0"; $("ground").appendChild(a); KIT.sfx.back();
@@ -158,15 +159,15 @@ function takeOut(a) {
   KIT.say(NUM[inBasket()]);
 }
 function success() {
-  busy = true; $("give").hidden = true;
+  busy = true; $("give").hidden = true; const g = gen;
   KIT.squish($("squirrel")); KIT.sfx.win(); KIT.celebrate(null, null, ["🌰", "💛", "⭐", "🍂", "💚"]);
   say("Köszönöm! Pont " + NUM[target] + "! Nyam!");
-  setTimeout(() => { $("next").hidden = false; KIT.squish($("next")); }, 1500);
+  setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1500);
 }
 // nagyoknál a gyerek dönti el, mikor kész; a mókus együtt számol vele, és megmondja, kell-e még
 async function give() {
-  if (busy) return; const n = inBasket(); busy = true;
-  for (let i = 0; i < n; i++) { const a = cells[i].firstChild; KIT.squish(a); KIT.sfx.count(i + 1); KIT.say(NUM[i + 1]); await KIT.wait(650); }
+  if (busy || flying) return; const n = inBasket(), g = gen; busy = true;
+  for (let i = 0; i < n; i++) { const a = cells[i].firstChild; KIT.squish(a); KIT.sfx.count(i + 1); KIT.say(NUM[i + 1]); await KIT.wait(650); if (g !== gen) return; }
   if (n === target) { success(); return; }
   busy = false; KIT.wiggle($("squirrel")); KIT.sfx.hmm();
   if (n < target) say(n === 0 ? "Még üres a kosár. " + phrase() : "Ez " + NUM[n] + ". Kérek még!");

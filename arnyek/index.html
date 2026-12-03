@@ -26,6 +26,9 @@ html.land #stage{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px
 .slot.done .sh{filter:none}
 .obj{background:var(--paper);border:4px solid var(--ink);box-shadow:0 6px 0 rgba(74,59,47,.85);z-index:2}
 .obj.gone{visibility:hidden}
+/* koppintós mód: a kiválasztott kép kiemelkedik, az árnyékok halványan „hívogatnak” */
+.obj.sel{transform:translateY(-10px) scale(1.08);box-shadow:0 0 0 6px var(--ochre),0 14px 0 rgba(74,59,47,.6);transition:transform .2s ease,box-shadow .2s ease}
+#wall.pick .slot:not(.done){border-color:var(--ochre);background:rgba(255,248,226,.7)}
 #next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
 #next svg{width:70px;height:70px;margin-left:10px}
 #start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(251,246,236,.92)}
@@ -68,7 +71,7 @@ const THEMES = [
   [["🐄","tehén"],["🐖","malac"],["🐑","bárány"],["🐓","kakas"],["🐎","ló"],["🐐","kecske"],["🐈","cica"],["🐕","kutya"]],
   [["☂️","esernyő"],["🎈","lufi"],["⭐","csillag"],["🌙","hold"],["❤️","szív"],["🔑","kulcs"],["🎸","gitár"],["⚽","labda"]],
 ];
-let round = 0, items = [], done = 0;
+let round = 0, items = [], done = 0, gen = 0, sel = null;
 
 function sizeUp() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
@@ -85,10 +88,11 @@ function newRound() {
   const nagy = KIT.age() === "nagy";
   const n = nagy ? (round < 2 ? 4 : 5) : (round < 2 ? 2 : 3);
   items = KIT.shuffle(THEMES[round % THEMES.length].slice()).slice(0, n);
-  done = 0; $("next").hidden = true;
+  done = 0; gen++; select(null); $("next").hidden = true;
   const wall = $("wall"), grass = $("grass"); wall.innerHTML = ""; grass.innerHTML = "";
   KIT.shuffle(items.slice()).forEach((it) => {
     const s = KIT.el("div", "slot", '<span class="sh"></span>'); s.querySelector(".sh").textContent = it[0]; s.dataset.k = it[0]; s.setAttribute("aria-label", "árnyék"); wall.appendChild(s);
+    s.addEventListener("click", () => tapSlot(s));
   });
   KIT.shuffle(items.slice()).forEach((it) => {
     const o = KIT.el("div", "obj"); o.textContent = it[0]; o.dataset.k = it[0]; o.setAttribute("role", "img"); o.setAttribute("aria-label", it[1]); grass.appendChild(o);
@@ -96,23 +100,44 @@ function newRound() {
       snap: 46,
       targets: () => [...wall.querySelectorAll(".slot:not(.done)")],
       accept: (t) => t.dataset.k === it[0],
-      onTap: () => { KIT.squish(o); KIT.sfx.pop(); KIT.say(it[1]); },
-      onDrop: (t) => {
-        o.classList.add("gone"); o.dataset.lock = "1"; t.classList.add("done"); KIT.squish(t); KIT.sfx.snap(done); KIT.say(it[1] + "!");
-        done++; if (done === items.length) finish();
-      },
-      onMiss: (t) => {
-        KIT.sfx.back();
-        if (t) { KIT.sfx.hmm(); KIT.wiggle(t); // nem baj: kicsiknél megmutatjuk a jó árnyékot
-          if (!nagy) { const ok = wall.querySelector('.slot[data-k="' + it[0] + '"]'); if (ok) { ok.classList.add("kit-hint"); setTimeout(() => ok.classList.remove("kit-hint"), 2600); } } }
-      },
+      onPick: () => { KIT.sfx.pick(); if (sel && sel !== o) select(null); },
+      onTap: () => { if (sel === o) { select(null); KIT.sfx.back(); return; } select(o); KIT.squish(o); KIT.sfx.pop(); KIT.say(it[1]); },
+      onDrop: (t) => { select(null); match(o, t, it); },
+      onMiss: (t) => { KIT.sfx.back(); if (t) miss(t, it); },
     });
   });
   sizeUp();
 }
+// párosítás (húzással vagy koppintással)
+function match(o, t, it) {
+  o.classList.add("gone"); o.dataset.lock = "1"; t.classList.add("done"); KIT.squish(t); KIT.sfx.snap(done); KIT.say(it[1] + "!");
+  done++; if (done === items.length) finish();
+}
+// nem az ő árnyéka: semleges „hmm”, kicsiknél megmutatjuk a jót
+function miss(t, it) {
+  KIT.sfx.hmm(); KIT.wiggle(t);
+  if (KIT.age() !== "nagy") { const ok = $("wall").querySelector('.slot[data-k="' + it[0] + '"]'); if (ok) { ok.classList.add("kit-hint"); setTimeout(() => ok.classList.remove("kit-hint"), 2600); } }
+}
+// koppintós mód a legkisebbeknek: koppints a képre, aztán az árnyékára
+function select(o) {
+  if (sel) sel.classList.remove("sel"); sel = o; if (o) o.classList.add("sel");
+  $("wall").classList.toggle("pick", !!o);
+}
+function tapSlot(t) {
+  if (t.classList.contains("done")) { KIT.squish(t); return; }
+  if (!sel) { KIT.wiggle(t); KIT.sfx.tap(); return; }
+  const o = sel, it = items.find((x) => x[0] === o.dataset.k);
+  if (t.dataset.k !== o.dataset.k) { miss(t, it); return; }
+  select(null); o.dataset.lock = "1";
+  const r1 = o.getBoundingClientRect(), r2 = t.getBoundingClientRect(), g = gen;
+  o.style.transition = KIT.reduced ? "none" : "transform .45s cubic-bezier(.3,1.3,.5,1)";
+  o.style.transform = "translate(" + (r2.left + r2.width / 2 - r1.left - r1.width / 2) + "px," + (r2.top + r2.height / 2 - r1.top - r1.height / 2) + "px)";
+  setTimeout(() => { if (g !== gen) return; o.style.transition = "none"; o.style.transform = ""; match(o, t, it); }, KIT.reduced ? 0 : 470);
+}
 function finish() {
-  setTimeout(() => { KIT.sfx.win(); KIT.celebrate(); KIT.say("Ügyes vagy! Mindenki megtalálta az árnyékát."); }, 450);
-  setTimeout(() => { $("next").hidden = false; KIT.squish($("next")); }, 1600);
+  const g = gen;
+  setTimeout(() => { if (g !== gen) return; KIT.sfx.win(); KIT.celebrate(); KIT.say("Ügyes vagy! Mindenki megtalálta az árnyékát."); }, 450);
+  setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1600);
 }
 // tétlenségnél finoman megmutatjuk, melyik kép hová illik
 KIT.onIdle(() => {
@@ -122,7 +147,7 @@ KIT.onIdle(() => {
 }, 10000);
 
 $("next").addEventListener("click", () => { round++; newRound(); });
-$("play").addEventListener("click", () => { $("start").hidden = true; newRound(); KIT.say("Húzd a képet az árnyékára!"); });
+$("play").addEventListener("click", () => { $("start").hidden = true; newRound(); KIT.say(KIT.age() === "nagy" ? "Húzd a képet az árnyékára!" : "Koppints egy képre, aztán az árnyékára! Húzhatod is."); });
 KIT.init({ onAge: () => { if ($("start").hidden) newRound(); } });
 })();
 </script>

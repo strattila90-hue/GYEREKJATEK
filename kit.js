@@ -167,6 +167,24 @@
       else openSettings();
     });
     top.appendChild(home); top.appendChild(gear); document.body.appendChild(top);
+    // biztonsági háló: ha egy gombon tiszta koppintás (le+fel, alig mozdulva) történt, de a böngésző
+    // nem küldött click-et (pl. húzás után közvetlenül), 350 ms múlva mi adjuk ki – így nem nyel el koppintást
+    var pend = null;
+    document.addEventListener("pointerdown", function (e) {
+      var b = e.target.closest && e.target.closest("button");
+      pend = b && !b.closest("#gyjGate") ? { b: b, id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+    }, true);
+    document.addEventListener("pointerup", function (e) {
+      var q = pend; pend = null;
+      if (!q || q.id !== e.pointerId || Math.hypot(e.clientX - q.x, e.clientY - q.y) > 24) return;
+      if (!(e.target.closest && e.target.closest("button") === q.b)) return;
+      var got = false, h = function () { got = true; };
+      q.b.addEventListener("click", h, true);
+      setTimeout(function () {
+        q.b.removeEventListener("click", h, true);
+        if (!got && !q.b.disabled && !q.b.hidden && document.contains(q.b)) q.b.click();
+      }, 350);
+    }, true);
     // első érintéskor a hang elindul (böngésző-szabály)
     addEventListener("pointerdown", function () { audio(); }, { once: true, capture: true });
     document.addEventListener("click", function (e) {
@@ -251,9 +269,12 @@
       }
     }
     el.addEventListener("pointerdown", function (e) {
-      if (active || el.dataset.lock === "1" || (e.button && e.button > 0)) return;
+      if (active && !document.contains(active.el)) active = null; // a húzott elem közben eltűnt: nem ragadunk be
+    if (active || el.dataset.lock === "1" || (e.button && e.button > 0)) return;
       e.preventDefault(); audio();
-      active = { id: e.pointerId, el: el }; sx = e.clientX; sy = e.clientY; moved = false; base = "";
+      active = { id: e.pointerId, el: el, release: release }; sx = e.clientX; sy = e.clientY; moved = false; base = "";
+      // a figyelmeztető animációk (rázás, ugrálás) a transformot írnák felül: húzáskor leállítjuk őket
+      el.classList.remove("kit-wiggle", "kit-squish", "kit-hint");
       el.style.transition = "none"; el.classList.add("kit-lift");
       try { el.setPointerCapture(e.pointerId); } catch (_) {}
       if (o.onPick) o.onPick(); else KIT.sfx.pick();
@@ -268,6 +289,14 @@
     el.addEventListener("pointercancel", function (e) { release(e, true); });
     el.addEventListener("lostpointercapture", function (e) { if (active && active.el === el && e.pointerId === active.id) release(e, !moved); });
   };
+  // biztonsági háló: ha az ujj felengedése nem az elemhez érkezik (pl. elveszett pointer capture, eltávolított elem),
+  // akkor is elengedjük, különben minden további húzás beragadna
+  function lostUp(e) {
+    if (!active || e.pointerId !== active.id) return;
+    if (document.contains(active.el)) active.release(e, e.type === "pointercancel");
+    else { active.el.classList.remove("kit-lift"); active = null; }
+  }
+  addEventListener("pointerup", lostUp); addEventListener("pointercancel", lostUp);
   // ha az app háttérbe kerül húzás közben, az elem visszamegy
   document.addEventListener("visibilitychange", function () {
     if (document.hidden && active) { var el = active.el; active = null; el.classList.remove("kit-lift"); el.style.transition = "transform .3s ease"; el.style.transform = ""; }
