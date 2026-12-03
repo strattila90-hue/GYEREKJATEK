@@ -13,9 +13,9 @@
 <style>
 /* Fent a mókus és a feladatkártya, középen a kosár (kicsiknél pontosan annyi mélyedés, ahány makk kell; nagyoknál tízes keret),
    lent a földön a makkok. Fekvő képernyőn három oszlop. */
-#stage{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr 1fr;grid-template-columns:minmax(0,1fr);gap:12px;box-sizing:border-box;
+#stage{position:fixed;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);gap:12px;box-sizing:border-box;
   padding:calc(env(safe-area-inset-top,0px) + 92px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(14px,env(safe-area-inset-left,0px))}
-html.land #stage{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1fr);padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
+html.land #stage{grid-template-rows:minmax(0,1fr);grid-template-columns:auto minmax(0,1fr) minmax(0,1.25fr);padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
 #task{display:flex;align-items:center;justify-content:center;gap:14px;min-height:110px}
 html.land #task{flex-direction:column;padding:0}
 #squirrel{font-size:clamp(64px,16vw,96px);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;cursor:pointer;touch-action:manipulation}
@@ -29,11 +29,11 @@ html.land #task{flex-direction:column;padding:0}
 #basket::before{content:"";position:absolute;left:12%;right:12%;top:-34px;height:60px;border:6px solid var(--ink);border-bottom:0;border-radius:60px 60px 0 0;z-index:-1}
 .cell{width:var(--c);height:var(--c);border-radius:50%;background:rgba(110,70,30,.18);box-shadow:inset 0 4px 0 rgba(80,50,20,.18);display:grid;place-items:center}
 .cell.dashed{border:3px dashed rgba(74,59,47,.35);box-sizing:border-box}
-#ground{align-self:stretch;background:linear-gradient(180deg,#d7e6c8,#c4d9b2);border:4px solid var(--ink);border-radius:36px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:12px;padding:14px}
+#ground{align-self:stretch;min-height:0;box-sizing:border-box;background:linear-gradient(180deg,#d7e6c8,#c4d9b2);border:4px solid var(--ink);border-radius:36px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:12px;padding:14px}
 .acorn{width:var(--a);height:var(--a);display:grid;place-items:center;font-size:calc(var(--a) * .74);line-height:1;border-radius:50%;
   font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;background:rgba(255,253,247,.7);position:relative;z-index:2}
 .cell .acorn{background:transparent;width:var(--c);height:var(--c);font-size:calc(var(--c) * .74)}
-#give{position:fixed;z-index:25;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:104px;height:104px;border-radius:50%;background:var(--sage);padding:0}
+#give{flex:none;width:96px;height:96px;border-radius:50%;background:var(--sage);padding:0}
 #give svg{width:56px;height:56px}
 #next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
 #next svg{width:70px;height:70px;margin-left:10px}
@@ -47,13 +47,13 @@ html.land #task{flex-direction:column;padding:0}
 </head>
 <body>
 <main id="stage" aria-label="Számoló Mókus">
-  <section id="task" aria-live="polite"><div id="squirrel" role="img" aria-label="mókus">🐿️</div><div id="card"></div></section>
+  <section id="task" aria-live="polite"><div id="squirrel" role="img" aria-label="mókus">🐿️</div><div id="card"></div>
+    <button class="kit-btn" id="give" type="button" aria-label="Odaadom a mókusnak" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+    </button></section>
   <section id="basket" aria-label="kosár"></section>
   <section id="ground" aria-label="makkok"></section>
 </main>
-<button class="kit-btn" id="give" type="button" aria-label="Odaadom a mókusnak" hidden>
-  <svg viewBox="0 0 24 24" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
-</button>
 <button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
   <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
 </button>
@@ -79,15 +79,23 @@ let round = 0, target = 0, parts = null, food = FOODS[0], nagy = false, cells = 
 
 function layout() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
-  const n = cells.length || 1, cols = nagy ? 5 : Math.min(n, 5), rows = Math.ceil(n / cols);
+  // keskeny fekvő képernyőn a tízes keret „feláll” (2 széles, 5 magas), így a kosár nem csúszik rá a kártyára
+  const tall = land && innerWidth < 1000, n = cells.length || 1;
+  const cols = tall ? Math.min(n, 2) : nagy ? 5 : Math.min(n, 5), rows = Math.ceil(n / cols);
   $("basket").style.gridTemplateColumns = "repeat(" + cols + ", auto)";
-  const bw = land ? (innerWidth - 200) * 0.38 : innerWidth - 60, bh = land ? innerHeight * 0.6 : (innerHeight - 200) / 2.4;
-  const c = Math.max(56, Math.min(110, (bw - 40) / cols - 10, (bh - 40) / rows - 10));
-  document.documentElement.style.setProperty("--c", Math.floor(c) + "px");
-  const extra = $("ground").children.length || 1, gw = land ? (innerWidth - 200) * 0.32 : innerWidth - 60, gh = land ? innerHeight - 60 : (innerHeight - 200) / 2.4;
-  const per = Math.max(1, Math.ceil(Math.sqrt(extra * gw / gh)));
-  const a = Math.max(80, Math.min(118, gw / per - 16, gh / Math.ceil(extra / per) - 16));
-  document.documentElement.style.setProperty("--a", Math.floor(a) + "px");
+  const bw = land ? (innerWidth - 330) * 0.44 : innerWidth - 60, bh = land ? innerHeight - (tall ? 70 : innerHeight * 0.4) : (innerHeight - 200) / 2.4;
+  const c = Math.max(land ? 36 : 56, Math.min(110, (bw - 40) / cols - 10, (bh - 40) / rows - 10));
+  let cc = c;
+  if (land) { // a kosár nem lehet szélesebb a saját oszlopánál (különben rácsúszik a számkártyára)
+    const colW = parseFloat(getComputedStyle($("stage")).gridTemplateColumns.split(" ")[1]) || bw;
+    cc = Math.max(30, Math.min(c, (colW - 44 - (cols - 1) * 10) / cols));
+  }
+  document.documentElement.style.setProperty("--c", Math.floor(cc) + "px");
+  // a makkok mérete a föld valódi (már elrendezett) területéből: mindegyik férjen el, a lehető legnagyobban
+  const g = $("ground"), n2 = g.children.length || 1, gr = g.getBoundingClientRect(), gap = 12;
+  const gw = gr.width - 36, gh = gr.height - 36; let a = 0;
+  for (let per = 1; per <= n2; per++) { const rows = Math.ceil(n2 / per); a = Math.max(a, Math.min((gw - (per - 1) * gap) / per, (gh - (rows - 1) * gap) / rows)); }
+  document.documentElement.style.setProperty("--a", Math.floor(Math.max(34, Math.min(118, a))) + "px");
 }
 addEventListener("resize", layout);
 

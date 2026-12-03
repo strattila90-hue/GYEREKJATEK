@@ -282,7 +282,8 @@ const LEVELS = [
    a végén nincs célra igazítás és előre-számolás, pontosan kell időzíteni. */
 const TOTAL = 300;
 // Kicsiknek: a nehézség sosem nő a kisgyereknek való szint fölé; Nagyoknak: a végére nagyon nehéz
-let MODE = store('ugri-beka-mod') === 'nagy' ? 'nagy' : 'kicsi';
+// ha a játékban még nem választottak nehézséget, a közös (szülői) korosztály-beállítást követi
+let MODE = (store('ugri-beka-mod') || store('gyj_kor')) === 'nagy' ? 'nagy' : 'kicsi';
 function effDiff(n){ const d = diffOf(n); return MODE === 'kicsi' ? Math.min(d, 0.16) : d; }
 let MAXU = clamp(parseInt(store('ugri-beka-max') || '0', 10) || 0, 0, TOTAL-1);
 let D = 0, PRED = 1, SNAP = 50;

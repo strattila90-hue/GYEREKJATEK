@@ -23,7 +23,7 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-l
 .gap{border-radius:50%;}
 .gap::after{content:"";position:absolute;inset:6%;border:4px dashed rgba(74,59,47,.45);border-radius:50%;background:rgba(255,253,247,.75);z-index:1}
 .gap.next::after{border-color:var(--sky-d);background:#fffdf7}
-#tray{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;padding:18px;background:linear-gradient(180deg,#d7e6c8,#c4d9b2);border:4px solid var(--ink);border-radius:36px;align-self:center;min-width:min(520px,100%);box-sizing:border-box}
+#tray{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;padding:18px;background:linear-gradient(180deg,#d7e6c8,#c4d9b2);border:4px solid var(--ink);border-radius:36px;align-self:center;min-width:min(320px,100%);box-sizing:border-box}
 .choice{width:var(--c);height:var(--c);display:grid;place-items:center;border-radius:28px;background:rgba(255,253,247,.75);z-index:2;position:relative}
 /* gyöngy alakok: lekerekített, puha formák, finom fénnyel */
 .g{width:78%;height:78%;background:var(--col);box-shadow:inset -6px -8px 0 rgba(0,0,0,.12),inset 6px 6px 0 rgba(255,255,255,.35);border:3px solid var(--ink)}
@@ -79,13 +79,26 @@ let round = 0, seq = [], gaps = [], units = [], nagy = false, filled = 0, gen = 
 
 function layout() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
-  const L = seq.length || 6, avail = land ? innerWidth - 240 : innerWidth - 60;
-  const perRow = land || L <= 5 ? L : Math.ceil(L / 2), rows = Math.ceil(L / perRow);
-  const vh = land ? innerHeight * 0.42 : (innerHeight - 160) * 0.45;
-  const b = Math.max(64, Math.min(120, avail / perRow - 14, vh / rows - 30));
-  document.documentElement.style.setProperty("--b", Math.floor(b) + "px");
-  const n = $("tray").children.length || 2;
-  document.documentElement.style.setProperty("--c", Math.floor(Math.max(84, Math.min(130, (avail - 40) / n - 24, land ? innerHeight * 0.32 : 130))) + "px");
+  const L = seq.length || 6, avail = land ? innerWidth - 240 : innerWidth - 60, n = $("tray").children.length || 2;
+  const H = innerHeight - (land ? 38 : 114), big = Math.min(innerWidth, innerHeight) >= 700;
+  const cMax = big ? 150 : 130, bMax = big ? 140 : 120;
+  // a tálca (amit a gyerek megfog) és a gyöngysor együttes elrendezése: a megfogható elemek mérete számít jobban
+  let best = null;
+  for (const tPer of [...new Set([n, Math.ceil(n / 2)])]) {
+    const tRows = Math.ceil(n / tPer);
+    const c = Math.max(56, Math.min(cMax, (avail - 40 - (tPer - 1) * 22) / tPer, (H * (land ? 0.34 : 0.46) - 44 - (tRows - 1) * 22) / tRows));
+    const rowBudget = H - (tRows * c + (tRows - 1) * 22 + 44) - 26 - 52;
+    for (let per = Math.ceil(L / 3); per <= L; per++) {
+      const rows = Math.ceil(L / per);
+      const b = Math.min(bMax, c, (avail - 40) / per - 8, (rowBudget - (rows - 1) * 22) / rows);
+      const score = Math.min(c, b * 1.35) + b * 0.1;
+      if (!best || score > best.score) best = { score, c, b, per, tPer };
+    }
+  }
+  const c = Math.floor(best.c), b = Math.floor(Math.max(40, best.b)), st = document.documentElement.style;
+  st.setProperty("--c", c + "px"); st.setProperty("--b", b + "px");
+  $("row").style.maxWidth = (best.per * (b + 8) + 40) + "px"; $("row").style.alignSelf = "center";
+  $("tray").style.maxWidth = (best.tPer * (c + 22) + 22) + "px";
 }
 addEventListener("resize", layout);
 function bead(u) { const g = KIT.el("div", "g " + u.shape[0]); g.style.setProperty("--col", u.col[0]); return g; }
