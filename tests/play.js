@@ -1,0 +1,126 @@
+// Végigjátszás: a közös készletre (kit.js) épülő játékokat egy gyerek módjára végigjátsszuk,
+// a korábban talált hibák (gyors koppintás, dupla kitöltés, elnyelt gombnyomás, rázás közbeni húzás) ellen is.
+const { BASE, phone, center, drag, visible } = require('./lib');
+
+module.exports = async function play(browser, report) {
+  const R = (name, ok, info, p) => report('play', name, ok && p.errs.length === 0, [info, ...p.errs].filter(Boolean).join(' | '));
+
+  // Számoló, kicsi: gyors koppintás minden makkra -> a kosár pontosan megtelik, nincs beragadt makk
+  for (let k = 0; k < 2; k++) {
+    const p = await phone(browser, { age: 'kicsi' }); await p.goto(BASE + 'szamolo/'); await p.tap('#play'); await p.waitForTimeout(400);
+    for (const a of await p.$$('#ground .acorn')) { const c = await center(a); await p.touchscreen.tap(c.x, c.y); await p.waitForTimeout(60); }
+    await p.waitForTimeout(2600);
+    const st = await p.evaluate(() => ({ inB: document.querySelectorAll('#basket .acorn').length, cells: document.querySelectorAll('#basket .cell').length, stuck: [...document.querySelectorAll('#ground .acorn')].filter(a => a.dataset.lock === '1').length, next: !document.getElementById('next').hidden }));
+    R('Számoló kicsi: gyors koppintás #' + (k + 1), st.inB === st.cells && st.stuck === 0 && st.next, JSON.stringify(st), p); await p.context().close();
+  }
+  // Számoló, nagy: húzás, aztán átadás gomb (a húzás utáni elnyelt kattintás ellen)
+  {
+    const p = await phone(browser, { age: 'nagy' }); await p.goto(BASE + 'szamolo/'); await p.tap('#play'); await p.waitForTimeout(400);
+    const t = await p.evaluate(() => [...document.querySelectorAll('#card .num')].map(e => +e.textContent).reduce((a, b) => a + b, 0));
+    for (let i = 0; i < t; i++) { const a = await p.$('#ground .acorn'); await drag(p, await center(a), await center(await p.$('#basket'))); await p.waitForTimeout(450); }
+    await p.tap('#give');
+    const ok = await p.waitForFunction(() => !document.getElementById('next').hidden, null, { timeout: 650 * t + 6000 }).then(() => true, () => false);
+    R('Számoló nagy: húzás + átadás', ok, 'cél=' + t, p); await p.context().close();
+  }
+  // Mintasor: kitöltés dupla koppintással -> egy gyöngy sem kerül kétszer a helyére
+  for (const age of ['kicsi', 'nagy']) {
+    const p = await phone(browser, { age }); await p.goto(BASE + 'minta/'); await p.tap('#play'); await p.waitForTimeout(400);
+    for (let guard = 0; guard < 8; guard++) {
+      if (!await p.$('#row .gap')) break; let ok = false;
+      for (const c of await p.$$('#tray .choice')) {
+        const before = await p.$$eval('#row .gap', x => x.length); const cc = await center(c);
+        await p.touchscreen.tap(cc.x, cc.y); await p.touchscreen.tap(cc.x, cc.y); await p.waitForTimeout(500);
+        if (await p.$$eval('#row .gap', x => x.length) < before) { ok = true; break; }
+      }
+      if (!ok) break;
+    }
+    const fin = await p.waitForFunction(() => !document.getElementById('next').hidden, null, { timeout: 8000 }).then(() => true, () => false);
+    const st = await p.evaluate(() => ({ dupla: [...document.querySelectorAll('#row .b')].filter(b => b.querySelectorAll('.g').length > 1).length, ures: [...document.querySelectorAll('#row .b')].filter(b => !b.querySelector('.g')).length }));
+    R('Mintasor ' + age, fin && st.dupla === 0 && st.ures === 0, JSON.stringify(st), p); await p.context().close();
+  }
+  // Párkereső: egy rossz pár, aztán a teljes megoldás
+  for (const age of ['kicsi', 'nagy']) {
+    const p = await phone(browser, { age }); await p.goto(BASE + 'parkereso/'); await p.tap('#play'); await p.waitForTimeout(age === 'kicsi' ? 4300 : 3300);
+    const keys = await p.$$eval('.card', cs => cs.map(c => c.dataset.k)); const pos = {};
+    keys.forEach((k, i) => (pos[k] = pos[k] || []).push(i));
+    const cards = await p.$$('.card'), pairs = Object.values(pos);
+    await cards[pairs[0][0]].tap(); await p.waitForTimeout(100); await cards[pairs[1][0]].tap(); await p.waitForTimeout(2200);
+    for (const [i, j] of pairs) { await cards[i].tap(); await p.waitForTimeout(80); await cards[j].tap(); await p.waitForTimeout(650); }
+    const fin = await p.waitForFunction(() => !document.getElementById('next').hidden, null, { timeout: 6000 }).then(() => true, () => false);
+    R('Párkereső ' + age, fin, 'pár=' + pairs.length, p); await p.context().close();
+  }
+  // Árnyékkereső: minden kép a saját árnyékára, rázás (figyelemfelhívó animáció) közben megfogva
+  for (const age of ['kicsi', 'nagy']) {
+    const p = await phone(browser, { age }); await p.goto(BASE + 'arnyek/'); await p.tap('#play'); await p.waitForTimeout(500);
+    const objs = await p.$$('#grass .obj');
+    for (const o of objs) {
+      const k = await o.getAttribute('data-k'); await o.evaluate(e => e.classList.add('kit-wiggle'));
+      await drag(p, await center(o), await center(await p.$(`#wall .slot[data-k="${k}"]`))); await p.waitForTimeout(500);
+    }
+    const fin = await p.waitForFunction(() => !document.getElementById('next').hidden, null, { timeout: 6000 }).then(() => true, () => false);
+    R('Árnyékkereső ' + age + ' (rázás közben húzva)', fin, 'kép=' + objs.length, p); await p.context().close();
+  }
+  // Árnyékkereső koppintós mód: kép, majd az árnyéka
+  {
+    const p = await phone(browser, { age: 'kicsi' }); await p.goto(BASE + 'arnyek/'); await p.tap('#play'); await p.waitForTimeout(500);
+    for (const o of await p.$$('#grass .obj')) {
+      const k = await o.getAttribute('data-k'); await o.tap(); await p.waitForTimeout(200);
+      await (await p.$(`#wall .slot[data-k="${k}"]`)).tap(); await p.waitForTimeout(700);
+    }
+    const fin = await p.waitForFunction(() => !document.getElementById('next').hidden, null, { timeout: 6000 }).then(() => true, () => false);
+    R('Árnyékkereső koppintással', fin, '', p); await p.context().close();
+  }
+  // kit.js: ha a húzott elem húzás közben eltűnik, utána is lehessen húzni
+  {
+    const p = await phone(browser, { age: 'nagy' }); await p.goto(BASE + 'arnyek/'); await p.tap('#play'); await p.waitForTimeout(500);
+    const cdp = await p.context().newCDPSession(p); const o = await p.$('#grass .obj'); const c = await center(o);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c.x, y: c.y, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: c.x + 30, y: c.y - 40, id: 1 }] });
+    await o.evaluate(e => e.parentNode.removeChild(e));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(300);
+    const o2 = await p.$('#grass .obj'); const k = await o2.getAttribute('data-k');
+    await drag(p, await center(o2), await center(await p.$(`#wall .slot[data-k="${k}"]`))); await p.waitForTimeout(600);
+    R('kit: eltávolított elem után is húzható', await p.$$eval('.slot.done', x => x.length) === 1, '', p); await p.context().close();
+  }
+  // Ugri Béka: az első pálya végigugrálása koppintásokkal (a vászonra rajzolás teljesítmény-átírása után is)
+  for (const [w, h] of [[412, 915], [915, 412]]) {
+    const p = await phone(browser, { age: 'kicsi', w, h, dpr: 2 });
+    await p.addInitScript(() => { localStorage.setItem('ugri-beka-szint', '0'); });
+    await p.goto(BASE + 'ugri-beka/?debug'); await p.waitForTimeout(500); await p.tap('#playBtn'); await p.waitForTimeout(600);
+    let jumps = 0, won = false;
+    for (let i = 0; i < 40 && !won; i++) {
+      const s = await p.evaluate(() => window.__ugri.state());
+      const cur = s.frog.pad; const nx = cur == null ? null : s.pads[cur + 1];
+      if (s.frog.state === 'idle' && nx) {
+        await p.touchscreen.tap(s.offX + nx.x * s.scale, (nx.y - s.camY) * s.scale); await p.waitForTimeout(1100);
+        const after = await p.evaluate(() => window.__ugri.state().frog.pad); if (after === cur + 1) jumps++;
+      } else await p.waitForTimeout(400);
+      won = await visible(p, '#winScreen');
+    }
+    R(`Ugri Béka 1. pálya ${w}×${h}`, won, 'ugrás=' + jumps, p); await p.context().close();
+  }
+  // Tükörtó: 3 kör; rossz hely és csaló kép nem fogadható el, húzás és koppintás felváltva, semmi nem lóg ki
+  for (const [age, w, h] of [['kicsi', 412, 915], ['nagy', 412, 915], ['nagy', 915, 412], ['kicsi', 640, 360]]) {
+    const p = await phone(browser, { age, w, h, dpr: 2 }); await p.goto(BASE + 'tukorto/'); await p.tap('#play'); await p.waitForTimeout(500);
+    const log = [];
+    for (let round = 0; round < 3; round++) {
+      const keys = await p.$$eval('.slot', s => s.map(x => x.dataset.k));
+      if (keys.length > 1) {
+        await drag(p, await center(await p.$(`.tile[data-k="${keys[0]}"]`)), await center(await p.$(`.slot[data-k="${keys[1]}"]`))); await p.waitForTimeout(700);
+        if (await p.$eval(`.slot[data-k="${keys[1]}"]`, s => s.classList.contains('done'))) log.push('rossz helyre elfogadta');
+      }
+      const extra = await p.$('.tile[data-extra="1"]');
+      if (extra) { await drag(p, await center(extra), await center(await p.$('.slot'))); await p.waitForTimeout(700); if (await p.$$eval('.slot.done', x => x.length)) log.push('csaló képet elfogadta'); }
+      for (let i = 0; i < keys.length; i++) {
+        const tile = await p.$(`.tile[data-k="${keys[i]}"]`), slot = await p.$(`.slot[data-k="${keys[i]}"]`);
+        if ((i + round) % 2) { await drag(p, await center(tile), await center(slot)); await p.waitForTimeout(600); }
+        else { await tile.tap(); await p.waitForTimeout(200); await slot.tap(); await p.waitForTimeout(800); }
+      }
+      if (!await p.waitForFunction(() => !document.getElementById('next').hidden, null, { timeout: 8000 }).then(() => true, () => false)) { log.push(round + '. kör nem ért véget'); break; }
+      const off = await p.evaluate(() => [...document.querySelectorAll('.obj,.slot,.tile')].filter(e => { const r = e.getBoundingClientRect(), s = document.getElementById('scene').getBoundingClientRect(); return e.classList.contains('tile') ? (r.bottom > innerHeight || r.right > innerWidth) : (r.left < s.left - 2 || r.right > s.right + 2 || r.top < s.top - 2 || r.bottom > s.bottom + 2); }).length);
+      if (off) log.push(round + '. kör: ' + off + ' elem kilóg');
+      await p.tap('#next'); await p.waitForTimeout(500);
+    }
+    R(`Tükörtó ${age} ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
+  }
+};

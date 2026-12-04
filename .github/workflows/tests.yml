@@ -1,0 +1,38 @@
+# Automata tesztek: minden pull requestnél és a main ágra küldéskor lefutnak.
+# Statikus ellenőrzés, szülői zár, offline mód, végigjátszás és füstteszt valódi (fej nélküli) Chromiumban.
+# Helyben:  cd tests && npm install && npx playwright install chromium && node run.js
+name: Tesztek
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Playwright telepítése
+        working-directory: tests
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Tesztek futtatása
+        working-directory: tests
+        run: node run.js

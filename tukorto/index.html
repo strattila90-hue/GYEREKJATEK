@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tükörtó</title>
+<meta name="description" content="Tükörtó: add vissza a tónak a tükörképeket! Saját, nyugodt térlátás-fejlesztő játék.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -77,14 +78,14 @@ html.land #tray{display:grid;grid-template-columns:repeat(var(--tc),var(--t));al
 <main id="stage" aria-label="Tükörtó: add vissza a tónak a tükörképeket">
   <section id="scene" aria-label="Tópart">
     <div id="sky"></div>
-    <div id="lake" aria-label="Tó"></div>
+    <div id="lake" role="img" aria-label="Tó"></div>
   </section>
   <section id="tray" aria-label="Tükörképek" data-kit-nosnd></section>
 </main>
 <button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
   <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
 </button>
-<div id="start">
+<div id="start" role="region" aria-label="Kezdés">
   <div class="card">
     <h1>Tükörtó</h1>
     <div class="demo" aria-hidden="true"><i>⛵</i><i><span>⛵</span></i></div>
@@ -101,17 +102,18 @@ html.land #tray{display:grid;grid-template-columns:repeat(var(--tc),var(--t));al
 "use strict";
 const $ = KIT.$;
 // tájak: mindegyiknek saját égbolt- és vízszíne; a tárgyak „magassága” (h) azt mondja meg, milyen messze állnak a vízvonaltól
+// a harmadik szám: magasság a part fölött (0 = a parton áll, a tükörképe a vízvonalnál kezdődik; az égiek lebegnek)
 const SCENES = [
   { name: "falu", sky: ["#dcebf4", "#f3efe0"], lake: ["#a9cce3", "#7fa7c9"], bank: "#c4d9b2",
-    items: [["🏠", "házikó", 0.35], ["🌳", "fa", 0.4], ["⛪", "templom", 0.55], ["🌞", "nap", 0.86], ["🌷", "tulipán", 0.18], ["🐄", "tehén", 0.25]] },
+    items: [["🏠", "házikó", 0], ["🌳", "fa", 0], ["⛪", "templom", 0], ["🌞", "nap", 0.86], ["🌷", "tulipán", 0], ["🐄", "tehén", 0]] },
   { name: "kikötő", sky: ["#d9ecf2", "#fbf1dc"], lake: ["#9fd0d8", "#6fa6b8"], bank: "#e6d3a8",
-    items: [["⛵", "vitorlás", 0.28], ["🚤", "motorcsónak", 0.16], ["🗼", "világítótorony", 0.55], ["☁️", "felhő", 0.84], ["🐦", "madár", 0.7], ["🌴", "pálmafa", 0.42]] },
+    items: [["⛵", "vitorlás", 0], ["🚤", "motorcsónak", 0], ["🗼", "világítótorony", 0], ["☁️", "felhő", 0.84], ["🐦", "madár", 0.7], ["🌴", "pálmafa", 0]] },
   { name: "hegyek", sky: ["#e3e6f3", "#f4eee4"], lake: ["#b2c8dc", "#7f9cbb"], bank: "#bcd2b0",
-    items: [["🏔️", "hegy", 0.6], ["🌲", "fenyő", 0.35], ["⛺", "sátor", 0.2], ["🦌", "szarvas", 0.26], ["🌤️", "napocska", 0.85], ["🦅", "sas", 0.72]] },
+    items: [["🏔️", "hegy", 0], ["🌲", "fenyő", 0], ["⛺", "sátor", 0], ["🦌", "szarvas", 0], ["🌤️", "napocska", 0.85], ["🦅", "sas", 0.72]] },
   { name: "este", sky: ["#3f4f7a", "#8a8fb8"], lake: ["#3e5a7e", "#2b3f5c"], bank: "#5f7a63",
-    items: [["🌙", "hold", 0.82], ["⭐", "csillag", 0.65], ["🏡", "kis ház", 0.3], ["🦉", "bagoly", 0.48], ["🏮", "lámpás", 0.22], ["🌲", "fenyő", 0.38]] },
+    items: [["🌙", "hold", 0.82], ["⭐", "csillag", 0.65], ["🏡", "kis ház", 0], ["🦉", "bagoly", 0.48], ["🏮", "lámpás", 0], ["🌲", "fenyő", 0]] },
   { name: "kert", sky: ["#e2f0e6", "#fbf3df"], lake: ["#a7d3c9", "#76aea2"], bank: "#c9ddb0",
-    items: [["🌻", "napraforgó", 0.34], ["🐸", "béka", 0.14], ["🦋", "pillangó", 0.6], ["🍄", "gomba", 0.16], ["🌈", "szivárvány", 0.82], ["🐌", "csiga", 0.12]] },
+    items: [["🌻", "napraforgó", 0], ["🐸", "béka", 0], ["🦋", "pillangó", 0.6], ["🍄", "gomba", 0], ["🌈", "szivárvány", 0.82], ["🐌", "csiga", 0]] },
 ];
 const EXTRA = [["🚂", "vonat"], ["🎈", "lufi"], ["🐘", "elefánt"], ["🚗", "autó"], ["🍉", "dinnye"]];
 let round = 0, items = [], done = 0, gen = 0, sel = null, scene = null, nagy = false;

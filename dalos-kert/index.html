@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dalos Kert</title>
+<meta name="description" content="Dalos Kert: nyolc éneklő virág, mint egy xilofon: szabad zenélés, dallamutánzás és dalok.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -49,6 +50,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#8fd6ff;color:var(--in
 </style>
 </head>
 <body>
+<main style="display:contents">
 <canvas id="cv" aria-label="Dalos Kert: éneklő virágok"></canvas>
 <a class="btn round" id="home" href="../" aria-label="Vissza a játékokhoz" data-gyj-home>
   <svg viewBox="0 0 48 48" fill="none" stroke="#22304a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 23 24 8l17 15"/><path d="M12 20v19h24V20" fill="#fff6d8"/><path d="M20 39V29h8v10" fill="#ff9a3c"/></svg>
@@ -63,6 +65,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#8fd6ff;color:var(--in
 </div>
 <div id="songs" hidden></div>
 <div id="say" aria-live="polite"></div>
+</main>
 
 <script>
 (() => {

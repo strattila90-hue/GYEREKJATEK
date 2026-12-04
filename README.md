@@ -30,6 +30,20 @@ Játékok a legkisebbeknek, egy helyen. Telepíthető webapp: QR-kóddal bárki 
 - **Korosztály** (`localStorage` `gyj_kor`: `kicsi` 2–4 év / `nagy` 5–7 év): a kezdőlap szülői részén vagy bármelyik új játék fogaskerekénél állítható.
 - **Tervezési elvek**: nincs büntetés, „Game Over”, időzítő vagy végtelen pontgyűjtés; rossz válasznál semleges, kérdő hang és rávezetés; legalább 64–84 px-es gombok; a kezdőlap illusztrációi állók; a szülői rész (QR, letöltés, gyerekzár, korosztály) szülői kapu mögött.
 - `update.js`: automatikus frissítés (új verziónál a kezdőlap azonnal, játék közben egy Frissítés gomb, vagy 20 mp tétlenség után magától frissít); a kezdőlapon kézi Frissítés gomb és verziószám
+- **Akadálymentesség**: minden oldalon `<main>` tájékozódási pont, címkézett gombok és régiók, `lang="hu"`, leírás (meta description). A `maximum-scale=1` (nagyítás tiltása) **szándékos**: a kisgyerek csípéssel vagy dupla koppintással véletlenül „elnagyítaná” a játékot, és nem tudná visszaállítani. Ezért eleve nagyok a feliratok és a gombok.
+- **Teljesítmény**: a mérésen (fej nélküli Chromium, telefonméretű képernyő) minden játék 60 képkocka/mp körül fut. Az Ugri Béka víz alatti rétegei (színátmenet, mélységfoltok, halak, felhőárnyék, fénycsíkok, fényháló) fél felbontású pufferbe rajzolódnak, a sötét perem CSS-réteg; ugyanazon a mérésen ezzel ~20-ról ~50 képkocka/mp-re gyorsult.
+
+## Automata tesztek
+
+`tests/` mappa, a GitHub Actions minden pull requestnél lefuttatja (`.github/workflows/tests.yml`). Valódi Chromiumban, érintéses eseményekkel:
+
+- **static**: minden offline-listás fájl létezik; minden oldalon van nyelv, cím, leírás, `<main>`, gyerekzár; minden helyi hivatkozás létezik és benne van az offline listában
+- **gate**: a szülői kaput csak a folyamatos, egyujjas 3 mp-es nyomás nyitja (koppintás, püfölés, két ujj nem)
+- **play**: Számoló, Mintasor, Párkereső, Árnyékkereső, Tükörtó és Ugri Béka végigjátszása, a korábban talált hibák (gyors koppintás, dupla kitöltés, elnyelt gombnyomás, rázás közbeni húzás) ellen is
+- **offline**: a service worker után hálózat nélkül minden oldal hibátlanul betölt
+- **smoke**: minden oldal × 3 képernyő × 2 korosztály, véletlenszerű koppintásokkal és húzásokkal; nem lehet JavaScript-hiba vagy vízszintes kilógás
+
+Helyben: `cd tests && npm install && npx playwright install chromium && node run.js` (egy-egy rész: `node run.js play gate`).
 
 ## GitHub Pages bekapcsolása (egyszer kell)
 
