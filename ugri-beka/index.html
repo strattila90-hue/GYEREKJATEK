@@ -78,6 +78,9 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
 .pick button:focus-visible,.lv button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
 .pick canvas{width:100%;height:100%;display:block}
 .lv{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+/* a választók tartalmát a JS tölti be: előre lefoglalt hely, hogy a panel ne ugorjon (CLS) */
+#frogPick{min-height:46px}#levelPick{min-height:38px}
+@media (max-width:420px) and (min-height:521px){#frogPick{min-height:146px}}
 .lv button{width:46px;height:46px;border-radius:50%;border:3px solid var(--ink);background:#fff;font-size:22px;line-height:1;padding:0;box-shadow:0 3px 0 var(--ink);cursor:pointer;transition:transform .12s}
 .lv button[aria-checked="true"]{background:var(--sun);transform:scale(1.12)}
 @media (max-width:420px){ .pick{grid-template-columns:repeat(3,1fr)} .pick button{max-width:72px} #startFrog{width:130px;height:108px} .lv button{width:40px;height:40px;font-size:19px} #dots i{width:10px;height:10px;border-width:2px} #dots{gap:4px} }
