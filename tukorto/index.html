@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Tükörtó</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fbf6ec">
+<style>
+/* Tükörtó – saját ötlet. Fent a part a tárgyakkal, lent a sima tó: a gyerek adja vissza a tónak a tükörképeket.
+   Kicsiknél halvány „szellemkép” mutatja, hová kerül; nagyoknál csak egy hullámgyűrű, a helyet ki kell találni
+   (pont alatta, ugyanakkora távolságra a vízvonaltól). Nincs pont, nincs időzítő, a rossz kép lágyan visszaúszik. */
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;
+  padding:calc(env(safe-area-inset-top,0px) + 92px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(14px,env(safe-area-inset-left,0px))}
+html.land #stage{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
+#scene{position:relative;flex:1;min-height:0;min-width:0;border:4px solid var(--ink);border-radius:36px;overflow:hidden;box-shadow:0 7px 0 var(--ink)}
+#sky{position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(180deg,var(--sky1,#dcebf4),var(--sky2,#f3efe0))}
+/* a part alja: puha fűcsík a vízvonalon */
+#sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12%;background:var(--bank,#c4d9b2);border-radius:50% 50% 0 0/60% 60% 0 0}
+#lake{position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(180deg,var(--lake1,#a9cce3),var(--lake2,#7fa7c9));overflow:hidden;cursor:pointer;touch-action:manipulation}
+/* finom vízfodrok */
+#lake::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 18px,rgba(255,255,255,.16) 18px 20px);animation:drift 7s linear infinite}
+@keyframes drift{from{transform:translateY(0)}to{transform:translateY(20px)}}
+.obj,.slot{position:absolute;width:var(--sz);height:var(--sz);margin:calc(var(--sz) / -2) 0 0 calc(var(--sz) / -2);display:grid;place-items:center;line-height:1;
+  font-size:calc(var(--sz) * .78);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.obj{z-index:2;cursor:pointer;transition:transform .2s ease}
+.slot{z-index:1}
+/* kicsiknél: halvány, fejjel lefelé álló szellemkép */
+.slot .gh{transform:scaleY(-1);opacity:.22;filter:grayscale(1) blur(1px)}
+/* nagyoknál: csak egy hullámgyűrű jelzi, hogy ott kell valaminek lennie */
+.slot.ring .gh{opacity:0}
+.slot.ring::before,.slot.peek::before{content:"";position:absolute;inset:18%;border-radius:50%;border:3px solid rgba(255,255,255,.55);animation:ring 2.6s ease-in-out infinite}
+.slot.peek .gh{opacity:.3;transition:opacity .4s}
+@keyframes ring{0%,100%{transform:scale(.85);opacity:.35}50%{transform:scale(1.1);opacity:.8}}
+/* a kész tükörkép: fejjel lefelé, kicsit áttetsző, lassan hullámzik */
+.slot.done::before{display:none}
+.slot.done .gh{opacity:.62;filter:saturate(.75) blur(.4px);animation:wave 3.2s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:scaleY(-1) skewX(0)}50%{transform:scaleY(-.94) skewX(4deg)}}
+.slot.done.wob .gh,.obj.wob{animation:wob .6s ease}
+@keyframes wob{0%,100%{transform:translateX(0)}30%{transform:translateX(-6px)}70%{transform:translateX(6px)}}
+.slot.done.wob .gh{animation:wobr .6s ease}
+@keyframes wobr{0%,100%{transform:scaleY(-1) translateX(0)}30%{transform:scaleY(-1) translateX(-6px)}70%{transform:scaleY(-1) translateX(6px)}}
+.rip{position:absolute;width:20px;height:8px;margin:-4px 0 0 -10px;border:3px solid rgba(255,255,255,.8);border-radius:50%;pointer-events:none;animation:rip 1.1s ease-out forwards}
+@keyframes rip{to{transform:scale(7);opacity:0}}
+#duck{position:absolute;z-index:3;font-size:calc(var(--sz) * .7);line-height:1;left:-20%;pointer-events:none;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;transition:left 5s linear}
+/* a tálca: a tükörképek, amelyeket a tóba lehet tenni */
+#tray{flex:none;display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;padding:12px;background:linear-gradient(180deg,#e9d6b4,#dcc297);
+  border:4px solid var(--ink);border-radius:32px;box-shadow:0 6px 0 var(--ink);box-sizing:border-box;min-height:calc(var(--t) + 32px)}
+html.land #tray{display:grid;grid-template-columns:repeat(var(--tc),var(--t));align-content:center;justify-content:center;width:var(--tw)}
+.tile{width:var(--t);height:var(--t);display:grid;place-items:center;border-radius:26px;background:var(--paper);border:4px solid var(--ink);box-shadow:0 5px 0 rgba(74,59,47,.85);
+  font-size:calc(var(--t) * .66);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;position:relative;z-index:4}
+.tile.gone{visibility:hidden}
+.tile.sel{transform:translateY(-8px) scale(1.07);box-shadow:0 0 0 6px var(--ochre),0 12px 0 rgba(74,59,47,.6);transition:transform .2s ease,box-shadow .2s ease}
+.tile.away{transition:opacity .8s ease,transform .8s ease;opacity:0;transform:translateY(-30px) scale(.6)}
+#scene.pick .slot:not(.done)::after{content:"";position:absolute;inset:6%;border-radius:50%;border:4px dashed rgba(255,248,226,.9)}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(251,246,236,.94)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
+#start p{margin:0;max-width:340px;font-weight:700;color:var(--ink2);font-size:18px;line-height:1.35}
+#start .demo{position:relative;width:150px;height:150px;border-radius:30px;overflow:hidden;border:4px solid var(--ink);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+#start .demo i{position:absolute;left:0;right:0;height:50%;display:grid;place-items:center;font-size:54px;font-style:normal}
+#start .demo i:first-child{top:0;background:linear-gradient(180deg,#dcebf4,#f3efe0)}
+#start .demo i:last-child{bottom:0;background:linear-gradient(180deg,#a9cce3,#7fa7c9)}
+#start .demo i:last-child span{transform:scaleY(-1);opacity:.6;display:block}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){#lake::before,.slot.done .gh,.slot.ring::before{animation:none}#duck{transition:none}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Tükörtó: add vissza a tónak a tükörképeket">
+  <section id="scene" aria-label="Tópart">
+    <div id="sky"></div>
+    <div id="lake" aria-label="Tó"></div>
+  </section>
+  <section id="tray" aria-label="Tükörképek" data-kit-nosnd></section>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start">
+  <div class="card">
+    <h1>Tükörtó</h1>
+    <div class="demo" aria-hidden="true"><i>⛵</i><i><span>⛵</span></i></div>
+    <p>A tó elfelejtette a tükörképeket. Add vissza neki!</p>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$;
+// tájak: mindegyiknek saját égbolt- és vízszíne; a tárgyak „magassága” (h) azt mondja meg, milyen messze állnak a vízvonaltól
+const SCENES = [
+  { name: "falu", sky: ["#dcebf4", "#f3efe0"], lake: ["#a9cce3", "#7fa7c9"], bank: "#c4d9b2",
+    items: [["🏠", "házikó", 0.35], ["🌳", "fa", 0.4], ["⛪", "templom", 0.55], ["🌞", "nap", 0.86], ["🌷", "tulipán", 0.18], ["🐄", "tehén", 0.25]] },
+  { name: "kikötő", sky: ["#d9ecf2", "#fbf1dc"], lake: ["#9fd0d8", "#6fa6b8"], bank: "#e6d3a8",
+    items: [["⛵", "vitorlás", 0.28], ["🚤", "motorcsónak", 0.16], ["🗼", "világítótorony", 0.55], ["☁️", "felhő", 0.84], ["🐦", "madár", 0.7], ["🌴", "pálmafa", 0.42]] },
+  { name: "hegyek", sky: ["#e3e6f3", "#f4eee4"], lake: ["#b2c8dc", "#7f9cbb"], bank: "#bcd2b0",
+    items: [["🏔️", "hegy", 0.6], ["🌲", "fenyő", 0.35], ["⛺", "sátor", 0.2], ["🦌", "szarvas", 0.26], ["🌤️", "napocska", 0.85], ["🦅", "sas", 0.72]] },
+  { name: "este", sky: ["#3f4f7a", "#8a8fb8"], lake: ["#3e5a7e", "#2b3f5c"], bank: "#5f7a63",
+    items: [["🌙", "hold", 0.82], ["⭐", "csillag", 0.65], ["🏡", "kis ház", 0.3], ["🦉", "bagoly", 0.48], ["🏮", "lámpás", 0.22], ["🌲", "fenyő", 0.38]] },
+  { name: "kert", sky: ["#e2f0e6", "#fbf3df"], lake: ["#a7d3c9", "#76aea2"], bank: "#c9ddb0",
+    items: [["🌻", "napraforgó", 0.34], ["🐸", "béka", 0.14], ["🦋", "pillangó", 0.6], ["🍄", "gomba", 0.16], ["🌈", "szivárvány", 0.82], ["🐌", "csiga", 0.12]] },
+];
+const EXTRA = [["🚂", "vonat"], ["🎈", "lufi"], ["🐘", "elefánt"], ["🚗", "autó"], ["🍉", "dinnye"]];
+let round = 0, items = [], done = 0, gen = 0, sel = null, scene = null, nagy = false;
+
+/* ---------- elrendezés ---------- */
+function layout() {
+  const land = innerWidth > innerHeight * 1.15; document.documentElement.classList.toggle("land", land);
+  const n = $("tray").children.length || 3;
+  // a tálca elemei: nagyok (ezeket fogja meg a gyerek)
+  let t;
+  if (land) {
+    // fekvő: a tálca legfeljebb a hely ~harmada; 1 vagy 2 oszlop, ami nagyobb elemeket ad
+    const avail = innerWidth - 228, H = innerHeight - 60; let best = { t: 0, cols: 1 };
+    for (const cols of [1, 2]) {
+      const rows = Math.ceil(n / cols);
+      const tt = Math.min(112, (H - (rows - 1) * 14) / rows, (avail * 0.34 - 32 - (cols - 1) * 14) / cols);
+      if (tt > best.t + 4) best = { t: tt, cols };
+    }
+    t = Math.max(56, best.t);
+    document.documentElement.style.setProperty("--tw", Math.floor(best.cols * t + (best.cols - 1) * 14 + 36) + "px");
+    document.documentElement.style.setProperty("--tc", best.cols);
+  } else t = Math.max(64, Math.min(104, (innerWidth - 60 - (n - 1) * 14) / n, innerHeight * 0.13));
+  document.documentElement.style.setProperty("--t", Math.floor(t) + "px");
+  requestAnimationFrame(place);
+}
+function place() {
+  const sc = $("scene").getBoundingClientRect(); if (!sc.width) return;
+  const W = sc.width, H = sc.height, half = H / 2, k = items.length || 1;
+  const sz = Math.floor(Math.max(56, Math.min(136, W / (k + 0.9), half * 0.4)));
+  document.documentElement.style.setProperty("--sz", sz + "px");
+  items.forEach((it) => {
+    const x = Math.max(sz * 0.62, Math.min(W - sz * 0.62, it.fx * W)), d = sz * 0.55 + it.h * (half - sz * 1.1); // távolság a vízvonaltól
+    it.o.style.left = it.s.style.left = x + "px";
+    it.o.style.top = (half - d) + "px"; it.s.style.top = (half + d) + "px";
+  });
+}
+addEventListener("resize", layout);
+
+/* ---------- kör ---------- */
+function newRound() {
+  nagy = KIT.age() === "nagy"; gen++; done = 0; select(null); $("next").hidden = true;
+  scene = SCENES[round % SCENES.length];
+  const r = document.documentElement.style;
+  r.setProperty("--sky1", scene.sky[0]); r.setProperty("--sky2", scene.sky[1]); r.setProperty("--lake1", scene.lake[0]); r.setProperty("--lake2", scene.lake[1]); r.setProperty("--bank", scene.bank);
+  const n = nagy ? (round < 2 ? 4 : 5) : (round < 2 ? 2 : 3);
+  const pick = KIT.shuffle(scene.items.slice()).slice(0, n);
+  // vízszintes helyek: egyenletesen, kis szórással, hogy két tárgy ne kerüljön egymás alá
+  const xs = pick.map((_, i) => (i + 0.5) / n + (Math.random() - 0.5) * (0.35 / n));
+  KIT.shuffle(xs);
+  $("scene").querySelectorAll(".obj,.slot,#duck").forEach((e) => e.parentNode.removeChild(e));
+  items = pick.map((p, i) => ({ e: p[0], name: p[1], h: p[2], fx: xs[i] }));
+  const scn = $("scene");
+  items.forEach((it, i) => {
+    it.o = KIT.el("div", "obj"); it.o.textContent = it.e; it.o.setAttribute("role", "img"); it.o.setAttribute("aria-label", it.name);
+    it.o.addEventListener("click", () => { wob(it); KIT.note(KIT.PENTA[2 + i * 2], 0, 0.5, 0.14); KIT.say(it.name); });
+    it.s = KIT.el("div", "slot" + (nagy ? " ring" : ""), '<span class="gh"></span>'); it.s.querySelector(".gh").textContent = it.e; it.s.dataset.k = it.e; it.s.setAttribute("aria-label", it.name + " tükörképe helye");
+    it.s.addEventListener("click", (ev) => { ev.stopPropagation(); tapSlot(it); });
+    scn.appendChild(it.o); scn.appendChild(it.s);
+  });
+  // tálca: a tükörképek (nagyoknál egy „csaló” is, ami nincs a parton)
+  const tiles = items.map((it) => ({ e: it.e, name: it.name }));
+  if (nagy && round >= 1) { const x = KIT.pick(EXTRA); tiles.push({ e: x[0], name: x[1], extra: true }); }
+  const tray = $("tray"); tray.innerHTML = "";
+  KIT.shuffle(tiles).forEach((tl) => {
+    const c = KIT.el("div", "tile"); c.textContent = tl.e; c.dataset.k = tl.e; c.setAttribute("role", "img"); c.setAttribute("aria-label", tl.name + " tükörképe");
+    if (tl.extra) c.dataset.extra = "1";
+    tray.appendChild(c);
+    KIT.drag(c, {
+      snap: 40,
+      targets: () => items.filter((it) => !it.s.classList.contains("done")).map((it) => it.s),
+      accept: (t) => t.dataset.k === tl.e,
+      onPick: () => { KIT.sfx.pick(); if (sel && sel !== c) select(null); },
+      onTap: () => { if (sel === c) { select(null); KIT.sfx.back(); return; } select(c); KIT.squish(c); KIT.sfx.pop(); KIT.say(tl.name); },
+      onDrop: (t) => { select(null); land(c, items.find((it) => it.s === t)); },
+      onMiss: (t) => { KIT.sfx.back(); if (t) miss(items.find((it) => it.s === t), tl); },
+    });
+  });
+  layout();
+  const g = gen; setTimeout(() => { if (g === gen) KIT.say(nagy ? "Hová kerül a tükörkép? Pont alá, ugyanolyan messze a víztől!" : "Add vissza a tónak a tükörképeket!"); }, 350);
+}
+
+/* ---------- játékmenet ---------- */
+function land(c, it) {
+  c.classList.add("gone"); c.dataset.lock = "1";
+  it.s.classList.remove("ring", "peek"); it.s.classList.add("done");
+  const r = it.s.getBoundingClientRect(), lr = $("lake").getBoundingClientRect();
+  ripple(r.left + r.width / 2 - lr.left, r.top + r.height / 2 - lr.top);
+  KIT.squish(it.o); KIT.sfx.snap(done); KIT.say(it.name + "!");
+  done++; if (done === items.length) finish();
+}
+function miss(it, tl) {
+  KIT.sfx.hmm(); if (it) { it.s.classList.add("wob"); setTimeout(() => it.s.classList.remove("wob"), 650); }
+  if (tl.extra) { KIT.say("Ez nincs a parton!"); return; }
+  // a jó hely finoman megmutatkozik (nagyoknál is, rövid ideig)
+  const ok = items.find((x) => x.e === tl.e);
+  if (ok && !ok.s.classList.contains("done")) { ok.s.classList.add("peek"); wob(ok); setTimeout(() => ok.s.classList.remove("peek"), 2600); }
+}
+function wob(it) {
+  [it.o, it.s].forEach((e) => { e.classList.remove("wob"); void e.offsetWidth; e.classList.add("wob"); setTimeout(() => e.classList.remove("wob"), 650); });
+}
+// koppintós mód: koppints a képre, aztán a helyére a vízben
+function select(c) {
+  if (sel) sel.classList.remove("sel"); sel = c; if (c) c.classList.add("sel");
+  $("scene").classList.toggle("pick", !!c);
+}
+function tapSlot(it) {
+  if (it.s.classList.contains("done")) { wob(it); KIT.note(KIT.PENTA[5], 0, 0.5, 0.12); return; }
+  if (!sel) { tapWater({ clientX: 0, clientY: 0 }, it.s); return; }
+  const c = sel, tl = { e: c.dataset.k, name: c.getAttribute("aria-label"), extra: c.dataset.extra === "1" };
+  if (c.dataset.k !== it.e) { miss(it, tl); return; }
+  select(null); c.dataset.lock = "1";
+  const r1 = c.getBoundingClientRect(), r2 = it.s.getBoundingClientRect(), g = gen;
+  c.style.transition = KIT.reduced ? "none" : "transform .5s cubic-bezier(.3,1.2,.5,1)";
+  c.style.transform = "translate(" + (r2.left + r2.width / 2 - r1.left - r1.width / 2) + "px," + (r2.top + r2.height / 2 - r1.top - r1.height / 2) + "px) scale(.85)";
+  setTimeout(() => { if (g !== gen) return; c.style.transition = "none"; c.style.transform = ""; land(c, it); }, KIT.reduced ? 0 : 520);
+}
+// a vízre koppintva fodrozódik és halkan csobban (egyszerű öröm, nincs „feladat”)
+let lastDrip = 0;
+function tapWater(e, near) {
+  const now = performance.now(); if (now - lastDrip < 120) return; lastDrip = now;
+  const lr = $("lake").getBoundingClientRect();
+  let x = e.clientX - lr.left, y = e.clientY - lr.top;
+  if (near) { const r = near.getBoundingClientRect(); x = r.left + r.width / 2 - lr.left; y = r.top + r.height / 2 - lr.top; }
+  ripple(x, y); KIT.note(KIT.PENTA[Math.min(10, 3 + Math.floor((1 - y / lr.height) * 7))], 0, 0.6, 0.1);
+}
+function ripple(x, y) {
+  const lake = $("lake");
+  for (let i = 0; i < 2; i++) { const d = KIT.el("div", "rip"); d.style.left = x + "px"; d.style.top = y + "px"; d.style.animationDelay = (i * 0.25) + "s"; lake.appendChild(d); setTimeout(() => d.parentNode && d.parentNode.removeChild(d), 1500); }
+}
+$("lake").addEventListener("click", (e) => { if (e.target === $("lake")) tapWater(e); });
+
+/* ---------- kész a tó ---------- */
+function finish() {
+  const g = gen;
+  setTimeout(async () => {
+    if (g !== gen) return;
+    // a „csaló” kép elúszik
+    $("tray").querySelectorAll('.tile[data-extra="1"]').forEach((c) => c.classList.add("away"));
+    // a tükörképek balról jobbra egy kis dallamot játszanak
+    const order = items.slice().sort((a, b) => a.fx - b.fx);
+    for (let i = 0; i < order.length; i++) { wob(order[i]); KIT.note(KIT.PENTA[3 + i * 2 - (i > 2 ? 1 : 0)], 0, 0.6, 0.15); await KIT.wait(KIT.reduced ? 120 : 300); if (g !== gen) return; }
+    KIT.sfx.win(); KIT.celebrate(null, null, ["💧", "⭐", "🫧", "💙", "🌼"]);
+    KIT.say(KIT.pick(["Ügyes! Tükörsima lett a tó.", "Nézd, a tó újra mindent lát!", "Köszönöm! Most már a tó is tudja, mi van a parton."]));
+    // egy kacsa átúszik a tavon
+    const duck = KIT.el("div", "", "🦆"); duck.id = "duck"; duck.style.top = "72%"; $("scene").appendChild(duck);
+    requestAnimationFrame(() => requestAnimationFrame(() => { duck.style.left = "110%"; }));
+  }, 450);
+  setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 2600);
+}
+
+// tétlenségnél: egy kép megmozdul, és a helye halványan felsejlik
+KIT.onIdle(() => {
+  const it = items.find((x) => !x.s.classList.contains("done")); if (!it) return;
+  const c = $("tray").querySelector('.tile:not(.gone)[data-k="' + it.e + '"]'); if (c) KIT.wiggle(c);
+  it.s.classList.add("peek"); setTimeout(() => it.s.classList.remove("peek"), 3000);
+}, 11000);
+
+$("next").addEventListener("click", () => { round++; newRound(); });
+$("play").addEventListener("click", () => { $("start").hidden = true; newRound(); });
+KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>

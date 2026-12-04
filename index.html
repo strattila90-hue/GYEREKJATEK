@@ -75,6 +75,9 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .art-szamolo { background: linear-gradient(180deg, #fbefd9, #f1dcb8); }
 .art-minta { background: linear-gradient(180deg, #f6ead2, #e9d3ab); }
 .art-par { background: linear-gradient(180deg, #e8f0e2, #d4e3c9); }
+.art-tukor { position: relative; background: linear-gradient(180deg, #dcebf4 0, #f3efe0 46%, #c4d9b2 46% 52%, #a9cce3 52%, #7fa7c9 100%); flex-direction: column; gap: 0; }
+.art-tukor span { line-height: 1; height: 46%; display: flex; align-items: flex-end; gap: .35em; }
+.art-tukor span.r { transform: scaleY(-1); opacity: .5; filter: saturate(.75) blur(.5px); align-items: flex-end; }
 .art-par .pc { display: grid; place-items: center; width: 20%; aspect-ratio: 5 / 6; border-radius: 14px; border: 3px solid var(--ink); background: var(--card); font-size: .75em; }
 .art-par .pc.b { background: #b9cfae; }
 .tile .body { padding: 16px 20px 20px; display: flex; align-items: center; gap: 14px; }
@@ -89,6 +92,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .go svg { width: 34px; height: 34px; margin-left: 6px; }
 .age { background: #f3e2bb; }
 .t-brekike .age, .t-kigyo .age, .t-par .age { background: #d9e8cf; }
+.t-tukor .age { background: #d6e6f1; }
 .t-ejt .age, .t-minta .age { background: #e3dbef; }
 .t-konyha .age, .t-szamolo .age { background: #f4d8c8; }
 .t-dal .age, .t-arnyek .age { background: #d6e6f0; }
@@ -141,6 +145,17 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
   </header>
 
   <section class="games" aria-label="Játékok">
+    <a class="tile t-tukor" href="tukorto/">
+      <div class="art art-tukor" aria-hidden="true"><span>⛵<small style="font-size:.6em">🌳</small></span><span class="r">⛵<small style="font-size:.6em">🌳</small></span></div>
+      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Tükörtó</h2>
+          <p>A tó elfelejtette a tükörképeket. Add vissza neki! Tükrözés, helyzet, nyugodt víz.</p>
+        </div>
+        <span class="age">2–7 év<small>&nbsp;</small></span>
+      </div>
+    </a>
     <a class="tile t-arnyek" href="arnyek/">
       <div class="art art-arnyek" aria-hidden="true"><span class="shade">🦒</span><span>🦒</span><span class="shade">🐢</span></div>
       <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
@@ -186,7 +201,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-brekike" href="brekike/">
-      <canvas id="cvBrekike" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
+      <canvas id="cvBrekike" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Brekike</h2>
@@ -206,7 +221,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-konyha" href="konyha/">
-      <canvas id="cvKonyha" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
+      <canvas id="cvKonyha" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Főzőcske</h2>
@@ -216,7 +231,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-kigyo" href="kigyo/">
-      <canvas id="cvKigyo" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
+      <canvas id="cvKigyo" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Tekergő</h2>
@@ -226,7 +241,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-dal" href="dalos-kert/">
-      <canvas id="cvDal" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
+      <canvas id="cvDal" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Dalos Kert</h2>
@@ -236,7 +251,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-beka" href="ugri-beka/">
-      <canvas id="cvBeka" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
+      <canvas id="cvBeka" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Ugri Béka</h2>
@@ -246,7 +261,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-baba" href="grimasz-baba/">
-      <canvas id="cvBaba" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
+      <canvas id="cvBaba" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Grimasz Baba</h2>
@@ -256,7 +271,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-forma" href="szin-forma/">
-      <canvas id="cvForma" aria-hidden="true"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span></canvas>
+      <canvas id="cvForma" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Színes formák</h2>
