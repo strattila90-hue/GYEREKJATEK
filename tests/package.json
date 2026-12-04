@@ -1,0 +1,11 @@
+{
+  "name": "gyerekjatek-tests",
+  "private": true,
+  "description": "Automata böngészős tesztek a Gyerekjáték platformhoz (Playwright, Chromium)",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

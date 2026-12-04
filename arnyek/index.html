@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Árnyékkereső</title>
+<meta name="description" content="Árnyékkereső: párosítsd a képeket az árnyékukkal. Nyugodt, pontozás nélküli játék 2–7 éveseknek.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -48,7 +49,7 @@ html.land #stage{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px
 <button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
   <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
 </button>
-<div id="start">
+<div id="start" role="region" aria-label="Kezdés">
   <div class="card">
     <h1>Árnyékkereső</h1>
     <div class="demo" aria-hidden="true"><span>🐘</span><span>👉</span><span>🐘</span></div>

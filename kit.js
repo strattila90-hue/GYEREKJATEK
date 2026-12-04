@@ -160,7 +160,7 @@
   var opts = {};
   KIT.init = function (o) {
     opts = o || {};
-    var top = KIT.el("div", "kit-top");
+    var top = KIT.el("nav", "kit-top"); top.setAttribute("aria-label", "Menü");
     var home = KIT.el("a", "kit-btn kit-round", ICON_HOME); home.href = "../"; home.setAttribute("aria-label", "Vissza a játékokhoz"); home.setAttribute("data-gyj-home", "");
     var gear = KIT.el("button", "kit-btn kit-round kit-gear", ICON_GEAR); gear.type = "button"; gear.setAttribute("aria-label", "Szülői beállítások (3 mp nyomva tartás)");
     gear.addEventListener("click", function () {
