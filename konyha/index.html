@@ -1085,11 +1085,11 @@ function drawPizzaTop(c, cx, cy, R, d) {
 ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2.6,
   shelf: [E("pizza", "pizzatészta"), E("sodrofa"), E("szosz"), E("sajt"), E("szalami"), E("sonka"), E("gomba"), E("kukorica"), E("paprika"), E("oliva"), E("ananasz"), E("pizzavago"), E("szivacs")], lowRoom: 1.6,
   // Pult magassága: állóban alul a sütő (a fenti nagy részen a deszka), fekvőben a sütő egy magas, beépített oszlop jobbra
-  cyFn() { const fy = SB - s * 0.45; if (portrait) { const oh = clamp((SB - TOPH) * 0.27, s * 3.2, s * 4.8); return fy - oh - s * 0.32; }
+  cyFn() { const fy = SB - s * 0.45; if (portrait) { const short = H < 720, oh = clamp((SB - TOPH) * (short ? 0.2 : 0.22), s * (short ? 2.2 : 2.5), s * 4.2); return fy - oh - s * 0.32; }
     return clamp(TOPH + (SB - TOPH) * 0.76, this.sh.y1 + s * 3, SB - s * 1.6); },
   serveZ() { return portrait ? null : { x: s * 0.3, w: s * 1.5, y: this.cy - s * 2.2, h: s * 2.4 }; },
   // lépésjelző mérete
-  stepSize() { if (portrait) { const c = Math.round(Math.min(tablet ? 72 : 46, (W - s * 1.6) / 8.6)), f = tablet ? 15 : 11; return { c, f, lbl: true, h: c + f + 8 }; }
+  stepSize() { if (portrait) { const c = Math.round(Math.min(tablet ? 72 : 46, (W - s * 1.6) / 8.6)), f = tablet ? 15 : 11, lbl = H >= 720; return { c, f, lbl, h: c + (lbl ? f + 8 : 4) }; }
     const fy = SB - s * 0.45, band = fy - (this.cy + s * 0.27) - 4, lbl = band > 58, f = tablet ? 15 : 11, c = Math.round(clamp(band - (lbl ? f + 10 : 6), 26, tablet ? 66 : 44)); return { c, f, lbl, h: c + (lbl ? f + 8 : 4) }; },
   m: { open: 0, openT: 0, temp: 0, timer: 0, heat: 0, cur: 20, zoom: 0, zA: 0 },
   layout() {
@@ -1272,14 +1272,14 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
   lights() { const cv2 = this.cav, m = this.m, L = []; if (m.heat > 0.05 || m.openT) L.push({ x: cv2.x + cv2.w / 2, y: cv2.y + cv2.h / 2, r: cv2.w * 0.9, a: 0.5 + m.heat * 0.5, col: "#ffb347" }); if (m.temp > 0) L.push({ x: this.O.x0 + this.O.w / 2, y: this.O.y0 + this.panel.h / 2, r: s * 1.2, a: 0.4 }); return L; },
   hint() { const m = this.m, p = this.items.find((o) => o.k === "pizza"); if (!p) return this.shelfPos("pizza"); const d = p.data;
     if (m.zoom) { if (!m.temp) return this.zctl[0]; if (!m.timer && d.bake < 1) return this.zctl[1]; if (d.bake >= 1) return this.zctl[3]; return null; }
-    if (d.flat < 1) return p.zone === "board" ? this.shelfPos("sodrofa") : { x: this.B.x, y: this.B.y }; if (!d.sauce.length) return this.shelfPos("szosz"); if (d.cheese.length < 8) return this.shelfPos("sajt");
+    if (d.flat < 1) return p.zone === "board" ? this.shelfPos("sodrofa") : { x: this.B.x, y: this.B.y }; if (d.sauce.length < 6) return this.shelfPos("szosz"); if (d.cheese.length < 4) return this.shelfPos("sajt");
     if (p.zone !== "oven" && d.bake < 0.5) return { x: this.door.x + this.door.w / 2, y: this.door.y + this.door.h / 2 }; if (p.zone === "oven" && !m.openT) return { x: this.door.x + this.door.w / 2, y: this.door.y + this.door.h / 2 };
     if (d.bake >= 1 && p.zone !== "oven") { const z = serveZone(this); return { x: z.x + z.w / 2, y: z.y + z.h * 0.6 }; } return null; },
   enter() { this.m.zoom = 0; this.lastSt = undefined; this.say1 || (this.say1 = 1, say("Pizzasütő! " + PZSTEPS[this.pzState()].say, 4000)); },
   /* ── Lépések: a pizza állapotából számolva (0: tészta … 6: tálalás, 7: kész) ── */
-  pzPizza() { return this.items.find((o) => o.k === "pizza") || (this.fly && this.fly.it) || null; },
+  pzPizza() { const ps = this.items.filter((o) => o.k === "pizza"); if (this.fly && !ps.includes(this.fly.it)) ps.push(this.fly.it); return ps.find((o) => o.zone === "board") || ps.find((o) => o.held) || ps.find((o) => o.zone === "oven") || ps[0] || null; },
   pzState() { const p = this.pzPizza(); if (!p) return this.served ? 7 : 0; this.served = 0; const d = p.data;
-    if (d.flat < 1) return p.zone === "board" ? 1 : 0; if (d.sauce.length < 8) return 2; if (d.cheese.length < 8) return 3; if (d.tops.length < 2) return 4; if (d.bake < 1) return 5; return 6; },
+    if (d.flat < 1) return p.zone === "board" ? 1 : 0; if (d.sauce.length < 6) return 2; if (d.cheese.length < 4) return 3; if (d.tops.length < 2) return 4; if (d.bake < 1) return 5; return 6; },
   buildSteps() {
     const el = $("steps"), sz = this.sz, B = this.stepsBox; if (!B) return;
     el.style.left = Math.round(B.x0) + "px"; el.style.width = Math.round(B.x1 - B.x0) + "px"; el.style.top = Math.round(B.y) + "px"; el.style.height = Math.round(sz.h) + "px";
@@ -1306,7 +1306,8 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
     const st = this.pzState(), D = this.door, C = this.cav, z = serveZone(this), B = this.B;
     const mk2 = (x0, y0, x1, y1, act, label, bt = 0.5, ctrl) => { const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1; let nx = -dy / len, ny = dx / len; if (ny > 0) { nx = -nx; ny = -ny; }
       const bend = Math.min(len * 0.22, s * 2.2); return { x0, y0, x1, y1, cx: ctrl ? ctrl.x : (x0 + x1) / 2 + nx * bend, cy: ctrl ? ctrl.y : (y0 + y1) / 2 + ny * bend, act, label, bt }; };
-    if (st === 5 && p.zone === "board") { const tx = m.openT ? C.x + C.w / 2 : D.x + D.w / 2, ty = m.openT ? C.y + C.h * 0.6 : D.y + D.h * 0.45, a = Math.atan2(ty - B.y, tx - B.x), r = this.pzR(p) * 1.02;
+    const ovenBusy = this.items.some((o) => o.k === "pizza" && o !== p && o.zone === "oven");
+    if (st === 5 && p.zone === "board" && !ovenBusy) { const tx = m.openT ? C.x + C.w / 2 : D.x + D.w / 2, ty = m.openT ? C.y + C.h * 0.6 : D.y + D.h * 0.45, a = Math.atan2(ty - B.y, tx - B.x), r = this.pzR(p) * 1.02;
       // állóban a gomb a deszkán ül (a pizza jobb alsó részénél), és onnan indul a nyíl a sütőajtóba; így nem takarja a sütő tekerőit
       if (portrait) return mk2(B.x + B.R * 0.9, B.y + B.R * 0.82, tx, ty, "oven", "Sütőbe!", 0);
       return mk2(B.x + Math.cos(a) * r, B.y + Math.sin(a) * r, tx, ty, "oven", "Sütőbe!"); }
@@ -1315,12 +1316,12 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
       if (!p.zone || p.zone === "board") { const px = p.zone === "board" ? B.x : p.x, py = p.zone === "board" ? B.y : p.y; if (Math.hypot(px - tx, py - ty) > s * 2) return mk2(px, py, tx, ty, "serve", "Tálalás"); } }
     return null;
   },
-  toOven() { const p = this.boardPz(), m = this.m; if (!p || this.fly || p.data.flat < 1) return;
+  toOven() { const p = this.boardPz(), m = this.m; if (!p || this.fly || p.data.flat < 1) return; if (this.items.some((o) => o.zone === "oven")) { say("Már sül egy pizza a sütőben! Várd meg, amíg kész."); return; }
     if (!m.openT) { m.openT = 1; S.ovenDoor(true); } S.whoosh(); const C = this.cav, r0 = this.pzR(p);
     p.zone = null; p.held = true;
     this.fly = { it: p, t: 0, dur: 0.75, x0: this.B.x, y0: this.B.y, r0, x1: C.x + C.w / 2, y1: C.y + C.h * 0.7, r1: Math.min(C.w * 0.36, r0 * 0.7), done: () => {
       p.held = false; p.zone = "oven"; S.clink("metal", 0.5); if (!m.temp) m.temp = 3; if (!m.timer) { m.timer = 15; loopOn("tick", "pizza", LB.tick); }
-      this.toggleDoor(); say("Sül a pizza! Nézd, hogyan sül!", 3000); } }; },
+      this.toggleDoor(); if (station === "pizza") say("Sül a pizza! Nézd, hogyan sül!", 3000); } }; },
   toServe() { const p = this.pzPizza(), m = this.m; if (!p || this.fly) return; const z = serveZone(this); let x0, y0, r0;
     if (p.zone === "oven") { if (!m.openT) { m.openT = 1; S.ovenDoor(true); } const C = this.cav; x0 = C.x + C.w / 2; y0 = C.y + C.h * 0.7; r0 = Math.min(C.w * 0.36, this.B.R * 0.6); }
     else if (p.zone === "board") { x0 = this.B.x; y0 = this.B.y; r0 = this.pzR(p); } else { x0 = p.x; y0 = p.y; r0 = this.B.R * 0.6; }
@@ -1840,7 +1841,7 @@ function layoutAll() {
   // Fekvő képernyőn (telefon és tablet) a polc a felső sávban van, a házikó és a jobb oldali gombok között: több hely jut a gépeknek.
   // Álló képernyőn a gombsor alatt egy keskeny sáv a buboréké (2 sor), alatta kezdődik a konyha.
   topBand = !portrait; SHL = topBand ? (hb.right || 76) + 10 : 0; SHR = topBand ? W - (bb.left || W - 140) + 10 : 0;
-  TOPH = portrait ? Math.max(tablet ? 100 : 74, (hb.bottom || 80) + (tablet ? 84 : 66)) : Math.max(4, (hb.top || 8) - 4);
+  const shortP = portrait && H < 720; TOPH = portrait ? (shortP ? (hb.bottom || 64) + 6 : Math.max(tablet ? 100 : 74, (hb.bottom || 80) + (tablet ? 84 : 66))) : Math.max(4, (hb.top || 8) - 4);
   // nagyobb méretarány: a konyha kitölti a képernyőt (gyerekujj, jól látható részletek)
   s = clamp(Math.min(W / (portrait ? 8.2 : 12.5), (SB - TOPH) / (portrait ? 9.2 : 6.8)), 26, 110);
   const ds = document.documentElement.style; ds.setProperty("--sayTop", Math.round((hb.bottom || 70) + 6) + "px"); ds.setProperty("--sayBot", Math.round(H - SB + 10) + "px");
@@ -2313,12 +2314,16 @@ renderSnd();
 window.GYJ_ownTap = true; window.GYJ_mute = () => !sndOn;
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button"); if (b && b.id !== "snd") { A(); S.tap(); } }, true);
 document.addEventListener("visibilitychange", () => { if (!AC) return; if (document.hidden) { AC.suspend(); try { speechSynthesis.cancel(); } catch (e) {} } else if (sndOn) AC.resume(); });
-addEventListener("resize", () => { layoutAll(); for (const k in bgCache) delete bgCache[k]; sayPlace(); });
+let rsT = 0; const relayout = () => { layoutAll(); for (const k in bgCache) delete bgCache[k]; sayPlace(); };
+addEventListener("resize", () => { relayout(); requestAnimationFrame(relayout); clearTimeout(rsT); rsT = setTimeout(relayout, 250); });
+addEventListener("orientationchange", () => setTimeout(relayout, 300));
 
 layoutAll(); go(station);
+// a gyerekzár szkript (a gombok végleges mérete, álló/fekvő osztályok) később fut le: utána még egyszer elrendezünk
+requestAnimationFrame(relayout); setTimeout(relayout, 300); addEventListener("load", relayout);
 requestAnimationFrame(frame);
 // Teszteléshez
-window.__K = { ST, go, mk, K, CLEAN, get station() { return station; }, get s() { return s; }, fx: () => fx, toggleLight, serve, eat };
+window.__K = { ST, go, mk, K, CLEAN, get station() { return station; }, get s() { return s; }, get L() { return { TOPH, SB, W, H, IS, topBand, portrait }; }, fx: () => fx, toggleLight, serve, eat };
 const qh = new URLSearchParams(location.search).get("hely"); if (qh && STIDS.includes(qh)) go(qh);
 })();
 </script>
