@@ -135,4 +135,15 @@ module.exports = async function konyha(browser, report) {
     if (f.left || f.table < 1 || f.done !== 7) log.push('nem tálalta fel: ' + JSON.stringify(f));
     R(`Pizza: lépésjelző és nyilak ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
   }
+
+  // 7) Túlcsordulás: teli tálba csorgó víz -> a kifolyó cseppek nem eshetnek vissza ugyanabba az edénybe
+  //    (különben az öntés után is magától fennmarad a csepp- és buborékáradat, és akadozik a kép)
+  {
+    const p = await open(browser, 'mosogato', 412, 915);
+    const n = await p.st(async () => { const K = window.__K, st = K.ST.mosogato, s = K.s, t = K.mk('tal', st.B.x0 + s * 1.5, st.B.y1 - s); t.data.liq = { viz: 1 }; st.items.push(t);
+      await new Promise(r => setTimeout(r, 600)); const end = performance.now() + 2000;
+      while (performance.now() < end) { for (let i = 0; i < 3; i++) K.fx().push({ t: 'liq', liq: 'viz', x: t.x + (Math.random() - 0.5) * t.w * 0.3, y: t.y - t.h * 1.2, sy: t.y - t.h * 1.2, vx: 0, vy: 60, life: 4, max: 4, r: s * 0.075, col: '#9fd8ff', amt: 0.022 }); await new Promise(r => requestAnimationFrame(r)); }
+      await new Promise(r => setTimeout(r, 3000)); return K.fx().length; });
+    R('Túlcsordulás: nincs önfenntartó csepp-áradat', n < 60, 'részecskék 3 mp-cel az öntés után: ' + n, p); await p.context().close();
+  }
 };
