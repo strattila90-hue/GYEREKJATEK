@@ -146,4 +146,14 @@ module.exports = async function konyha(browser, report) {
       await new Promise(r => setTimeout(r, 3000)); return K.fx().length; });
     R('Túlcsordulás: nincs önfenntartó csepp-áradat', n < 60, 'részecskék 3 mp-cel az öntés után: ' + n, p); await p.context().close();
   }
+  // 8) Valósághű hőmérséklet: a gépből forró kávé jön, kint kihűl, a mackó előbb megfújja a forró italt
+  {
+    const p = await open(browser, 'asztal', 412, 915);
+    const r = await p.st(async () => { const K = window.__K, kv = K.ST.kave; const cup = K.mk('bogre', 100, 100); cup.zone = 'spout'; kv.items.push(cup); const t0 = cup.temp;
+      kv.start('kave'); await new Promise(r => setTimeout(r, 7000)); const hot = cup.temp; K.serve(cup, kv);
+      const liq0 = JSON.stringify(cup.data.liq); K.eat(cup, cup.x, cup.y); const blown = JSON.stringify(cup.data.liq) === liq0 && cup.temp < hot;
+      const m = K.mk('bogre', 0, 0); m.temp = 80; K.ST.asztal.items.push(m); m.data.liq = { tej: 0.5 }; await new Promise(r => setTimeout(r, 4000));
+      return { t0, hot, blown, cooled: m.temp }; });
+    R('Forró ital: kihűl, előbb megfújja', r.t0 === 20 && r.hot > 66 && r.blown && r.cooled < 78 && r.cooled > 40, JSON.stringify(r), p); await p.context().close();
+  }
 };

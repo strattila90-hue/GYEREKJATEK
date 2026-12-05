@@ -322,6 +322,9 @@ const LIQ = {
   csokisz: { col: "#3d1f10", a: 1, name: "csokiszósz" }, szappan: { col: "#bff2a8", a: 0.8, name: "mosogatószer" }, leves: { col: "#f2c14e", a: 0.95, name: "leves" },
   olvadt: { col: "#fff1d0", a: 1, name: "olvadt fagyi" }, olvaj: { col: "#ffe58a", a: 1, name: "olvadt vaj" },
 };
+/* valósághű hőmérsékletek (°C): hűtőből jövő tej, csapvíz, gépből jövő forró italok */
+const LIQT = { viz: 16, tej: 6, kave: 86, hab: 62, csoki: 72, leves: 74, olvadt: 4, olvaj: 45 };
+const ROOM = 20;
 const liqTotal = (d) => d && d.liq ? Object.values(d.liq).reduce((a, b) => a + b, 0) : 0;
 function liqColor(d) {
   const L = d.liq || {}; let tot = 0, col = null;
@@ -331,6 +334,8 @@ function liqColor(d) {
 function addLiq(it, k, amt, extra) {
   const d = it.data; d.liq = d.liq || {}; const cap = K[it.k].cap || 1;
   if (k === "leves" && extra) { d.levesCol = d.levesCol ? mix(d.levesCol, extra.col, 0.3) : extra.col; d.levesName = extra.name; }
+  const old = liqTotal(d), tl = extra && extra.temp != null ? extra.temp : (LIQT[k] != null ? LIQT[k] : ROOM), mass = old + 0.12; // az edény is hőt vesz fel (kicsit)
+  if (amt > 0) it.temp = (it.temp * mass + tl * amt) / (mass + amt);
   d.liq[k] = (d.liq[k] || 0) + amt;
   const tot = liqTotal(d); if (tot > cap) { const over = tot - cap; for (const q in d.liq) d.liq[q] -= over * (d.liq[q] / tot); overflow(it, k, over); }
 }
@@ -379,7 +384,7 @@ def("fagyiskanal", { name: "fagyiskanál", w: 0.85, h: 1.5, mat: "metal", cat: "
 def("szivacs", { name: "szivacs", w: 0.95, h: 0.55, mat: "soft", cat: "tool", init: () => ({ soap: 0 }) });
 
 let UID = 1;
-function mk(k, x, y, data) { const d = K[k]; const it = { id: UID++, k, x, y, vx: 0, vy: 0, a: 0, tilt: 0, held: false, zone: null, temp: 0, wig: 0, still: 0, data: Object.assign({}, d.init ? d.init() : {}, data ? JSON.parse(JSON.stringify(data)) : {}) }; size(it); return it; }
+function mk(k, x, y, data) { const d = K[k]; const it = { id: UID++, k, x, y, vx: 0, vy: 0, a: 0, tilt: 0, held: false, zone: null, temp: ROOM, wig: 0, still: 0, data: Object.assign({}, d.init ? d.init() : {}, data ? JSON.parse(JSON.stringify(data)) : {}) }; size(it); return it; }
 let IS = 1; // tárgyméret-szorzó: telefonon nagyobb tárgyak a kis ujjaknak
 function size(it) { const d = K[it.k]; let w = d.w, h = d.h; if (it.k === "pizza") { const f = it.data.flat; w = lerp(1.2, 3.2, f); h = lerp(1.2, 1.25, f); } it.w = w * s * IS; it.h = h * s * IS; }
 const isCont = (it) => ["bogre", "tal", "labas", "kehely"].includes(it.k);
@@ -705,7 +710,7 @@ function smoke(x, y) { addFx({ t: "smoke", x: x + rnd(-s * 0.3, s * 0.3), y, vx:
 function sparkleFx(x, y, n = 8, sp = 1) { for (let i = 0; i < n; i++) addFx({ t: "star", x: x + rnd(-s, s) * sp, y: y + rnd(-s, s) * sp * 0.6, vx: rnd(-30, 30), vy: -rnd(20, 70), life: 1, max: 1, r: s * rnd(0.1, 0.18), col: pick(["#fff", "#ffe27a", "#bff2ff"]) }); }
 function bubbles(x, y, n = 4) { for (let i = 0; i < n; i++) addFx({ t: "bub", x: x + rnd(-s * 0.4, s * 0.4), y: y + rnd(-s * 0.2, s * 0.2), vx: rnd(-20, 20), vy: -rnd(20, 60), life: 1.4, max: 1.4, r: s * rnd(0.06, 0.14) }); }
 function crumbs(x, y, col, n = 6, sp = 1) { for (let i = 0; i < n; i++) addFx({ t: "crumb", x: x + rnd(-s * 0.2, s * 0.2), y, vx: rnd(-90, 90) * sp, vy: rnd(-180, -40) * sp, life: 3, max: 3, r: s * rnd(0.03, 0.07), col }); }
-function drop(x, y, liq, vx, vy, col, amt) { addFx({ t: "liq", liq, x, y, vx: vx || 0, vy: vy || 0, life: 4, max: 4, r: s * 0.075, col: col || (LIQ[liq] ? LIQ[liq].col : "#9fd8ff"), amt: amt || 0.022 }); }
+function drop(x, y, liq, vx, vy, col, amt, tmp) { addFx({ t: "liq", liq, x, y, vx: vx || 0, vy: vy || 0, life: 4, max: 4, r: s * 0.075, col: col || (LIQ[liq] ? LIQ[liq].col : "#9fd8ff"), amt: amt || 0.022, tmp }); }
 function decal(st, x, y, col, r, type = "puddle", liq) {
   const D = st.decals; for (const q of D) if (q.type === type && type === "puddle" && Math.abs(q.x - x) < q.r * 1.1 && Math.abs(q.y - y) < 4 && q.col === col) { q.r = Math.min(s * 2.2, Math.sqrt(q.r * q.r + r * r)); q.a = Math.min(1, q.a + 0.1); return q; }
   const q = { x, y, col, r, type, a: 1, liq, seed: Math.random() * 10 }; D.push(q); if (D.length > 260) D.shift(); return q;
@@ -930,7 +935,7 @@ ST.kave = { id: "kave", name: "Kávé", wall: "#fff1dc", cab: "#9fd3c7", app: 5,
   update(dt) {
     const m = this.m, b = m.busy; if (m.err) m.err = Math.max(0, m.err - dt);
     if (!b) return; b.t += dt;
-    const emit = (liq, rate, amt) => { if (station !== "kave") { const cup = this.items.find((o) => o.zone === "spout"); if (cup) addLiq(cup, liq, rate * dt * amt); else this.m.drip = Math.min(1.2, this.m.drip + rate * dt * amt); return; } if (Math.random() < rate * dt) drop(this.spout.x + rnd(-s * 0.03, s * 0.03), this.spout.y + s * 0.1, liq, 0, 60, null, amt); };
+    const emit = (liq, rate, amt) => { const tmp = liq === "tej" ? 64 : undefined; if (station !== "kave") { const cup = this.items.find((o) => o.zone === "spout"); if (cup) addLiq(cup, liq, rate * dt * amt, { temp: tmp }); else this.m.drip = Math.min(1.2, this.m.drip + rate * dt * amt); return; } if (Math.random() < rate * dt) drop(this.spout.x + rnd(-s * 0.03, s * 0.03), this.spout.y + s * 0.1, liq, 0, 60, null, amt, tmp); };
     if (b.ph === "grind") { if (b.t > 2) { loopOff("grind"); b.ph = "brew"; b.t = 0; loopOn("pump", "kave", LB.pump); loopOn("pour", "kave", LB.pour); } }
     else if (b.ph === "brew") { emit("kave", 40, 0.0032); if (b.t > 3.6) this.done(); }
     else if (b.ph === "steam") { if (Math.random() < dt * 14) steam(this.spout.x, this.spout.y, 1, 0.8); if (b.t > 1.2) { loopOff("steam"); b.ph = "milk"; b.t = 0; loopOn("pour", "kave", LB.pour); loopOn("steam2", "kave", LB.noise("w", "highpass", 3000, 0.7, 0.07)); } }
@@ -1428,7 +1433,7 @@ ST.tuzhely = { id: "tuzhely", name: "Tűzhely", wall: "#fdf0f0", cab: "#c7b8ff",
         if (d.butter > 0 && it.temp > 70) d.butter = Math.max(0.3, d.butter - dt * 0.05);
         if (d.pc) { const p = d.pc; if (p.flip > 0) { p.flip += dt * 1.7; if (p.flip >= 1) { p.flip = 0; p.side = 1 - p.side; S.clink("soft", 0.6); } } else if (it.temp > 70) { const k = dt * 0.1 * (it.temp - 60) / 60; if (p.side) p.b += k; else p.a += k; const ck = p.side ? p.b : p.a; if (ck > 1.5 && Math.random() < dt * 3) smoke(it.x - it.w * 0.14, it.y - it.h * 0.4); if (ck > 1.6 && !p.told) { p.told = 1; say("Odaég a palacsinta! Fordítsd meg, vagy tedd tányérra!"); } } if (Math.random() < dt * 3 && it.temp > 80) steam(it.x - it.w * 0.14, it.y - it.h * 0.4, 1, 0.6); }
         if (d.egg && it.temp > 70) { d.egg.cook += dt * 0.08 * (it.temp - 60) / 60; if (d.egg.cook > 1.6 && Math.random() < dt * 3) smoke(it.x, it.y - it.h * 0.4); }
-      } else if (it.temp > 20) it.temp = Math.max(20, it.temp - dt * 4);
+      } else if (it.temp > ROOM) it.temp = Math.max(ROOM, it.temp - (it.temp - ROOM) * dt * 0.05 - dt * 0.3);
     }
     if (boilMax > 0) { loopOn("boil", "tuzhely", LB.boil); loopSet("boil", boilMax); } else loopOff("boil", 0.6);
     if (sizz > 0) { loopOn("sizzle", "tuzhely", LB.sizzle); loopSet("sizzle", sizz); } else loopOff("sizzle", 0.4);
@@ -1636,7 +1641,7 @@ ST.mosogato = { id: "mosogato", name: "Mosogatás", short: "Mosogató", wall: "#
     if (m.flow > 0.02) { loopOn("faucet", "mosogato", LB.noise("p", "bandpass", 1500, 0.5, 0.32)); loopSet("faucet", m.flow); if (Math.random() < dt * 55 * m.flow) drop(F.spx + rnd(-s * 0.05, s * 0.05), F.spy + s * 0.05, "viz", 0, 40);
       m.water = Math.min(0.85, m.water + dt * 0.035 * m.flow); }
     else { loopOff("faucet"); if (m.water > 0.02) { m.water = Math.max(0, m.water - dt * 0.04); loopOn("drain", "mosogato", LB.noise("b", "bandpass", 280, 2, 0.25, 7, 0.5)); if (Math.random() < dt * 4) this.rip.push({ x: B.x + rnd(-4, 4), y: B.y + B.h * 0.1 + rnd(-4, 4), t: 0, sw: 1 }); } else loopOff("drain", 0.5); }
-    m.foam = Math.max(0, m.foam - dt * 0.004);
+    m.foam = Math.max(0, m.foam - dt * (m.water < 0.05 ? 0.08 : 0.004)); // víz nélkül a hab gyorsan elfogy
     for (const r of this.rip) r.t += dt; this.rip = this.rip.filter((r) => r.t < 1.2); if (this.rip.length > 40) this.rip.splice(0, this.rip.length - 40);
     if (drag && drag.it && drag.st === this && this.wet(drag.it)) { const sp = Math.hypot(drag.vx, drag.vy); if (sp > 120 && Math.random() < dt * 10) { this.rip.push({ x: drag.it.x, y: drag.it.y + drag.it.h * 0.3, t: 0 }); if (Math.random() < 0.3) tone(rnd(300, 500), 0.08, { to: 180, vol: 0.03 }); } }
     // mosogatás: a csap alatti edény leöblítése, a vízben ázó edény lassan tisztul
@@ -1734,7 +1739,7 @@ ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", table: 1, app: 4, s
     return false;
   },
   update(dt) { const m = this.m; m.chew = Math.max(0, m.chew - dt); m.happy = Math.max(0, m.happy - dt); m.blink = (T % 4200) < 140 ? 1 : 0;
-    m.burp = Math.max(0, m.burp - dt); m.nope = Math.max(0, m.nope - dt); m.full = Math.max(0, m.full - dt * 0.05); // lassan emészt
+    m.burp = Math.max(0, m.burp - dt); m.blow = Math.max(0, (m.blow || 0) - dt * 1.6); m.nope = Math.max(0, m.nope - dt); m.full = Math.max(0, m.full - dt * 0.05); // lassan emészt
     // etetés: az étel odarepül Maci szájához, ő kitátja a száját, harap, aztán az étel visszakerül a helyére
     const f = m.feed; if (!f) { m.open = Math.max(0, m.open - dt * 4); return; }
     const it = f.it, M = this.mouth(); f.t += dt;
@@ -1769,7 +1774,9 @@ ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", table: 1, app: 4, s
     c.fillStyle = "rgba(255,120,140,.45)"; for (const sx of [-1, 1]) { ell(c, B.x + sx * r * 0.6, B.y + r * 0.22, r * 0.14, r * 0.08); c.fill(); }
     ell(c, B.x, B.y + r * 0.18, r * 0.14, r * 0.1); c.fillStyle = INK; c.fill();
     const ch = m.chew > 0 ? Math.abs(Math.sin(m.chew * 14)) : 0;
-    if (m.burp > 0) { // büfi: kerek „O” száj
+    if (m.blow > 0 && !(m.burp > 0)) { // fúj: csücsörített kis száj
+      ell(c, B.x, B.y + r * 0.44, r * 0.08, r * 0.09); c.fillStyle = "#8a2f3a"; c.fill(); ol(c, L * 0.8); c.stroke(); }
+    else if (m.burp > 0) { // büfi: kerek „O” száj
       const k = Math.min(1, (1.6 - m.burp) * 5) * Math.min(1, m.burp * 2); ell(c, B.x, B.y + r * 0.46, r * 0.16 * (0.6 + k * 0.5), r * 0.16 * (0.5 + k * 0.6)); c.fillStyle = "#8a2f3a"; c.fill(); ol(c, L * 0.8); c.stroke(); }
     else if (m.open > 0.05) { // nagyra tátott száj, amikor jön a falat
       ell(c, B.x, B.y + r * 0.47, r * 0.24, r * 0.2 * m.open + r * 0.03); c.fillStyle = "#8a2f3a"; c.fill(); ol(c, L * 0.8); c.stroke();
@@ -1804,6 +1811,9 @@ function eat(it, px, py, byBear) {
   const biteF = (f) => { const kd = K[f.k], n = kd.bitesN || 3; f.d.bites = f.d.bites || []; const i = f.d.bites.length, a = Math.atan2(py - it.y, px - it.x) || -PI / 2, rr2 = 0.32 + i * 0.12;
     f.d.bites.push({ u: Math.cos(a) * (1 - i / n * 0.6), v: Math.sin(a) * (1 - i / n * 0.6) * 0.9, r: rr2, a: a + PI }); snd = kd.bt || "soft"; col = f.k === "pizza" ? "#e8b464" : f.k === "keksz" ? "#c98a3a" : f.k === "csoki" ? "#5a2e16" : f.k === "palacsinta" ? "#f2cf7a" : "#f3d39a"; return f.d.bites.length >= n; };
   if (it.k === "tanyer") { const f = d.food[d.food.length - 1]; if (!f) { say("Üres a tányér. Húzd a lavórba!"); return; } if (biteF(f)) { d.food.pop(); done = true; d.dirt = d.dirt || []; for (let i = 0; i < 6; i++) d.dirt.push({ u: rnd(-0.6, 0.6), v: rnd(-0.5, 0.5), r: rnd(0.06, 0.14), col: f.k === "pizza" ? pick(["#d9361f", "#e8b464"]) : pick(["#c98a3a", "#e8b866", "#c4172b"]) }); } }
+  else if (["bogre", "tal", "kehely"].includes(it.k) && liqTotal(d) > 0.05 && it.temp > 66) { // forró ital: előbb fújjuk meg
+    it.temp = Math.max(ROOM, it.temp - 9); bear.blow = 1; noise(0.5, { col: "p", type: "bandpass", f: 900, fTo: 500, q: 0.7, vol: 0.35, att: 0.08, wet: 0.08 }); vib(15); steam(it.x, it.y - it.h / 2, 4, 1.2);
+    say(it.temp > 66 ? pick(["Fú, ez még forró! Fújjuk meg!", "Vigyázat, forró! Fú-fú!", "Még gőzölög, fújd meg még egyszer!"]) : "Már nem forró, most már ihatod!", 1800, false); return; }
   else if (["bogre", "tal", "kehely"].includes(it.k) && liqTotal(d) > 0.05) { takeLiq(it, 0.2); snd = "slurp"; col = null; if (liqTotal(d) <= 0.05) { done = true; d.liq = {}; d.dirt = d.dirt || []; d.dirt.push({ u: 0, v: -0.2, r: 0.5, col: "#b98a5a", a: 0.5 }); } if (d.liq && (d.liq.kave || d.liq.csoki)) setTimeout(() => VOX.ahh(), 450); }
   else if (it.k === "tal" && d.pop > 0) { d.pop = Math.max(0, d.pop - 0.2); snd = "crunch"; col = "#fff8e8"; if (d.pop <= 0) { done = true; d.dirt = [{ u: 0, v: 0, r: 0.2, col: "#e8d9a8" }]; } }
   else if (d.ice && d.ice.length) { const tot = d.ice.reduce((a, b) => a + b.amt, 0); const t = Math.min(tot, 0.22); for (let i = d.ice.length - 1, left = t; i >= 0 && left > 0; i--) { const k = Math.min(left, d.ice[i].amt); d.ice[i].amt -= k; left -= k; } d.ice = d.ice.filter((l) => l.amt > 0.02); if (!d.ice.length) { d.spr = []; d.sauce = []; d.tops = []; if (it.k !== "tolcser") { done = true; d.dirt = [{ u: 0, v: 0, r: 0.4, col: "#f3d9c9", a: 0.6 }]; } } snd = "lick"; col = null; }
@@ -1830,7 +1840,7 @@ function serve(it, st) {
   if (K[it.k].cat === "tool" || K[it.k].cat === "pour" || K[it.k].cat === "shake" || (K[it.k].cat === "ing" && !["meggy", "cukor"].includes(it.k))) { say("Ezt nem lehet felszolgálni. Főzz belőle valamit!"); return false; }
   if (it.k === "pizza" && d.bake < 0.6) { say("A pizza még nyers! Süsd meg a sütőben!"); return false; }
   let out = it;
-  if ((K[it.k].cat === "food" || it.k === "pizza") && it.k !== "tolcser" && it.k !== "pattogatott" && CLEAN.tanyer > 0) { CLEAN.tanyer--; out = mk("tanyer", it.x, it.y); out.data.food.push({ k: it.k, d: JSON.parse(JSON.stringify(d)) }); }
+  if ((K[it.k].cat === "food" || it.k === "pizza") && it.k !== "tolcser" && it.k !== "pattogatott" && CLEAN.tanyer > 0) { CLEAN.tanyer--; out = mk("tanyer", it.x, it.y); out.temp = it.temp; out.data.food.push({ k: it.k, d: JSON.parse(JSON.stringify(d)) }); }
   const i = st.items.indexOf(it); if (i >= 0) st.items.splice(i, 1);
   const as = ST.asztal; const used = as.items.map((o) => o.x); const slots = [0.18, 0.82, 0.3, 0.7, 0.12, 0.88].map((f) => W * f); const x = slots.find((sx) => !used.some((u) => Math.abs(u - sx) < s * 1.2)) || W * rnd(0.15, 0.85);
   size(out); out.zone = null; out.held = false; out.x = x; out.y = as.cy - out.h / 2; out.vx = 0; out.vy = 0; out.a = 0; out.tilt = 0; as.items.push(out);
@@ -1955,7 +1965,7 @@ function recv(st, it, p) {
   const d = it.data;
   if (p.t === "liq" || p.t === "blob") {
     const liq = p.liq;
-    if (isCont(it)) { if (liq === "leves") addLiq(it, "leves", p.amt * 1.1, { col: p.col, name: p.name || "leves" }); else if (liq === "csokisz" && d.ice && d.ice.length) d.sauce.push({ u: rnd(-0.8, 0.8), v: rnd(0.2, 0.9) }); else addLiq(it, liq, p.amt); if (Math.random() < 0.3) bubbles(p.x, p.y, 1); return true; }
+    if (isCont(it)) { if (liq === "leves") addLiq(it, "leves", p.amt * 1.1, { col: p.col, name: p.name || "leves", temp: p.tmp }); else if (liq === "csokisz" && d.ice && d.ice.length) d.sauce.push({ u: rnd(-0.8, 0.8), v: rnd(0.2, 0.9) }); else addLiq(it, liq, p.amt, { temp: p.tmp }); if (Math.random() < 0.3) bubbles(p.x, p.y, 1); return true; }
     if ((it.k === "tolcser" || it.k === "kehely") && liq === "csokisz") { if (d.ice.length) { d.sauce.push({ u: rnd(-0.8, 0.8), v: rnd(0.2, 0.9) }); return true; } return false; }
     if (it.k === "serpenyo") { if (liq === "teszta") { d.pc = d.pc || { amt: 0, a: 0, b: 0, side: 0, flip: 0 }; d.pc.amt = Math.min(1, d.pc.amt + 0.03); if (it.temp > 70) S.sputter(); return true; } if (liq === "viz" && it.temp > 80) { S.psst(); steam(it.x, it.y - it.h, 3); return true; } return false; }
     if (it.k === "pizza") { if (liq === "szosz") { const u = clamp((p.x - it.x) / (it.w * 0.42), -1, 1), v = rnd(-0.8, 0.8); d.sauce.push({ u: u * 0.9, v, r: rnd(0.12, 0.2) }); return true; } return false; }
@@ -2300,11 +2310,18 @@ function drawHand(c, x, y) { const k = (Math.sin(T / 300) + 1) / 2, sz = s * 0.9
   c.beginPath(); c.moveTo(0, 0); c.lineTo(-sz * 0.12, sz * 0.15); c.lineTo(-sz * 0.12, sz * 0.75); c.quadraticCurveTo(0, sz * 1.0, sz * 0.4, sz * 0.92); c.lineTo(sz * 0.52, sz * 0.45); c.quadraticCurveTo(sz * 0.5, sz * 0.32, sz * 0.38, sz * 0.36); c.lineTo(sz * 0.12, sz * 0.38); c.lineTo(sz * 0.12, sz * 0.05); c.quadraticCurveTo(sz * 0.06, -sz * 0.08, 0, 0); c.closePath(); fs(c, "#ffe0c2", lw()); c.restore(); c.globalAlpha = 1; }
 
 /* ═══════════════════════ Fő ciklus ═══════════════════════ */
+/* kihűlés / felmelegedés szobahőmérsékletre (a tűzhely a saját edényeit maga kezeli) */
+let coolAcc = 0;
+function coolTick(dt) { coolAcc += dt; if (coolAcc < 0.25) return; const k = 1 - Math.exp(-coolAcc * 0.018); coolAcc = 0;
+  for (const id of STIDS) { if (id === "tuzhely") continue; const st = ST[id]; for (const it of st.items) {
+    if (id === "mikro" && st.m.run && it.zone === "tt") continue; if (id === "pizza" && it.zone === "oven") continue;
+    if (Math.abs(it.temp - ROOM) > 0.2) it.temp += (ROOM - it.temp) * k * (isCont(it) && liqTotal(it.data) > 0.05 ? 1 : 2.5); } } }
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T = now; idle += dt;
   for (const id of STIDS) { const st = ST[id]; emitOK = id === station; if (st.update) st.update(dt); if (id !== station) physics(st, dt); } emitOK = true;
   const st = cur(); shelfTick(st, dt); holdUpdate(st, dt); physics(st, dt); updFx(st, dt);
+  coolTick(dt);
   if (ST.mikro.m.blast > 0) ST.mikro.m.blast = Math.max(0, ST.mikro.m.blast - dt * 3);
   for (const it of st.items) if (it.temp > 55 && !it.held && Math.random() < dt * 2.5 && !(it.zone && st.zp(it.zone) && st.zp(it.zone).inApp && !(st.m.openT))) steam(it.x, it.y - it.h / 2, 1, 0.8);
   draw(); requestAnimationFrame(frame);
