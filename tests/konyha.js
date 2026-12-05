@@ -88,6 +88,24 @@ module.exports = async function konyha(browser, report) {
       await p.touchscreen.tap(k.x, k.y); await p.waitForTimeout(300);
       if (!await p.st(() => window.__K.ST.tuzhely.m.b[2])) log.push('nem gyulladt be');
       R(`Tűzhely: égő és gomb ${w}×${h}`, log.length === 0, log.join('; '), p);
+      // Eszköztartó sín: a merőkanál és a fakanál külön helyen lóg, nem a hozzávalók között; fakanállal kevergetni lehet, és visszaakasztható
+      {
+        const log2 = [];
+        const r = await p.st(() => { const st = window.__K.ST.tuzhely; return { rail: st.rail ? st.rail.slots.map(q => q.e.k) : [], shelf: st.sh.slots.map(q => q.e.k) }; });
+        for (const k of ['merokanal', 'fakanal']) { if (!r.rail.includes(k)) log2.push(k + ' nincs a sínen'); if (r.shelf.includes(k)) log2.push(k + ' a polcon is ott van'); }
+        await p.st(() => { const st = window.__K.ST.tuzhely, pot = st.items.find(o => o.k === 'labas'); pot.data.ing.push({ k: 'repa', u: 0.6, v: 0, a: 0, cook: 0 }); });
+        const pot = await p.st(() => { const o = window.__K.ST.tuzhely.items.find(q => q.k === 'labas'); return { x: o.x, y: o.y }; });
+        const fh = await p.st(() => window.__K.K.fakanal.h * window.__K.s * 0.3 * 1.0);
+        await p.grab('fakanal');
+        for (let i = 0; i < 40; i++) { await p.T('touchMove', pot.x + Math.cos(i / 3) * 30, pot.y - fh - 10 + Math.sin(i / 3) * 10); await p.waitForTimeout(25); }
+        const u = await p.st(() => window.__K.ST.tuzhely.items.find(q => q.k === 'labas').data.ing.slice(-1)[0]);
+        if (Math.abs(u.u - 0.6) < 0.02 && Math.abs(u.v) < 0.02) log2.push('a fakanál nem keveri a levest');
+        const rp = await p.st(() => window.__K.ST.tuzhely.shelfPos('fakanal'));
+        for (let i = 1; i <= 8; i++) { await p.T('touchMove', pot.x + (rp.x - pot.x) * i / 8, pot.y + (rp.y - pot.y) * i / 8); await p.waitForTimeout(30); }
+        await p.waitForTimeout(150); await p.T('touchEnd'); await p.waitForTimeout(250);
+        if (await p.st(() => window.__K.ST.tuzhely.items.some(q => q.k === 'fakanal'))) log2.push('a fakanál nem akasztható vissza');
+        R(`Eszköztartó sín, fakanál ${w}×${h}`, log2.length === 0, log2.join('; ') + ' ' + JSON.stringify(r.rail), p);
+      }
       await p.evaluate(() => window.__K.go('mosogato')); await p.waitForTimeout(400);
       const lev = await p.st(() => { const c = window.__K.ST.mosogato.ctl[0]; return { x: c.x, y: c.y }; });
       await p.touchscreen.tap(lev.x, lev.y); await p.waitForTimeout(3500);
