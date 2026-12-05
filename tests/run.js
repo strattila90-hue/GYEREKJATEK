@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Teljes automata tesztsor.  Futtatás:  node tests/run.js  [static|smoke|play|gate|offline ...]
+// Teljes automata tesztsor.  Futtatás:  node tests/run.js  [static|smoke|play|gate|offline|konyha ...]
 // Kilépési kód: 0 = minden rendben, 1 = volt hiba. A GitHub Actions minden pull requestnél lefuttatja.
 const { chromium } = require('playwright');
 const { serve } = require('./lib');
 
-const SUITES = { static: require('./static'), gate: require('./gate'), play: require('./play'), offline: require('./offline'), smoke: require('./smoke') };
+const SUITES = { static: require('./static'), gate: require('./gate'), play: require('./play'), offline: require('./offline'), smoke: require('./smoke'), konyha: require('./konyha') };
 
 (async () => {
   const want = process.argv.slice(2).filter(a => SUITES[a]);

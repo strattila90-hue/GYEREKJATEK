@@ -1,0 +1,98 @@
+// Főzőcske (konyha): minden hely betölt mindkét tájolásban, és a fő mozdulatok valódi érintéssel működnek
+// (pizza a deszkán és a sütőben, fagyi a tartóban és kanállal, tűzhely, mosogató).
+const { BASE, phone } = require('./lib');
+
+async function open(browser, hely, w, h) {
+  const p = await phone(browser, { age: 'nagy', w, h });
+  await p.addInitScript(x => { try { localStorage.setItem('konyha-hely', x); } catch (e) { } }, hely);
+  await p.goto(BASE + 'konyha/'); await p.waitForTimeout(700);
+  const cdp = await p.context().newCDPSession(p);
+  const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  // tárgy levétele a polcról (megfogva marad), a polc szükség esetén odagörget
+  p.grab = async (k) => { await p.evaluate(k => window.__K.ST[window.__K.station].shelfPos(k), k); await p.waitForTimeout(450);
+    const s0 = await p.evaluate(k => window.__K.ST[window.__K.station].shelfPos(k), k); await T('touchStart', s0.x, s0.y - 10); for (let i = 1; i <= 4; i++) await T('touchMove', s0.x, s0.y - 10 + i * 6); return s0; };
+  p.tapShelf = async (k) => { await p.evaluate(k => window.__K.ST[window.__K.station].shelfPos(k), k); await p.waitForTimeout(450);
+    const s0 = await p.evaluate(k => window.__K.ST[window.__K.station].shelfPos(k), k); await T('touchStart', s0.x, s0.y - 10); await T('touchEnd'); await p.waitForTimeout(400); };
+  p.T = T; p.st = (fn, arg) => p.evaluate(fn, arg);
+  return p;
+}
+
+module.exports = async function konyha(browser, report) {
+  const R = (name, ok, info, p) => report('konyha', name, ok && p.errs.length === 0, [info, ...p.errs].filter(Boolean).join(' | '));
+
+  // 1) Minden hely kirajzolódik álló és fekvő telefonon, hiba nélkül
+  for (const [w, h] of [[412, 915], [915, 412]]) {
+    const p = await open(browser, 'kave', w, h); const bad = [];
+    for (const id of ['kave', 'mikro', 'pizza', 'tuzhely', 'fagyi', 'mosogato', 'asztal']) {
+      await p.evaluate(id => window.__K.go(id), id); await p.waitForTimeout(350);
+      if (await p.evaluate(() => !window.__K.ST[window.__K.station].sh)) bad.push(id);
+    }
+    R(`Minden hely betölt ${w}×${h}`, bad.length === 0, bad.join(','), p); await p.context().close();
+  }
+
+  for (const [w, h] of [[412, 915], [915, 412]]) {
+    // 2) Pizza: koppintásra a deszkára kerül, sodrófa, szósz pontosan a pizzára, feltét, sütő közelről
+    {
+      const p = await open(browser, 'pizza', w, h), log = [];
+      await p.tapShelf('pizza');
+      const B = await p.st(() => window.__K.ST.pizza.B);
+      if (await p.st(() => (window.__K.ST.pizza.items.find(o => o.k === 'pizza') || {}).zone) !== 'board') log.push('a tészta nem a deszkára került');
+      await p.grab('sodrofa'); for (let r = 0; r < 14; r++) for (let i = 0; i <= 6; i++) { await p.T('touchMove', B.x + (r % 2 ? 60 - i * 20 : -60 + i * 20), B.y); await p.waitForTimeout(16); } await p.T('touchEnd'); await p.waitForTimeout(250);
+      await p.grab('szosz'); for (let i = 0; i < 70; i++) { await p.T('touchMove', B.x + Math.cos(i / 6) * B.R * 0.35, B.y - 50 + Math.sin(i / 6) * B.R * 0.25); await p.waitForTimeout(30); } await p.T('touchEnd'); await p.waitForTimeout(300);
+      await p.grab('szalami'); await p.T('touchMove', B.x + 10, B.y + 5); await p.waitForTimeout(50); await p.T('touchEnd'); await p.waitForTimeout(250);
+      const d = await p.st(() => { const z = window.__K.ST.pizza.items.find(o => o.k === 'pizza'); return { flat: z.data.flat, sauce: z.data.sauce.length, tops: z.data.tops.length }; });
+      if (d.flat < 1) log.push('nem nyúlt ki'); if (d.sauce < 10) log.push('kevés szósz: ' + d.sauce); if (d.tops < 1) log.push('nincs feltét');
+      // sütőbe, ajtó be -> közeli nézet; a „Kinyit” gomb kinyitja
+      await p.st(() => { const st = window.__K.ST.pizza, z = st.items.find(o => o.k === 'pizza'); st.m.openT = 1; z.zone = 'oven'; st.toggleDoor(); });
+      await p.waitForTimeout(500);
+      if (!await p.st(() => window.__K.ST.pizza.m.zoom)) log.push('nem nyílt meg a közeli nézet');
+      const k = await p.st(() => { const c = window.__K.ST.pizza.zctl[0]; return { x: c.x, y: c.y }; });
+      for (let i = 0; i < 3; i++) { await p.touchscreen.tap(k.x, k.y); await p.waitForTimeout(150); }
+      if (await p.st(() => window.__K.ST.pizza.m.temp) !== 3) log.push('a hőfok tekerő nem állítható');
+      const ob = await p.st(() => { const c = window.__K.ST.pizza.zctl[3]; return { x: c.x, y: c.y }; });
+      await p.touchscreen.tap(ob.x, ob.y); await p.waitForTimeout(400);
+      const st2 = await p.st(() => ({ z: window.__K.ST.pizza.m.zoom, o: window.__K.ST.pizza.m.openT }));
+      if (st2.z || !st2.o) log.push('a Kinyit gomb nem működik');
+      R(`Pizza: deszka, szósz, sütő közelről ${w}×${h}`, log.length === 0, log.join('; ') + ' ' + JSON.stringify(d), p); await p.context().close();
+    }
+    // 3) Fagyi: tölcsér a tartóba, kar -> fagyi; kanál a vitrinben -> gombóc a tölcsérbe
+    {
+      const p = await open(browser, 'fagyi', w, h), log = [];
+      const n0 = await p.st(() => { const st = window.__K.ST.fagyi; return { x: st.noz[0].x, y: st.RY }; });
+      await p.grab('tolcser'); await p.T('touchMove', n0.x, n0.y - 20); await p.waitForTimeout(60); await p.T('touchEnd'); await p.waitForTimeout(300);
+      if (await p.st(() => (window.__K.ST.fagyi.items.find(o => o.k === 'tolcser') || {}).zone) !== 'n0') log.push('a tölcsér nem került a tartóba');
+      const lv = await p.st(() => { const c = window.__K.ST.fagyi.ctl[0]; return { x: c.x, y: c.y + c.len * 0.5 }; });
+      await p.touchscreen.tap(lv.x, lv.y); await p.waitForTimeout(1600);
+      const ice1 = await p.st(() => window.__K.ST.fagyi.items.find(o => o.k === 'tolcser').data.ice.reduce((a, b) => a + b.amt, 0));
+      if (ice1 < 0.2) log.push('nem jött fagyi: ' + ice1.toFixed(2));
+      const tub = await p.st(() => { const t = window.__K.ST.fagyi.tubs[2]; return { x: t.x + t.w / 2, y: t.y + t.h * 0.3 }; });
+      const off = await p.st(() => { const k = window.__K.K.fagyiskanal, s = window.__K.s; return { dx: k.w * s * 0.16, dy: k.h * s * 0.3 }; });
+      await p.grab('fagyiskanal');
+      for (let i = 0; i < 40; i++) { await p.T('touchMove', tub.x + off.dx + (i % 2 ? 18 : -18), tub.y - off.dy + (i % 3) * 4); await p.waitForTimeout(30); }
+      const ball = await p.st(() => { const it = window.__K.ST.fagyi.items.find(o => o.k === 'fagyiskanal'); return !!(it && it.data.ball); });
+      if (!ball) log.push('a kanál nem szedett gombócot');
+      const cone = await p.st(() => { const o = window.__K.ST.fagyi.items.find(q => q.k === 'tolcser'); return { x: o.x, y: o.y - o.h * 0.6 }; });
+      for (let i = 0; i < 6; i++) { await p.T('touchMove', cone.x + off.dx, cone.y - off.dy - 30 + i * 6); await p.waitForTimeout(40); } await p.T('touchEnd'); await p.waitForTimeout(300);
+      const balls = await p.st(() => window.__K.ST.fagyi.items.find(o => o.k === 'tolcser').data.ice.filter(l => l.ball).length);
+      if (balls < 1) log.push('a gombóc nem került a tölcsérbe');
+      R(`Fagyi: tartó, kar, kanalazott gombóc ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
+    }
+    // 4) Tűzhely: lábas az égőre, gomb -> láng; 5) Mosogató: csap -> víz a medencében
+    {
+      const p = await open(browser, 'tuzhely', w, h), log = [];
+      const b = await p.st(() => { const st = window.__K.ST.tuzhely, b = st.burn[2]; return { x: b.x, y: b.y }; });
+      await p.grab('labas'); const hh = await p.st(() => window.__K.K.labas.h * window.__K.s * 0.5);
+      await p.T('touchMove', b.x, b.y - hh); await p.waitForTimeout(60); await p.T('touchEnd'); await p.waitForTimeout(300);
+      if (await p.st(() => (window.__K.ST.tuzhely.items.find(o => o.k === 'labas') || {}).zone) !== 'b2') log.push('a lábas nem került az égőre');
+      const k = await p.st(() => { const c = window.__K.ST.tuzhely.ctl[2]; return { x: c.x, y: c.y }; });
+      await p.touchscreen.tap(k.x, k.y); await p.waitForTimeout(300);
+      if (!await p.st(() => window.__K.ST.tuzhely.m.b[2])) log.push('nem gyulladt be');
+      R(`Tűzhely: égő és gomb ${w}×${h}`, log.length === 0, log.join('; '), p);
+      await p.evaluate(() => window.__K.go('mosogato')); await p.waitForTimeout(400);
+      const lev = await p.st(() => { const c = window.__K.ST.mosogato.ctl[0]; return { x: c.x, y: c.y }; });
+      await p.touchscreen.tap(lev.x, lev.y); await p.waitForTimeout(3500);
+      const water = await p.st(() => window.__K.ST.mosogato.m.water);
+      R(`Mosogató: csap, víz a medencében ${w}×${h}`, water > 0.05, 'víz=' + water.toFixed(2), p); await p.context().close();
+    }
+  }
+};
