@@ -113,4 +113,26 @@ module.exports = async function konyha(browser, report) {
       R(`Mosogató: csap, víz a medencében ${w}×${h}`, water > 0.05, 'víz=' + water.toFixed(2), p); await p.context().close();
     }
   }
+
+  // 6) Pizza lépésjelző és nyilak: kész feltét -> „Sütőbe!” nyíl a sütőbe visz; megsülve „Tálalás” nyíl az asztalhoz
+  for (const [w, h] of [[412, 915], [915, 412]]) {
+    const p = await open(browser, 'pizza', w, h), log = [];
+    await p.st(() => { const K = window.__K, st = K.ST.pizza, z = K.mk('pizza', st.B.x, st.B.y); z.zone = 'board'; z.data.flat = 1;
+      for (let i = 0; i < 20; i++) z.data.sauce.push({ u: 0.3 * Math.cos(i), v: 0.3 * Math.sin(i), r: 0.15 }); for (let i = 0; i < 10; i++) z.data.cheese.push({ u: 0.2 * Math.cos(i), v: 0.2 * Math.sin(i), a: i });
+      z.data.tops.push({ k: 'szalami', u: 0.2, v: 0.1, a: 0 }, { k: 'gomba', u: -0.2, v: 0, a: 0 }); st.items.push(z); });
+    await p.waitForTimeout(500);
+    const ui = await p.st(() => { const el = document.getElementById('steps'), now = el.querySelector('.stp.now'); return { vis: !el.hidden, now: now ? +now.dataset.i : -1, done: el.querySelectorAll('.stp.done').length, arrow: !!window.__K.ST.pizza.arrow }; });
+    if (!ui.vis) log.push('nem látszik a lépésjelző'); if (ui.now !== 5 || ui.done !== 5) log.push('rossz lépés: ' + JSON.stringify(ui)); if (!ui.arrow) log.push('nincs nyíl a sütőhöz');
+    const g = await p.st(() => { const b = window.__K.ST.pizza.goBtn; return { x: b.x, y: b.y }; });
+    await p.touchscreen.tap(g.x, g.y); await p.waitForTimeout(1400);
+    const o = await p.st(() => { const st = window.__K.ST.pizza, z = st.items.find(q => q.k === 'pizza'); return { zone: z && z.zone, zoom: st.m.zoom, temp: st.m.temp }; });
+    if (o.zone !== 'oven' || !o.zoom || !o.temp) log.push('a nyíl nem tette a sütőbe: ' + JSON.stringify(o));
+    await p.st(() => { const st = window.__K.ST.pizza; st.items.find(q => q.k === 'pizza').data.bake = 1.1; st.m.zoom = 0; }); await p.waitForTimeout(600);
+    const g2 = await p.st(() => { const st = window.__K.ST.pizza, b = st.goBtn; return { x: b.x, y: b.y, act: st.arrow && st.arrow.act }; });
+    if (g2.act !== 'serve') log.push('nincs tálalás nyíl');
+    await p.touchscreen.tap(g2.x, g2.y); await p.waitForTimeout(1200);
+    const f = await p.st(() => ({ left: window.__K.ST.pizza.items.some(q => q.k === 'pizza'), table: window.__K.ST.asztal.items.length, done: document.querySelectorAll('#steps .stp.done').length }));
+    if (f.left || f.table < 1 || f.done !== 7) log.push('nem tálalta fel: ' + JSON.stringify(f));
+    R(`Pizza: lépésjelző és nyilak ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
+  }
 };
