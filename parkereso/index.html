@@ -67,7 +67,7 @@ function layout() {
   let best = null;
   for (let cols = 1; cols <= n; cols++) {
     const rows = Math.ceil(n / cols), gap = 14, w = (aw - gap * (cols - 1)) / cols, h = (ah - gap * (rows - 1)) / rows;
-    const s = Math.min(w, h / 1.2, 170); // álló kártya: 5:6 arány
+    const s = Math.min(w, h / 1.2, Math.max(170, Math.min(innerWidth, innerHeight) * 0.34)); // álló kártya: 5:6 arány; tableten nagyobb
     if (!best || s > best.s) best = { cols, s };
   }
   const s = Math.max(70, Math.floor(best.s));

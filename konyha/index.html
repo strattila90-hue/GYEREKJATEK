@@ -1041,9 +1041,15 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
   modalTap(p) { const Z = this.Z; if (p.x < Z.x || p.x > Z.x + Z.w || p.y < Z.y || p.y > Z.y + Z.h) this.m.zoom = 0; else S.knock(); },
   toggleDoor() { const m = this.m; m.openT = m.openT ? 0 : 1; S.ovenDoor(!!m.openT); const p = this.items.find((o) => o.zone === "oven"); if (m.openT && m.heat > 0.3) steam(this.cav.x + this.cav.w / 2, this.door.y, 6, 1.5); if (m.openT && p && p.data.bake > 1.6) for (let i = 0; i < 6; i++) smoke(this.cav.x + this.cav.w / 2, this.door.y);
     if (!m.openT && p) { m.zoom = 1; if (!m.temp || !m.timer) say("Állítsd be a hőfokot és az időt!", 2500); } },
-  zp(z, it) { if (z === "oven") return { x: this.cav.x + this.cav.w / 2, b: this.cav.y + this.cav.h * 0.92, inApp: 1, sc: Math.min(1, this.cav.w * 0.8 / (3.2 * s)) };
+  zp(z, it) { if (z === "oven") { const sc = Math.min(1, this.cav.w * 0.8 / (3.2 * s)), R = this.rack(this.cav, 0.9), o = it || this.items.find((q) => q.zone === "oven"), h = o ? o.h : 1.25 * s * IS; return { x: this.cav.x + this.cav.w / 2, b: R.mid + h * (o && o.data && o.data.flat >= 0.98 ? 0.21 : 0.4) * sc, inApp: 1, sc, sy: o && o.data && o.data.flat >= 0.98 ? 0.5 : 1 }; }
     if (z === "board") { const o = it || this.items.find((q) => q.zone === "board"); return { x: this.B.x, b: this.B.y + (o ? o.h / 2 : 0), custom: 1 }; } return null; },
   locked(it) { return it.zone === "oven" && !this.m.openT; },
+  // sütőrács 3/4-ben: első és hátsó rúd, a hátsó a perspektíva miatt keskenyebb és feljebb van
+  rack(C, k) { const yf = C.y + C.h * k, d = C.h * 0.2, ix = C.w * 0.13; return { yf, yb: yf - d, x0: C.x + C.w * 0.03, x1: C.x + C.w * 0.97, bx0: C.x + ix, bx1: C.x + C.w - ix, mid: yf - d / 2 }; },
+  drawRack(c, R, L, glow) { c.save(); ol(c, Math.max(1.5, L * 0.9), mix("#8f98a3", "#ffcf8a", glow * 0.5));
+    for (let i = 0; i <= 10; i++) { const t = i / 10; c.beginPath(); c.moveTo(lerp(R.bx0, R.bx1, t), R.yb); c.lineTo(lerp(R.x0, R.x1, t), R.yf); c.stroke(); }
+    for (const t of [0, 0.5, 1]) { const y = lerp(R.yb, R.yf, t); c.beginPath(); c.moveTo(lerp(R.bx0, R.x0, t), y); c.lineTo(lerp(R.bx1, R.x1, t), y); c.stroke(); }
+    ol(c, Math.max(2.5, L * 1.8), mix("#6f7884", "#ffcf8a", glow * 0.4)); c.beginPath(); c.moveTo(R.x0, R.yf); c.lineTo(R.x1, R.yf); c.stroke(); c.restore(); },
   pzR(it) { return this.B.R * 0.86 * lerp(0.42, 1, it.data.flat || 0); },
   hitIt(it, p) { if (it.zone === "board") return Math.hypot(p.x - this.B.x, p.y - this.B.y) < Math.max(this.pzR(it), s * 0.7); return undefined; },
   drawZ(c, it) { drawPizzaTop(c, this.B.x, this.B.y, this.pzR(it), it.data); },
@@ -1095,7 +1101,9 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
     rr(c, O.x0 + s * 0.08, O.y0 + s * 0.06, O.w - s * 0.16, this.panel.h - s * 0.06, s * 0.08); fs(c, "#c9cfd6", L * 0.8);
     rr(c, cv2.x, cv2.y, cv2.w, cv2.h, s * 0.08); c.fillStyle = m.heat > 0.05 || m.openT ? lgr(c, 0, cv2.y, 0, cv2.y + cv2.h, [[0, mix("#5a4030", "#ffcf7a", clamp(m.heat * 1.4, 0.3, 1))], [1, "#3a2a1e"]]) : "#2a2622"; c.fill(); ol(c, L * 0.8); c.stroke();
     ol(c, L * 1.5, mix("#5a2a1a", "#ff5a1a", m.heat)); for (const y of [cv2.y + s * 0.12, cv2.y + cv2.h - s * 0.1]) { c.beginPath(); for (let x = cv2.x + s * 0.2; x < cv2.x + cv2.w - s * 0.2; x += s * 0.3) { c.lineTo(x, y); c.lineTo(x + s * 0.15, y + s * 0.06); } c.stroke(); }
-    ol(c, L * 0.8, "#8f98a3"); c.beginPath(); c.moveTo(cv2.x + s * 0.1, cv2.y + cv2.h * 0.92); c.lineTo(cv2.x + cv2.w - s * 0.1, cv2.y + cv2.h * 0.92); c.stroke();
+    const ix = cv2.w * 0.13, iy = cv2.h * 0.16; ol(c, L * 0.6, "rgba(0,0,0,.35)"); c.strokeRect(cv2.x + ix, cv2.y + iy, cv2.w - ix * 2, cv2.h - iy * 2.2);
+    c.beginPath(); for (const [x0, y0, x1, y1] of [[cv2.x, cv2.y, cv2.x + ix, cv2.y + iy], [cv2.x + cv2.w, cv2.y, cv2.x + cv2.w - ix, cv2.y + iy], [cv2.x, cv2.y + cv2.h, cv2.x + ix, cv2.y + cv2.h - iy * 1.2], [cv2.x + cv2.w, cv2.y + cv2.h, cv2.x + cv2.w - ix, cv2.y + cv2.h - iy * 1.2]]) { c.moveTo(x0, y0); c.lineTo(x1, y1); } c.stroke();
+    this.drawRack(c, this.rack(cv2, 0.9), L * 0.7, m.heat);
   },
   mid(c) {
     const D = this.door, L = lw(), o = this.m.open, m = this.m;
@@ -1123,10 +1131,15 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
     const ix = C.w * 0.13, iy = C.h * 0.14; ol(c, L * 0.7, "rgba(0,0,0,.35)"); c.strokeRect(C.x + ix, C.y + iy, C.w - ix * 2, C.h - iy * 2); for (const [x0, y0, x1, y1] of [[C.x, C.y, C.x + ix, C.y + iy], [C.x + C.w, C.y, C.x + C.w - ix, C.y + iy], [C.x, C.y + C.h, C.x + ix, C.y + C.h - iy], [C.x + C.w, C.y + C.h, C.x + C.w - ix, C.y + C.h - iy]]) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
     const coil = (y) => { c.beginPath(); for (let x = C.x + C.w * 0.08, k = 0; x <= C.x + C.w * 0.92; x += C.w * 0.03, k++) c.lineTo(x, y + Math.sin(k * 1.6) * s * 0.09); };
     for (const y of [C.y + C.h * 0.1, C.y + C.h * 0.9]) { const fl = glow * (0.88 + 0.12 * Math.sin(tm * 7 + y)); if (fl > 0.05) { c.save(); c.globalCompositeOperation = "lighter"; coil(y); ol(c, s * 0.35, rgba("#ff6a1a", 0.22 * fl)); c.stroke(); c.restore(); } coil(y); ol(c, Math.max(3, s * 0.11), mix("#4a2a20", "#ff4a12", fl)); c.stroke(); ol(c, Math.max(1, s * 0.04), mix("#6a4a40", "#ffe08a", fl)); c.stroke(); }
-    const ry = C.y + C.h * 0.74; ol(c, Math.max(2, s * 0.06), "#8f98a3"); c.beginPath(); c.moveTo(C.x + C.w * 0.06, ry); c.lineTo(C.x + C.w * 0.94, ry); c.stroke(); for (let x = C.x + C.w * 0.1; x < C.x + C.w * 0.92; x += C.w * 0.08) { c.beginPath(); c.moveTo(x, ry - s * 0.05); c.lineTo(x + C.w * 0.02, ry + s * 0.12); c.stroke(); }
-    if (p) { const pw = Math.min(C.w * 0.72, C.h * 1.35), ph = pw * 0.39, d = p.data; c.save(); c.translate(C.x + C.w / 2, ry - ph * 0.2); drawPizza(c, pw, ph, d);
+    const RK = this.rack(C, 0.8);
+    ol(c, Math.max(2, s * 0.07), "rgba(0,0,0,.45)"); for (const k of [0.62, 0.8]) { const R2 = this.rack(C, k); c.beginPath(); c.moveTo(C.x + C.w * 0.005, R2.yf); c.lineTo(R2.bx0, R2.yb); c.moveTo(C.x + C.w * 0.995, R2.yf); c.lineTo(R2.bx1, R2.yb); c.stroke(); } // oldalsínek
+    c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = rgr(c, C.x + C.w * 0.5, C.y + C.h * 0.2, 2, C.w * 0.5, [[0, rgba("#ffd9a0", m.openT ? 0.25 : 0.12 + g * 0.1)], [1, "rgba(0,0,0,0)"]]); c.fillRect(C.x, C.y, C.w, C.h); c.restore(); // sütőlámpa
+    const pw = Math.min((RK.x1 - RK.x0) * 0.78, C.h * 1.35), ph = pw * 0.39;
+    if (p) { c.fillStyle = "rgba(0,0,0,.35)"; ell(c, C.x + C.w / 2, RK.mid + ph * 0.06, pw * 0.5, pw * 0.5 * 0.33); c.fill(); }
+    this.drawRack(c, RK, s * 0.06, glow);
+    if (p) { const d = p.data; c.save(); c.translate(C.x + C.w / 2, RK.mid - ph * 0.1); drawPizza(c, pw, ph, d);
       if (d.bake > 0.45 && d.bake < 1.7 && !m.openT) { c.fillStyle = "rgba(255,248,200,.75)"; for (let i = 0; i < 9; i++) { const ph2 = (tm * 1.3 + i * 0.37) % 1, rr2 = s * 0.07 * Math.sin(ph2 * PI); if (rr2 > 0.5) { ell(c, Math.cos(i * 2.4) * pw * 0.3, Math.sin(i * 1.9) * ph * 0.28, rr2, rr2 * 0.7); c.fill(); } } }
-      if (d.bake > 1.45) for (let i = 0; i < 5; i++) { const ph2 = (tm * 0.5 + i * 0.2) % 1; c.fillStyle = rgba("#3a3030", 0.4 * (1 - ph2) * clamp(d.bake - 1.4, 0, 1)); ell(c, Math.sin(i * 3 + tm) * pw * 0.2, -ph2 * C.h * 0.5, s * (0.2 + ph2 * 0.4), s * (0.2 + ph2 * 0.4)); c.fill(); }
+      if (d.bake > 1.45) for (let i = 0; i < 5; i++) { const ph2 = (tm * 0.5 + i * 0.2) % 1; c.fillStyle = rgba("#3a3030", 0.4 * (1 - ph2) * clamp(d.bake - 1.4, 0, 1)); ell(c, Math.sin(i * 3 + tm) * pw * 0.2, -ph2 * C.h * 0.5 - ph * 0.3, s * (0.2 + ph2 * 0.4), s * (0.2 + ph2 * 0.4)); c.fill(); }
       c.restore(); }
     // üveg csillanás
     c.save(); rr(c, C.x, C.y, C.w, C.h, s * 0.2); c.clip(); c.fillStyle = "rgba(255,255,255,.07)"; c.beginPath(); c.moveTo(C.x + C.w * 0.1, C.y); c.lineTo(C.x + C.w * 0.3, C.y); c.lineTo(C.x + C.w * 0.12, C.y + C.h); c.lineTo(C.x - C.w * 0.08, C.y + C.h); c.closePath(); c.fill(); c.restore();
@@ -1166,14 +1179,16 @@ ST.tuzhely = { id: "tuzhely", name: "Tűzhely", wall: "#fdf0f0", cab: "#c7b8ff",
     const dk = this.deck = { x0: 0, x1: W, y0: this.sh.y1 + s * (portrait ? 0.5 : 0.3), y1: this.cy };
     const dh = dk.y1 - dk.y0, hw = Math.min(W * (portrait ? 0.9 : 0.56), s * 11), cx = portrait ? W * 0.5 : W * 0.5;
     const H = this.hob = { x0: cx - hw / 2, x1: cx + hw / 2, y0: dk.y0 + dh * 0.06, y1: dk.y1 - s * 0.12 }; const hh = H.y1 - H.y0;
-    const rx = Math.min(hw * 0.17, s * 1.05, hh * 0.32), ry = rx * 0.48;
+    const rx = Math.min(hw * 0.17, s * 1.05, hh * 0.32), ry = rx * 0.42; // ugyanaz a dőlés, mint a lábas peremén
     this.burn = [[-1, 0], [1, 0], [-1, 1], [1, 1]].map(([sx, row]) => ({ x: cx + sx * hw * (row ? 0.25 : 0.23), y: H.y0 + hh * (row ? 0.74 : 0.33), rx: rx * (row ? 1 : 0.94), ry: ry * (row ? 1 : 0.94) }));
     const self = this, m = this.m, ky = this.cy + s * 0.85, kx0 = portrait ? W * 0.3 : cx - hw * 0.36, kx1 = portrait ? W * 0.88 : cx + hw * 0.36;
     this.ctl = this.burn.map((b, i) => knob({ x: lerp(kx0, kx1, i / 3), y: ky, r: Math.max(14, s * 0.42), n: 4, step: PI / 3, a0: -PI / 2, get: () => m.b[i], set: (v, old) => self.flame(i, v, old), tap: (v) => v === 0 ? 3 : v - 1, marks: ["●", "", "", "▲"] }));
     this.surfaces = [{ x0: 0, x1: W, y: this.cy }];
   },
   flame(i, v, old) { const m = this.m; m.b[i] = v; if (v > 0 && !old) { S.ignite(); setTimeout(() => { if (m.b[i] > 0) { loopOn("fl" + i, "tuzhely", LB.flame); loopSet("fl" + i, m.b[i] / 3); } }, 650); } else if (v === 0 && old) { S.flameOff(); loopOff("fl" + i); } else loopSet("fl" + i, v / 3); },
-  zp(z) { const i = +z.slice(1); if (z[0] === "b" && this.burn[i]) return { x: this.burn[i].x, b: this.burn[i].y + this.burn[i].ry * 0.35 }; return null; },
+  // a talp ellipszisének közepe pontosan az égő közepére kerül
+  zp(z, it) { const i = +z.slice(1), b = this.burn[i]; if (z[0] !== "b" || !b) return null; const o = it || this.items.find((q) => q.zone === z);
+    if (!o) return { x: b.x, b: b.y }; return { x: b.x, b: b.y + (o.k === "serpenyo" ? o.h * 0.27 : o.w * 0.42 * 0.42) }; },
   drop(it) {
     if (it.k === "labas" || it.k === "serpenyo") { let best = -1, bd = s * 1.5; const px = it.k === "serpenyo" ? it.x - it.w * 0.14 : it.x, pb = it.y + it.h / 2;
       this.burn.forEach((b, i) => { const dd = Math.hypot(px - b.x, (pb - b.y) * 1.3); if (dd < bd && !this.items.some((o) => o !== it && o.zone === "b" + i)) { bd = dd; best = i; } });
@@ -1218,13 +1233,21 @@ ST.tuzhely = { id: "tuzhely", name: "Tűzhely", wall: "#fdf0f0", cab: "#c7b8ff",
   back(c) {},
   // gyűrűs láng: a hátsó fele a lábas mögött, az első fele előtte
   ring(c, half) {
-    this.burn.forEach((b, i) => { const lv = this.m.b[i]; if (!lv) return; const n = 16, hgt = s * (0.1 + lv * 0.09) * (half && this.items.some((o) => o.zone === "b" + i) ? 0.5 : 1), over = this.items.some((o) => o.zone === "b" + i && o.data.over > 0.4);
+    this.burn.forEach((b, i) => { const lv = this.m.b[i]; if (!lv) return; const pot = this.items.find((o) => o.zone === "b" + i && !o.held);
+      if (pot) { // edény alatt: a lángot az edény talpa takarja, csak a kék izzás és a talp két oldalán kicsapó nyelvek látszanak
+        const prx = (pot.k === "serpenyo" ? pot.w * 0.34 : pot.w * 0.42) * 1.04, pry = prx * 0.42;
+        if (!half) { c.save(); c.translate(b.x, b.y + pry * 0.55); c.scale(1, 0.32); const g = c.createRadialGradient(0, 0, 0, 0, 0, prx * 1.15); g.addColorStop(0, `rgba(90,150,255,${0.25 + lv * 0.12})`); g.addColorStop(1, "rgba(60,110,255,0)"); c.fillStyle = g; c.beginPath(); c.arc(0, 0, prx * 1.15, 0, TAU); c.fill(); c.restore(); return; }
+        for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) { const a = (sd < 0 ? Math.PI : 0) + sd * (k - 1) * 0.28, x = b.x + Math.cos(a) * prx, y = b.y + Math.sin(a) * pry, hh = s * (0.03 + lv * 0.025) * (1 + Math.sin(T / 50 + k * 2.1 + i) * 0.3), ww = s * 0.035;
+          c.beginPath(); c.moveTo(x - ww, y); c.quadraticCurveTo(x + sd * ww * 0.6, y - hh * 0.5, x + sd * ww * 1.4, y - hh); c.quadraticCurveTo(x + sd * ww * 0.3, y - hh * 0.3, x + ww, y); c.closePath();
+          c.fillStyle = lgr(c, 0, y - hh, 0, y, [[0, "rgba(120,190,255,.2)"], [1, "rgba(50,90,240,.9)"]]); c.fill(); }
+        return; }
+      const n = 16, hgt = s * (0.1 + lv * 0.09) * (half && this.items.some((o) => o.zone === "b" + i) ? 0.5 : 1), over = this.items.some((o) => o.zone === "b" + i && o.data.over > 0.4);
       for (let k = 0; k < n; k++) { const a = k / n * TAU, sn = Math.sin(a); if (half ? sn < 0 : sn >= 0) continue; const x = b.x + Math.cos(a) * b.rx * 0.66, y = b.y + sn * b.ry * 0.66, fl = 1 + Math.sin(T / 60 + k * 1.7) * 0.25 + Math.sin(T / 37 + k) * 0.15, hh = hgt * fl, ww = s * 0.06;
         c.beginPath(); c.moveTo(x - ww, y); c.quadraticCurveTo(x - ww * 0.5, y - hh * 0.6, x + Math.cos(a) * ww, y - hh); c.quadraticCurveTo(x + ww * 0.5, y - hh * 0.6, x + ww, y); c.closePath();
         c.fillStyle = lgr(c, 0, y - hh, 0, y, [[0, "rgba(120,190,255,.15)"], [0.5, "rgba(70,140,255,.85)"], [1, "rgba(40,60,220,.95)"]]); c.fill();
         if (over && Math.random() < 0.3) { c.fillStyle = "rgba(255,170,40,.8)"; c.beginPath(); c.arc(x, y - hh * 0.7, s * 0.04, 0, TAU); c.fill(); } } });
   },
-  flames(c) { this.ring(c, 0); },
+  flames(c) { for (const it of this.items) if (it.zone && it.zone[0] === "b" && !it.held) { const b = this.burn[+it.zone.slice(1)], rx = it.k === "serpenyo" ? it.w * 0.34 : it.w * 0.42; c.fillStyle = "rgba(0,0,0,.35)"; ell(c, b.x, b.y + b.ry * 0.15, rx * 1.02, rx * 0.42 * 1.02); c.fill(); } this.ring(c, 0); },
   front(c) { this.ring(c, 1); },
   emissive(c) { if (darkAmt > 0.05) { c.globalAlpha = darkAmt; this.ring(c, 0); this.ring(c, 1); c.globalAlpha = 1; } const L = lw();
     this.ctl.forEach((k, i) => { drawKnob(c, k); // kis ábra: melyik égőhöz tartozik
@@ -1950,7 +1973,7 @@ function draw() {
   drawDecals(c, st);
   // gépben lévő tárgyak (mikró, sütő): a gép belsejében, az ajtó mögött
   for (const it of st.items) if (it.zone) { const p = st.zp(it.zone); if (p && p.inApp) { c.save(); if (it.zone === "tt") { const cv2 = st.cav; rr(c, cv2.x, cv2.y, cv2.w, cv2.h, s * 0.08); c.clip(); c.translate(it.x, it.y + it.h / 2); c.scale(0.85 + Math.cos(st.m.ang) * 0.15, 1); c.translate(-it.x, -(it.y + it.h / 2)); drawItem(c, it); }
-    else { const cv2 = st.cav; rr(c, cv2.x, cv2.y, cv2.w, cv2.h, s * 0.08); c.clip(); c.translate(p.x, p.b); c.scale(p.sc, p.sc); c.translate(-p.x, -p.b); drawItem(c, it); } c.restore(); } }
+    else { const cv2 = st.cav; rr(c, cv2.x, cv2.y, cv2.w, cv2.h, s * 0.08); c.clip(); c.translate(p.x, p.b); c.scale(p.sc, p.sc * (p.sy || 1)); c.translate(-p.x, -p.b); drawItem(c, it); } c.restore(); } }
   if (st.mid) st.mid(c);
   if (st.id === "tuzhely") st.flames(c);
   const order = st.deck ? st.items.slice().sort((a, b) => (a.y + a.h / 2 + (a.zone ? -1 : 0)) - (b.y + b.h / 2 + (b.zone ? -1 : 0))) : st.items;
