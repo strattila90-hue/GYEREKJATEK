@@ -617,25 +617,49 @@ function KD(c, k, w, h, d, it) {
     case "pizza": drawPizza(c, w, h, d); break;
     case "palacsinta": { for (let i = 0; i < (d.n || 1); i++) { c.save(); c.translate(0, -i * h * 0.12); drawPancake(c, w / 2, h * 0.38, (d.a + d.b) / 2, i === (d.n || 1) - 1 ? d.jam : 0); c.restore(); } break; }
     case "tukortojas": drawEgg(c, w * 0.42, h * 0.38, d.cook || 1); break;
-    case "villa": { rr(c, -w * 0.12, -h * 0.05, w * 0.24, h * 0.55, w * 0.1); fs(c, "#c9cfd6", L); c.beginPath(); c.moveTo(-w * 0.4, -h * 0.5); c.lineTo(-w * 0.4, -h * 0.2); c.quadraticCurveTo(-w * 0.4, -h * 0.02, 0, -h * 0.02); c.quadraticCurveTo(w * 0.4, -h * 0.02, w * 0.4, -h * 0.2); c.lineTo(w * 0.4, -h * 0.5); ol(c, L * 2.2); c.stroke(); ol(c, L, "#e9edf2"); c.stroke(); for (const x of [-0.13, 0.13]) { c.beginPath(); c.moveTo(x * w, -h * 0.5); c.lineTo(x * w, -h * 0.15); ol(c, L * 2.2); c.stroke(); ol(c, L, "#e9edf2"); c.stroke(); } break; }
-    case "sodrofa": { rr(c, -w * 0.32, -h * 0.42, w * 0.64, h * 0.84, h * 0.42); c.fillStyle = lgr(c, 0, -h / 2, 0, h / 2, [[0, "#f3d39a"], [1, "#c99a5a"]]); c.fill(); ol(c, L); c.stroke(); for (const sx of [-1, 1]) { rr(c, sx > 0 ? w * 0.32 : -w * 0.5, -h * 0.2, w * 0.18, h * 0.4, h * 0.2); fs(c, "#d9a65e", L); } break; }
-    case "pizzavago": { rr(c, -w * 0.08, -h * 0.05, w * 0.16, h * 0.55, w * 0.06); fs(c, "#e8432f", L); c.beginPath(); c.arc(0, -h * 0.2, w * 0.42, 0, TAU); c.fillStyle = rgr(c, -w * 0.1, -h * 0.3, 1, w * 0.45, [[0, "#ffffff"], [1, "#9aa3ad"]]); c.fill(); ol(c, L); c.stroke(); c.beginPath(); c.arc(0, -h * 0.2, w * 0.08, 0, TAU); fs(c, "#5a606b", L * 0.6); break; }
-    case "merokanal": { const lc = d.load > 0 ? (d.col || LIQ.leves.col) : null; ol(c, L * 2.6); c.beginPath(); c.moveTo(w * 0.05, -h * 0.5); c.quadraticCurveTo(w * 0.12, -h * 0.1, 0, h * 0.18); c.stroke(); ol(c, L * 1.2, "#d9dde3"); c.stroke();
-      c.beginPath(); c.ellipse(0, h * 0.3, w * 0.42, h * 0.2, 0, 0, PI); c.lineTo(-w * 0.42, h * 0.22); c.ellipse(0, h * 0.22, w * 0.42, h * 0.08, 0, PI, 0); c.closePath(); c.fillStyle = lgr(c, -w / 2, 0, w / 2, 0, [[0, "#e9edf2"], [1, "#8f98a3"]]); c.fill(); ol(c, L); c.stroke();
-      if (lc) { ell(c, 0, h * 0.24, w * 0.36, h * 0.06); c.fillStyle = lc; c.fill(); } break; }
-    case "fakanal": { rr(c, -w * 0.1, -h * 0.5, w * 0.2, h * 0.66, w * 0.1); c.fillStyle = lgr(c, -w * 0.1, 0, w * 0.1, 0, [[0, "#f0c68a"], [1, "#c48a4a"]]); c.fill(); ol(c, L); c.stroke();
-      ell(c, 0, h * 0.3, w * 0.42, h * 0.19); c.fillStyle = rgr(c, -w * 0.12, h * 0.24, 1, w * 0.5, [[0, "#f6d6a0"], [1, "#c48a4a"]]); c.fill(); ol(c, L); c.stroke(); ell(c, 0, h * 0.31, w * 0.24, h * 0.11); c.fillStyle = "rgba(150,95,40,.25)"; c.fill();
-      c.beginPath(); c.arc(0, -h * 0.43, w * 0.04, 0, TAU); c.fillStyle = INK; c.fill(); break; }
-    case "fagyiskanal": { const bx = -w * 0.16, byy = h * 0.3, br = w * 0.3; // nyél ferdén fel, lent a kanálfej
-      ol(c, L * 3.2); c.beginPath(); c.moveTo(w * 0.32, -h * 0.48); c.lineTo(bx + br * 0.4, byy - br * 0.6); c.stroke(); ol(c, L * 1.8, "#ff7eb6"); c.beginPath(); c.moveTo(w * 0.32, -h * 0.48); c.lineTo(w * 0.1, -h * 0.05); c.stroke(); ol(c, L * 1.4, "#d9dde3"); c.beginPath(); c.moveTo(w * 0.1, -h * 0.05); c.lineTo(bx + br * 0.4, byy - br * 0.6); c.stroke();
+    case "villa": { // rozsdamentes villa: fényes él, sötétebb hátoldal
+      const mg = MET(c, -w * 0.45, w * 0.45); rr(c, -w * 0.16, -h * 0.02, w * 0.32, h * 0.52, w * 0.16); c.fillStyle = MET(c, -w * 0.16, w * 0.16); c.fill(); ol(c, L); c.stroke(); shineE(c, -w * 0.05, h * 0.2, w * 0.04, h * 0.18, 0.7);
+      c.beginPath(); c.moveTo(-w * 0.44, -h * 0.5); c.lineTo(-w * 0.44, -h * 0.22); c.quadraticCurveTo(-w * 0.4, -h * 0.02, 0, 0); c.quadraticCurveTo(w * 0.4, -h * 0.02, w * 0.44, -h * 0.22); c.lineTo(w * 0.44, -h * 0.5); c.lineTo(w * 0.26, -h * 0.5); c.lineTo(w * 0.26, -h * 0.2); c.lineTo(w * 0.09, -h * 0.2); c.lineTo(w * 0.09, -h * 0.5); c.lineTo(-w * 0.09, -h * 0.5); c.lineTo(-w * 0.09, -h * 0.2); c.lineTo(-w * 0.26, -h * 0.2); c.lineTo(-w * 0.26, -h * 0.5); c.closePath(); c.fillStyle = mg; c.fill(); ol(c, L); c.stroke(); break; }
+    case "sodrofa": { // fa sodrófa: hengeres árnyalás, erezet, esztergált fogantyúk
+      for (const sx of [-1, 1]) { const x0 = sx > 0 ? w * 0.3 : -w * 0.5; rr(c, x0, -h * 0.22, w * 0.2, h * 0.44, h * 0.22); c.fillStyle = lgr(c, 0, -h * 0.22, 0, h * 0.22, [[0, "#f6d9a4"], [0.4, "#e0b06a"], [1, "#9c6a34"]]); c.fill(); ol(c, L); c.stroke(); }
+      rr(c, -w * 0.32, -h * 0.46, w * 0.64, h * 0.92, h * 0.46); c.fillStyle = lgr(c, 0, -h * 0.46, 0, h * 0.46, [[0, "#fbe4b4"], [0.3, "#f0c98a"], [0.75, "#cf9a58"], [1, "#9c6a34"]]); c.fill(); ol(c, L); c.stroke();
+      ol(c, Math.max(1, L * 0.45), "rgba(140,90,40,.35)"); for (const f of [-0.12, 0.1, 0.24]) { c.beginPath(); c.moveTo(-w * 0.28, h * f); c.bezierCurveTo(-w * 0.1, h * (f - 0.08), w * 0.08, h * (f + 0.08), w * 0.28, h * f); c.stroke(); }
+      rr(c, -w * 0.26, -h * 0.34, w * 0.52, h * 0.12, h * 0.06); c.fillStyle = "rgba(255,255,255,.45)"; c.fill(); break; }
+    case "pizzavago": { // pizzavágó: fényes korong, piros markolat
+      rr(c, -w * 0.1, -h * 0.05, w * 0.2, h * 0.55, w * 0.1); c.fillStyle = lgr(c, -w * 0.1, 0, w * 0.1, 0, [[0, "#ff8a72"], [0.5, "#e8432f"], [1, "#a8261a"]]); c.fill(); ol(c, L); c.stroke(); shineE(c, -w * 0.04, h * 0.2, w * 0.025, h * 0.16, 0.6);
+      rr(c, -w * 0.14, -h * 0.08, w * 0.28, h * 0.1, w * 0.04); c.fillStyle = MET(c, -w * 0.14, w * 0.14); c.fill(); ol(c, L * 0.8); c.stroke();
+      c.beginPath(); c.arc(0, -h * 0.2, w * 0.43, 0, TAU); c.fillStyle = rgr(c, -w * 0.14, -h * 0.32, 1, w * 0.48, [[0, "#ffffff"], [0.55, "#cfd5dc"], [1, "#7d8691"]]); c.fill(); ol(c, L); c.stroke();
+      c.beginPath(); c.arc(0, -h * 0.2, w * 0.36, PI * 1.1, PI * 1.6); ol(c, L * 0.8, "rgba(255,255,255,.9)"); c.stroke(); c.beginPath(); c.arc(0, -h * 0.2, w * 0.09, 0, TAU); c.fillStyle = MET(c, -w * 0.09, w * 0.09); c.fill(); ol(c, L * 0.6); c.stroke(); break; }
+    case "merokanal": { const lc = d.load > 0 ? (d.col || LIQ.leves.col) : null; // merőkanál: hajlított nyél, mély, fényes tál
+      c.beginPath(); c.moveTo(w * 0.02, -h * 0.5); c.quadraticCurveTo(w * 0.16, -h * 0.1, w * 0.02, h * 0.2); ol(c, L * 3.4); c.stroke(); ol(c, L * 1.8, "#cfd5dc"); c.stroke(); ol(c, L * 0.6, "#ffffff"); c.beginPath(); c.moveTo(w * 0.0, -h * 0.46); c.quadraticCurveTo(w * 0.12, -h * 0.12, w * 0.0, h * 0.14); c.stroke();
+      c.beginPath(); c.arc(w * 0.02, -h * 0.45, w * 0.07, 0, TAU); c.fillStyle = "#fff"; c.fill(); ol(c, L * 0.7); c.stroke();
+      c.beginPath(); c.ellipse(0, h * 0.24, w * 0.45, h * 0.24, 0, 0, PI); c.ellipse(0, h * 0.24, w * 0.45, h * 0.08, 0, PI, 0, true); c.closePath(); c.fillStyle = rgr(c, -w * 0.15, h * 0.3, 1, w * 0.55, [[0, "#ffffff"], [0.45, "#d5dbe1"], [1, "#7d8691"]]); c.fill(); ol(c, L); c.stroke();
+      ell(c, 0, h * 0.24, w * 0.45, h * 0.08); c.fillStyle = lc ? lc : lgr(c, 0, h * 0.16, 0, h * 0.32, [[0, "#6d7581"], [1, "#b7bec7"]]); c.fill(); ol(c, L * 0.8); c.stroke(); if (lc) shineE(c, -w * 0.15, h * 0.225, w * 0.1, h * 0.02, 0.5);
+      shineE(c, -w * 0.25, h * 0.36, w * 0.05, h * 0.07, 0.75); break; }
+    case "fakanal": { // bükkfa fakanál: hengeres nyél, homorú fej
+      rr(c, -w * 0.11, -h * 0.5, w * 0.22, h * 0.66, w * 0.11); c.fillStyle = lgr(c, -w * 0.11, 0, w * 0.11, 0, [[0, "#f6d9a4"], [0.35, "#e9bd7c"], [1, "#a8743c"]]); c.fill(); ol(c, L); c.stroke();
+      ol(c, Math.max(1, L * 0.4), "rgba(140,90,40,.3)"); c.beginPath(); c.moveTo(w * 0.02, -h * 0.45); c.lineTo(w * 0.03, h * 0.08); c.stroke();
+      ell(c, 0, h * 0.3, w * 0.43, h * 0.2); c.fillStyle = rgr(c, -w * 0.15, h * 0.22, 1, w * 0.55, [[0, "#f8dfb0"], [0.6, "#dca867"], [1, "#a8743c"]]); c.fill(); ol(c, L); c.stroke();
+      ell(c, w * 0.02, h * 0.32, w * 0.27, h * 0.12); c.fillStyle = lgr(c, 0, h * 0.2, 0, h * 0.44, [[0, "rgba(120,75,30,.35)"], [1, "rgba(255,240,210,.25)"]]); c.fill(); shineE(c, -w * 0.18, h * 0.24, w * 0.06, h * 0.05, 0.55);
+      c.beginPath(); c.arc(0, -h * 0.43, w * 0.045, 0, TAU); c.fillStyle = INK; c.fill(); break; }
+    case "fagyiskanal": { const bx = -w * 0.16, byy = h * 0.3, br = w * 0.3; // fagyiskanál: rózsaszín markolat, fényes fej
+      ol(c, L * 3.6); c.beginPath(); c.moveTo(w * 0.32, -h * 0.48); c.lineTo(bx + br * 0.4, byy - br * 0.6); c.stroke();
+      ol(c, L * 2.2, "#ff7eb6"); c.beginPath(); c.moveTo(w * 0.32, -h * 0.48); c.lineTo(w * 0.1, -h * 0.05); c.stroke(); ol(c, L * 0.7, "#ffc4dc"); c.beginPath(); c.moveTo(w * 0.3, -h * 0.47); c.lineTo(w * 0.11, -h * 0.07); c.stroke();
+      ol(c, L * 1.6, "#d5dbe1"); c.beginPath(); c.moveTo(w * 0.1, -h * 0.05); c.lineTo(bx + br * 0.4, byy - br * 0.6); c.stroke();
       if (d.ball) iceBall(c, bx, byy - br * 0.35, br * 1.12, d.ball.col, L); else if (d.fill > 0.02) { const r = br * (0.5 + d.fill * 0.6); c.beginPath(); c.arc(bx, byy - br * 0.1, r, PI * 0.9, PI * (0.9 + 1.2 * d.fill)); c.lineTo(bx, byy); c.closePath(); fs(c, d.col || "#fff1c9", L * 0.8); }
-      c.beginPath(); c.arc(bx, byy, br, 0, PI); c.closePath(); c.fillStyle = lgr(c, bx - br, 0, bx + br, 0, [[0, "#f2f5f8"], [1, "#8f98a3"]]); c.fill(); ol(c, L); c.stroke(); break; }
-    case "szivacs": { rr(c, -w / 2, -h * 0.05, w, h * 0.55, w * 0.1); fs(c, "#ffd23a", L); rr(c, -w / 2, -h / 2, w, h * 0.45, w * 0.1); fs(c, "#3fae4a", L); c.fillStyle = "rgba(160,110,0,.35)"; for (let i = 0; i < 8; i++) { c.beginPath(); c.arc(-w * 0.35 + (i % 4) * w * 0.23, h * 0.15 + Math.floor(i / 4) * h * 0.18, w * 0.04, 0, TAU); c.fill(); } if (d.soap > 0.05) { c.fillStyle = "rgba(255,255,255,.9)"; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(-w * 0.4 + i * w * 0.16, -h * 0.48 + Math.sin(i) * 3, w * 0.09 * d.soap, 0, TAU); c.fill(); } } break; }
+      c.beginPath(); c.arc(bx, byy, br, 0, PI); c.closePath(); c.fillStyle = rgr(c, bx - br * 0.3, byy + br * 0.3, 1, br * 1.2, [[0, "#ffffff"], [0.5, "#cfd5dc"], [1, "#7d8691"]]); c.fill(); ol(c, L); c.stroke(); shineE(c, bx - br * 0.45, byy + br * 0.35, br * 0.12, br * 0.2, 0.7); break; }
+    case "szivacs": { // kétrétegű szivacs: puha sárga test, zöld súroló, pórusok
+      rr(c, -w / 2, -h * 0.1, w, h * 0.6, w * 0.14); c.fillStyle = lgr(c, 0, -h * 0.1, 0, h * 0.5, [[0, "#ffe680"], [0.6, "#ffd23a"], [1, "#d9a30f"]]); c.fill(); ol(c, L); c.stroke();
+      c.fillStyle = "rgba(160,110,0,.32)"; for (let i = 0; i < 11; i++) { c.beginPath(); c.ellipse(-w * 0.38 + (i % 6) * w * 0.15 + (i > 5 ? w * 0.07 : 0), h * 0.12 + Math.floor(i / 6) * h * 0.18, w * 0.035, h * 0.04, 0, 0, TAU); c.fill(); }
+      rr(c, -w / 2, -h / 2, w, h * 0.44, w * 0.12); c.fillStyle = lgr(c, 0, -h / 2, 0, -h * 0.06, [[0, "#6fd07a"], [1, "#2f8f3a"]]); c.fill(); ol(c, L); c.stroke();
+      ol(c, Math.max(1, L * 0.5), "rgba(20,80,30,.45)"); for (let i = 0; i < 7; i++) { c.beginPath(); c.moveTo(-w * 0.42 + i * w * 0.14, -h * 0.44); c.lineTo(-w * 0.36 + i * w * 0.14, -h * 0.12); c.stroke(); }
+      if (d.soap > 0.05) { c.fillStyle = "rgba(255,255,255,.92)"; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(-w * 0.4 + i * w * 0.16, -h * 0.48 + Math.sin(i) * 3, w * 0.09 * d.soap, 0, TAU); c.fill(); } } break; }
     case "hagyma": { c.beginPath(); c.moveTo(0, -h * 0.5); c.quadraticCurveTo(w * 0.1, -h * 0.25, w * 0.42, -h * 0.02); c.quadraticCurveTo(w * 0.55, h * 0.42, 0, h * 0.48); c.quadraticCurveTo(-w * 0.55, h * 0.42, -w * 0.42, -h * 0.02); c.quadraticCurveTo(-w * 0.1, -h * 0.25, 0, -h * 0.5); c.closePath(); c.fillStyle = lgr(c, -w / 2, 0, w / 2, 0, [[0, "#e9b36a"], [1, "#b97a35"]]); c.fill(); ol(c, L); c.stroke(); ol(c, L * 0.6, "rgba(120,70,20,.5)"); c.beginPath(); c.moveTo(0, -h * 0.4); c.quadraticCurveTo(w * 0.25, 0, 0, h * 0.45); c.stroke(); break; }
     case "brokkoli": { rr(c, -w * 0.12, -h * 0.05, w * 0.24, h * 0.55, w * 0.08); fs(c, "#8fc95a", L); for (const [x, y, r] of [[-0.24, -0.12, 0.24], [0.24, -0.12, 0.24], [0, -0.28, 0.27], [0, -0.02, 0.2]]) { c.beginPath(); c.arc(x * w, y * h, r * w, 0, TAU); fs(c, "#3f8f2e", L); } break; }
     default: { ell(c, 0, 0, w / 2, h / 2); fs(c, "#ccc", L); }
   }
 }
+function MET(c, x0, x1) { return lgr(c, x0, 0, x1, 0, [[0, "#8f98a3"], [0.3, "#ffffff"], [0.55, "#d9dee4"], [1, "#6f7883"]]); } // fényes fém
 function drawKernel(c, x, y, r, burnt) { c.fillStyle = mix("#fff8e8", "#3a2414", burnt * 0.8); c.beginPath(); for (let i = 0; i < 5; i++) { const a = i * 1.257; c.moveTo(x + Math.cos(a) * r * 0.25, y + Math.sin(a) * r * 0.25); c.arc(x + Math.cos(a) * r * 0.25, y + Math.sin(a) * r * 0.25, r * 0.3, 0, TAU); } c.fill(); ol(c, Math.max(1, r * 0.06), rgba(INK, 0.6)); c.stroke(); c.fillStyle = "#ffd23a"; c.beginPath(); c.arc(x, y, r * 0.12, 0, TAU); c.fill(); }
 
 /* ═══════════════════════ Részecskék, foltok ═══════════════════════ */
@@ -677,7 +701,7 @@ function drawKnob(c, k) {
   c.save(); c.translate(k.x, k.y);
   ell(c, 0, 0, r * 1.25, r * 1.25); c.fillStyle = lgr(c, 0, -r, 0, r, [[0, "#f4f6f9"], [1, "#c3c9d2"]]); c.fill(); ol(c, L * 0.8); c.stroke();
   ol(c, Math.max(1.4, r * 0.06), "#59606b"); for (let i = 0; i < k.n; i++) { const aa = k.a0 + i * k.step; c.beginPath(); c.moveTo(Math.cos(aa) * r * 1.02, Math.sin(aa) * r * 1.02); c.lineTo(Math.cos(aa) * r * 1.18, Math.sin(aa) * r * 1.18); c.stroke(); }
-  if (k.marks) { c.fillStyle = "#59606b"; c.font = `800 ${Math.max(10, r * 0.4)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; k.marks.forEach((m, i) => { if (!m) return; const aa = k.a0 + i * k.step; c.fillText(m, Math.cos(aa) * r * 1.55, Math.sin(aa) * r * 1.55); }); }
+  if (k.marks) { c.fillStyle = k.markCol || "#59606b"; const fz = Math.max(10, r * 0.34); c.font = `800 ${fz}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; k.marks.forEach((m, i) => { if (!m) return; const aa = k.a0 + i * k.step, rad = r * 1.3 + fz * (0.6 + Math.abs(Math.cos(aa)) * m.length * 0.3); c.fillText(m, Math.cos(aa) * rad, Math.sin(aa) * rad); }); c.textBaseline = "alphabetic"; }
   c.fillStyle = "rgba(0,0,0,.25)"; ell(c, r * 0.08, r * 0.12, r * 0.86, r * 0.86); c.fill();
   c.rotate(a); ell(c, 0, 0, r * 0.84, r * 0.84); c.fillStyle = rgr(c, -r * 0.3, -r * 0.3, 1, r, [[0, k.col ? shade(k.col, 0.3) : "#5a606b"], [1, k.col || "#23272d"]]); c.fill(); ol(c, L); c.stroke();
   ol(c, Math.max(1, r * 0.05), "rgba(255,255,255,.25)"); for (let i = 0; i < 16; i++) { const aa = i / 16 * TAU; c.beginPath(); c.moveTo(Math.cos(aa) * r * 0.66, Math.sin(aa) * r * 0.66); c.lineTo(Math.cos(aa) * r * 0.8, Math.sin(aa) * r * 0.8); c.stroke(); }
@@ -748,7 +772,11 @@ function paintBg(c, st) {
   // ablak
   if (st.win) { const [wx, wy, ww, wh] = st.win(); if (wh > s * 1.3 && ww > s * 1.5) paintWindow(c, wx, wy, ww, wh); }
   // polc
-  if (st.sh.slots.length) { const rows = Math.round((st.sh.y1 - st.sh.y0) / st.sh.rowH); for (let r = 0; r < rows; r++) { const y = st.sh.y0 + st.sh.rowH * (r + 1) - s * 0.2, px1 = st.rail ? st.sh.x1 + s * 0.25 : W - s * 0.15; rr(c, s * 0.15, y, px1 - s * 0.15, s * 0.22, s * 0.06); c.fillStyle = lgr(c, 0, y, 0, y + s * 0.22, [[0, "#d9a66b"], [1, "#a8753f"]]); c.fill(); ol(c, L * 0.8); c.stroke(); for (const x of [s * 0.6, px1 - s * 0.45]) { c.beginPath(); c.moveTo(x, y + s * 0.22); c.lineTo(x, y + s * 0.6); c.lineTo(x + (x < W / 2 ? s * 0.35 : -s * 0.35), y + s * 0.22); ol(c, L * 1.2, "#7a5230"); c.stroke(); } } }
+  if (st.sh.slots.length) { const rows = Math.round((st.sh.y1 - st.sh.y0) / st.sh.rowH); for (let r = 0; r < rows; r++) { const y = st.sh.y0 + st.sh.rowH * (r + 1) - s * 0.2, px1 = st.rail ? st.sh.x1 + s * 0.25 : W - s * 0.15;
+      c.fillStyle = lgr(c, 0, y + s * 0.22, 0, y + s * 0.6, [[0, "rgba(70,45,20,.22)"], [1, "rgba(70,45,20,0)"]]); c.fillRect(s * 0.25, y + s * 0.22, px1 - s * 0.35, s * 0.38);
+      rr(c, s * 0.15, y, px1 - s * 0.15, s * 0.22, s * 0.06); c.fillStyle = lgr(c, 0, y, 0, y + s * 0.22, [[0, "#e6b97f"], [0.45, "#d9a66b"], [1, "#9c6a34"]]); c.fill(); ol(c, L * 0.8); c.stroke();
+      ol(c, Math.max(1, L * 0.35), "rgba(120,75,30,.35)"); for (let gx = s * 0.6; gx < px1 - s * 0.6; gx += s * 1.7) { c.beginPath(); c.moveTo(gx, y + s * 0.09); c.bezierCurveTo(gx + s * 0.4, y + s * 0.05, gx + s * 0.8, y + s * 0.15, gx + s * 1.2, y + s * 0.11); c.stroke(); }
+      ol(c, Math.max(1, L * 0.5), "rgba(255,240,210,.7)"); c.beginPath(); c.moveTo(s * 0.25, y + s * 0.03); c.lineTo(px1 - s * 0.1, y + s * 0.03); c.stroke(); for (const x of [s * 0.6, px1 - s * 0.45]) { c.beginPath(); c.moveTo(x, y + s * 0.22); c.lineTo(x, y + s * 0.6); c.lineTo(x + (x < W / 2 ? s * 0.35 : -s * 0.35), y + s * 0.22); ol(c, L * 1.2, "#7a5230"); c.stroke(); } } }
   if (st.rail) { const R = st.rail, by = R.bar; // fémsín két tartóval és kampókkal
     for (const x of [R.x0 + s * 0.12, R.x1 - s * 0.12]) { rr(c, x - s * 0.09, by - s * 0.16, s * 0.18, s * 0.32, s * 0.05); fs(c, "#8f98a3", L * 0.7); }
     rr(c, R.x0 - s * 0.05, by - s * 0.06, R.x1 - R.x0 + s * 0.1, s * 0.12, s * 0.06); c.fillStyle = lgr(c, 0, by - s * 0.06, 0, by + s * 0.06, [[0, "#f4f6f8"], [1, "#9aa3ad"]]); c.fill(); ol(c, L * 0.8); c.stroke();
@@ -756,6 +784,7 @@ function paintBg(c, st) {
   // pult
   const top = st.table ? "#c98a4a" : (st.counter || "#f2e6d6");
   rr(c, -10, cy - s * 0.05, W + 20, s * 0.32, s * 0.08); c.fillStyle = lgr(c, 0, cy, 0, cy + s * 0.3, [[0, shade(top, 0.15)], [1, shade(top, -0.15)]]); c.fill(); ol(c, L); c.stroke();
+  ol(c, Math.max(1, L * 0.6), "rgba(255,255,255,.8)"); c.beginPath(); c.moveTo(0, cy - s * 0.01); c.lineTo(W, cy - s * 0.01); c.stroke();
   const fy = SB - s * 0.45;
   if (st.table) {
     c.fillStyle = "#f6f0e6"; c.fillRect(0, cy + s * 0.27, W, fy - cy);
@@ -763,8 +792,13 @@ function paintBg(c, st) {
     const ty2 = cy + s * 0.27, th = Math.min(s * 1.6, (fy - ty2) * 0.6); c.save(); c.beginPath(); c.moveTo(W * 0.04, ty2); c.lineTo(W * 0.96, ty2); c.lineTo(W * 0.96, ty2 + th); for (let x = W * 0.96; x > W * 0.04; x -= s * 0.6) c.quadraticCurveTo(x - s * 0.3, ty2 + th + s * 0.25, x - s * 0.6, ty2 + th); c.closePath(); c.fillStyle = "#fff"; c.fill(); c.clip(); c.fillStyle = "rgba(232,54,58,.55)"; const q = s * 0.45; for (let x = 0; x < W; x += q * 2) c.fillRect(x, ty2, q, th + s); for (let y = ty2; y < ty2 + th + s; y += q * 2) c.fillRect(0, y, W, q); c.restore(); ol(c, L); c.stroke();
     for (const x of [W * 0.1, W * 0.9]) { rr(c, x - s * 0.18, ty2 + th, s * 0.36, fy - ty2 - th + s * 0.2, s * 0.08); fs(c, "#a8753f", L); }
   } else {
-    c.fillStyle = lgr(c, 0, cy, 0, fy, [[0, st.cab || "#9fd3c7"], [1, shade(st.cab || "#9fd3c7", -0.12)]]); c.fillRect(0, cy + s * 0.27, W, fy - cy - s * 0.27);
-    const dw = s * 2.6; ol(c, L * 0.8, rgba(INK, 0.6)); for (let x = s * 0.2; x < W - s * 0.5; x += dw) { rr(c, x, cy + s * 0.45, dw - s * 0.2, fy - cy - s * 0.65, s * 0.12); c.stroke(); rr(c, x + dw / 2 - s * 0.45, cy + s * 0.65, s * 0.7, s * 0.14, s * 0.07); c.fillStyle = "#e8edf2"; c.fill(); c.stroke(); }
+    const cab = st.cab || "#9fd3c7"; c.fillStyle = lgr(c, 0, cy, 0, fy, [[0, cab], [1, shade(cab, -0.12)]]); c.fillRect(0, cy + s * 0.27, W, fy - cy - s * 0.27);
+    c.fillStyle = lgr(c, 0, cy + s * 0.27, 0, cy + s * 0.6, [[0, "rgba(40,25,10,.28)"], [1, "rgba(40,25,10,0)"]]); c.fillRect(0, cy + s * 0.27, W, s * 0.33); // a pult árnyéka
+    const dw = s * 2.6; for (let x = s * 0.2; x < W - s * 0.5; x += dw) { const dy0 = cy + s * 0.45, dh2 = fy - cy - s * 0.65, ww2 = dw - s * 0.2;
+      rr(c, x, dy0, ww2, dh2, s * 0.12); c.fillStyle = lgr(c, x, dy0, x + ww2 * 0.3, dy0 + dh2, [[0, shade(cab, 0.12)], [1, shade(cab, -0.06)]]); c.fill(); ol(c, L * 0.8, rgba(INK, 0.6)); c.stroke();
+      rr(c, x + s * 0.14, dy0 + s * 0.14, ww2 - s * 0.28, dh2 - s * 0.28, s * 0.08); ol(c, Math.max(1, L * 0.5), rgba(shade(cab, -0.35), 0.45)); c.stroke(); // betétes ajtó
+      ol(c, Math.max(1, L * 0.5), "rgba(255,255,255,.55)"); c.beginPath(); c.moveTo(x + s * 0.12, dy0 + dh2 - s * 0.1); c.lineTo(x + s * 0.12, dy0 + s * 0.12); c.lineTo(x + ww2 - s * 0.1, dy0 + s * 0.12); c.stroke();
+      const hx = x + dw / 2 - s * 0.45, hy = cy + s * 0.65; c.fillStyle = "rgba(0,0,0,.18)"; rr(c, hx + s * 0.03, hy + s * 0.06, s * 0.7, s * 0.14, s * 0.07); c.fill(); rr(c, hx, hy, s * 0.7, s * 0.14, s * 0.07); c.fillStyle = MET(c, 0, 0); c.fillStyle = lgr(c, 0, hy, 0, hy + s * 0.14, [[0, "#ffffff"], [0.5, "#c9d0d8"], [1, "#7d8691"]]); c.fill(); ol(c, L * 0.8, rgba(INK, 0.7)); c.stroke(); }
   }
   // padló
   c.fillStyle = "#d9c2a3"; c.fillRect(0, fy, W, H - fy); c.fillStyle = "#cdb593"; for (let x = 0; x < W; x += s * 0.9) c.fillRect(x, fy, s * 0.45, H - fy);
@@ -793,7 +827,7 @@ function drawServe(c, st) {
   const bx = cx + z.w * 0.18, by = y - s * 0.2; ell(c, bx, by, s * 0.32, s * 0.08); fs(c, "#8f98a3", L * 0.7);
   c.beginPath(); c.arc(bx, by, s * 0.27, PI, 0); c.closePath(); c.fillStyle = rgr(c, bx - s * 0.1, by - s * 0.2, 1, s * 0.3, [[0, "#fff3c4"], [1, "#d9a521"]]); c.fill(); ol(c, L * 0.8); c.stroke();
   c.beginPath(); c.arc(bx, by - s * 0.3, s * 0.06, 0, TAU); fs(c, "#d9a521", L * 0.6);
-  const fz = Math.max(10, s * 0.26); c.font = `800 ${fz}px "Baloo 2",system-ui`; const tw2 = c.measureText("Tálalás").width + s * 0.24, ly = y + s * 0.42;
+  const fz = Math.max(10, s * 0.26); c.font = `800 ${fz}px "Baloo 2",system-ui`; const tw2 = c.measureText("Tálalás").width + s * 0.24, ly = y - s * 0.95;
   rr(c, cx - tw2 / 2, ly - fz * 0.55, tw2, fz * 1.2, s * 0.1); fs(c, "#fffdf6", L * 0.6); c.fillStyle = INK; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Tálalás", cx, ly + fz * 0.08); c.textBaseline = "alphabetic";
 }
 function drawTrash(c, st) {
@@ -884,7 +918,7 @@ ST.kave = { id: "kave", name: "Kávé", wall: "#fff1dc", cab: "#9fd3c7", app: 5,
   emissive(c) {
     const M = this.M, b = this.m.busy;
     // kijelző
-    const dx = M.x - M.w * 0.3, dy = M.y0 + M.h * 0.1, dw = M.w * 0.6, dh = M.h * 0.1; rr(c, dx, dy, dw, dh, 3); c.fillStyle = "#0d2a1e"; c.fill();
+    const k0 = this.ctl[0], dh = Math.max(12, Math.min(M.h * 0.1, s * 0.42)), dx = M.x - M.w * 0.3, dw = M.w * 0.6, dy = Math.max(M.y0 + s * 0.05, Math.min(M.y0 + M.h * 0.1, k0.y - k0.r * 1.12 - dh - s * 0.05)); // a gombok nem takarják el rr(c, dx, dy, dw, dh, 3); c.fillStyle = "#0d2a1e"; c.fill();
     c.fillStyle = "#6dffb0"; c.font = `800 ${Math.max(9, dh * 0.6)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle";
     const txt = b ? (b.ph === "grind" ? "ŐRLÉS" : b.ph === "steam" ? "GŐZ" : b.p === "kave" ? "KÁVÉ" : b.p === "tej" ? "TEJHAB" : "CSOKI") : this.m.err > 0 && Math.floor(T / 250) % 2 ? "NINCS BAB" : "KÉSZEN";
     c.fillText(txt, M.x, dy + dh / 2 + 1); c.textBaseline = "alphabetic";
@@ -1031,8 +1065,8 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
     const tempKnob = (o) => knob(Object.assign({ n: 6, step: PI / 4, a0: -PI * 0.5 - PI * 0.5, get: () => m.temp, set: (v) => { m.temp = v; if (v > 0) say(PZT[v] + " fok", 1300, false); } }, o));
     const timeKnob = (o) => knob(Object.assign({ n: 13, step: PI / 7, a0: -PI * 0.5, get: () => Math.ceil(m.timer / 5), set: (v, old) => { m.timer = v * 5; if (v > 0 && !old) loopOn("tick", "pizza", LB.tick); if (v === 0) loopOff("tick"); }, tap: (v) => Math.min(12, v + 3) }, o));
     this.nctl = [
-      tempKnob({ x: O.x0 + ow * 0.2, y: O.y0 + ph / 2, r: kr, marks: ["0", "150", "180", "200", "220", "250"] }),
-      timeKnob({ x: O.x0 + ow * 0.8, y: O.y0 + ph / 2, r: kr, marks: ["0", "", "", "15", "", "", "30", "", "", "45", "", "", "60"] }),
+      tempKnob({ x: O.x0 + ow * 0.2, y: O.y0 + ph / 2, r: kr }),
+      timeKnob({ x: O.x0 + ow * 0.8, y: O.y0 + ph / 2, r: kr }),
       // ajtó: zárva koppintásra (ha pizza van bent) közelről mutatja a sütést; nyitva az ajtólap zárja
       zone({ x: this.door.x, y: this.door.y, w: this.door.w, h: this.door.h, get pri() { return m.openT ? 1 : 0; },
         hit(p) { const D = self.door; return m.openT ? (p.x > D.x - s * 0.3 && p.x < D.x + D.w + s * 0.3 && p.y > D.y + D.h * 0.78 && p.y < D.y + D.h + s * 0.4) : (p.x > D.x && p.x < D.x + D.w && p.y > D.y && p.y < D.y + D.h); },
@@ -1046,8 +1080,8 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
       const cx0 = C.x + C.w + s * 0.3, cw = Z.x + Z.w - s * 0.3 - cx0; P = { kt: { x: cx0 + cw * 0.26, y: Z.y + Z.h * 0.36 }, kd: { x: cx0 + cw * 0.74, y: Z.y + Z.h * 0.36 }, rd: { x: cx0 + cw / 2, y: Z.y + Z.h * 0.66, w: cw * 0.92, h: s * 1.2 }, op: { x: cx0 + cw * 0.22, y: Z.y + Z.h - s * 0.75 }, cl: { x: cx0 + cw * 0.86, y: Z.y + Z.h - s * 0.75 }, kr: Math.min(s * 0.7, cw * 0.13, Z.h * 0.12) }; }
     this.Z = Z; this.Zc = C; this.ZP = P;
     this.zctl = [
-      tempKnob({ x: P.kt.x, y: P.kt.y, r: P.kr, marks: ["ki", "150°", "180°", "200°", "220°", "250°"] }),
-      timeKnob({ x: P.kd.x, y: P.kd.y, r: P.kr, marks: ["0", "", "", "15", "", "", "30", "", "", "45", "", "", "60"] }),
+      tempKnob({ x: P.kt.x, y: P.kt.y, r: P.kr, markCol: "#e9edf2", marks: ["ki", "150°", "180°", "200°", "220°", "250°"] }),
+      timeKnob({ x: P.kd.x, y: P.kd.y, r: P.kr, markCol: "#e9edf2", marks: ["0", "", "", "15", "", "", "30", "", "", "45", "", "", "60"] }),
       btn({ x: P.cl ? P.cl.x : Z.x + Z.w - s * 0.55, y: P.cl ? P.cl.y : Z.y + s * 0.5, r: s * 0.4, col: "#ffffff", press: () => { m.zoom = 0; } }),
       btn({ x: P.op.x, y: P.op.y, r: s * 0.5, col: "#ffd23a", press: () => { m.zoom = 0; if (!m.openT) self.toggleDoor(); } }),
     ];
@@ -1141,7 +1175,7 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
     const m = this.m, a = m.zA; if (a < 0.02) return; const Z = this.Z, C = this.Zc, P = this.ZP, L = lw(), tm = performance.now() / 1000, p = this.items.find((o) => o.zone === "oven");
     c.save(); c.fillStyle = `rgba(20,12,8,${0.62 * a})`; c.fillRect(0, 0, W, H); c.globalAlpha = a; const sc = 0.88 + 0.12 * a; c.translate(W / 2, Z.y + Z.h / 2); c.scale(sc, sc); c.translate(-W / 2, -(Z.y + Z.h / 2));
     rr(c, Z.x, Z.y, Z.w, Z.h, s * 0.35); c.fillStyle = lgr(c, Z.x, 0, Z.x + Z.w, 0, [[0, "#3a3f47"], [0.5, "#5a606b"], [1, "#2f343b"]]); c.fill(); ol(c, L * 1.3); c.stroke();
-    c.fillStyle = "#fff"; c.font = `800 ${Math.max(14, s * 0.42)}px "Baloo 2",system-ui`; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText("Sütő közelről", Z.x + s * 0.4, Z.y + s * 0.5);
+    c.fillStyle = "#fff"; c.font = `800 ${Math.max(14, s * 0.42)}px "Baloo 2",system-ui`; c.textAlign = "left"; c.textBaseline = "middle"; /* felirat nélkül: a buborék úgyis elmondja, és nem ütközik vele */
     // sütőtér: mélység, izzó fűtőszálak, rács, a pizza
     const g = m.heat, glow = clamp((m.cur - 50) / 180, 0, 1);
     rr(c, C.x, C.y, C.w, C.h, s * 0.2); c.fillStyle = lgr(c, 0, C.y, 0, C.y + C.h, [[0, mix("#2a201a", "#ffb347", g * 0.85)], [0.6, mix("#1e1612", "#c8641e", g * 0.8)], [1, mix("#151010", "#6a2a10", g)]]); c.fill(); ol(c, L); c.stroke();
@@ -1276,7 +1310,7 @@ ST.tuzhely = { id: "tuzhely", name: "Tűzhely", wall: "#fdf0f0", cab: "#c7b8ff",
       for (let j = 0; j < 4; j++) { c.fillStyle = j === i ? (this.m.b[i] ? "#ff6b4a" : INK) : "#c3c9d2"; c.beginPath(); if (this.row1) c.arc(ix + (j - 1.5) * d * 0.95, iy, d * 0.4, 0, TAU); else c.arc(ix + (j % 2 ? d : -d), iy + (j > 1 ? d * 0.6 : -d * 0.6), d * 0.45, 0, TAU); c.fill(); } }); },
   lights() { return this.burn.map((b, i) => this.m.b[i] ? { x: b.x, y: b.y - s * 0.2, r: s * (1.4 + this.m.b[i] * 0.4), a: 0.75, col: "#6aa8ff" } : null).filter(Boolean); },
   hint() { const pot = this.items.find((o) => o.k === "labas"), pan = this.items.find((o) => o.k === "serpenyo"); if (!pot && !pan) return this.shelfPos("labas"); const p = pot || pan; if (!p.zone) return this.burn[2]; const i = +p.zone.slice(1); if (!this.m.b[i]) return this.ctl[i]; if (pot && liqTotal(pot.data) < 0.2) return this.shelfPos("vizkancso"); if (pot && pot.data.ing.length < 2) return this.shelfPos("repa"); if (pot && pot.data.liq.leves > 0.3) { const t = this.items.find((o) => o.k === "tal"); return t ? null : this.shelfPos("tal"); } return null; },
-  enter() { this.say1 || (this.say1 = 1, say("Gáztűzhely! Tegyél lábast egy égőre, tekerd el a hozzá tartozó gombot, önts bele vizet, és dobd bele a zöldséget. Belelátsz a lábasba!", 6500)); },
+  enter() { this.say1 || (this.say1 = 1, say("Gáztűzhely! Tegyél lábast egy égőre, tekerd el a hozzá tartozó gombot, önts bele vizet, dobd bele a zöldséget, és keverd meg a fakanállal!", 6500)); },
 };
 function soupName(d) { const has = (k) => d.ing.some((g) => g.k === k); if (has("paradicsom")) return "paradicsomleves"; if (has("csirke")) return "húsleves"; if (has("borso")) return "borsóleves"; if (has("brokkoli")) return "brokkolileves"; if (has("hagyma") && d.ing.every((g) => g.k === "hagyma")) return "hagymaleves"; if (has("repa") || has("krumpli")) return "zöldségleves"; if (has("metelt")) return "tésztaleves"; if (has("tojas")) return "tojásleves"; return "leves"; }
 function soupCol(d, ck) { const has = (k) => d.ing.some((g) => g.k === k); let col = "#f2c14e"; if (has("paradicsom")) col = "#e0552d"; else if (has("borso") || has("brokkoli")) col = "#9cc94a"; else if (has("csirke")) col = "#f0b840"; return mix("#cfe9f7", col, clamp(ck * 1.3 + 0.2, 0, 1)); }
@@ -1366,11 +1400,11 @@ ST.fagyi = { id: "fagyi", name: "Fagyi", wall: "#fff0f6", cab: "#ffb3d1", app: 5
       c.save(); rr(c, t.x + s * 0.08, t.y + s * 0.06, t.w - s * 0.16, t.h * 0.62, s * 0.1); c.clip();
       rr(c, t.x + s * 0.08, t.y + s * 0.06 + dep, t.w - s * 0.16, t.h * 0.62, s * 0.1); c.fillStyle = lgr(c, t.x, 0, t.x + t.w, 0, [[0, shade(t.col, 0.2)], [0.5, t.col], [1, shade(t.col, -0.12)]]); c.fill();
       ol(c, L * 0.8, rgba(shade(t.col, -0.3), 0.7)); for (let k = 0; k < 3; k++) { const cx = t.x + t.w * (0.3 + k * 0.2), cy = t.y + s * 0.06 + dep + t.h * (0.2 + (k % 2) * 0.18); c.beginPath(); c.arc(cx, cy, t.w * 0.14, PI * 1.1, PI * 1.9); c.stroke(); }
-      c.restore();
-      c.fillStyle = INK; c.font = `800 ${Math.max(10, Math.min(s * 0.3, t.w * 0.22))}px "Baloo 2",system-ui`; c.textAlign = "center"; c.fillText(t.name, t.x + t.w / 2, t.y + t.h + s * 0.32); }
+      c.restore(); }
     // elülső üveg csillogással
     rr(c, V.x + s * 0.05, V.y + V.h * 0.58, V.w - s * 0.1, V.h * 0.4, s * 0.1); c.fillStyle = "rgba(190,230,255,.28)"; c.fill(); ol(c, L * 0.8, "rgba(80,140,180,.6)"); c.stroke();
-    ol(c, L * 1.4, "rgba(255,255,255,.75)"); c.beginPath(); c.moveTo(V.x + V.w * 0.08, V.y + V.h * 0.92); c.lineTo(V.x + V.w * 0.18, V.y + V.h * 0.64); c.stroke();
+    ol(c, L * 1.4, "rgba(255,255,255,.75)"); c.beginPath(); c.moveTo(V.x + V.w * 0.03, V.y + V.h * 0.97); c.lineTo(V.x + V.w * 0.07, V.y + V.h * 0.62); c.stroke();
+    c.fillStyle = INK; c.textAlign = "center"; c.textBaseline = "middle"; for (const t of this.tubs) { const fz = Math.max(10, Math.min(s * 0.3, t.w * 0.22)); c.font = `800 ${fz}px "Baloo 2",system-ui`; const ty = Math.min(t.y + t.h + s * 0.22, V.y + V.h - fz * 0.75); c.fillText(t.name, t.x + t.w / 2, ty); } c.textBaseline = "alphabetic";
   },
   front(c) { // a tartógyűrű elülső íve a tölcsér előtt
     const L = lw(), rx = K.tolcser.w * s * IS * 0.34, ry = rx * 0.34;
@@ -1995,15 +2029,15 @@ function draw() {
   drawBg(c, st); if (st.deckBg) st.deckBg(c);
   // polc tárgyai
   const sh = st.sh; if (sh.max) { c.save(); c.beginPath(); c.rect(sh.x0 - s * 0.15, sh.y0 - s * 0.2, sh.x1 - sh.x0 + s * 0.3, sh.y1 - sh.y0 + s * 0.6); c.clip(); }
-  for (const sl of st.sh.slots) { if (sl.x < sh.x0 - sl.w || sl.x > sh.x1 + sl.w) continue; const kd = K[sl.e.k], w = kd.w * s * IS, h = kd.h * s * IS, sc = Math.min(1, s * 1.3 * IS / Math.max(w, h)); c.save(); c.translate(sl.x, sl.y - h * sc / 2); c.scale(sc, sc); const d = Object.assign({}, kd.init ? kd.init() : {}, sl.e.d ? JSON.parse(JSON.stringify(sl.e.d)) : {}); if (d.col && sl.e.k !== "tal") d.col = "#ffffff"; KD(c, sl.e.k, w, h, d); c.restore();
-    if (CLEAN[sl.e.k] !== undefined) { const n = CLEAN[sl.e.k]; c.fillStyle = n > 0 ? "#3fae4a" : "#e8363a"; c.beginPath(); c.arc(sl.x + s * 0.5, sl.y - s * 1.1, s * 0.22, 0, TAU); c.fill(); ol(c, 2, "#fff"); c.stroke(); c.fillStyle = "#fff"; c.font = `800 ${s * 0.28}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(n, sl.x + s * 0.5, sl.y - s * 1.08); c.textBaseline = "alphabetic"; } }
+  for (const sl of st.sh.slots) { if (sl.x < sh.x0 - sl.w || sl.x > sh.x1 + sl.w) continue; const kd = K[sl.e.k], w = kd.w * s * IS, h = kd.h * s * IS, sc = Math.min(1, s * 1.3 * IS / Math.max(w, h)); c.fillStyle = "rgba(60,35,10,.22)"; ell(c, sl.x, sl.y + s * 0.02, w * sc * 0.46, s * 0.07); c.fill(); c.save(); c.translate(sl.x, sl.y - h * sc / 2); c.scale(sc, sc); const d = Object.assign({}, kd.init ? kd.init() : {}, sl.e.d ? JSON.parse(JSON.stringify(sl.e.d)) : {}); if (d.col && sl.e.k !== "tal") d.col = "#ffffff"; KD(c, sl.e.k, w, h, d); c.restore();
+    if (CLEAN[sl.e.k] !== undefined) { const n = CLEAN[sl.e.k], bx2 = sl.x + Math.min(w * sc * 0.45, s * 0.6), by2 = sl.y - h * sc - s * 0.02; c.fillStyle = n > 0 ? "#3fae4a" : "#e8363a"; c.beginPath(); c.arc(bx2, by2, s * 0.22, 0, TAU); c.fill(); ol(c, 2, "#fff"); c.stroke(); c.fillStyle = "#fff"; c.font = `800 ${s * 0.28}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(n, bx2, by2 + s * 0.02); c.textBaseline = "alphabetic"; } }
   if (sh.dx !== undefined && sh.div !== null) { const y = sh.y1 - s * 0.2; if (sh.dx > sh.x0 && sh.dx < sh.x1) { c.beginPath(); c.moveTo(sh.dx - s * 0.13, y); c.lineTo(sh.dx - s * 0.13, y - s * 0.38); c.quadraticCurveTo(sh.dx, y - s * 0.52, sh.dx + s * 0.13, y - s * 0.38); c.lineTo(sh.dx + s * 0.13, y); c.closePath(); c.fillStyle = "#c48a4a"; c.fill(); ol(c, lw() * 0.7); c.stroke(); } }
-  if (sh.max) { c.restore(); drawShelfArrows(c, st); }
+  if (sh.max) { c.restore(); const wl = st.wall || "#fff1dc", fw = s * 0.9; for (const [x0, show, dir] of [[sh.x0 - s * 0.15, (st.shX || 0) > 4, 1], [sh.x1 + s * 0.15, (st.shX || 0) < sh.max - 4, -1]]) { if (!show) continue; c.fillStyle = lgr(c, x0, 0, x0 + dir * fw, 0, [[0, rgba(wl, 1)], [1, rgba(wl, 0)]]); c.fillRect(Math.min(x0, x0 + dir * fw), sh.y0, fw, sh.y1 - sh.y0 - s * 0.2); } drawShelfArrows(c, st); }
   if (st.rail) for (const sl of st.rail.slots) { const kd = K[sl.e.k], hor = kd.w > 1.6, sp = sl.e.k === "szivacs", top = st.rail.bar + s * (sp ? 0.32 : 0.2), w = kd.w * s * IS, h = kd.h * s * IS;
     const sc = Math.min(1, (sl.y + s * 0.3 - top) / h, (sl.w * 0.94) / w), bot = top + h * sc;
     if (sp) { // drótkosárka a szivacsnak
       const bw = w * sc * 0.62, L = lw(); ol(c, L * 0.8, "#5a606b"); c.beginPath(); c.moveTo(sl.x - bw, top - s * 0.02); c.lineTo(sl.x - bw, bot + s * 0.06); c.lineTo(sl.x + bw, bot + s * 0.06); c.lineTo(sl.x + bw, top - s * 0.02); c.moveTo(sl.x - bw, top - s * 0.02); c.lineTo(sl.x, st.rail.bar + s * 0.14); c.lineTo(sl.x + bw, top - s * 0.02); c.stroke(); }
-    c.save(); c.translate(sl.x, top + h * sc / 2); c.scale(sc, sc); KD(c, sl.e.k, w, h, Object.assign({}, kd.init ? kd.init() : {})); c.restore();
+    c.save(); c.shadowColor = "rgba(40,30,20,.28)"; c.shadowBlur = s * 0.12; c.shadowOffsetX = s * 0.07; c.shadowOffsetY = s * 0.09; c.translate(sl.x, top + h * sc / 2); c.scale(sc, sc); KD(c, sl.e.k, w, h, Object.assign({}, kd.init ? kd.init() : {})); c.restore();
     if (sp) { const bw = w * sc * 0.62, L = lw(); ol(c, L * 0.8, "#5a606b"); for (const f of [-0.33, 0.33]) { c.beginPath(); c.moveTo(sl.x + bw * f * 2, top + h * sc * 0.45); c.lineTo(sl.x + bw * f * 2, bot + s * 0.06); c.stroke(); } c.beginPath(); c.moveTo(sl.x - bw, top + h * sc * 0.45); c.lineTo(sl.x + bw, top + h * sc * 0.45); c.stroke(); } }
   if (!["asztal", "mosogato"].includes(st.id)) { drawServe(c, st); }
   if (st.id !== "asztal") drawTrash(c, st);
