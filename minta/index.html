@@ -82,7 +82,7 @@ function layout() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
   const L = seq.length || 6, avail = land ? innerWidth - 240 : innerWidth - 60, n = $("tray").children.length || 2;
   const H = innerHeight - (land ? 38 : 114), big = Math.min(innerWidth, innerHeight) >= 700;
-  const cMax = big ? 150 : 130, bMax = big ? 140 : 120;
+  const cMax = big ? (land ? 180 : 150) : 130, bMax = big ? (land ? 170 : 140) : 120;
   // a tálca (amit a gyerek megfog) és a gyöngysor együttes elrendezése: a megfogható elemek mérete számít jobban
   let best = null;
   for (const tPer of [...new Set([n, Math.ceil(n / 2)])]) {
@@ -93,7 +93,7 @@ function layout() {
       const rows = Math.ceil(L / per);
       const b = Math.min(bMax, c, (avail - 40) / per - 8, (rowBudget - (rows - 1) * 22) / rows);
       const score = Math.min(c, b * 1.35) + b * 0.1;
-      if (!best || score > best.score) best = { score, c, b, per, tPer };
+      if (!best || score > best.score + 0.5 || (land && score >= best.score - 0.5 && per > best.per)) best = { score, c, b, per, tPer }; // fekvőben a szélesebb sor jobb
     }
   }
   const c = Math.floor(best.c), b = Math.floor(Math.max(40, best.b)), st = document.documentElement.style;

@@ -80,7 +80,8 @@ function sizeUp() {
   const cols = portrait && n > 3 ? Math.ceil(n / 2) : (land && n > 3 ? 2 : n), rows = Math.ceil(n / cols);
   ["wall", "grass"].forEach((id) => { $(id).style.gridTemplateColumns = "repeat(" + cols + ", auto)"; });
   const bw = land ? (innerWidth - 220) / 2 : innerWidth - 40, bh = land ? innerHeight - 50 : (innerHeight - 140) / 2;
-  const sz = Math.max(84, Math.min(170, (bw - 30) / cols - 16, (bh - 30) / rows - 16));
+  const cap = Math.max(170, Math.min(innerWidth, innerHeight) * 0.3); // tableten nagyobb képek
+  const sz = Math.max(84, Math.min(cap, (bw - 30) / cols - 16, (bh - 30) / rows - 16));
   document.documentElement.style.setProperty("--sz", Math.floor(sz) + "px");
 }
 addEventListener("resize", sizeUp);
