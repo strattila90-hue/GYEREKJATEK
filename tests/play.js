@@ -152,4 +152,18 @@ module.exports = async function play(browser, report) {
     }
     R(`Tükörtó ${age} ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
   }
+
+  // Feed&Seed: nem lehet a végtelenségig jobbra-balra menni; a bejárható terület a kerttel arányos
+  for (const [w, h] of [[412, 915], [915, 412]]) {
+    const p = await phone(browser, { w, h }); await p.goto(BASE + 'feed-seed/'); await p.waitForTimeout(500); await p.tap('#go'); await p.waitForTimeout(700); const log = [];
+    const st = () => p.evaluate(() => ({ cam: cam, lim: camLim() }));
+    const swipe = async (dir, n) => { for (let k = 0; k < n; k++) { await drag(p, { x: w * (dir > 0 ? 0.8 : 0.2), y: h * 0.4 }, { x: w * (dir > 0 ? 0.2 : 0.8), y: h * 0.4 }, 10); await p.waitForTimeout(60); } await p.waitForTimeout(1300); };
+    await swipe(1, 15); let q = await st(); if (q.cam > q.lim[1] + 1) log.push('jobbra túlment: ' + Math.round(q.cam) + ' > ' + Math.round(q.lim[1]));
+    await swipe(-1, 30); q = await st(); if (q.cam < q.lim[0] - 1) log.push('balra túlment: ' + Math.round(q.cam) + ' < ' + Math.round(q.lim[0]));
+    const W0 = await p.evaluate(() => W); if (q.lim[1] - q.lim[0] > W0 * 1.01) log.push('üres kertnél túl nagy a terület');
+    await p.evaluate(() => S.trees.push({ wx: 1500, sp: 0, seed: 7, g: 1 })); await swipe(1, 40); q = await st();
+    if (Math.abs(q.cam - q.lim[1]) > 2 || q.lim[1] < 1500) log.push('a nagyobb kertnél nem lehet a széléig menni: ' + Math.round(q.cam) + ' / ' + Math.round(q.lim[1]));
+    await p.evaluate(() => S.trees.pop()); await p.waitForTimeout(1500); q = await st(); if (q.cam > q.lim[1] + 1) log.push('a kert szűkülésekor nem tért vissza');
+    R(`Feed&Seed: arányos görgetési határ ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
+  }
 };

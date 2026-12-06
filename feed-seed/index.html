@@ -198,6 +198,7 @@ const SP=[
 const ASH=['#14100d','#241b15','#352a21','#52402f'],RT=new Map(),rt=t=>RT.get(t)||(RT.set(t,{bk:{},burn:0}),RT.get(t));
 let T0={wx:0,sp:0,seed:1,main:1};
 function mkBranches(){T0={wx:0,sp:0,seed:S.seed,main:1}}
+function camLim(){let lo=0,hi=0;for(const o of allTrees())if(o.wx<lo)lo=o.wx;else if(o.wx>hi)hi=o.wx;for(const o of S.dec)if(o.wx<lo)lo=o.wx;else if(o.wx>hi)hi=o.wx;const m=W*.5;return[lo-m,hi+m]}
 const cxOf=t=>(CX-cam+(t.wx||0))|0,wxOf=t=>t.wx||0,allTrees=()=>S.pl?[T0,...S.trees]:[];
 const smooth=t=>t*t*(3-2*t),stg=g=>g<.12?'Csíra':g<.4?'Csemete':g<.7?'Fiatal fa':g<1?'Lombosodó fa':'Kifejlett fa';
 function leafPx(x,y,d,s,c){rc(x,y,s+1,s>1?2:1,c);if(s>1)px(x+(d>0?s:0),y-1,c)}
@@ -966,9 +967,10 @@ function draw(){if(++fno%240==0)RT.forEach(r=>{if(r.cv&&fno-r.u>600){r.cv=null;r
  const lv=(L<=TL?stg(g)+' · '+L+'. szint ':'Biom · '+(L-TL)+'. szint ')+(SI[SID]||'')+(S.hp<99?' ♥'+(S.hp|0):'');if(lv!==lvT){lvT=lv;$('lv').textContent=lv}}
 function update(dt){
  if(ptr){ptr.t+=dt;if(!ptr.pan&&!sel&&S.pl){if(ptr.t>.25){rainAcc+=dt*7;while(rainAcc>=1){rainAcc--;parts.push({k:'d',x:ptr.x+(Math.random()-.5)*10,y:Math.max(2,Math.min(ptr.y,GY-25)-Math.random()*8),vx:0,vy:20+Math.random()*30,l:5,c:'#6ec6ff'})}}
-  if(ptr.t>.35){if(ptr.x<W*.12)cam-=90*dt;else if(ptr.x>W*.88)cam+=90*dt}}}
+  if(ptr.t>.35){const[a,b]=camLim();if(ptr.x<W*.12)cam=Math.max(Math.min(cam,a),cam-90*dt);else if(ptr.x>W*.88)cam=Math.min(Math.max(cam,b),cam+90*dt)}}}
  if(camV){cam+=camV*dt;camV*=Math.pow(.02,dt);if(Math.abs(camV)<2)camV=0}
  if(camT!=null){cam+=(camT-cam)*Math.min(1,dt*2);if(Math.abs(camT-cam)<1)camT=null}
+ {const[a,b]=camLim();if(!(ptr&&ptr.pan)&&(cam<a||cam>b)){const tg=cam<a?a:b;camV=0;cam+=(tg-cam)*Math.min(1,dt*10);if(Math.abs(tg-cam)<.5)cam=tg}}
 
  if(S.pl){wxUpdate(dt);updateDz(dt);S.wat=Math.max(0,S.wat-.02*dt);if(S.wat>.1)gain(.04*dt);if(SID==3&&TEMP<2){if(Math.random()<dt*10)precip(Math.random()*W*1.2-W*.1*WX.dir,-2,'w')}
   else if(S.lvl>=5&&Math.random()<dt*(SID==2?4:.7))parts.push({k:'z',x:CX+(Math.random()-.5)*Math.min(S.lvl,14)*9*U,y:GY-50*U,vx:7,vy:9,l:6,c:SID==2?['#e8902a','#c2571a','#f6cf4a'][Math.random()*3|0]:'#8bd84e'});
@@ -995,7 +997,7 @@ function frame(n){if(eco&&n-ldr<31){requestAnimationFrame(frame);return}ldr=n;
   if(!$('dbg').classList.contains('hide'))$('dbg').textContent='FPS '+fps+'  '+W+'x'+H+'  U'+U.toFixed(2)+' q'+qual.toFixed(2)+'\nszint '+S.lvl+' xp '+S.xp.toFixed(1)+' víz '+S.wat.toFixed(2)+' '+Math.round(TEMP)+'°\nrészecske '+parts.length+' élőlény '+ents.length+' fa '+S.trees.length+'\n'+ERR.join('\n')}
  requestAnimationFrame(frame)}
 const scr=e=>({x:e.clientX/innerWidth*W,y:e.clientY/innerHeight*H});
-let lastCl=null,lastClT=-9;cv.addEventListener('wheel',e=>{if(paused)return;e.preventDefault();camT=null;cam+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*W/innerWidth*.6},{passive:false});
+let lastCl=null,lastClT=-9;cv.addEventListener('wheel',e=>{if(paused)return;e.preventDefault();camT=null;cam+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*W/innerWidth*.6;const[a,b]=camLim();cam=Math.max(a,Math.min(b,cam))},{passive:false});
 addEventListener('keydown',e=>{if(paused)return;const d=e.key=='ArrowLeft'||e.key=='a'?-1:e.key=='ArrowRight'||e.key=='d'?1:0;if(d){camT=null;camV=d*160}});
 cv.addEventListener('pointerdown',e=>{if(paused||ptr)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}
  const q=scr(e),x=q.x,y=q.y;startAudio();camT=null;camV=0;
@@ -1006,7 +1008,7 @@ cv.addEventListener('pointerdown',e=>{if(paused||ptr)return;try{cv.setPointerCap
  ptr={id:e.pointerId,x,y,sx:x,sy:y,lx:x,t:0,pan:0,v:0};
  if(!sel)for(let i=0;i<5;i++)parts.push({k:'d',x:x+(Math.random()-.5)*10,y:Math.max(2,Math.min(y,GY-25)-Math.random()*8),vx:0,vy:20+Math.random()*30,l:5,c:'#6ec6ff'})});
 cv.addEventListener('pointermove',e=>{if(!ptr||e.pointerId!=ptr.id)return;const q=scr(e);if(!ptr.pan&&Math.hypot(q.x-ptr.sx,q.y-ptr.sy)>14&&ptr.t<.35)ptr.pan=1;
- if(ptr.pan){const dx=q.x-ptr.lx;cam-=dx;ptr.v=-dx}ptr.lx=q.x;ptr.x=q.x;ptr.y=q.y});
+ if(ptr.pan){const dx=q.x-ptr.lx,[a,b]=camLim(),n=cam-dx;cam=(n<a&&dx>0)||(n>b&&dx<0)?cam-dx*.3:n;cam=Math.max(a-W*.15,Math.min(b+W*.15,cam));ptr.v=-dx}ptr.lx=q.x;ptr.x=q.x;ptr.y=q.y});
 const pup=e=>{if(!ptr||e.pointerId!=ptr.id)return;if(ptr.pan)camV=ptr.v*60;else if(sel&&ptr.t<.5)plant(ptr.x);ptr=null};
 cv.addEventListener('pointerup',pup);cv.addEventListener('lostpointercapture',pup);addEventListener('blur',()=>{ptr=null});cv.addEventListener('pointercancel',pup);
 document.addEventListener('contextmenu',e=>e.preventDefault());
