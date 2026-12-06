@@ -166,4 +166,23 @@ module.exports = async function play(browser, report) {
     await p.evaluate(() => S.trees.pop()); await p.waitForTimeout(1500); q = await st(); if (q.cam > q.lim[1] + 1) log.push('a kert szűkülésekor nem tért vissza');
     R(`Feed&Seed: arányos görgetési határ ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
   }
+
+  // Feed&Seed: minden fa- és bokorfajból 3 elfér; a kert szélén túl nem lehet ültetni; a tornádó fokozatosan oszlik fel; viharban dőlnek a fák és gallyak hullanak
+  {
+    const p = await phone(browser, { w: 915, h: 412 }); await p.goto(BASE + 'feed-seed/'); await p.waitForTimeout(500); await p.tap('#go'); await p.waitForTimeout(700); const log = [];
+    const cap = await p.evaluate(() => { window.toast = () => {}; S.pl = 1; mkRoots(); S.trees = []; S.dec = [];
+      const order = SP.map((q, i) => i).sort((a, b) => (SP[b].sz > 1.5) - (SP[a].sz > 1.5) || (SP[a].bush || 0) - (SP[b].bush || 0)); let placed = 0, need = 0;
+      for (const i of order) for (let k = 0; k < 3; k++) { need++; S.inv.s[i] = 99; sel = { t: 's', i }; for (let wx = -WORLD; wx <= WORLD; wx += 2) { const n0 = S.trees.length; cam = 0; plant(wx + CX); if (S.trees.length > n0) { placed++; break; } } }
+      const n0 = S.trees.length; S.inv.s[0] = 9; sel = { t: 's', i: 0 }; cam = 0; plant(WORLD + 40 + CX); return { need, placed, outside: S.trees.length - n0 }; });
+    if (cap.placed !== cap.need) log.push(`nem fér el minden fajból 3: ${cap.placed}/${cap.need}`);
+    if (cap.outside) log.push('a kert szélén túl is lehetett ültetni');
+    await p.evaluate(() => { S.trees = [{ wx: -120, sp: 0, g: 1, seed: 3 }, { wx: 120, sp: 6, g: 1, seed: 9 }]; cam = 0; parts = []; dzCool = 0; dz = null; startDz('storm'); }); await p.waitForTimeout(6500);
+    const st = await p.evaluate(() => ({ lean: stLean(S.trees[0]), dir: WX.dir, tw: parts.filter(q => q.k == 'tw').length }));
+    if (!(Math.abs(st.lean) > 0.08) || Math.sign(st.lean) !== Math.sign(st.dir)) log.push('viharban nem dőlnek a fák a szél irányába: ' + JSON.stringify(st));
+    if (!(st.tw > 0)) log.push('viharban nem hullanak gallyak, levelek');
+    await p.evaluate(() => { dz = null; dzCool = 0; startDz('tornado'); tn.age = 6; tn.x = tn.b + tn.dir * W * 0.31; }); await p.waitForTimeout(1500);
+    const t1 = await p.evaluate(() => tn && { out: tn.out || 0 }); if (!t1 || !(t1.out > 0.5)) log.push('a tornádó nem kezd el feloszlani, vagy egy csapásra eltűnt: ' + JSON.stringify(t1));
+    await p.waitForTimeout(4500); if (await p.evaluate(() => !!tn)) log.push('a tornádó nem oszlik fel');
+    R('Feed&Seed: 3× minden faj, kerítés, vihar, tornádó feloszlása', log.length === 0, log.join('; '), p); await p.context().close();
+  }
 };
