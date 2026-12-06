@@ -6,7 +6,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const PORT = +(process.env.GYJ_PORT || 8765);
 const BASE = `http://localhost:${PORT}/`;
-const PAGES = ['', 'tukorto/', 'arnyek/', 'szamolo/', 'minta/', 'parkereso/', 'brekike/', 'jo-ejt/', 'konyha/', 'kigyo/', 'dalos-kert/', 'ugri-beka/', 'grimasz-baba/', 'szin-forma/'];
+const PAGES = ['', 'hernyo/', 'feed-seed/', 'tukorto/', 'arnyek/', 'szamolo/', 'minta/', 'parkereso/', 'brekike/', 'jo-ejt/', 'konyha/', 'kigyo/', 'dalos-kert/', 'ugri-beka/', 'grimasz-baba/', 'szin-forma/'];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 
 // Kicsi statikus szerver a tároló gyökeréből (a GitHub Pages viselkedését utánozza: mappa -> index.html)

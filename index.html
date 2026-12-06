@@ -95,6 +95,11 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .age { background: #f3e2bb; }
 .t-brekike .age, .t-kigyo .age, .t-par .age { background: #d9e8cf; }
 .t-tukor .age { background: #d6e6f1; }
+.art-hernyo { position: relative; background: radial-gradient(ellipse at 50% 120%, #a9d88a 0 55%, transparent 56%), linear-gradient(180deg, #e3f3fa, #eef7e2 60%, #cfe8b8); gap: 2%; }
+.art-hernyo .fl { font-size: .62em; transform: translateY(-38%) rotate(10deg); }
+.art-feed { background: linear-gradient(180deg, #1b3a5c 0, #3f6f8f 52%, #6b4a2f 52%, #4a3222 100%); gap: 0; }
+.t-hernyo .age { background: #d9e8cf; }
+.t-feed .age { background: #d6e6f1; }
 .t-ejt .age, .t-minta .age { background: #e3dbef; }
 .t-konyha .age, .t-szamolo .age { background: #f4d8c8; }
 .t-dal .age, .t-arnyek .age { background: #d6e6f0; }
@@ -147,6 +152,28 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
   </header>
 
   <section class="games" aria-label="Játékok">
+    <a class="tile t-hernyo" href="hernyo/">
+      <div class="art art-hernyo" aria-hidden="true"><span>🐛</span><span style="font-size:.5em">➜</span><span class="fl">🦋</span><span class="fl" style="font-size:.45em">🌸</span></div>
+      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Hernyókert</h2>
+          <p>Koppints a hernyóra: arra mászik ki, amerre néz, és pillangó lesz! Végtelen sok kert.</p>
+        </div>
+        <span class="age">3–8 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-feed" href="feed-seed/">
+      <div class="art art-feed" aria-hidden="true"><span>🌱</span><span style="font-size:.75em">💧</span><span>🌳</span></div>
+      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Feed&amp;Seed</h2>
+          <p>Ültess egy magot, öntözd, és nézd, ahogy fa, majd egész erdő nő belőle.</p>
+        </div>
+        <span class="age">4 év<small>felett</small></span>
+      </div>
+    </a>
     <a class="tile t-tukor" href="tukorto/">
       <div class="art art-tukor" aria-hidden="true"><span>⛵<small style="font-size:.6em">🌳</small></span><span class="r">⛵<small style="font-size:.6em">🌳</small></span></div>
       <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
