@@ -88,11 +88,12 @@ module.exports = async function konyha(browser, report) {
       await p.touchscreen.tap(k.x, k.y); await p.waitForTimeout(300);
       if (!await p.st(() => window.__K.ST.tuzhely.m.b[2])) log.push('nem gyulladt be');
       R(`Tűzhely: égő és gomb ${w}×${h}`, log.length === 0, log.join('; '), p);
-      // Eszköztartó sín: a merőkanál és a fakanál külön helyen lóg, nem a hozzávalók között; fakanállal kevergetni lehet, és visszaakasztható
+      // Eszközök: a merőkanál és a fakanál a polc rögzített jobb szélén, nem a hozzávalók között; fakanállal kevergetni lehet, és visszatehető a helyére
       {
         const log2 = [];
         const r = await p.st(() => { const st = window.__K.ST.tuzhely; return { rail: st.rail ? st.rail.slots.map(q => q.e.k) : [], shelf: st.sh.slots.map(q => q.e.k) }; });
-        for (const k of ['merokanal', 'fakanal']) { if (!r.rail.includes(k)) log2.push(k + ' nincs a sínen'); if (r.shelf.includes(k)) log2.push(k + ' a polcon is ott van'); }
+        for (const k of ['merokanal', 'fakanal']) { if (!r.rail.includes(k)) log2.push(k + ' nincs az eszközök között'); if (r.shelf.includes(k)) log2.push(k + ' a hozzávalók között is ott van'); }
+        if (r.shelf.includes('szivacs') || r.rail.includes('szivacs')) log2.push('a szivacs a polcon van (az eszköztárban kell lennie)');
         await p.st(() => { const st = window.__K.ST.tuzhely, pot = st.items.find(o => o.k === 'labas'); pot.data.ing.push({ k: 'repa', u: 0.6, v: 0, a: 0, cook: 0 }); });
         const pot = await p.st(() => { const o = window.__K.ST.tuzhely.items.find(q => q.k === 'labas'); return { x: o.x, y: o.y }; });
         const fh = await p.st(() => window.__K.K.fakanal.h * window.__K.s * 0.3 * 1.0);
@@ -104,7 +105,7 @@ module.exports = async function konyha(browser, report) {
         for (let i = 1; i <= 8; i++) { await p.T('touchMove', pot.x + (rp.x - pot.x) * i / 8, pot.y + (rp.y - pot.y) * i / 8); await p.waitForTimeout(30); }
         await p.waitForTimeout(150); await p.T('touchEnd'); await p.waitForTimeout(250);
         if (await p.st(() => window.__K.ST.tuzhely.items.some(q => q.k === 'fakanal'))) log2.push('a fakanál nem akasztható vissza');
-        R(`Eszköztartó sín, fakanál ${w}×${h}`, log2.length === 0, log2.join('; ') + ' ' + JSON.stringify(r.rail), p);
+        R(`Eszközök a polcon, fakanál ${w}×${h}`, log2.length === 0, log2.join('; ') + ' ' + JSON.stringify(r.rail), p);
       }
       await p.evaluate(() => window.__K.go('mosogato')); await p.waitForTimeout(400);
       const lev = await p.st(() => { const c = window.__K.ST.mosogato.ctl[0]; return { x: c.x, y: c.y }; });
@@ -156,4 +157,6 @@ module.exports = async function konyha(browser, report) {
       return { t0, hot, blown, cooled: m.temp }; });
     R('Forró ital: kihűl, előbb megfújja', r.t0 === 20 && r.hot > 66 && r.blown && r.cooled < 78 && r.cooled > 40, JSON.stringify(r), p); await p.context().close();
   }
+  // 9) Felső eszköztár (szivacs, kuka, tipp, hang, villany)
+  await require('./konyha-hud')(browser, report);
 };
