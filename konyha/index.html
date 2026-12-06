@@ -768,7 +768,21 @@ function knob(o) { o.r = touchR(o.r, o.rMax); return Object.assign({ t: "knob", 
   up() { this.pr = 0; if (!this.moved) { const old = this.get(), v = this.tap ? this.tap(old) : (old + 1) % this.n; if (v !== old) { this.set(v, old); S.click(); } } } }, o); }
 function btn(o) { o.r = touchR(o.r, o.rMax); return Object.assign({ t: "btn", hit(p) { return Math.hypot(p.x - this.x, p.y - this.y) < Math.max(this.r * 1.4, 30); }, down() { this.pr = 1; S.press(); }, move() {}, up() { this.pr = 0; if (this.press) this.press(); } }, o); }
 function zone(o) { return Object.assign({ t: "zone", hit(p) { return p.x > this.x && p.x < this.x + this.w && p.y > this.y && p.y < this.y + this.h; }, down() {}, move() {}, up() { if (this.tap) this.tap(); } }, o); }
+function drawGasKnob(c, k) {
+  const r = k.r, a = k.a0 + k.get() * k.step, L = lw(), pr = k.pr ? 0.94 : 1;
+  c.save(); c.translate(k.x, k.y);
+  ell(c, 0, r * 0.14, r * 1.02, r * 1.02); c.fillStyle = "rgba(0,0,0,.4)"; c.fill(); // vetett árnyék a foglalatba
+  ell(c, 0, 0, r * pr, r * pr); c.fillStyle = rgr(c, -r * 0.35, -r * 0.4, r * 0.1, r * 1.1, [[0, "#eef1f5"], [0.55, "#b9c0c9"], [1, "#7c8590"]]); c.fill(); ol(c, L); c.stroke();
+  ol(c, Math.max(1, L * 0.6), "rgba(255,255,255,.7)"); c.beginPath(); c.arc(0, 0, r * 0.86 * pr, PI * 1.1, PI * 1.75); c.stroke();
+  c.rotate(a); const tw = r * 1.62 * pr, th = r * 0.42;
+  rr(c, -tw / 2, -th / 2 + r * 0.12, tw, th, th / 2); c.fillStyle = "rgba(0,0,0,.35)"; c.fill(); // a nyelv árnyéka
+  rr(c, -tw / 2, -th / 2, tw, th, th / 2); c.fillStyle = lgr(c, 0, -th / 2, 0, th / 2, [[0, "#ffffff"], [0.45, "#d3d9e0"], [1, "#8f98a3"]]); c.fill(); ol(c, L * 0.9); c.stroke();
+  ol(c, Math.max(1, L * 0.5), "rgba(255,255,255,.9)"); c.beginPath(); c.moveTo(-tw * 0.36, -th * 0.28); c.lineTo(tw * 0.3, -th * 0.28); c.stroke(); // felső csillanás
+  c.beginPath(); c.moveTo(tw * 0.3, 0); c.lineTo(tw * 0.44, 0); ol(c, Math.max(2, r * 0.12), "#ff5a3a"); c.stroke(); // jelölő a nyelv végén
+  c.restore();
+}
 function drawKnob(c, k) {
+  if (k.gas) return drawGasKnob(c, k);
   const r = k.r, a = k.a0 + k.get() * k.step, L = lw();
   c.save(); c.translate(k.x, k.y);
   ell(c, 0, 0, r * 1.25, r * 1.25); c.fillStyle = lgr(c, 0, -r, 0, r, [[0, "#f4f6f9"], [1, "#c3c9d2"]]); c.fill(); ol(c, L * 0.8); c.stroke();
@@ -870,34 +884,86 @@ function drawBg(c, st) {
   let b = bgCache[st.id]; if (!b || b.key !== key) { b = { key, cv: document.createElement("canvas") }; b.cv.width = cv.width; b.cv.height = cv.height; const g = b.cv.getContext("2d"); g.setTransform(DPR, 0, 0, DPR, 0, 0); paintBg(g, st); bgCache[st.id] = b; }
   c.drawImage(b.cv, 0, 0, W, H);
 }
+/* ── anyagok: inox, zománc, üveg; érintkezési árnyék (semmi sem lebeg) ── */
+const INOX = [[0, "#8d96a1"], [0.1, "#dfe4ea"], [0.32, "#c3cad3"], [0.55, "#f5f7fa"], [0.8, "#b7bfc9"], [1, "#7c8590"]];
+const INOXL = [[0, "#d8dde2"], [0.32, "#f5f7f9"], [0.66, "#aeb5bc"], [1, "#8a929a"]];
+const INOXD = [[0, "#1d2025"], [0.15, "#4a515b"], [0.45, "#2c3138"], [0.75, "#3b414a"], [1, "#1d2025"]];
+// inox/fém: ha az y-tartomány is adott, 45°-os átlós átmenet (#d8dde2 → csillanás → #aeb5bc → #8a929a)
+function inox(c, x0, x1, d, y0, y1) { if (y0 === undefined) return lgr(c, x0, 0, x1, 0, d ? INOXD : INOX); const k = ((x1 - x0) + (y1 - y0)) / 2; return lgr(c, x0, y0, x0 + k, y0 + k, d ? INOXD : INOXL); }
+// zománc / műanyag géptest: felülről lefelé világos → sötét
+function enamel(c, y0, y1, col) { return lgr(c, 0, y0, 0, y1, [[0, shade(col, 0.3)], [0.15, shade(col, 0.12)], [0.7, col], [1, shade(col, -0.16)]]); }
+// élek: felül 1,5 px-es belső fényél (rgba(255,255,255,.55)), alul árnyékél (rgba(0,0,0,.2))
+function edges(c, x, y, w, h, r, top = 0.55, bot = 0.2) { const i = lw() * 0.5 + 0.75, f = Math.min(0.35, s * 0.7 / h); c.save(); rr(c, x, y, w, h, r); c.clip(); c.lineWidth = 1.5;
+  c.strokeStyle = lgr(c, 0, y, 0, y + h, [[0, `rgba(255,255,255,${top})`], [f, "rgba(255,255,255,0)"], [1 - f, "rgba(0,0,0,0)"], [1, `rgba(0,0,0,${bot})`]]); rr(c, x + i, y + i, w - i * 2, h - i * 2, Math.max(0, r - i)); c.stroke(); c.restore(); }
+function hiEdge(c, x, y, w, h, r, a = 0.75) { edges(c, x, y, w, h, r, a * 0.73, 0.2); }
+// géptest: kitöltés + körvonal + élek
+function bodyBox(c, x, y, w, h, r, fill) { rr(c, x, y, w, h, r); c.fillStyle = fill; c.fill(); ol(c, lw() * 1.1); c.stroke(); edges(c, x, y, w, h, r); }
+// bemélyesztett vezérlőmező (bezel): sötét mező, belső keret felül rgba(0,0,0,.35), alul rgba(255,255,255,.2)
+function bezel(c, x, y, w, h, r, fill) {
+  rr(c, x, y, w, h, r); c.fillStyle = fill || lgr(c, 0, y, 0, y + h, [[0, "#1b1e23"], [1, "#2e333a"]]); c.fill(); ol(c, lw() * 0.8); c.stroke();
+  c.save(); rr(c, x, y, w, h, r); c.clip(); c.fillStyle = lgr(c, 0, y, 0, y + Math.min(h, s * 0.4), [[0, "rgba(0,0,0,.3)"], [1, "rgba(0,0,0,0)"]]); c.fillRect(x, y, w, Math.min(h, s * 0.4));
+  const i = lw() * 0.4 + 0.75; c.lineWidth = 1.5; c.strokeStyle = lgr(c, 0, y, 0, y + h, [[0, "rgba(0,0,0,.35)"], [0.5, "rgba(0,0,0,0)"], [0.5, "rgba(255,255,255,0)"], [1, "rgba(255,255,255,.2)"]]); rr(c, x + i, y + i, w - i * 2, h - i * 2, Math.max(0, r - i)); c.stroke(); c.restore(); }
+// üveg: a clip-en belül 2 db 45°-os, áttetsző fehér csík, különböző szélességgel
+function glassShine(c, x, y, w, h, r, a = 0.14) { c.save(); rr(c, x, y, w, h, r); c.clip(); c.fillStyle = `rgba(255,255,255,${a})`;
+  for (const [u, bw] of [[0.1, 0.17], [0.36, 0.06]]) { const x0 = x + w * u, b = Math.max(3, w * bw); c.beginPath(); c.moveTo(x0, y + h); c.lineTo(x0 + h, y); c.lineTo(x0 + h + b, y); c.lineTo(x0 + b, y + h); c.closePath(); c.fill(); } c.restore(); }
+// fa: meleg alapszín-átmenet + 3-4 nagyon halvány, ívelt erezet
+function woodFill(c, y0, y1, col) { return lgr(c, 0, y0, 0, y1, [[0, shade(col, 0.16)], [0.45, col], [1, shade(col, -0.14)]]); }
+function woodGrain(c, x, y, w, h, n = 4) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); ol(c, Math.max(1.2, s * 0.045), "rgba(120,70,20,.08)");
+  for (let i = 1; i <= n; i++) { const yy = y + h * i / (n + 1); c.beginPath(); c.moveTo(x, yy); c.bezierCurveTo(x + w * 0.28, yy - h * 0.08, x + w * 0.62, yy + h * 0.09, x + w, yy - h * 0.03); c.stroke(); } c.restore(); }
+// kontaktárnyék: lapos, félig áttetsző sötét ellipszis (shadowBlur nélkül)
+function contact(c, cx, y, w) { c.fillStyle = "rgba(0,0,0,.09)"; ell(c, cx, y, w * 0.55, Math.max(2, w * 0.075)); c.fill(); c.fillStyle = "rgba(0,0,0,.22)"; ell(c, cx, y, w * 0.45, Math.max(1.5, w * 0.045)); c.fill(); }
+// fémrács (csepptálca, csepegtető)
+function grate(c, x, y, w, h, step, col) { c.save(); rr(c, x, y, w, h, Math.min(h, w) * 0.2); c.clip(); ol(c, Math.max(1.2, s * 0.045), col || "#d9dee4"); c.beginPath();
+  for (let xx = x + step * 0.5; xx < x + w; xx += step) { c.moveTo(xx, y); c.lineTo(xx, y + h); } for (let yy = y + step * 0.5; yy < y + h; yy += step) { c.moveTo(x, yy); c.lineTo(x + w, yy); } c.stroke(); c.restore(); }
+// metrócsempe a pult fölött (a sorok a pulttól indulnak), minden lapon felső fény és alsó árnyék
+function paintTiles(c, y0, y1, col) {
+  if (y1 - y0 < 2) return; const tw = s * 0.95, th = tw * 0.5; c.save(); c.beginPath(); c.rect(0, y0, W, y1 - y0); c.clip(); c.fillStyle = col; c.fillRect(0, y0, W, y1 - y0);
+  for (let y = y1, r = 0; y > y0 - th; y -= th, r++) for (let x = (r % 2) * tw / 2 - tw; x < W; x += tw) {
+    c.fillStyle = "rgba(255,255,255,.6)"; c.fillRect(x + 2, y - th + 2, tw - 4, Math.max(1.2, th * 0.12)); c.fillStyle = "rgba(60,40,30,.06)"; c.fillRect(x + 2, y - 2 - th * 0.16, tw - 4, th * 0.16); }
+  ol(c, Math.max(1.2, s * 0.035), rgba(shade(col, -0.2), 0.9)); c.beginPath();
+  for (let y = y1, r = 0; y > y0 - th; y -= th, r++) { c.moveTo(0, y); c.lineTo(W, y); for (let x = (r % 2) * tw / 2; x < W; x += tw) { c.moveTo(x, y); c.lineTo(x, y - th); } } c.stroke(); c.restore();
+}
+// tapéta: halvány csíkok apró pöttyökkel, lent csempés sáv díszléccel
+function paintPaper(c, st, y0, y1) {
+  const wall = st.wall, sw = s * 0.55, by = Math.max(y0 + s * 0.6, y1 - s * 1.15);
+  c.fillStyle = rgba(shade(wall, -0.07), 0.55); for (let x = 0; x < W; x += sw * 2) c.fillRect(x, y0, sw, by - y0);
+  c.fillStyle = rgba(shade(wall, -0.25), 0.3); for (let y = y0 + s * 0.45, r = 0; y < by - s * 0.2; y += s * 0.7, r++) for (let x = (r % 2) * sw + sw * 0.5; x < W; x += sw * 2) { c.beginPath(); c.arc(x, y, s * 0.06, 0, TAU); c.fill(); }
+  paintTiles(c, by, y1, st.tile || "#ffffff");
+  rr(c, -4, by - s * 0.13, W + 8, s * 0.18, s * 0.04); c.fillStyle = lgr(c, 0, by - s * 0.13, 0, by + s * 0.05, [[0, "#ffffff"], [1, shade(wall, -0.2)]]); c.fill(); ol(c, Math.max(1, lw() * 0.6), rgba(INK, 0.45)); c.stroke();
+}
 function paintBg(c, st) {
   const wall = st.wall || "#fff1dc", cy = st.cy, L = lw();
   c.fillStyle = lgr(c, 0, 0, 0, cy, [[0, shade(wall, 0.15)], [1, wall]]); c.fillRect(0, 0, W, cy);
-  // csempe a pult fölött
-  const ty = Math.max(st.sh.y1 + s * 0.2, cy - s * 2.6), tw = s * 0.9;
-  c.fillStyle = st.tile || "#e9f6ff"; c.fillRect(0, ty, W, cy - ty); ol(c, 1.2, rgba("#9fb8cc", 0.5));
-  for (let y = ty, r = 0; y < cy; y += tw * 0.5, r++) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); for (let x = (r % 2) * tw / 2; x < W; x += tw) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, Math.min(cy, y + tw * 0.5)); c.stroke(); } }
+  // fal: csempe vagy tapéta, a felső sáv puha árnyékával
+  const wy0 = Math.max(0, TOPH - 4);
+  if (st.wallP === "paper") paintPaper(c, st, wy0, cy); else paintTiles(c, wy0, cy, st.tile || mix(wall, "#ffffff", 0.45));
+  c.fillStyle = lgr(c, 0, wy0, 0, wy0 + s * 0.55, [[0, "rgba(60,40,20,.2)"], [1, "rgba(60,40,20,0)"]]); c.fillRect(0, wy0, W, s * 0.55);
   // ablak
   if (st.win) { const [wx, wy, ww, wh] = st.win(); if (wh > s * 1.3 && ww > s * 1.5) paintWindow(c, wx, wy, ww, wh); }
   // pult
-  const top = st.table ? "#c98a4a" : (st.counter || "#f2e6d6");
-  rr(c, -10, cy - s * 0.05, W + 20, s * 0.32, s * 0.08); c.fillStyle = lgr(c, 0, cy, 0, cy + s * 0.3, [[0, shade(top, 0.15)], [1, shade(top, -0.15)]]); c.fill(); ol(c, L); c.stroke();
-  ol(c, Math.max(1, L * 0.6), "rgba(255,255,255,.8)"); c.beginPath(); c.moveTo(0, cy - s * 0.01); c.lineTo(W, cy - s * 0.01); c.stroke();
+  const top = st.table ? "#c98a4a" : (st.counter || "#e2b27e");
+  const CT = s * 0.29; // a munkalap vastagsága (a pult alatti gépek cy + 0.3s-nál kezdődnek)
+  c.fillStyle = lgr(c, 0, cy - s * 0.12, 0, cy + s * 0.04, [[0, shade(top, 0.06)], [1, shade(top, 0.24)]]); c.fillRect(-2, cy - s * 0.12, W + 4, s * 0.16);
+  ol(c, Math.max(1, L * 0.5), rgba(INK, 0.35)); c.beginPath(); c.moveTo(0, cy - s * 0.12); c.lineTo(W, cy - s * 0.12); c.stroke();
+  woodGrain(c, 0, cy - s * 0.12, W, s * 0.14, 2);
+  rr(c, -10, cy + s * 0.02, W + 20, CT - s * 0.02, s * 0.13); c.fillStyle = woodFill(c, cy, cy + CT, top); c.fill(); woodGrain(c, 0, cy + s * 0.02, W, CT - s * 0.02, 3); ol(c, L); rr(c, -10, cy + s * 0.02, W + 20, CT - s * 0.02, s * 0.13); c.stroke();
+  ol(c, Math.max(1.4, L * 0.7), "rgba(255,255,255,.8)"); c.beginPath(); c.moveTo(0, cy + s * 0.08); c.lineTo(W, cy + s * 0.08); c.stroke();
   const fy = SB - s * 0.45;
   if (st.table) {
-    c.fillStyle = "#f6f0e6"; c.fillRect(0, cy + s * 0.27, W, fy - cy);
+    c.fillStyle = "#f6f0e6"; c.fillRect(0, cy + CT, W, fy - cy);
     // terítő: piros-fehér kockás, hullámos szél
-    const ty2 = cy + s * 0.27, th = Math.min(s * 1.6, (fy - ty2) * 0.6); c.save(); c.beginPath(); c.moveTo(W * 0.04, ty2); c.lineTo(W * 0.96, ty2); c.lineTo(W * 0.96, ty2 + th); for (let x = W * 0.96; x > W * 0.04; x -= s * 0.6) c.quadraticCurveTo(x - s * 0.3, ty2 + th + s * 0.25, x - s * 0.6, ty2 + th); c.closePath(); c.fillStyle = "#fff"; c.fill(); c.clip(); c.fillStyle = "rgba(232,54,58,.55)"; const q = s * 0.45; for (let x = 0; x < W; x += q * 2) c.fillRect(x, ty2, q, th + s); for (let y = ty2; y < ty2 + th + s; y += q * 2) c.fillRect(0, y, W, q); c.restore(); ol(c, L); c.stroke();
+    const ty2 = cy + CT, th = Math.min(s * 1.6, (fy - ty2) * 0.6); c.save(); c.beginPath(); c.moveTo(W * 0.04, ty2); c.lineTo(W * 0.96, ty2); c.lineTo(W * 0.96, ty2 + th); for (let x = W * 0.96; x > W * 0.04; x -= s * 0.6) c.quadraticCurveTo(x - s * 0.3, ty2 + th + s * 0.25, x - s * 0.6, ty2 + th); c.closePath(); c.fillStyle = "#fff"; c.fill(); c.clip(); c.fillStyle = "rgba(232,54,58,.55)"; const q = s * 0.45; for (let x = 0; x < W; x += q * 2) c.fillRect(x, ty2, q, th + s); for (let y = ty2; y < ty2 + th + s; y += q * 2) c.fillRect(0, y, W, q); c.restore(); ol(c, L); c.stroke();
     for (const x of [W * 0.1, W * 0.9]) { rr(c, x - s * 0.18, ty2 + th, s * 0.36, fy - ty2 - th + s * 0.2, s * 0.08); fs(c, "#a8753f", L); }
   } else {
-    const cab = st.cab || "#9fd3c7"; c.fillStyle = lgr(c, 0, cy, 0, fy, [[0, cab], [1, shade(cab, -0.12)]]); c.fillRect(0, cy + s * 0.27, W, fy - cy - s * 0.27);
-    c.fillStyle = lgr(c, 0, cy + s * 0.27, 0, cy + s * 0.6, [[0, "rgba(40,25,10,.28)"], [1, "rgba(40,25,10,0)"]]); c.fillRect(0, cy + s * 0.27, W, s * 0.33); // a pult árnyéka
-    const dw = s * 2.6; for (let x = s * 0.2; x < W - s * 0.5; x += dw) { const dy0 = cy + s * 0.45, dh2 = fy - cy - s * 0.65, ww2 = dw - s * 0.2;
+    const cab = st.cab || "#9fd3c7"; c.fillStyle = lgr(c, 0, cy, 0, fy, [[0, cab], [1, shade(cab, -0.12)]]); c.fillRect(0, cy + CT, W, fy - cy - CT);
+    const dw = s * 2.6; for (let x = s * 0.2; x < W - s * 0.5; x += dw) { const dy0 = cy + CT + s * 0.14, dh2 = fy - dy0 - s * 0.24, ww2 = dw - s * 0.2;
       rr(c, x, dy0, ww2, dh2, s * 0.12); c.fillStyle = lgr(c, x, dy0, x + ww2 * 0.3, dy0 + dh2, [[0, shade(cab, 0.12)], [1, shade(cab, -0.06)]]); c.fill(); ol(c, L * 0.8, rgba(INK, 0.6)); c.stroke();
       rr(c, x + s * 0.14, dy0 + s * 0.14, ww2 - s * 0.28, dh2 - s * 0.28, s * 0.08); ol(c, Math.max(1, L * 0.5), rgba(shade(cab, -0.35), 0.45)); c.stroke(); // betétes ajtó
       ol(c, Math.max(1, L * 0.5), "rgba(255,255,255,.55)"); c.beginPath(); c.moveTo(x + s * 0.12, dy0 + dh2 - s * 0.1); c.lineTo(x + s * 0.12, dy0 + s * 0.12); c.lineTo(x + ww2 - s * 0.1, dy0 + s * 0.12); c.stroke();
-      const hx = x + dw / 2 - s * 0.45, hy = cy + s * 0.65; c.fillStyle = "rgba(0,0,0,.18)"; rr(c, hx + s * 0.03, hy + s * 0.06, s * 0.7, s * 0.14, s * 0.07); c.fill(); rr(c, hx, hy, s * 0.7, s * 0.14, s * 0.07); c.fillStyle = MET(c, 0, 0); c.fillStyle = lgr(c, 0, hy, 0, hy + s * 0.14, [[0, "#ffffff"], [0.5, "#c9d0d8"], [1, "#7d8691"]]); c.fill(); ol(c, L * 0.8, rgba(INK, 0.7)); c.stroke(); }
+      const hx = x + dw / 2 - s * 0.45, hy = dy0 + s * 0.2; c.fillStyle = "rgba(0,0,0,.18)"; rr(c, hx + s * 0.03, hy + s * 0.06, s * 0.7, s * 0.14, s * 0.07); c.fill(); rr(c, hx, hy, s * 0.7, s * 0.14, s * 0.07); c.fillStyle = MET(c, 0, 0); c.fillStyle = lgr(c, 0, hy, 0, hy + s * 0.14, [[0, "#ffffff"], [0.5, "#c9d0d8"], [1, "#7d8691"]]); c.fill(); ol(c, L * 0.8, rgba(INK, 0.7)); c.stroke(); }
   }
+  if (!st.table) { c.fillStyle = lgr(c, 0, cy + CT, 0, cy + CT + s * 0.4, [[0, "rgba(40,25,10,.3)"], [1, "rgba(40,25,10,0)"]]); c.fillRect(0, cy + CT, W, s * 0.4); // a munkalap árnyéka
+    c.fillStyle = shade(st.cab || "#9fd3c7", -0.4); c.fillRect(0, fy - s * 0.14, W, s * 0.14); } // lábazat
   // padló
   c.fillStyle = "#d9c2a3"; c.fillRect(0, fy, W, H - fy); c.fillStyle = "#cdb593"; for (let x = 0; x < W; x += s * 0.9) c.fillRect(x, fy, s * 0.45, H - fy);
   ol(c, L, INK); c.beginPath(); c.moveTo(0, fy); c.lineTo(W, fy); c.stroke();
@@ -918,7 +984,7 @@ function serveZone(st) { const o = st.serveZ && st.serveZ(); if (o) return o; re
 function trashZone(st) { const fy = SB - s * 0.45; return { x: s * 0.2, w: s * 1.75, y: st.cy + s * 0.5, h: fy - st.cy - s * 0.5 }; }
 function drawServe(c, st) {
   const z = serveZone(st), L = lw(), cx = z.x + z.w / 2, y = st.cy;
-  rr(c, z.x, y - s * 0.18, z.w, s * 0.2, s * 0.08); fs(c, "#c9cfd6", L);
+  contact(c, cx, y + s * 0.02, z.w * 1.15, 0.3); rr(c, z.x, y - s * 0.18, z.w, s * 0.2, s * 0.08); c.fillStyle = inox(c, z.x, z.x + z.w, 0, y - s * 0.18, y + s * 0.02); c.fill(); ol(c, L); c.stroke();
   // csengő
   const bx = cx + z.w * 0.12, by = y - s * 0.2; ell(c, bx, by, s * 0.42, s * 0.1); fs(c, "#8f98a3", L * 0.7);
   c.beginPath(); c.arc(bx, by, s * 0.36, PI, 0); c.closePath(); c.fillStyle = rgr(c, bx - s * 0.1, by - s * 0.2, 1, s * 0.3, [[0, "#fff3c4"], [1, "#d9a521"]]); c.fill(); ol(c, L * 0.8); c.stroke();
@@ -929,7 +995,7 @@ function drawServe(c, st) {
 function drawTrash(c, st) {
   const z = trashZone(st), L = lw(), open = (st.binOpen || 0);
   const x = z.x + s * 0.1, w = z.w - s * 0.2, top = z.y + z.h * 0.25, bot = z.y + z.h;
-  c.beginPath(); c.moveTo(x, top); c.lineTo(x + w * 0.06, bot); c.lineTo(x + w * 0.94, bot); c.lineTo(x + w, top); c.closePath(); c.fillStyle = lgr(c, x, 0, x + w, 0, [[0, "#9adf8a"], [1, "#4aa63a"]]); c.fill(); ol(c, L); c.stroke();
+  contact(c, x + w / 2, bot, w * 1.3, 0.35); c.beginPath(); c.moveTo(x, top); c.lineTo(x + w * 0.06, bot); c.lineTo(x + w * 0.94, bot); c.lineTo(x + w, top); c.closePath(); c.fillStyle = lgr(c, x, 0, x + w, 0, [[0, "#9adf8a"], [1, "#4aa63a"]]); c.fill(); ol(c, L); c.stroke();
   c.save(); c.translate(x, top); c.rotate(-open * 1.1); rr(c, -s * 0.05, -s * 0.18, w + s * 0.1, s * 0.2, s * 0.08); fs(c, "#3e8a30", L); c.restore();
   c.fillStyle = "#fff"; c.beginPath(); c.arc(x + w / 2, (top + bot) / 2, w * 0.18, 0, TAU); c.fill(); ol(c, L * 0.7, "#3e8a30"); c.beginPath(); c.moveTo(x + w / 2 - w * 0.08, (top + bot) / 2 - w * 0.05); c.lineTo(x + w / 2 + w * 0.08, (top + bot) / 2 + w * 0.05); c.moveTo(x + w / 2 + w * 0.08, (top + bot) / 2 - w * 0.05); c.lineTo(x + w / 2 - w * 0.08, (top + bot) / 2 + w * 0.05); c.stroke();
 }
@@ -954,6 +1020,9 @@ ST.kave = { id: "kave", name: "Kávé", wall: "#fff1dc", cab: "#9fd3c7", app: 5,
     this.spout = { x: M.x, y: M.y0 + mh * 0.5 };
     this.hopper = { x: M.x + mw * 0.12, y: M.y0 - mh * 0.16, w: mw * 0.34, h: mh * 0.18 };
     const dh0 = Math.max(12, Math.min(mh * 0.1, s * 0.42)), br = Math.max(14, mw * 0.075), bR = Math.max(s * 0.36, mh * 0.14), br2 = touchR(br, bR), by = M.y0 + Math.max(mh * 0.3, s * 0.13 + dh0 + br2 * 1.15);
+    // sötét kezelőpanel: a kijelzőt és a 3 gombot is keretezi; alatta a kifolyó fülke
+    this.dispY = Math.max(M.y0 + s * 0.05, Math.min(M.y0 + mh * 0.1, by - br2 * 1.12 - dh0 - s * 0.05)); this.dispH = dh0;
+    const py0 = Math.max(M.y0 + mh * 0.04, this.dispY - s * 0.12); this.panel = { x: M.x - mw * 0.44, y: py0, w: mw * 0.88, h: by + br2 * 1.22 - py0 };
     const self = this;
     this.ctl = [
       btn({ x: M.x - mw * 0.26, y: by, r: br, rMax: bR, col: "#c98a4a", lit: () => self.m.busy && self.m.busy.p === "kave", press: () => self.start("kave"), ic: "kave" }),
@@ -992,32 +1061,38 @@ ST.kave = { id: "kave", name: "Kávé", wall: "#fff1dc", cab: "#9fd3c7", app: 5,
   },
   done() { ["grind", "pump", "pour", "steam", "steam2"].forEach((k) => loopOff(k)); this.m.busy = null; S.beep(2350, 2, 0.14); const cup = this.items.find((o) => o.zone === "spout"); if (cup && liqTotal(cup.data) > 0.2) say(pick(["Kész! Gőzölög!", "Kész az ital!", "Kész! Vidd a tálalóhoz!"])); },
   back(c) {
-    const M = this.M, L = lw(), sh = this.m.busy && this.m.busy.ph === "grind" ? Math.sin(T / 18) * 1.4 : 0;
+    const M = this.M, L = lw(), sh = this.m.busy && this.m.busy.ph === "grind" ? Math.sin(T / 18) * 1.4 : 0, x0 = M.x - M.w / 2, R = Math.min(M.w, M.h) * 0.18, P = this.panel, tr = this.tray;
+    contact(c, M.x + M.w * 0.06, this.cy + s * 0.01, M.w * 1.25);
     c.save(); c.translate(sh, 0);
-    // hátsó víztartály
-    rr(c, M.x + M.w * 0.36, M.y0 + M.h * 0.08, M.w * 0.18, M.h * 0.8, M.w * 0.05); c.fillStyle = "rgba(170,220,255,.6)"; c.fill(); ol(c, L * 0.8); c.stroke(); c.fillStyle = "rgba(90,170,235,.6)"; c.fillRect(M.x + M.w * 0.37, M.y0 + M.h * 0.35, M.w * 0.16, M.h * 0.52);
-    // kávébab-tartó a tetején
-    const hp = this.hopper; c.beginPath(); c.moveTo(hp.x - hp.w / 2, hp.y); c.lineTo(hp.x + hp.w / 2, hp.y); c.lineTo(hp.x + hp.w * 0.3, M.y0 + s * 0.05); c.lineTo(hp.x - hp.w * 0.3, M.y0 + s * 0.05); c.closePath(); c.fillStyle = "rgba(230,240,250,.6)"; c.fill();
-    c.save(); c.clip(); c.fillStyle = "#4a2a14"; const fh = (M.y0 - hp.y) * this.m.beans; c.fillRect(hp.x - hp.w, M.y0 + s * 0.05 - fh, hp.w * 2, fh); c.fillStyle = "#7a4a26"; for (let i = 0; i < 14 * this.m.beans; i++) { ell(c, hp.x + Math.sin(i * 2.3) * hp.w * 0.35, M.y0 - Math.abs(Math.cos(i * 1.3)) * fh * 0.9, s * 0.06, s * 0.045); c.fill(); } c.restore();
-    ol(c, L); c.beginPath(); c.moveTo(hp.x - hp.w / 2, hp.y); c.lineTo(hp.x + hp.w / 2, hp.y); c.lineTo(hp.x + hp.w * 0.3, M.y0 + s * 0.05); c.lineTo(hp.x - hp.w * 0.3, M.y0 + s * 0.05); c.closePath(); c.stroke(); rr(c, hp.x - hp.w * 0.55, hp.y - s * 0.14, hp.w * 1.1, s * 0.16, s * 0.06); fs(c, "#2f343b", L);
-    // gépház
-    rr(c, M.x - M.w / 2, M.y0, M.w, M.h, M.w * 0.08); c.fillStyle = lgr(c, M.x - M.w / 2, 0, M.x + M.w / 2, 0, [[0, "#aeb6c0"], [0.25, "#eef1f5"], [0.6, "#c3cad3"], [1, "#7f8893"]]); c.fill(); ol(c, L); c.stroke();
-    // panel
-    rr(c, M.x - M.w * 0.42, M.y0 + M.h * 0.06, M.w * 0.84, M.h * 0.36, M.w * 0.05); fs(c, "#2f343b", L);
-    // kifolyó blokk + fülke
-    rr(c, M.x - M.w * 0.36, M.y0 + M.h * 0.42, M.w * 0.72, M.h * 0.55, M.w * 0.04); c.fillStyle = "#3a3f47"; c.fill(); ol(c, L); c.stroke();
-    rr(c, M.x - M.w * 0.16, M.y0 + M.h * 0.42, M.w * 0.32, M.h * 0.1, M.w * 0.03); fs(c, "#c3cad3", L);
-    rr(c, M.x - M.w * 0.05, this.spout.y - s * 0.12, M.w * 0.1, s * 0.14, 3); fs(c, "#8f98a3", L * 0.8);
-    // csepptálca
-    const tr = this.tray; rr(c, tr.x0, tr.y, tr.x1 - tr.x0, this.cy - tr.y + s * 0.02, s * 0.05); fs(c, "#5a606b", L);
-    if (this.m.drip > 0.02) { c.fillStyle = rgba("#5b3418", 0.8); c.fillRect(tr.x0 + L, tr.y + L, (tr.x1 - tr.x0 - L * 2), Math.max(1, (this.cy - tr.y) * 0.5 * this.m.drip)); }
-    ol(c, L * 0.6, "#c3cad3"); for (let x = tr.x0 + s * 0.15; x < tr.x1 - s * 0.05; x += s * 0.16) { c.beginPath(); c.moveTo(x, tr.y + 2); c.lineTo(x, tr.y + (this.cy - tr.y) * 0.6); c.stroke(); }
+    // hátsó víztartály (üveg)
+    const wx = M.x + M.w * 0.36, wy = M.y0 + M.h * 0.08, ww = M.w * 0.18, wh = M.h * 0.8;
+    rr(c, wx, wy, ww, wh, M.w * 0.05); c.fillStyle = lgr(c, wx, 0, wx + ww, 0, [[0, "rgba(150,200,235,.75)"], [1, "rgba(200,232,255,.6)"]]); c.fill(); ol(c, L * 0.8); c.stroke(); c.fillStyle = "rgba(70,150,220,.6)"; c.fillRect(wx + M.w * 0.01, M.y0 + M.h * 0.35, ww - M.w * 0.02, M.h * 0.52); glassShine(c, wx, wy, ww, wh, M.w * 0.05, 0.3);
+    // átlátszó kávébab-tartó a tetején, sötét fedéllel
+    const hp = this.hopper, hpath = () => { c.beginPath(); c.moveTo(hp.x - hp.w / 2, hp.y); c.lineTo(hp.x + hp.w / 2, hp.y); c.lineTo(hp.x + hp.w * 0.3, M.y0 + s * 0.05); c.lineTo(hp.x - hp.w * 0.3, M.y0 + s * 0.05); c.closePath(); };
+    hpath(); c.fillStyle = "rgba(210,232,248,.6)"; c.fill();
+    c.save(); hpath(); c.clip(); c.fillStyle = "#4a2a14"; const fh = (M.y0 - hp.y) * this.m.beans; c.fillRect(hp.x - hp.w, M.y0 + s * 0.05 - fh, hp.w * 2, fh); c.fillStyle = "#7a4a26"; for (let i = 0; i < 14 * this.m.beans; i++) { ell(c, hp.x + Math.sin(i * 2.3) * hp.w * 0.35, M.y0 - Math.abs(Math.cos(i * 1.3)) * fh * 0.9, s * 0.06, s * 0.045); c.fill(); }
+    c.fillStyle = "rgba(255,255,255,.3)"; const gh = M.y0 - hp.y; for (const [u, bw] of [[-0.42, 0.16], [-0.12, 0.06]]) { const gx = hp.x + hp.w * u; c.beginPath(); c.moveTo(gx, M.y0 + s * 0.05); c.lineTo(gx + gh, hp.y); c.lineTo(gx + gh + hp.w * bw, hp.y); c.lineTo(gx + hp.w * bw, M.y0 + s * 0.05); c.closePath(); c.fill(); } c.restore();
+    ol(c, L); hpath(); c.stroke(); rr(c, hp.x - hp.w * 0.56, hp.y - s * 0.16, hp.w * 1.12, s * 0.18, s * 0.07); c.fillStyle = inox(c, hp.x - hp.w * 0.56, hp.x + hp.w * 0.56, 1); c.fill(); ol(c, L); c.stroke(); edges(c, hp.x - hp.w * 0.56, hp.y - s * 0.16, hp.w * 1.12, s * 0.18, s * 0.07, 0.35);
+    // masszív, lekerekített zománc géptest
+    bodyBox(c, x0, M.y0, M.w, M.h, R, enamel(c, M.y0, M.y0 + M.h, "#e5584c"));
+    // bemélyesztett vezérlőmező: a kijelző és a 3 gomb
+    bezel(c, P.x, P.y, P.w, P.h, Math.min(P.h * 0.3, s * 0.28));
+    // kifolyó fülke (mélyedés) + inox kifolyófej
+    const ny = P.y + P.h + s * 0.05, nw = M.w * 0.74, nx = M.x - nw / 2;
+    if (tr.y - ny > s * 0.2) bezel(c, nx, ny, nw, tr.y - ny + s * 0.04, M.w * 0.05, lgr(c, 0, ny, 0, tr.y, [[0, "#14171b"], [0.5, "#2b3037"], [1, "#3c424a"]]));
+    const sy0 = Math.max(ny - s * 0.02, this.spout.y - s * 0.4), sx0 = M.x - M.w * 0.12, sw = M.w * 0.24, shh = Math.max(s * 0.12, this.spout.y - sy0 - s * 0.04);
+    rr(c, sx0, sy0, sw, shh, M.w * 0.03); c.fillStyle = inox(c, sx0, sx0 + sw, 0, sy0, sy0 + shh); c.fill(); ol(c, L * 0.9); c.stroke();
+    rr(c, M.x - M.w * 0.045, this.spout.y - s * 0.1, M.w * 0.09, s * 0.14, 3); fs(c, "#5a606b", L * 0.8);
+    // inox csepptálca rácsos fedlappal
+    const tw = tr.x1 - tr.x0, th = this.cy - tr.y + s * 0.02; rr(c, tr.x0, tr.y, tw, th, s * 0.06); c.fillStyle = inox(c, tr.x0, tr.x1, 0, tr.y, tr.y + th); c.fill(); ol(c, L); c.stroke();
+    if (this.m.drip > 0.02) { c.fillStyle = rgba("#5b3418", 0.8); c.fillRect(tr.x0 + L, tr.y + L, (tw - L * 2), Math.max(1, th * 0.5 * this.m.drip)); }
+    bezel(c, tr.x0 + L, tr.y + L * 0.7, tw - L * 2, Math.max(4, th * 0.5), s * 0.04, "rgba(40,45,52,.55)"); grate(c, tr.x0 + L, tr.y + L * 0.7, tw - L * 2, Math.max(4, th * 0.5), Math.max(5, s * 0.14), "#e3e7ec");
     c.restore();
   },
   emissive(c) {
     const M = this.M, b = this.m.busy;
     // kijelző
-    const k0 = this.ctl[0], dh = Math.max(12, Math.min(M.h * 0.1, s * 0.42)), dx = M.x - M.w * 0.3, dw = M.w * 0.6, dy = Math.max(M.y0 + s * 0.05, Math.min(M.y0 + M.h * 0.1, k0.y - k0.r * 1.12 - dh - s * 0.05)); /* a gombok nem takarják el */ rr(c, dx, dy, dw, dh, 3); c.fillStyle = "#0d2a1e"; c.fill();
+    const dh = this.dispH, dx = M.x - M.w * 0.3, dw = M.w * 0.6, dy = this.dispY; /* a gombok nem takarják el */ rr(c, dx, dy, dw, dh, 3); c.fillStyle = "#0d2a1e"; c.fill();
     c.fillStyle = "#6dffb0"; c.font = `800 ${Math.max(9, dh * 0.6)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle";
     const txt = b ? (b.ph === "grind" ? "ŐRLÉS" : b.ph === "steam" ? "GŐZ" : b.p === "kave" ? "KÁVÉ" : b.p === "tej" ? "TEJHAB" : "CSOKI") : this.m.err > 0 && Math.floor(T / 250) % 2 ? "NINCS BAB" : "KÉSZEN";
     c.fillText(txt, M.x, dy + dh / 2 + 1); c.textBaseline = "alphabetic";
@@ -1035,7 +1110,7 @@ ST.kave = { id: "kave", name: "Kávé", wall: "#fff1dc", cab: "#9fd3c7", app: 5,
 };
 
 /* ═══════════════════════ MIKRÓ ═══════════════════════ */
-ST.mikro = { id: "mikro", name: "Mikró", wall: "#eaf4ff", cab: "#ffcf9e", app: 4.2,
+ST.mikro = { id: "mikro", name: "Mikró", wall: "#eaf4ff", wallP: "paper", tile: "#f4f9ff", cab: "#ffcf9e", app: 4.2,
   shelf: [E("pattogatott"), E("vaj"), E("csoki"), E("tal", "jégkrém", { ice: [{ col: "#fff1c9", amt: 0.5 }, { col: "#ff9fbf", amt: 0.45 }] }), E("malyvacukor"), E("tojas"), E("kenyer"), E("bogre", "tej", { liq: { tej: 0.75 } }), E("tanyer"), E("villa")],
   m: { open: 0, openT: 0, time: 0, power: 3, run: false, ang: 0, dirt: [], blast: 0, sparkT: 0 },
   layout() {
@@ -1056,6 +1131,9 @@ ST.mikro = { id: "mikro", name: "Mikró", wall: "#eaf4ff", cab: "#ffcf9e", app: 
       zone({ x: D.x - s * 0.7, y: D.y - s * 0.3, w: s * 0.9, h: D.h + s * 0.6, pri: 1, hit(p) { return m.openT && p.x > this.x && p.x < this.x + this.w && p.y > this.y && p.y < this.y + this.h; }, tap: () => self.door(false) }),
     ];
     this.surfaces = [{ x0: 0, x1: W, y: this.cy }];
+    // a kezelőoszlop rajzolt doboza (csak rajz: körbeveszi a meglévő gombokat, a pultig ér)
+    { const ks = [this.ctl[0], this.ctl[1], this.ctl[2], this.ctl[3]], x0 = Math.min(M.x0 + mw * 0.71, ...ks.map((k) => k.x - k.r * 1.2)), x1 = Math.max(M.x0 + mw * 0.97, ...ks.map((k) => k.x + k.r * 1.2)), y0 = M.y0 + mh * 0.05, y1 = Math.min(this.cy - 2, Math.max(M.y0 + mh * 0.95, ...ks.map((k) => k.y + k.r * 1.2)));
+      this.col = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; }
   },
   zp(z) { if (z === "tt") return { x: this.tt.x, b: this.tt.y, inApp: 1 }; return null; },
   locked(it) { return it.zone === "tt" && this.m.openT === 0; },
@@ -1092,11 +1170,19 @@ ST.mikro = { id: "mikro", name: "Mikró", wall: "#eaf4ff", cab: "#ffcf9e", app: 
     if (f.k === "tanyer") for (const ff of f.data.food) { ff.d.heat = (ff.d.heat || 0) + h; }
   },
   back(c) {
-    const M = this.M, D = this.D, cv2 = this.cav, L = lw(), m = this.m, lit = m.run || m.openT;
-    rr(c, M.x0, M.y0, M.w, M.h, M.w * 0.05); c.fillStyle = lgr(c, 0, M.y0, 0, M.y0 + M.h, [[0, "#f6f7f9"], [1, "#c9cfd6"]]); c.fill(); ol(c, L); c.stroke();
-    rr(c, M.x0 + M.w * 0.71, M.y0 + M.h * 0.05, M.w * 0.26, M.h * 0.9, M.w * 0.03); fs(c, "#e1e5eb", L * 0.8);
-    c.fillStyle = "#9aa3ad"; for (let i = 0; i < 6; i++) c.fillRect(M.x0 + M.w * 0.73 + i * M.w * 0.035, M.y0 + M.h * 0.04 - 4, M.w * 0.02, 3);
-    for (const fx2 of [0.1, 0.9]) { rr(c, M.x0 + M.w * fx2 - s * 0.15, this.cy - s * 0.12, s * 0.3, s * 0.12, 3); fs(c, "#5a606b", L * 0.6); }
+    const M = this.M, D = this.D, cv2 = this.cav, L = lw(), m = this.m, lit = m.run || m.openT, Cl = this.col, R = Math.min(M.w * 0.06, s * 0.4);
+    contact(c, M.x0 + M.w / 2, this.cy + s * 0.02, M.w * 1.15, 0.4);
+    for (const fx2 of [0.1, 0.9]) { rr(c, M.x0 + M.w * fx2 - s * 0.16, this.cy - s * 0.14, s * 0.32, s * 0.14, 3); fs(c, "#3a3f47", L * 0.6); } // talpak
+    // zománcozott gépház, domború éllel
+    rr(c, M.x0, M.y0, M.w, M.h, R); c.fillStyle = enamel(c, M.y0, M.y0 + M.h, "#e4e8ee"); c.fill(); ol(c, L * 1.1); c.stroke(); hiEdge(c, M.x0, M.y0, M.w, M.h, R);
+    // szellőzőrés a tetején
+    c.fillStyle = "rgba(60,70,80,.35)"; for (let i = 0; i < 7; i++) rr(c, M.x0 + M.w * 0.08 + i * M.w * 0.05, M.y0 + Math.max(3, M.h * 0.025), M.w * 0.03, Math.max(2, s * 0.05), 1), c.fill();
+    // az ajtó mélyített kerete
+    rr(c, D.x - s * 0.06, D.y - s * 0.06, D.w + s * 0.12, D.h + s * 0.12, s * 0.12); c.fillStyle = "#9aa3ad"; c.fill(); ol(c, L * 0.8); c.stroke();
+    // különálló kezelőoszlop (inox), belső kerettel
+    rr(c, Cl.x, Cl.y, Cl.w, Cl.h, s * 0.14); c.fillStyle = inox(c, Cl.x, Cl.x + Cl.w); c.fill(); ol(c, L); c.stroke(); hiEdge(c, Cl.x, Cl.y, Cl.w, Cl.h, s * 0.14, 0.6);
+    const dp = this.disp; rr(c, dp.x - s * 0.06, dp.y - s * 0.06, dp.w + s * 0.12, dp.h + s * 0.12 + 6, s * 0.08); fs(c, "#2b3037", L * 0.7); // kijelző kerete
+    for (const k of this.ctl) if (k.t === "knob" || k.t === "btn") { ell(c, k.x, k.y + (k.t === "btn" ? k.r * 0.12 : 0), k.r * 1.3, k.r * 1.3); c.fillStyle = "rgba(40,45,55,.18)"; c.fill(); } // foglalatok
     // belső tér
     rr(c, cv2.x, cv2.y, cv2.w, cv2.h, s * 0.08); c.fillStyle = lit ? lgr(c, 0, cv2.y, 0, cv2.y + cv2.h, [[0, "#fff4d0"], [1, "#e8d9a8"]]) : "#5d636d"; c.fill(); ol(c, L * 0.8); c.stroke();
     c.save(); rr(c, cv2.x, cv2.y, cv2.w, cv2.h, s * 0.08); c.clip(); for (const p of m.dirt) { c.fillStyle = p.col; c.globalAlpha = p.a === undefined ? 0.95 : p.a; ell(c, cv2.x + p.u * cv2.w, cv2.y + p.v * cv2.h, p.r * cv2.w, p.r * cv2.w * 0.7); c.fill(); } c.globalAlpha = 1;
@@ -1108,8 +1194,9 @@ ST.mikro = { id: "mikro", name: "Mikró", wall: "#eaf4ff", cab: "#ffcf9e", app: 
   mid(c) { // ajtó (nyitva: oldalra kifordul)
     const D = this.D, L = lw(), m = this.m, o = m.open, lit = m.run || m.openT;
     if (o < 0.98) { const w = D.w * (1 - o * 0.88); c.save(); c.beginPath(); c.moveTo(D.x, D.y); c.lineTo(D.x + w, D.y - o * s * 0.4); c.lineTo(D.x + w, D.y + D.h + o * s * 0.4); c.lineTo(D.x, D.y + D.h); c.closePath(); c.fillStyle = "#3a3f47"; c.fill(); ol(c, L); c.stroke();
-      if (o < 0.3) { rr(c, D.x + D.w * 0.08, D.y + D.h * 0.12, D.w * 0.8, D.h * 0.76, s * 0.06); c.fillStyle = lit ? "rgba(255,240,190,.28)" : "rgba(20,25,35,.55)"; c.fill(); ol(c, L * 0.6, "#1f2328"); c.stroke(); c.fillStyle = "rgba(0,0,0,.2)"; for (let y = D.y + D.h * 0.14; y < D.y + D.h * 0.86; y += s * 0.1) for (let x = D.x + D.w * 0.1; x < D.x + D.w * 0.86; x += s * 0.1) { c.beginPath(); c.arc(x, y, s * 0.02, 0, TAU); c.fill(); } }
-      rr(c, D.x + w - D.w * 0.06, D.y + D.h * 0.2, D.w * 0.035, D.h * 0.6, 3); fs(c, "#c9cfd6", L * 0.7); c.restore(); }
+      if (o < 0.3) { const gx = D.x + D.w * 0.07, gy = D.y + D.h * 0.11, gw = D.w * 0.78, gh = D.h * 0.78; rr(c, gx, gy, gw, gh, s * 0.08); c.fillStyle = lit ? "rgba(255,240,190,.28)" : "rgba(20,25,35,.55)"; c.fill(); ol(c, L * 0.6, "#1f2328"); c.stroke(); c.fillStyle = "rgba(0,0,0,.2)"; for (let y = D.y + D.h * 0.14; y < D.y + D.h * 0.86; y += s * 0.1) for (let x = D.x + D.w * 0.1; x < D.x + D.w * 0.84; x += s * 0.1) { c.beginPath(); c.arc(x, y, s * 0.02, 0, TAU); c.fill(); }
+        glassShine(c, gx, gy, gw, gh, s * 0.08, lit ? 0.16 : 0.22); }
+      const hx = D.x + w - D.w * 0.075, hy = D.y + D.h * 0.16, hw = Math.max(5, D.w * 0.045), hh = D.h * 0.68; rr(c, hx + 2, hy + 3, hw, hh, hw / 2); c.fillStyle = "rgba(0,0,0,.3)"; c.fill(); rr(c, hx, hy, hw, hh, hw / 2); c.fillStyle = inox(c, hx, hx + hw); c.fill(); ol(c, L * 0.8); c.stroke(); c.restore(); }
     else { c.beginPath(); c.moveTo(D.x, D.y); c.lineTo(D.x - s * 0.35, D.y - s * 0.3); c.lineTo(D.x - s * 0.35, D.y + D.h + s * 0.3); c.lineTo(D.x, D.y + D.h); c.closePath(); fs(c, "#3a3f47", L); }
   },
   emissive(c) {
@@ -1262,15 +1349,24 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
     rr(c, dk.x0 - s, dk.y0 - s * 0.18, dw + s, dk.y1 - dk.y0 + s * 0.18, s * 0.1); c.fillStyle = lgr(c, 0, dk.y0, 0, dk.y1, [[0, "#e8d2b0"], [1, "#f4e3c6"]]); c.fill(); ol(c, L); c.stroke();
     ol(c, L * 0.6, "rgba(150,110,60,.25)"); for (let i = 1; i < 6; i++) { const y = dk.y0 + (dk.y1 - dk.y0) * i / 6; c.beginPath(); c.moveTo(dk.x0, y); c.bezierCurveTo(dk.x0 + dw * 0.3, y - s * 0.08, dk.x0 + dw * 0.6, y + s * 0.08, Math.min(xr, W), y); c.stroke(); }
     c.fillStyle = "rgba(255,255,255,.55)"; for (let i = 0; i < 14; i++) { ell(c, B.x + Math.cos(i * 2.3) * B.R * (0.95 + (i % 3) * 0.12), B.y + Math.sin(i * 1.7) * B.R * (0.95 + (i % 4) * 0.1), s * 0.05, s * 0.04); c.fill(); } // liszt
-    c.fillStyle = "rgba(60,30,10,.2)"; ell(c, B.x + s * 0.06, B.y + s * 0.1, B.R, B.R); c.fill();
-    rr(c, B.x + B.R * 0.8, B.y - s * 0.22, B.R * 0.55, s * 0.44, s * 0.2); fs(c, "#c08a4c", L);
+    const th = Math.max(4, s * 0.16); // a deszka vastagsága
+    c.fillStyle = "rgba(60,30,10,.24)"; ell(c, B.x + s * 0.1, B.y + th + s * 0.12, B.R * 1.02, B.R * 1.0); c.fill();
+    rr(c, B.x + B.R * 0.8, B.y - s * 0.22 + th, B.R * 0.55, s * 0.44, s * 0.2); fs(c, "#8a5a2c", L); rr(c, B.x + B.R * 0.8, B.y - s * 0.22, B.R * 0.55, s * 0.44, s * 0.2); c.fillStyle = lgr(c, 0, B.y - s * 0.22, 0, B.y + s * 0.22, [[0, "#d9a466"], [1, "#b07a40"]]); c.fill(); ol(c, L); c.stroke();
+    ell(c, B.x + B.R * 0.92 + B.R * 0.25, B.y, s * 0.07, s * 0.07); c.fillStyle = "#6a4020"; c.fill(); // akasztólyuk
+    c.beginPath(); c.ellipse(B.x, B.y + th, B.R, B.R, 0, 0, PI); c.lineTo(B.x - B.R, B.y); c.ellipse(B.x, B.y, B.R, B.R, 0, PI, 0, true); c.closePath(); c.fillStyle = lgr(c, B.x - B.R, 0, B.x + B.R, 0, [[0, "#9a6430"], [0.5, "#b8814a"], [1, "#8a5626"]]); c.fill(); ol(c, L); c.stroke();
     ell(c, B.x, B.y, B.R, B.R); c.fillStyle = rgr(c, B.x - B.R * 0.3, B.y - B.R * 0.3, B.R * 0.1, B.R * 1.1, [[0, "#f0c98e"], [1, "#c8925a"]]); c.fill(); ol(c, L); c.stroke();
     ol(c, L * 0.6, "rgba(120,70,30,.3)"); for (const k of [0.35, 0.6, 0.82]) { ell(c, B.x + B.R * 0.04, B.y - B.R * 0.03, B.R * k, B.R * k * 0.96); c.stroke(); }
   },
   back(c) {
-    const O = this.O, L = lw(), m = this.m, cv2 = this.cav;
-    rr(c, O.x0, O.y0, O.w, O.h, s * 0.12); c.fillStyle = lgr(c, O.x0, 0, O.x0 + O.w, 0, [[0, "#3a3f47"], [0.5, "#5a606b"], [1, "#2f343b"]]); c.fill(); ol(c, L); c.stroke();
-    rr(c, O.x0 + s * 0.08, O.y0 + s * 0.06, O.w - s * 0.16, this.panel.h - s * 0.06, s * 0.08); fs(c, "#c9cfd6", L * 0.8);
+    const O = this.O, L = lw(), m = this.m, cv2 = this.cav, P = this.panel;
+    contact(c, O.x0 + O.w / 2, O.y0 + O.h + s * 0.02, O.w * 1.15, 0.4);
+    rr(c, O.x0, O.y0, O.w, O.h, s * 0.16); c.fillStyle = inox(c, O.x0, O.x0 + O.w, 1); c.fill(); ol(c, L * 1.1); c.stroke(); hiEdge(c, O.x0, O.y0, O.w, O.h, s * 0.16, 0.3);
+    // külön kezelősáv: inox lap, a két tekerő foglalata, középen sötét kijelzőablak
+    const px0 = O.x0 + s * 0.08, pw = O.w - s * 0.16, py0 = O.y0 + s * 0.07, ph = P.h - s * 0.08;
+    rr(c, px0, py0, pw, ph, s * 0.12); c.fillStyle = inox(c, px0, px0 + pw); c.fill(); ol(c, L * 0.9); c.stroke(); hiEdge(c, px0, py0, pw, ph, s * 0.12, 0.7);
+    for (const k of this.nctl) if (k.t === "knob") { ell(c, k.x, k.y, k.r * 1.32, k.r * 1.32); c.fillStyle = "rgba(40,45,55,.22)"; c.fill(); }
+    const dw = Math.min(pw * 0.34, s * 2.2), dx = O.x0 + O.w / 2 - dw / 2; rr(c, dx, py0 + ph * 0.12, dw, ph * 0.76, s * 0.08); c.fillStyle = "#14100c"; c.fill(); ol(c, L * 0.7); c.stroke();
+    ol(c, Math.max(1, L * 0.5), "rgba(0,0,0,.35)"); c.beginPath(); c.moveTo(O.x0 + s * 0.1, P.y + P.h + s * 0.02); c.lineTo(O.x0 + O.w - s * 0.1, P.y + P.h + s * 0.02); c.stroke();
     rr(c, cv2.x, cv2.y, cv2.w, cv2.h, s * 0.08); c.fillStyle = m.heat > 0.05 || m.openT ? lgr(c, 0, cv2.y, 0, cv2.y + cv2.h, [[0, mix("#5a4030", "#ffcf7a", clamp(m.heat * 1.4, 0.3, 1))], [1, "#3a2a1e"]]) : "#2a2622"; c.fill(); ol(c, L * 0.8); c.stroke();
     ol(c, L * 1.5, mix("#5a2a1a", "#ff5a1a", m.heat)); for (const y of [cv2.y + s * 0.12, cv2.y + cv2.h - s * 0.1]) { c.beginPath(); for (let x = cv2.x + s * 0.2; x < cv2.x + cv2.w - s * 0.2; x += s * 0.3) { c.lineTo(x, y); c.lineTo(x + s * 0.15, y + s * 0.06); } c.stroke(); }
     const ix = cv2.w * 0.13, iy = cv2.h * 0.16; ol(c, L * 0.6, "rgba(0,0,0,.35)"); c.strokeRect(cv2.x + ix, cv2.y + iy, cv2.w - ix * 2, cv2.h - iy * 2.2);
@@ -1282,15 +1378,15 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
     const h = D.h * (1 - o * 0.82); const y = D.y + D.h - h;
     if (o > 0.5) { c.save(); c.translate(0, D.y + D.h); c.scale(1, -1); c.translate(0, -(D.y + D.h)); }
     rr(c, D.x - (o * s * 0.2), y, D.w + o * s * 0.4, h, s * 0.08); c.fillStyle = lgr(c, 0, y, 0, y + h, [[0, "#4a5058"], [1, "#2a2e34"]]); c.fill(); ol(c, L); c.stroke();
-    if (o < 0.5) { rr(c, D.x + D.w * 0.1, y + h * 0.16, D.w * 0.8, h * 0.62, s * 0.08); c.fillStyle = m.heat > 0.05 ? rgba("#ffb347", 0.18 + m.heat * 0.25) : "rgba(10,10,15,.6)"; c.fill(); ol(c, L * 0.7, "#1f2328"); c.stroke();
+    if (o < 0.5) { rr(c, D.x + D.w * 0.1, y + h * 0.16, D.w * 0.8, h * 0.62, s * 0.08); c.fillStyle = m.heat > 0.05 ? rgba("#ffb347", 0.18 + m.heat * 0.25) : "rgba(10,10,15,.6)"; c.fill(); ol(c, L * 0.7, "#1f2328"); c.stroke(); glassShine(c, D.x + D.w * 0.1, y + h * 0.16, D.w * 0.8, h * 0.62, s * 0.08, 0.14);
       if (this.items.some((q) => q.zone === "oven")) { c.fillStyle = "rgba(255,255,255,.85)"; c.font = `800 ${Math.max(11, s * 0.3)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.fillText("Nézd meg!", D.x + D.w / 2, y + h * 0.5); } }
-    rr(c, D.x + D.w * 0.15, y + h * 0.04, D.w * 0.7, Math.max(4, h * 0.06), 4); fs(c, "#c9cfd6", L * 0.7);
+    const hy = y + h * 0.04, hh = Math.max(5, h * 0.06); rr(c, D.x + D.w * 0.15, hy + 3, D.w * 0.7, hh, hh / 2); c.fillStyle = "rgba(0,0,0,.35)"; c.fill(); rr(c, D.x + D.w * 0.15, hy, D.w * 0.7, hh, hh / 2); c.fillStyle = lgr(c, 0, hy, 0, hy + hh, [[0, "#ffffff"], [0.5, "#c9d0d8"], [1, "#7d8691"]]); c.fill(); ol(c, L * 0.7); c.stroke();
     if (o > 0.5) c.restore();
   },
   emissive(c) {
     const m = this.m, O = this.O; for (const k of this.nctl) if (k.t === "knob") drawKnob(c, k);
-    c.fillStyle = m.temp > 0 && m.timer > 0 ? "#ff6b4a" : "#4a2a22"; c.beginPath(); c.arc(O.x0 + O.w / 2, O.y0 + this.panel.h * 0.3, Math.max(3, s * 0.08), 0, TAU); c.fill();
-    c.fillStyle = "#2b2118"; c.font = `800 ${Math.max(10, s * 0.28)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.fillText(Math.round(m.cur) + "°C" + (m.timer > 0 ? " · " + Math.ceil(m.timer) + "p" : ""), O.x0 + O.w / 2, O.y0 + this.panel.h * 0.82);
+    c.fillStyle = m.temp > 0 && m.timer > 0 ? "#ff6b4a" : "#4a2a22"; c.beginPath(); c.arc(O.x0 + O.w / 2, O.y0 + this.panel.h * 0.36, Math.max(3, s * 0.07), 0, TAU); c.fill();
+    c.fillStyle = m.temp > 0 ? "#ffb35a" : "#c9a27a"; c.font = `800 ${Math.max(10, s * 0.28)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.fillText(Math.round(m.cur) + "°C" + (m.timer > 0 ? " · " + Math.ceil(m.timer) + "p" : ""), O.x0 + O.w / 2, O.y0 + this.panel.h * 0.82);
   },
   over(c) { // a sütő közelről
     const m = this.m, a = m.zA; if (a < 0.02) return; const Z = this.Z, C = this.Zc, P = this.ZP, L = lw(), tm = performance.now() / 1000, p = this.items.find((o) => o.zone === "oven");
@@ -1454,7 +1550,10 @@ ST.tuzhely = { id: "tuzhely", name: "Tűzhely", wall: "#fdf0f0", cab: "#c7b8ff",
     this.burn = row1 ? [0, 1, 2, 3].map((i) => ({ x: cx + (i - 1.5) * hw * 0.235, y: H.y0 + hh * 0.6, rx, ry }))
       : [[-1, 0], [1, 0], [-1, 1], [1, 1]].map(([sx, row]) => ({ x: cx + sx * hw * (row ? 0.25 : 0.23), y: H.y0 + hh * (row ? 0.8 : 0.3), rx: rx * (row ? 1 : 0.94), ry: ry * (row ? 1 : 0.94) }));
     const self = this, m = this.m, ky = this.cy + s * 0.85, kx0 = portrait ? Math.max(W * 0.27, s * 2.6) : cx - hw * 0.36, kx1 = portrait ? W - s * 0.95 : cx + hw * 0.36; // álló képernyőn a gombok a pult alatt, a tálaló alatt is elférnek: tágasan, egymástól külön
-    this.ctl = this.burn.map((b, i) => knob({ x: row1 ? b.x : lerp(kx0, kx1, i / 3), y: ky, r: Math.max(14, s * 0.42), n: 4, step: PI / 3, a0: -PI / 2, get: () => m.b[i], set: (v, old) => self.flame(i, v, old), tap: (v) => v === 0 ? 3 : v - 1, marks: ["●", "", "", "▲"] }));
+    this.ctl = this.burn.map((b, i) => knob({ x: row1 ? b.x : lerp(kx0, kx1, i / 3), y: ky, r: Math.max(14, s * 0.42), n: 4, step: PI / 3, a0: -PI / 2, get: () => m.b[i], set: (v, old) => self.flame(i, v, old), tap: (v) => v === 0 ? 3 : v - 1, marks: ["●", "", "", "▲"], gas: 1 }));
+    const k0 = this.ctl[0], kR = k0.r * 1.32, gap = row1 ? Math.abs(this.ctl[1].x - k0.x) - kR * 2 : 0, d = s * 0.13;
+    this.side = row1 && gap > d * 5.2; // az égőjelző a gomb mellett (fekvő) vagy alatta (álló)
+    this.cpan = { x0: this.ctl[0].x - kR - (this.side ? d * 5 : s * 0.25), x1: this.ctl[3].x + kR + s * 0.25, y0: this.cy + s * 0.04, y1: ky + kR + (this.side ? s * 0.12 : d * 3.4) };
     this.surfaces = [{ x0: 0, x1: W, y: this.cy }];
   },
   flame(i, v, old) { const m = this.m; m.b[i] = v; if (v > 0 && !old) { S.ignite(); setTimeout(() => { if (m.b[i] > 0) { loopOn("fl" + i, "tuzhely", LB.flame); loopSet("fl" + i, m.b[i] / 3); } }, 650); } else if (v === 0 && old) { S.flameOff(); loopOff("fl" + i); } else loopSet("fl" + i, v / 3); },
@@ -1496,11 +1595,27 @@ ST.tuzhely = { id: "tuzhely", name: "Tűzhely", wall: "#fdf0f0", cab: "#c7b8ff",
     c.fillStyle = "rgba(255,255,255,.45)"; for (let i = 0; i < 10; i++) { ell(c, (i * 97.3) % W, dk.y0 + ((i * 53.7) % (dk.y1 - dk.y0)), s * 0.12, s * 0.05); c.fill(); }
     const ins = s * 0.25; c.beginPath(); c.moveTo(H.x0 + ins, H.y0); c.lineTo(H.x1 - ins, H.y0); c.lineTo(H.x1, H.y1); c.lineTo(H.x0, H.y1); c.closePath(); c.fillStyle = lgr(c, 0, H.y0, 0, H.y1, [[0, "#2b2f36"], [1, "#454b55"]]); c.fill(); ol(c, L); c.stroke();
     ol(c, L * 0.8, "rgba(255,255,255,.12)"); c.beginPath(); c.moveTo(H.x0 + ins * 1.4, H.y0 + s * 0.12); c.lineTo(H.x0 + (H.x1 - H.x0) * 0.35, H.y0 + s * 0.12); c.stroke();
+    // a főzőlap inox kerete és üvegcsillanása
+    c.lineWidth = Math.max(2.5, s * 0.1); c.strokeStyle = inox(c, H.x0, H.x1, 0, H.y0, H.y1); c.beginPath(); c.moveTo(H.x0 + ins, H.y0); c.lineTo(H.x1 - ins, H.y0); c.lineTo(H.x1, H.y1); c.lineTo(H.x0, H.y1); c.closePath(); c.stroke(); ol(c, L); c.stroke();
+    c.save(); c.clip(); c.fillStyle = "rgba(255,255,255,.14)"; const hh = H.y1 - H.y0; for (const [u, bw] of [[0.08, 0.1], [0.24, 0.035]]) { const x0 = H.x0 + (H.x1 - H.x0) * u, b = (H.x1 - H.x0) * bw; c.beginPath(); c.moveTo(x0, H.y1); c.lineTo(x0 + hh, H.y0); c.lineTo(x0 + hh + b, H.y0); c.lineTo(x0 + b, H.y1); c.closePath(); c.fill(); } c.restore();
     for (const b of this.burn) { // égőfej + rács
       ell(c, b.x, b.y, b.rx * 1.08, b.ry * 1.08); c.fillStyle = "#1a1d22"; c.fill();
       ell(c, b.x, b.y, b.rx * 0.62, b.ry * 0.62); fs(c, "#5a606b", L * 0.8); ell(c, b.x, b.y - b.ry * 0.08, b.rx * 0.34, b.ry * 0.34); fs(c, "#3a3f47", L * 0.7);
       ol(c, Math.max(2.5, s * 0.08), "#15181c"); c.beginPath(); for (const a of [0, PI / 2, PI, PI * 1.5]) { c.moveTo(b.x + Math.cos(a) * b.rx * 0.45, b.y + Math.sin(a) * b.ry * 0.45); c.lineTo(b.x + Math.cos(a) * b.rx * 1.12, b.y + Math.sin(a) * b.ry * 1.12); } c.stroke();
-      ell(c, b.x, b.y, b.rx * 1.12, b.ry * 1.12); c.stroke(); }
+      ell(c, b.x, b.y, b.rx * 1.12, b.ry * 1.12); c.stroke();
+      ell(c, b.x - b.rx * 0.1, b.y - b.ry * 0.2, b.rx * 0.16, b.ry * 0.1); c.fillStyle = "rgba(255,255,255,.25)"; c.fill(); } // égőfedél csillanás
+    // különálló kezelősáv a 4 gombnak: sötétszürke fém, inox kerettel; felül árnyék választja el a főzőlaptól
+    const P = this.cpan, pw = P.x1 - P.x0, ph = P.y1 - P.y0, pr = Math.min(ph * 0.3, s * 0.3);
+    contact(c, (P.x0 + P.x1) / 2, P.y1 + s * 0.04, pw * 1.04);
+    rr(c, P.x0, P.y0, pw, ph, pr); c.fillStyle = lgr(c, 0, P.y0, 0, P.y1, [[0, "#454c56"], [0.5, "#30353c"], [1, "#22262c"]]); c.fill();
+    c.save(); rr(c, P.x0, P.y0, pw, ph, pr); c.clip(); c.fillStyle = lgr(c, 0, P.y0, 0, P.y0 + s * 0.35, [[0, "rgba(0,0,0,.45)"], [1, "rgba(0,0,0,0)"]]); c.fillRect(P.x0, P.y0, pw, s * 0.35); c.restore();
+    rr(c, P.x0, P.y0, pw, ph, pr); c.lineWidth = Math.max(2.5, s * 0.09); c.strokeStyle = inox(c, P.x0, P.x1, 0, P.y0, P.y1); c.stroke(); ol(c, L); rr(c, P.x0 - c.lineWidth * 0, P.y0, pw, ph, pr); c.stroke();
+    edges(c, P.x0, P.y0, pw, ph, pr, 0.25, 0.3);
+    // foglalat-gyűrű minden gomb alatt, apró fehér skálapöttyökkel: ○ ki, • kicsi, •• közepes, ••• nagy láng
+    for (const k of this.ctl) { const R0 = k.r * 1.36; ell(c, k.x, k.y, R0, R0); c.fillStyle = rgr(c, k.x, k.y, k.r * 0.9, R0, [[0, "#0d0f12"], [1, "#272b31"]]); c.fill(); ol(c, Math.max(1, L * 0.5), "rgba(255,255,255,.2)"); c.stroke();
+      const dr = Math.max(1.4, s * 0.035); for (let j = 0; j < k.n; j++) { const a = k.a0 + j * k.step, rad = k.r * 1.18;
+        if (j === 0) { ol(c, Math.max(1, dr * 0.6), "#ffffff"); c.beginPath(); c.arc(k.x + Math.cos(a) * rad, k.y + Math.sin(a) * rad, dr * 1.2, 0, TAU); c.stroke(); continue; }
+        c.fillStyle = "#ffffff"; for (let q = 0; q < j; q++) { const aa = a + (q - (j - 1) / 2) * (dr * 2.6 / rad); c.beginPath(); c.arc(k.x + Math.cos(aa) * rad, k.y + Math.sin(aa) * rad, dr, 0, TAU); c.fill(); } } }
   },
   back(c) {},
   // gyűrűs láng: a hátsó fele a lábas mögött, az első fele előtte
@@ -1523,8 +1638,7 @@ ST.tuzhely = { id: "tuzhely", name: "Tűzhely", wall: "#fdf0f0", cab: "#c7b8ff",
   front(c) { this.ring(c, 1); },
   emissive(c) { if (darkAmt > 0.05) { c.globalAlpha = darkAmt; this.ring(c, 0); this.ring(c, 1); c.globalAlpha = 1; } const L = lw();
     this.ctl.forEach((k, i) => { drawKnob(c, k); // kis ábra: melyik égőhöz tartozik
-      const ix = k.x, iy = k.y - k.r * 1.95, d = s * 0.13; rr(c, ix - d * 2, iy - d * 1.4, d * 4, d * 2.8, d * 0.5); fs(c, "#f4f6f9", L * 0.6);
-      if (this.row1) { const b = this.burn[i]; ol(c, L * 0.7, this.m.b[i] ? "#ff6b4a" : "rgba(43,33,24,.35)"); c.setLineDash([s * 0.08, s * 0.08]); c.beginPath(); c.moveTo(ix, iy - d * 1.4); c.lineTo(b.x, this.hob.y1 + s * 0.05); c.stroke(); c.setLineDash([]); }
+      const d = s * 0.13, ix = this.side ? k.x - k.r * 1.34 - d * 2.5 : k.x, iy = this.side ? k.y : k.y + k.r * 1.34 + d * 1.7; rr(c, ix - d * 2, iy - d * 1.4, d * 4, d * 2.8, d * 0.5); fs(c, "#f4f6f9", L * 0.6);
       for (let j = 0; j < 4; j++) { c.fillStyle = j === i ? (this.m.b[i] ? "#ff6b4a" : INK) : "#c3c9d2"; c.beginPath(); if (this.row1) c.arc(ix + (j - 1.5) * d * 0.95, iy, d * 0.4, 0, TAU); else c.arc(ix + (j % 2 ? d : -d), iy + (j > 1 ? d * 0.6 : -d * 0.6), d * 0.45, 0, TAU); c.fill(); } }); },
   lights() { return this.burn.map((b, i) => this.m.b[i] ? { x: b.x, y: b.y - s * 0.2, r: s * (1.4 + this.m.b[i] * 0.4), a: 0.75, col: "#6aa8ff" } : null).filter(Boolean); },
   hint() { const pot = this.items.find((o) => o.k === "labas"), pan = this.items.find((o) => o.k === "serpenyo"); if (!pot && !pan) return this.shelfPos("labas"); const p = pot || pan; if (!p.zone) return this.burn[2]; const i = +p.zone.slice(1); if (!this.m.b[i]) return this.ctl[i]; if (pot && liqTotal(pot.data) < 0.2) return this.shelfPos("vizkancso"); if (pot && pot.data.ing.length < 2) return this.shelfPos("repa"); if (pot && pot.data.liq.leves > 0.3) { const t = this.items.find((o) => o.k === "tal"); return t ? null : this.shelfPos("tal"); } return null; },
@@ -1536,7 +1650,7 @@ function soupCol(d, ck) { const has = (k) => d.ing.some((g) => g.k === k); let c
 /* ═══════════════════════ FAGYI ═══════════════════════ */
 const ICEC = [["csoki", "#8a5432"], ["vanília", "#fff1c9"], ["eper", "#ffa8c5"]];
 const TUBC = [["csoki", "#8a5432"], ["vanília", "#fff1c9"], ["eper", "#ffa8c5"], ["pisztácia", "#b8dc8a"]];
-ST.fagyi = { id: "fagyi", name: "Fagyi", wall: "#fff0f6", cab: "#ffb3d1", app: 5, cyP: 0.6, cyL: 0.74,
+ST.fagyi = { id: "fagyi", name: "Fagyi", wall: "#fff0f6", wallP: "paper", tile: "#fff8fb", cab: "#ffb3d1", app: 5, cyP: 0.6, cyL: 0.74,
   shelf: [E("tolcser"), E("kehely"), E("szorocukor"), E("csokiszosz"), E("meggy"), E("ostya"), E("tal"), E("fagyiskanal")],
   m: { lev: [0, 0, 0], tubs: [1, 1, 1, 1] },
   layout() {
@@ -1584,10 +1698,15 @@ ST.fagyi = { id: "fagyi", name: "Fagyi", wall: "#fff0f6", cab: "#ffb3d1", app: 5
     for (const st of STIDS.map((k) => ST[k])) for (const it of st.items) { const d = it.data; if (d.ice && d.ice.length && !it.held) { d.melt = Math.min(0.8, (d.melt || 0) + dt * 0.003); if (d.over) d.over = Math.max(0, d.over - dt * 0.05); if ((d.melt > 0.35 || d.over > 0.3) && st === this && Math.random() < dt * 0.5 * Math.max(d.melt, d.over || 0)) drop(it.x + rnd(-it.w * 0.3, it.w * 0.3), it.y, "olvadt", 0, 0, d.ice[0].col); } }
   },
   back(c) {
-    const M = this.M, L = lw(), tm = performance.now() / 1000;
-    rr(c, M.x - M.w / 2, M.y0, M.w, M.h, M.w * 0.08); c.fillStyle = lgr(c, M.x - M.w / 2, 0, M.x + M.w / 2, 0, [[0, "#ffd9e8"], [0.4, "#ffffff"], [1, "#f2b8cf"]]); c.fill(); ol(c, L); c.stroke();
+    const M = this.M, L = lw(), tm = performance.now() / 1000, R = Math.min(M.w * 0.08, s * 0.5);
+    contact(c, M.x, this.cy + s * 0.02, M.w * 1.12, 0.4);
+    rr(c, M.x - M.w / 2, M.y0, M.w, M.h, R); c.fillStyle = lgr(c, M.x - M.w / 2, 0, M.x + M.w / 2, 0, [[0, "#f6bcd3"], [0.12, "#ffe4ef"], [0.45, "#ffffff"], [0.85, "#ffd2e3"], [1, "#e9a3bf"]]); c.fill(); ol(c, L * 1.1); c.stroke(); hiEdge(c, M.x - M.w / 2, M.y0, M.w, M.h, R);
     const bh = Math.max(s * 0.42, M.h * 0.1); if (!this.compact) { rr(c, M.x - M.w * 0.42, M.y0 + s * 0.08, M.w * 0.84, bh, bh * 0.4); fs(c, "#ff7eb6", L);
     c.fillStyle = "#fff"; c.font = `800 ${Math.max(12, bh * 0.66)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("FAGYI", M.x, M.y0 + s * 0.08 + bh * 0.55); c.textBaseline = "alphabetic"; }
+    // fém konzol: ezen ülnek a karok
+    { const k0 = this.ctl[0], cy0 = Math.max(k0.y - s * 0.2, M.y0 + (this.compact ? s * 0.04 : s * 0.12 + Math.max(s * 0.42, M.h * 0.1))), ch = k0.y + s * 0.2 - cy0, cx0 = M.x - M.w * 0.46, cw = M.w * 0.92;
+      rr(c, cx0, cy0, cw, ch, ch * 0.45); c.fillStyle = lgr(c, 0, cy0, 0, cy0 + ch, [[0, "#ffffff"], [0.35, "#d3d9e0"], [1, "#8c95a1"]]); c.fill(); ol(c, L); c.stroke();
+      for (const k of this.ctl) { ell(c, k.x, k.y, s * 0.2, s * 0.2); c.fillStyle = "rgba(40,45,55,.25)"; c.fill(); } }
     // kiadófülke
     const fy = this.noz[0].y - s * 0.15; rr(c, M.x - M.w * 0.45, fy, M.w * 0.9, this.TY - fy + s * 0.1, M.w * 0.05); c.fillStyle = lgr(c, 0, fy, 0, this.TY, [[0, "#d9c3cd"], [1, "#f3e5eb"]]); c.fill(); ol(c, L); c.stroke();
     // csepptálca rácsa
@@ -1596,7 +1715,7 @@ ST.fagyi = { id: "fagyi", name: "Fagyi", wall: "#fff0f6", cab: "#ffb3d1", app: 5
       // tartó: függőleges rúd + a gyűrű hátsó íve (csak ha tölcsér vagy üres a hely)
       if (!cont || cont.k === "tolcser") { const rx = K.tolcser.w * s * IS * 0.34, ry = rx * 0.34;
         rr(c, n.x - s * 0.05, this.RY, s * 0.1, this.TY - this.RY, s * 0.04); fs(c, "#aab2bc", L * 0.6);
-        c.beginPath(); c.ellipse(n.x, this.RY, rx, ry, 0, PI, TAU); ol(c, L * 2.8); c.stroke(); ol(c, L * 1.3, "#c9cfd6"); c.stroke(); }
+        c.beginPath(); c.ellipse(n.x, this.RY, rx, ry, 0, PI, TAU); ol(c, L * 3.2); c.stroke(); ol(c, L * 1.7, "#b7bfc9"); c.stroke(); ol(c, L * 0.6, "#ffffff"); c.beginPath(); c.ellipse(n.x, this.RY - L * 0.3, rx, ry, 0, PI * 1.15, PI * 1.6); c.stroke(); }
       else { rr(c, n.x - s * 0.05, this.TY - s * 0.3, s * 0.1, s * 0.3, s * 0.04); fs(c, "#aab2bc", L * 0.6); }
       // csapfej
       rr(c, n.x - s * 0.34, n.y - s * 0.42, s * 0.68, s * 0.46, s * 0.12); c.fillStyle = lgr(c, n.x - s * 0.34, 0, n.x + s * 0.34, 0, [[0, "#e9edf2"], [1, "#9aa3ad"]]); c.fill(); ol(c, L); c.stroke();
@@ -1610,7 +1729,8 @@ ST.fagyi = { id: "fagyi", name: "Fagyi", wall: "#fff0f6", cab: "#ffb3d1", app: 5
     this.drawVit(c);
   },
   drawVit(c) { // fagyos vitrin: dobozok felülről látszó krémmel, elöl üveg
-    const V = this.V, L = lw(); rr(c, V.x, V.y, V.w, V.h, s * 0.18); c.fillStyle = lgr(c, 0, V.y, 0, V.y + V.h, [[0, "#e9f6ff"], [1, "#bfe1f5"]]); c.fill(); ol(c, L); c.stroke();
+    const V = this.V, L = lw(); contact(c, V.x + V.w / 2, V.y + V.h + s * 0.02, V.w * 1.08, 0.35);
+    rr(c, V.x, V.y, V.w, V.h, s * 0.18); c.fillStyle = inox(c, V.x, V.x + V.w); c.fill(); ol(c, L); c.stroke(); hiEdge(c, V.x, V.y, V.w, V.h, s * 0.18, 0.6);
     rr(c, V.x + s * 0.1, V.y + s * 0.1, V.w - s * 0.2, V.h - s * 0.2, s * 0.12); c.fillStyle = "#dceffa"; c.fill();
     for (const t of this.tubs) { const amt = this.m.tubs[t.i], dep = (1 - amt) * t.h * 0.28;
       rr(c, t.x, t.y, t.w, t.h, s * 0.08); c.fillStyle = lgr(c, t.x, 0, t.x + t.w, 0, [[0, "#f2f5f8"], [1, "#aab2bc"]]); c.fill(); ol(c, L); c.stroke();
@@ -1619,15 +1739,17 @@ ST.fagyi = { id: "fagyi", name: "Fagyi", wall: "#fff0f6", cab: "#ffb3d1", app: 5
       rr(c, t.x + s * 0.08, t.y + s * 0.06 + dep, t.w - s * 0.16, t.h * 0.62, s * 0.1); c.fillStyle = lgr(c, t.x, 0, t.x + t.w, 0, [[0, shade(t.col, 0.2)], [0.5, t.col], [1, shade(t.col, -0.12)]]); c.fill();
       ol(c, L * 0.8, rgba(shade(t.col, -0.3), 0.7)); for (let k = 0; k < 3; k++) { const cx = t.x + t.w * (0.3 + k * 0.2), cy = t.y + s * 0.06 + dep + t.h * (0.2 + (k % 2) * 0.18); c.beginPath(); c.arc(cx, cy, t.w * 0.14, PI * 1.1, PI * 1.9); c.stroke(); }
       c.restore(); }
-    // elülső üveg csillogással
+    // üvegfedél a dobozok fölött (fém kerettel, átlós csillanással) és elülső üveg
+    const gy = V.y + s * 0.06, gh = V.h * 0.5; rr(c, V.x + s * 0.08, gy, V.w - s * 0.16, gh, s * 0.12); c.fillStyle = "rgba(200,235,255,.22)"; c.fill(); glassShine(c, V.x + s * 0.08, gy, V.w - s * 0.16, gh, s * 0.12, 0.4); ol(c, L * 0.8, "rgba(80,140,180,.7)"); c.stroke();
+    rr(c, V.x + s * 0.04, gy - s * 0.04, V.w - s * 0.08, s * 0.1, s * 0.05); c.fillStyle = inox(c, V.x, V.x + V.w); c.fill(); ol(c, L * 0.7); c.stroke();
     rr(c, V.x + s * 0.05, V.y + V.h * 0.58, V.w - s * 0.1, V.h * 0.4, s * 0.1); c.fillStyle = "rgba(190,230,255,.28)"; c.fill(); ol(c, L * 0.8, "rgba(80,140,180,.6)"); c.stroke();
-    ol(c, L * 1.4, "rgba(255,255,255,.75)"); c.beginPath(); c.moveTo(V.x + V.w * 0.03, V.y + V.h * 0.97); c.lineTo(V.x + V.w * 0.07, V.y + V.h * 0.62); c.stroke();
+    glassShine(c, V.x + s * 0.05, V.y + V.h * 0.58, V.w - s * 0.1, V.h * 0.4, s * 0.1, 0.3);
     c.fillStyle = INK; c.textAlign = "center"; c.textBaseline = "middle"; for (const t of this.tubs) { const fz = Math.max(10, Math.min(s * 0.3, t.w * 0.22)); c.font = `800 ${fz}px "Baloo 2",system-ui`; const ty = Math.min(t.y + t.h + s * 0.22, V.y + V.h - fz * 0.75); c.fillText(t.name, t.x + t.w / 2, ty); } c.textBaseline = "alphabetic";
   },
   front(c) { // a tartógyűrű elülső íve a tölcsér előtt
     const L = lw(), rx = K.tolcser.w * s * IS * 0.34, ry = rx * 0.34;
     this.noz.forEach((n, i) => { const cont = this.items.find((o) => o.zone === "n" + i); if (cont && cont.k !== "tolcser") return;
-      c.beginPath(); c.ellipse(n.x, this.RY, rx, ry, 0, 0, PI); ol(c, L * 2.8); c.stroke(); ol(c, L * 1.3, "#e3e7ec"); c.stroke(); });
+      c.beginPath(); c.ellipse(n.x, this.RY, rx, ry, 0, 0, PI); ol(c, L * 3.2); c.stroke(); ol(c, L * 1.7, "#e3e7ec"); c.stroke(); ol(c, L * 0.6, "#ffffff"); c.beginPath(); c.ellipse(n.x, this.RY - L * 0.4, rx * 0.96, ry, 0, PI * 0.25, PI * 0.7); c.stroke(); });
   },
   emissive(c) {
     const L = lw(); for (const k of this.ctl) { const v = this.m.lev[k.i], e = k.len * (0.35 + v * 0.65); c.save(); c.translate(k.x, k.y); ol(c, L * 3.2, INK); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, e); c.stroke(); ol(c, L * 1.7, "#d9dde3"); c.stroke(); c.beginPath(); c.arc(0, 0, s * 0.12, 0, TAU); fs(c, "#9aa3ad", L * 0.8); c.beginPath(); c.arc(0, e, s * 0.25, 0, TAU); fs(c, ICEC[k.i][1], L); c.restore(); }
@@ -1718,12 +1840,17 @@ ST.mosogato = { id: "mosogato", name: "Mosogatás", short: "Mosogató", wall: "#
     const dk = this.deck, B = this.B, L = lw(), m = this.m, R = this.R;
     rr(c, -s, dk.y0 - s * 0.18, W + s * 2, dk.y1 - dk.y0 + s * 0.18, s * 0.1); c.fillStyle = lgr(c, 0, dk.y0, 0, dk.y1, [[0, "#d6e9e0"], [1, "#eef7f2"]]); c.fill(); ol(c, L); c.stroke();
     // medence: perem, mély belső fal, fenék, lefolyó
-    rr(c, B.x0 - s * 0.14, B.y0 - s * 0.14, B.w + s * 0.28, B.h + s * 0.28, B.r + s * 0.1); c.fillStyle = lgr(c, B.x0, 0, B.x1, 0, [[0, "#e3e7ec"], [0.5, "#ffffff"], [1, "#c9cfd6"]]); c.fill(); ol(c, L); c.stroke();
+    rr(c, B.x0 - s * 0.2, B.y0 - s * 0.18, B.w + s * 0.4, B.h + s * 0.4, B.r + s * 0.14); c.fillStyle = "rgba(40,50,60,.18)"; c.fill(); // a kivágás árnyéka a munkalapon
+    rr(c, B.x0 - s * 0.14, B.y0 - s * 0.14, B.w + s * 0.28, B.h + s * 0.28, B.r + s * 0.1); c.fillStyle = inox(c, B.x0, B.x1); c.fill(); ol(c, L); c.stroke();
     rr(c, B.x0, B.y0, B.w, B.h, B.r); c.fillStyle = lgr(c, 0, B.y0, 0, B.y1, [[0, "#7d8792"], [0.35, "#aab2bc"], [1, "#d3d9e0"]]); c.fill(); ol(c, L * 0.8); c.stroke();
     const ins = s * 0.3; rr(c, B.x0 + ins, B.y0 + ins * 1.4, B.w - ins * 2, B.h - ins * 1.9, B.r * 0.6); c.fillStyle = "#c3cad2"; c.fill(); ol(c, L * 0.5, "rgba(80,90,100,.35)"); c.stroke();
+    c.save(); rr(c, B.x0, B.y0, B.w, B.h, B.r); c.clip(); c.fillStyle = lgr(c, 0, B.y0, 0, B.y0 + s * 0.5, [[0, "rgba(20,30,40,.35)"], [1, "rgba(20,30,40,0)"]]); c.fillRect(B.x0, B.y0, B.w, s * 0.5); c.restore(); // a hátsó perem árnyéka a medencében
     ell(c, B.x, B.y0 + B.h * 0.55, s * 0.24, s * 0.16); fs(c, "#5a606b", L * 0.7); ol(c, L * 0.5, "#c9cfd6"); for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(B.x + i * s * 0.08, B.y0 + B.h * 0.55 - s * 0.1); c.lineTo(B.x + i * s * 0.08, B.y0 + B.h * 0.55 + s * 0.1); c.stroke(); }
     // szárító állvány 3/4-ben
-    const rw = R.x1 - R.x0; rr(c, R.x0, R.y - s * 0.3, rw, s * 0.4, s * 0.1); fs(c, "#e9eef3", L * 0.8); ol(c, L * 1.1, "#8f98a3");
+    const rw = R.x1 - R.x0, dbY = R.y - s * 0.42, dbH = s * 0.62; // bordázott csepegtető tálca
+    rr(c, R.x0 - s * 0.15, dbY, rw + s * 0.3, dbH, s * 0.14); c.fillStyle = inox(c, R.x0, R.x1); c.fill(); ol(c, L); c.stroke();
+    c.save(); rr(c, R.x0 - s * 0.05, dbY + s * 0.08, rw + s * 0.1, dbH - s * 0.16, s * 0.1); c.clip(); ol(c, Math.max(1.2, s * 0.05), "rgba(90,100,112,.45)"); c.beginPath(); for (let x = R.x0 - s * 0.1; x < R.x1 + s * 0.3; x += s * 0.18) { c.moveTo(x, dbY + dbH); c.lineTo(x + s * 0.12, dbY); } c.stroke(); ol(c, Math.max(1, s * 0.03), "rgba(255,255,255,.7)"); c.beginPath(); for (let x = R.x0 - s * 0.06; x < R.x1 + s * 0.3; x += s * 0.18) { c.moveTo(x, dbY + dbH); c.lineTo(x + s * 0.12, dbY); } c.stroke(); c.restore();
+    ol(c, L * 1.1, "#8f98a3");
     for (let x = R.x0 + s * 0.2; x < R.x1 - s * 0.1; x += s * 0.32) { c.beginPath(); c.moveTo(x, R.y - s * 0.15); c.lineTo(x, R.y - s * 1.0); c.stroke(); }
     c.beginPath(); c.moveTo(R.x0 + s * 0.1, R.y - s * 1.0); c.lineTo(R.x1 - s * 0.1, R.y - s * 1.0); c.stroke();
     const n = m.rack.length, gap = Math.min(s * 0.55, (rw - s * 0.6) / Math.max(1, n));
@@ -1731,20 +1858,22 @@ ST.mosogato = { id: "mosogato", name: "Mosogatás", short: "Mosogató", wall: "#
   },
   back(c) { // csaptelep (a medence hátsó szélén) + vízsugár
     const F = this.F, L = lw(), m = this.m, tm = performance.now() / 1000;
-    ell(c, F.bx, F.by, s * 0.38, s * 0.2); fs(c, "#c9cfd6", L);
+    ell(c, F.bx, F.by + s * 0.05, s * 0.44, s * 0.2); c.fillStyle = "rgba(30,40,50,.22)"; c.fill(); ell(c, F.bx, F.by, s * 0.38, s * 0.2); c.fillStyle = inox(c, F.bx - s * 0.38, F.bx + s * 0.38); c.fill(); ol(c, L); c.stroke();
     const ty = F.spy - s * 0.95; // a kifolyó vége a levegőben, a víz DROPH-nyit esik
-    ol(c, L * 3.6); c.beginPath(); c.moveTo(F.bx, F.by); c.lineTo(F.bx, F.by - this.fh); c.bezierCurveTo(F.bx, F.by - this.fh - s * 0.75, F.spx, ty - this.fh * 0.85, F.spx, ty); c.stroke(); ol(c, L * 2.2, "#e3e7ec"); c.stroke();
-    ell(c, F.spx, ty, s * 0.13, s * 0.07); fs(c, "#9aa3ad", L * 0.7);
+    const tap = () => { c.beginPath(); c.moveTo(F.bx, F.by); c.lineTo(F.bx, F.by - this.fh); c.bezierCurveTo(F.bx, F.by - this.fh - s * 0.75, F.spx, ty - this.fh * 0.85, F.spx, ty); };
+    tap(); ol(c, L * 4.2); c.stroke(); ol(c, L * 2.8, "#aab2bc"); c.stroke(); ol(c, L * 1.4, "#eef1f5"); c.stroke(); c.save(); c.translate(-L * 0.5, -L * 0.3); tap(); ol(c, Math.max(1, L * 0.5), "#ffffff"); c.stroke(); c.restore(); // ívelt króm cső
+    ell(c, F.spx, ty, s * 0.14, s * 0.075); c.fillStyle = inox(c, F.spx - s * 0.14, F.spx + s * 0.14); c.fill(); ol(c, L * 0.8); c.stroke();
     if (m.flow > 0.02) { const w = s * (0.05 + m.flow * 0.07), y1 = F.spy + DROPH(); c.beginPath(); for (let k = 0; k <= 6; k++) { const y = ty + (y1 - ty) * k / 6; c.lineTo(F.spx - w * (1 + 0.15 * Math.sin(tm * 30 + k)), y); } for (let k = 6; k >= 0; k--) { const y = ty + (y1 - ty) * k / 6; c.lineTo(F.spx + w * (1 + 0.15 * Math.sin(tm * 27 + k)), y); } c.closePath();
       c.fillStyle = "rgba(170,220,255,.75)"; c.fill(); ol(c, L * 0.6, "rgba(90,150,200,.6)"); c.stroke(); ol(c, L * 0.7, "rgba(255,255,255,.8)"); c.beginPath(); c.moveTo(F.spx - w * 0.3, ty + s * 0.1); c.lineTo(F.spx - w * 0.3, y1 - s * 0.1); c.stroke(); }
     // mosogatógép (a pult alatt)
     const DW = this.DW, dw = m.dw;
-    rr(c, DW.x, DW.y, DW.w, DW.h, s * 0.1); c.fillStyle = lgr(c, DW.x, 0, DW.x + DW.w, 0, [[0, "#c9cfd6"], [0.4, "#f2f4f7"], [1, "#a8b0ba"]]); c.fill(); ol(c, L); c.stroke();
-    rr(c, DW.x + s * 0.08, DW.y + s * 0.06, DW.w - s * 0.16, s * 0.48, s * 0.06); fs(c, "#2f343b", L * 0.8);
+    rr(c, DW.x - s * 0.06, DW.y - s * 0.02, DW.w + s * 0.12, DW.h + s * 0.08, s * 0.06); c.fillStyle = "rgba(20,25,30,.35)"; c.fill(); // beépítési rés
+    rr(c, DW.x, DW.y, DW.w, DW.h, s * 0.1); c.fillStyle = inox(c, DW.x, DW.x + DW.w); c.fill(); ol(c, L); c.stroke(); hiEdge(c, DW.x, DW.y, DW.w, DW.h, s * 0.1, 0.6);
+    rr(c, DW.x + s * 0.08, DW.y + s * 0.06, DW.w - s * 0.16, s * 0.48, s * 0.06); c.fillStyle = lgr(c, 0, DW.y, 0, DW.y + s * 0.54, [[0, "#3d434c"], [1, "#1c1f24"]]); c.fill(); ol(c, L * 0.8); c.stroke();
     if (dw.open) { rr(c, DW.x + s * 0.1, DW.y + s * 0.6, DW.w - s * 0.2, DW.h - s * 0.7, s * 0.08); fs(c, "#5a606b", L * 0.8); ol(c, L * 0.8, "#c9cfd6"); for (let x = DW.x + s * 0.3; x < DW.x + DW.w - s * 0.2; x += s * 0.3) { c.beginPath(); c.moveTo(x, DW.y + DW.h * 0.55); c.lineTo(x, DW.y + DW.h * 0.85); c.stroke(); }
       dw.dishes.forEach((d, i) => { c.save(); c.translate(DW.x + s * 0.45 + (i % 4) * (DW.w - s * 0.6) / 4, DW.y + DW.h * (i < 4 ? 0.66 : 0.4)); if (d.k === "tanyer") { ell(c, 0, 0, s * 0.16, s * 0.42); fs(c, "#fff", L * 0.8); } else { rr(c, -s * 0.25, -s * 0.25, s * 0.5, s * 0.45, s * 0.1); fs(c, d.col || "#7fc8ff", L * 0.8); } c.restore(); });
       c.save(); c.translate(0, DW.y + DW.h); c.beginPath(); c.moveTo(DW.x - s * 0.15, 0); c.lineTo(DW.x + DW.w + s * 0.15, 0); c.lineTo(DW.x + DW.w + s * 0.35, s * 0.3); c.lineTo(DW.x - s * 0.35, s * 0.3); c.closePath(); fs(c, "#c9cfd6", L); c.restore(); }
-    else { rr(c, DW.x + DW.w * 0.3, DW.y + s * 0.7, DW.w * 0.4, s * 0.12, s * 0.06); fs(c, "#8f98a3", L * 0.6); }
+    else { const hy = DW.y + s * 0.72, hh = Math.max(5, s * 0.14); rr(c, DW.x + DW.w * 0.22, hy + 3, DW.w * 0.56, hh, hh / 2); c.fillStyle = "rgba(0,0,0,.28)"; c.fill(); rr(c, DW.x + DW.w * 0.22, hy, DW.w * 0.56, hh, hh / 2); c.fillStyle = lgr(c, 0, hy, 0, hy + hh, [[0, "#ffffff"], [0.5, "#c9d0d8"], [1, "#7d8691"]]); c.fill(); ol(c, L * 0.7); c.stroke(); }
   },
   front(c) { // a víz az edények fölött: a bemerült rész kékes, rajta hullámok és hab
     const B = this.B, m = this.m, L = lw(), tm = performance.now() / 1000; if (m.water < 0.01 && !this.rip.length) return;
@@ -1771,7 +1900,7 @@ ST.mosogato = { id: "mosogato", name: "Mosogatás", short: "Mosogató", wall: "#
 };
 
 /* ═══════════════════════ ASZTAL ═══════════════════════ */
-ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", table: 1, app: 4, shelf: [],
+ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", wallP: "paper", tile: "#fbf8ff", table: 1, app: 4, shelf: [],
   m: { chew: 0, look: 0, happy: 0, blink: 0, feed: null, open: 0, full: 0, burp: 0, nope: 0 },
   locked(it) { return !!it.feeding; },
   win() { return [W * 0.07, TOPH + s * 0.5, Math.min(W * 0.24, s * 3), Math.min(s * 2.4, this.cy - TOPH - s * 3)]; },
@@ -1842,12 +1971,19 @@ ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", table: 1, app: 4, s
     if (m.burp > 0) { const k = 1.6 - m.burp, a = Math.min(1, m.burp * 1.5), bx = B.x + r * 0.9, by = B.y - r * 0.2 - k * r * 0.6;
       c.globalAlpha = a; for (const [dx, dy, rr0] of [[0, 0, 0.42], [0.36, -0.1, 0.32], [-0.34, -0.06, 0.3], [0.05, -0.3, 0.3]]) { c.beginPath(); c.arc(bx + dx * r, by + dy * r, rr0 * r, 0, TAU); c.fillStyle = "#f1ffe8"; c.fill(); }
       c.fillStyle = INK; c.font = `900 ${Math.max(14, r * 0.34)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Böff!", bx, by - r * 0.04); c.textBaseline = "alphabetic"; c.globalAlpha = 1; }
-    // mancsok az asztal szélén
-    for (const sx of [-1, 1]) { ell(c, B.x + sx * r * (0.95 + fu * 0.2), this.cy - r * 0.05, r * 0.3, r * 0.2); fs(c, "#b9824a", L); }
     // előke
     c.beginPath(); c.moveTo(B.x - r * 0.6, B.y + r * 0.85); c.quadraticCurveTo(B.x, B.y + r * 1.25, B.x + r * 0.6, B.y + r * 0.85); c.lineTo(B.x + r * 0.5, this.cy); c.lineTo(B.x - r * 0.5, this.cy); c.closePath(); fs(c, "#ffffff", L * 0.8); c.fillStyle = "#ff7eb6"; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(B.x - r * 0.3 + i * r * 0.2, B.y + r * 1.05, r * 0.04, 0, TAU); c.fill(); }
+    // terített asztallap (Maci mögötte ül), előtte szalma alátét
+    const tt = this.cy - s * 0.42; c.fillStyle = lgr(c, 0, tt, 0, this.cy + s * 0.04, [[0, "#f4ecf0"], [1, "#fffafc"]]); c.fillRect(0, tt, W, this.cy - tt + s * 0.04);
+    c.save(); c.beginPath(); c.rect(0, tt, W, this.cy - tt + s * 0.04); c.clip(); c.fillStyle = "rgba(232,54,58,.16)"; const q = s * 0.45; for (let x = 0; x < W; x += q * 2) c.fillRect(x, tt, q, s); for (let y = tt + q * 0.5; y < this.cy + s; y += q) c.fillRect(0, y, W, q * 0.5); c.restore();
+    ol(c, Math.max(1, L * 0.5), rgba(INK, 0.3)); c.beginPath(); c.moveTo(0, tt); c.lineTo(W, tt); c.stroke();
+    const px = B.x, py = this.cy - s * 0.2, prx = Math.min(r * 1.45, W * 0.3), pry = s * 0.17;
+    ell(c, px, py + s * 0.03, prx, pry); c.fillStyle = "rgba(90,60,30,.18)"; c.fill(); ell(c, px, py, prx, pry); c.fillStyle = lgr(c, 0, py - pry, 0, py + pry, [[0, "#f8e2b4"], [1, "#e3bf7c"]]); c.fill(); ol(c, L * 0.8); c.stroke();
+    ol(c, Math.max(1, L * 0.45), "rgba(150,100,40,.45)"); for (const k of [0.78, 0.55, 0.32]) { ell(c, px, py, prx * k, pry * k); c.stroke(); }
+    // mancsok az asztal szélén
+    for (const sx of [-1, 1]) { const mx = B.x + sx * r * (0.95 + fu * 0.2); contact(c, mx, this.cy - s * 0.02, r * 0.75, 0.3); ell(c, mx, this.cy - r * 0.05, r * 0.3, r * 0.2); fs(c, "#b9824a", L); }
     // lavór
-    const tb = this.tub; c.beginPath(); c.moveTo(tb.x, tb.y + tb.h * 0.3); c.lineTo(tb.x + tb.w * 0.1, tb.y + tb.h); c.lineTo(tb.x + tb.w * 0.9, tb.y + tb.h); c.lineTo(tb.x + tb.w, tb.y + tb.h * 0.3); c.closePath(); fs(c, "#6fb7ff", L); ell(c, tb.x + tb.w / 2, tb.y + tb.h * 0.3, tb.w / 2, tb.h * 0.14); fs(c, "#bfe2ff", L);
+    const tb = this.tub; contact(c, tb.x + tb.w / 2, tb.y + tb.h, tb.w * 1.2, 0.35); c.beginPath(); c.moveTo(tb.x, tb.y + tb.h * 0.3); c.lineTo(tb.x + tb.w * 0.1, tb.y + tb.h); c.lineTo(tb.x + tb.w * 0.9, tb.y + tb.h); c.lineTo(tb.x + tb.w, tb.y + tb.h * 0.3); c.closePath(); fs(c, "#6fb7ff", L); ell(c, tb.x + tb.w / 2, tb.y + tb.h * 0.3, tb.w / 2, tb.h * 0.14); fs(c, "#bfe2ff", L);
     c.font = `800 ${Math.max(10, s * 0.26)}px "Baloo 2",system-ui`; c.textAlign = "center"; const tw3 = c.measureText("koszos edény").width, tx3 = Math.min(tb.x + tb.w / 2, W - tw3 / 2 - 6), ty3 = tb.y - s * 0.16;
     c.lineWidth = Math.max(3, s * 0.08); c.strokeStyle = "#ffffff"; c.strokeText("koszos edény", tx3, ty3); c.fillStyle = INK; c.fillText("koszos edény", tx3, ty3);
   },
@@ -2332,7 +2468,7 @@ function draw() {
   for (const it of order) { if (it.held) continue; if (it.zone) { const p = st.zp(it.zone); if (p && p.inApp) continue; if (p && p.custom) { st.drawZ(c, it, p); continue; } } shadow(c, it, st); drawItem(c, it); }
   if (st.front) st.front(c);
   drawFx(c);
-  if (drag && drag.it) { shadow(c, drag.it, st, true); drawItem(c, drag.it, 1.06); }
+  if (drag && drag.it) { const di = drag.it; shadow(c, di, st, true); c.fillStyle = "rgba(0,0,0,.12)"; ell(c, di.x, di.y + di.h * 0.54 + 12, di.w * 0.42, Math.max(2, di.w * 0.1)); c.fill(); drawItem(c, di, 1.08); }
   // sötétség: saját rétegen (#dkcv), és csak akkor festjük újra, ha változik (elsötétülés, egy gép fénye)
   darkAmt = lerp(darkAmt, dark ? 1 : 0, 0.08); if (Math.abs(darkAmt - (dark ? 1 : 0)) < 0.004) darkAmt = dark ? 1 : 0;
   drawDarkLayer(st);
@@ -2378,7 +2514,7 @@ function drawShelfArrows(c, st) {
   c.globalAlpha = 1;
 }
 function shadow(c, it, st, held) { const b = it.y + it.h / 2;
-  if (st.deck && it.x > st.deck.x0 && it.x < st.deck.x1 && (held ? b + DROPH() * 0.6 : b) >= st.deck.y0 && b <= st.deck.y1 + 4) { const sy = held ? Math.min(st.deck.y1, b + DROPH() * 0.6) : b; c.fillStyle = held ? "rgba(40,25,10,.13)" : "rgba(40,25,10,.2)"; ell(c, it.x, sy, it.w * 0.46, Math.max(2, it.w * 0.12)); c.fill(); return; } let sy = st.cy; for (const sf of surf(st)) if (it.x >= sf.x0 && it.x <= sf.x1 && sf.y >= b - 2) { sy = Math.min(sy, sf.y); } if (sy < b - 2) return; const dist = sy - b, a = clamp(0.25 - dist / (s * 20), 0.05, 0.25); c.fillStyle = `rgba(40,25,10,${a})`; ell(c, it.x, sy + 2, it.w * 0.45 * (1 + dist / (s * 10)), Math.max(2, s * 0.08)); c.fill(); }
+  if (st.deck && it.x > st.deck.x0 && it.x < st.deck.x1 && (held ? b + DROPH() * 0.6 : b) >= st.deck.y0 && b <= st.deck.y1 + 4) { const sy = held ? Math.min(st.deck.y1, b + DROPH() * 0.6) : b; c.fillStyle = held ? "rgba(0,0,0,.12)" : "rgba(0,0,0,.22)"; ell(c, it.x, sy, it.w * 0.46, Math.max(2, it.w * 0.12)); c.fill(); return; } let sy = st.cy; for (const sf of surf(st)) if (it.x >= sf.x0 && it.x <= sf.x1 && sf.y >= b - 2) { sy = Math.min(sy, sf.y); } if (sy < b - 2) return; const dist = sy - b, a = clamp(0.22 - dist / (s * 20), 0.05, 0.22); c.fillStyle = `rgba(0,0,0,${a})`; ell(c, it.x, sy + 2, it.w * 0.45 * (1 + dist / (s * 10)), Math.max(2, s * 0.08)); c.fill(); }
 function drawFx(c) {
   for (const p of fx) { const k = clamp(p.life / p.max, 0, 1);
     if (p.t === "steam") { c.globalAlpha = k * 0.45; c.fillStyle = "#ffffff"; c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); }
