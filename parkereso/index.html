@@ -64,6 +64,7 @@ let round = 0, open = [], lock = false, got = 0, pairs = 0, gen = 0;
 function layout() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
   const n = pairs * 2, aw = innerWidth - (land ? 220 : 40), ah = innerHeight - (land ? 40 : 120);
+  if (n < 1) return; // még nincs kör (pl. átméretezés az első kör előtt): nincs mit elrendezni
   let best = null;
   for (let cols = 1; cols <= n; cols++) {
     const rows = Math.ceil(n / cols), gap = 14, w = (aw - gap * (cols - 1)) / cols, h = (ah - gap * (rows - 1)) / rows;
