@@ -71,4 +71,16 @@ module.exports = async function konyhaHud(browser, report) {
     report('konyha', `Game juice: célzóna, lapulás, részecske-korlát ${w}×${h}`, l3.length === 0 && p.errs.length === 0, [l3.join('; '), ...p.errs].filter(Boolean).join(' | '));
     await p.context().close();
   }
+  // „Asztali nézet” telefonon (980 px széles elrendezés, 412 px-es képernyő): a gombok a valódi képernyőhöz nagyulnak
+  {
+    const ctx = await browser.newContext({ viewport: { width: 980, height: 2121 }, screen: { width: 412, height: 892 }, hasTouch: true });
+    const q = await ctx.newPage(); const errs = []; q.on('pageerror', (e) => errs.push(e.message));
+    await q.goto(BASE + '/konyha/'); await q.waitForTimeout(900); const l = [];
+    const m = await q.evaluate(() => { const r = (el) => el.getBoundingClientRect(); window.__K.go('asztal'); return { home: r(document.getElementById('home')).width, nav: r(document.querySelector('.nav i')).height, bin: r(document.getElementById('bin')).width }; });
+    if (!(m.home > 130)) l.push('a házikó kicsi: ' + Math.round(m.home));
+    if (!(m.nav > 110)) l.push('a helyek gombjai kicsik: ' + Math.round(m.nav));
+    if (!(m.bin > 120)) l.push('az eszközgombok kicsik: ' + Math.round(m.bin));
+    report('konyha', 'Asztali nézet telefonon: nagy gombok (980×2121, 412 px képernyő)', l.length === 0 && errs.length === 0, [l.join('; '), ...errs].filter(Boolean).join(' | '));
+    await ctx.close();
+  }
 };
