@@ -51,6 +51,24 @@ module.exports = async function konyhaHud(browser, report) {
     if (!await p.evaluate(() => (window.__K.ST.pizza.glowKeys() || []).includes('pizza'))) l2.push('a pizzánál nem a tészta csempéje világít');
     if (!await p.evaluate(() => document.getElementById('tabs').hidden)) l2.push('a fülek a pizzánál is látszanak');
     report('konyha', `Tűzhely fülei, helyjelző pötty, pizza-lépés fény ${w}×${h}`, l2.length === 0 && p.errs.length === 0, [l2.join('; '), ...p.errs].filter(Boolean).join(' | '));
+    // 3. modul: célzóna húzás közben, bepattanáskor lapulás, a díszrészecskék száma korlátos
+    const l3 = [];
+    await p.evaluate(() => window.__K.go('kave')); await p.waitForTimeout(300);
+    const cup = await p.evaluate(() => { const K = window.__K, st = K.ST.kave; st.items.length = 0; const c = K.mk('bogre', K.L.W * 0.15, 0); c.y = st.cy - c.h / 2; st.items.push(c); return { x: c.x, y: c.y, tx: st.M.x, ty: st.tray.y - c.h / 2 }; });
+    await T('touchStart', cup.x, cup.y); for (let i = 1; i <= 10; i++) await T('touchMove', cup.x + (cup.tx - cup.x) * i / 10, cup.y + (cup.ty - cup.y) * i / 10 - 20 * Math.sin(Math.PI * i / 10)); await p.waitForTimeout(120);
+    const zs = await p.evaluate(() => { const st = window.__K.ST.kave, it = st.items.find(o => o.k === 'bogre'); return window.__K.juice.targets(st, it).map(z => [Math.round(z.x), Math.round(z.y)]); });
+    const want = await p.evaluate(() => { const st = window.__K.ST.kave; return [Math.round(st.M.x), Math.round(st.tray.y)]; });
+    if (!zs.some(z => Math.abs(z[0] - want[0]) < 2 && Math.abs(z[1] - want[1]) < 2)) l3.push('húzás közben nincs célzóna a kifolyó alatt: ' + JSON.stringify(zs));
+    await T('touchEnd'); await p.waitForTimeout(60);
+    const cs = await p.evaluate(() => { const o = window.__K.ST.kave.items.find(q => q.k === 'bogre'); return { zone: o.zone, sq: o.sq || 0, deco: window.__K.juice.deco().length }; });
+    if (cs.zone !== 'spout') l3.push('a bögre nem pattant a helyére');
+    if (!(cs.sq > 0)) l3.push('bepattanáskor nincs lapulás');
+    if (!(cs.deco > 0)) l3.push('bepattanáskor nincs gyűrű');
+    await p.waitForTimeout(700);
+    if (await p.evaluate(() => window.__K.ST.kave.items.find(q => q.k === 'bogre').sq) > 0) l3.push('a lapulás nem cseng le');
+    const n = await p.evaluate(() => { for (let i = 0; i < 30; i++) window.__K.juice.decoSpark(100, 100, 5); return window.__K.juice.deco().length; });
+    if (n > 35) l3.push('túl sok díszrészecske: ' + n);
+    report('konyha', `Game juice: célzóna, lapulás, részecske-korlát ${w}×${h}`, l3.length === 0 && p.errs.length === 0, [l3.join('; '), ...p.errs].filter(Boolean).join(' | '));
     await p.context().close();
   }
 };
