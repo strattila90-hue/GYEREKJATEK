@@ -1,0 +1,1080 @@
+<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Feed&amp;Seed: nyugtató természetjáték. Ültess el egy magot, öntözd, és nézd, ahogy fa, majd egész erdő nő belőle.">
+<meta name="theme-color" content="#0d1b2a"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Feed&amp;Seed"><title>Feed&amp;Seed</title>
+<style>
+#gyjHome{position:fixed;z-index:30;top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(env(safe-area-inset-left,0px) + 8px);text-decoration:none}
+#hud{padding-left:calc(max(12px,env(safe-area-inset-left)) + 84px)!important}
+#cn{top:calc(env(safe-area-inset-top,0px) + 92px)!important}
+#wx{top:calc(env(safe-area-inset-top,0px) + 128px)!important}
+#insb,#star{display:none!important}
+
+:root{--g:#9be15d;--d:#0d1b2a;--px:#e8f5d0}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--d);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Courier New",ui-monospace,monospace;color:var(--px)}
+canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;filter:saturate(1.15) contrast(1.05)}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,#0a142866 100%),linear-gradient(#ffffff12,transparent 18%)}
+#hud{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));pointer-events:none}
+#lv{font:bold 12px "Courier New",monospace;padding:7px 10px;white-space:nowrap;letter-spacing:1px;text-shadow:1px 1px #000;background:linear-gradient(#3b7a31,#1f4a1f);border:2px solid #0d2a12;outline:2px solid var(--g);box-shadow:inset 0 2px 0 #ffffff40,0 3px 0 #0a1a0a}
+#bar{flex:1;max-width:420px;height:14px;padding:2px;background:#0a1a2acc;border:2px solid #e8f5d0aa;box-shadow:0 3px 0 #0006,inset 0 2px 0 #0008}
+#fill{height:100%;width:0;position:relative;background:repeating-linear-gradient(90deg,#b6f26a 0 4px,#7bc943 4px 8px);transition:width .3s steps(8);box-shadow:0 0 10px #9be15d99}
+#fill::after{content:"";position:absolute;inset:0 0 50% 0;background:#ffffff55}
+#pb{pointer-events:auto;display:grid;place-items:center;width:38px;height:38px;padding:0;background:linear-gradient(#35506e,#1d3047);border:2px solid #0a1420;outline:2px solid #9fc3e8;box-shadow:inset 0 2px 0 #ffffff40,0 3px 0 #0a1420}
+#pb::before{content:"";width:4px;height:14px;background:var(--px);box-shadow:8px 0 var(--px);margin-right:8px}
+#pb:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #ffffff30}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 105%,#2d6a2799,transparent 60%),linear-gradient(#0d1b2af0,#10261ff0);backdrop-filter:blur(6px) saturate(1.2);animation:fade .5s}
+#menu::before{content:"";position:absolute;inset:0;opacity:.7;background-image:radial-gradient(#9be15d66 1px,transparent 1.6px),radial-gradient(#ffe27a55 1px,transparent 1.6px);background-size:46px 46px,71px 71px;background-position:0 0,23px 31px;animation:drift 20s linear infinite}
+#menu>*{position:relative}
+#menu h1{font-size:42px;margin:0;letter-spacing:3px;color:#b8f56d;text-shadow:0 3px 0 #2d6a22,0 6px 0 #1b3a1c,0 10px 16px #000a;animation:bob 3.2s ease-in-out infinite}
+#menu small{opacity:.8;margin:0 0 16px;letter-spacing:2px;font-size:12px}
+.b{width:244px;padding:13px 10px;font:bold 16px "Courier New",monospace;letter-spacing:1px;color:#f2ffd9;text-shadow:1px 2px #0008;background:linear-gradient(#4a9a3c,#2d6a27);border:3px solid #0d2a12;outline:3px solid var(--g);box-shadow:inset 0 3px 0 #ffffff44,inset 0 -4px 0 #0004,0 5px 0 #0a1a0a;transition:transform .08s}
+.b:active{transform:translateY(4px);box-shadow:inset 0 3px 0 #ffffff33,0 1px 0 #0a1a0a}
+.b.s{background:linear-gradient(#5b6f8a,#364a63);outline-color:#9fc3e8}
+#hint,#toast{position:fixed;left:50%;width:max-content;max-width:86%;text-align:center;pointer-events:none;font-size:15px;letter-spacing:1px;text-shadow:2px 2px #000}
+#hint{bottom:20%;padding:9px 16px;background:#0a1a2acc;border:2px solid var(--g);box-shadow:0 4px 0 #0008;animation:pulse 2s ease-in-out infinite}
+#toast{top:calc(env(safe-area-inset-top,0px) + 66px);padding:10px 16px;background:linear-gradient(#1b3a1ce8,#0d1b2ae8);border:2px solid #ffe27a;box-shadow:0 4px 0 #0008,0 0 18px #ffe27a44;opacity:0;transform:translateX(-50%) translateY(-12px);transition:opacity .5s,transform .5s}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#dbg{position:fixed;left:6px;bottom:6px;margin:0;padding:6px 8px;font:11px monospace;background:#000b;color:#9be15d;pointer-events:none;white-space:pre-wrap;max-width:92%;z-index:9}
+@media (orientation:landscape) and (max-height:520px){#menu{gap:8px}#menu h1{font-size:30px}#menu small{margin-bottom:4px}.b{padding:8px;width:210px;font-size:14px}#hint{bottom:12%}}
+@media (min-width:700px) and (min-height:700px){#menu h1{font-size:56px}#menu small{font-size:15px}.b{width:320px;font-size:20px;padding:16px}#lv{font-size:15px}#bar{height:18px;max-width:560px}#pb{width:48px;height:48px}#hint,#toast{font-size:19px}}
+#jr,#mk,#dz{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:max(16px,env(safe-area-inset-top)) 16px 20px;background:linear-gradient(#0d1b2af6,#10261ff6);overflow:auto;touch-action:pan-y;z-index:5}
+#jr h2,#mk h2,#dz h2{margin:6px 0;color:#b8f56d;letter-spacing:2px}#jl,#ml,#zl{width:min(520px,100%);display:grid;gap:6px;font-size:13px}
+.ji{display:flex;gap:10px;padding:8px 10px;background:#0a1a2acc;border:2px solid #2d5a27}.ji.lk{opacity:.45;border-color:#33425a}.ji b{min-width:34px;color:#ffe27a}
+.ib{display:grid;place-items:center;width:38px;height:38px;padding:0;font-size:18px;color:#fff;background:linear-gradient(#35506e,#1d3047);border:2px solid #0a1420;outline:2px solid #9fc3e8;box-shadow:inset 0 2px 0 #ffffff40,0 3px 0 #0a1420}
+.ib:active{transform:translateY(3px)}
+#side{position:fixed;right:max(14px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top,0px) + 62px);display:flex;flex-direction:column;gap:10px}
+#cn{cursor:pointer;position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top,0px) + 54px);padding:4px 8px;font:bold 13px "Courier New",monospace;color:#ffe27a;background:#0a1a2acc;border:2px solid #ffe27a}
+#inv{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:94%}
+.ch{padding:7px 10px;font:bold 12px "Courier New",monospace;color:#e8f5d0;background:#1d3047;border:2px solid #9fc3e8;box-shadow:0 3px 0 #0a1420}.ch.on{background:#4a9a3c;border-color:#ffe27a}
+.bb{margin-left:auto;align-self:center;padding:6px 10px;font:bold 12px "Courier New",monospace;color:#fff;background:#4a9a3c;border:2px solid #0d2a12;white-space:nowrap}.bb:disabled{opacity:.4}
+#zl{gap:10px}#zl .b{width:100%}
+.zr{display:flex;gap:8px;align-items:center;width:100%;font-size:13px}#zl .zr .b{flex:1;width:auto;padding:10px 6px;font-size:14px}
+.st{display:flex;align-items:center;gap:4px;min-width:118px;justify-content:center;font-size:12px}.sb{width:28px;height:30px;padding:0;font:bold 12px "Courier New",monospace;color:#fff;background:#35506e;border:2px solid #0a1420}
+#ld{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(#0d1b2a,#10261f);transition:opacity .6s}
+#ld.off{opacity:0;pointer-events:none}#ld h1{font-size:40px;margin:0;color:#b8f56d;letter-spacing:3px;text-shadow:0 3px 0 #2d6a22,0 6px 0 #1b3a1c;animation:bob 2s ease-in-out infinite}
+.lb{width:180px;height:14px;padding:2px;background:#0a1a2a;border:2px solid #9be15d}.lb i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#b6f26a 0 4px,#7bc943 4px 8px);animation:ldb 1.2s steps(12) infinite}
+#ld small{opacity:.7;letter-spacing:2px}@keyframes ldb{to{width:100%}}
+#menu{overflow:auto;justify-content:flex-start;padding:12px 0}#menu>:first-child{margin-top:auto}#menu>:last-child{margin-bottom:auto}
+#mc{font:bold 22px "Courier New",monospace;color:#ffe27a;text-shadow:2px 2px #000;background:#0a1a2acc;border:3px solid #ffe27a;padding:6px 18px}
+#mt{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tb{display:flex;flex-direction:column;align-items:center;min-width:62px;padding:6px 7px;font:bold 12px "Courier New",monospace;color:#e8f5d0;background:#1d3047;border:3px solid #9fc3e8;box-shadow:0 3px 0 #0a1420}.tb span{font-size:26px}.tb.on{background:#4a9a3c;border-color:#ffe27a}
+#ml{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;width:min(720px,100%)}
+.cd{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;color:#fff;font-family:"Courier New",monospace;background:linear-gradient(#2a5a8a,#1c3a5a);border:3px solid #9fc3e8;box-shadow:0 4px 0 #0a1420}
+.cd img{width:84px;height:84px;image-rendering:pixelated;border:2px solid #0a1420}.cd .em{font-size:48px;line-height:84px}
+.cd b{font-size:15px}.cd small{font-size:11px;opacity:.85;min-height:26px;text-align:center}.cd em{font-size:11px;color:#9be15d;font-style:normal;min-height:13px}
+.cd u{text-decoration:none;font:bold 16px "Courier New",monospace;background:#4a9a3c;border:3px solid #0d2a12;padding:6px 12px;color:#fff}.cd.no u{background:#555a66}.cd:active{transform:translateY(3px)}
+.b,.tb,.ch,.cd,.sb,.bb,#lv,#cn,#mc,#toast,#hint,.ji,.zr .st{border-radius:16px}
+.b{border-radius:20px}.ib,#pb{border-radius:16px}#bar{border-radius:10px}#fill{border-radius:6px}.cd img{width:96px;height:96px;border-radius:14px}.cd u{border-radius:14px}
+.cd.lk img{filter:brightness(0) opacity(.55)}.cd.lk{opacity:.8}
+#wx{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top,0px) + 92px);display:flex;flex-direction:column;align-items:flex-start;gap:5px;z-index:2}
+.wc{display:flex;align-items:center;gap:5px;padding:3px 10px 3px 5px;font:bold 12px "Courier New",monospace;color:#fff;text-shadow:1px 1px #000;background:#0a1a2abb;border:2px solid #9fc3e8;border-radius:16px;box-shadow:0 2px 0 #0008;animation:pop .35s}
+.wc i{font-style:normal;font-size:20px;line-height:22px}.wc:active{transform:translateY(2px)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+@media (min-width:700px) and (min-height:700px){.wc{font-size:14px}.wc i{font-size:24px;line-height:26px}}
+#ins{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;gap:10px;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));background:linear-gradient(#0d1b2afa,#10261ffa);overflow:auto;touch-action:pan-y}
+#ins h2{margin:6px 0 0;color:#b8f56d;letter-spacing:1px;text-align:center}.isub{margin:0;max-width:480px;text-align:center;font-size:13px;opacity:.85}
+#il{width:min(520px,100%);display:flex;flex-direction:column;align-items:center;gap:10px}
+.itab{display:flex;gap:8px}.itab button{padding:8px 14px;font:bold 14px "Courier New",monospace;color:#e8f5d0;background:#1d3047;border:2px solid #9fc3e8;border-radius:14px}.itab button.on{background:#4a9a3c;border-color:#ffe27a}
+.isteps{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:8px}.isteps li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:#0a1a2acc;border:2px solid #2d5a27;border-radius:14px;font-size:14px;line-height:1.5}
+.isteps li b{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#4a9a3c;color:#fff;font-size:15px}.isteps em{font-style:normal;color:#ffe27a;font-weight:bold}
+.si{width:22px;height:22px;vertical-align:-6px;margin:0 2px;background:#1d3047;border-radius:6px;padding:2px}
+.inote{margin:0;font-size:12px;text-align:center;opacity:.85}.inote a{color:#9be15d}
+.ishare{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px}.ishare small{font-size:11px;opacity:.75;text-align:center;max-width:420px}.ishare small.lnk{word-break:break-all;color:#9be15d;opacity:1}
+.wc img{width:24px;height:24px;image-rendering:pixelated}
+@media (min-width:700px) and (min-height:700px){.wc img{width:28px;height:28px}}
+.hide{display:none!important}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes drift{to{background-position:0 460px,23px 600px}}
+@keyframes fade{from{opacity:0}}
+@keyframes pulse{0%,100%{transform:translateX(-50%)}50%{transform:translateX(-50%) translateY(-5px);opacity:.7}}
+</style></head><body>
+<div id="ld"><h1>Feed&amp;Seed</h1><div class="lb"><i></i></div><small>betöltés…</small></div><script>setTimeout(function(){var l=document.getElementById("ld");if(l)l.classList.add("off")},9000)</script>
+<main style="display:contents"><canvas id="c"></canvas><div id="vig"></div>
+<div id="hud" class="hide"><span id="lv"></span><div id="bar"><div id="fill"></div></div><button id="pb" aria-label="Szünet"></button></div>
+<div id="cn" class="hide"></div><div id="wx" class="hide"></div><div id="side" class="hide"><button class="ib" id="hb" aria-label="Középre">🏠</button><button class="ib" id="mb" aria-label="Piac">🛒</button><button class="ib" id="db" aria-label="Csapások">⚡</button></div><div id="inv"></div>
+<div id="hint" class="hide">Koppints a mag elültetéséhez</div><div id="toast"></div><pre id="dbg" class="hide"></pre>
+<div id="menu"><h1>Feed&amp;Seed</h1><small>a növekedés nyugodt játéka</small><small id="ver" style="margin:-12px 0 8px;font-size:10px;opacity:.55"></small><button class="b" id="go">Játék indítása</button><button class="b" id="nw">Új játék</button><button class="b s" id="td">Napszak: Auto</button><button class="b s" id="gx">Grafika: Auto</button><button class="b s" id="jb">Napló</button><button class="b s" id="snd">Zene: be</button><button class="b" id="insb">Telepítés és megosztás</button><button class="b s" id="upd">Frissítés</button><button class="b s" id="star">⭐ Csillag a GitHubon</button></div>
+<div id="mk" class="hide"><h2>Piac</h2><div id="mc"></div><div id="mt"></div><div id="ml"></div><button class="b" id="mx">Vissza</button></div>
+<div id="dz" class="hide"><h2>Természeti csapások</h2><p style="max-width:460px;text-align:center;font-size:13px;margin:0 12px">A csapások károsítják az erdő egészségét (♥), de túlélésükért érmét kapsz. Vihar: villám csap a fákba. Aszály: tartsd nedvesen a talajt. Erdőtűz: koppintással oltsd el. Fagy: kitartás. Sáskák: koppints rájuk. Tornádó és szupercella: jég, villám, letört ágak, az Erős fokozat kitéphet kisebb fákat. Árvíz: a víz tápanyagot hagy maga után. A ◀ ▶ gombokkal állítsd be az erősséget (Gyenge, Közepes, Erős), vagy kapcsold be az automatikus csapásokat. A piacon védelmet vehetsz.</p><div id="zl"></div><button class="b s" id="zx">Vissza</button></div>
+<div id="ins" class="hide"><h2>Tedd fel a telefonodra!</h2><p class="isub">Ingyenes, nem kell hozzá áruház. Pár koppintás, és a Feed&amp;Seed ikonként ott lesz a kezdőképernyőn.</p><div id="il"></div><button class="b s" id="ix">Bezárás</button></div>
+<div id="jr" class="hide"><h2>Természetnapló</h2><div id="jl"></div><button class="b" id="jx">Vissza</button></div>
+</main><a id="gyjHome" href="../" aria-label="Vissza a játékokhoz" data-gyj-home><svg viewBox="0 0 48 48" fill="none" stroke="#24331f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 23 24 8l17 15"/><path d="M12 20v19h24V20" fill="#fff6d8"/><path d="M20 39V29h8v10" fill="#ff9a3c"/></svg></a>
+<script>
+const $=id=>document.getElementById(id),cv=$('c');let ctx=cv.getContext('2d',{alpha:false,desynchronized:true});
+const hs=n=>{n=Math.sin(n*127.1+311.7)*43758.5453;return n-Math.floor(n)},cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lA=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),rgb=a=>'rgb('+a.map(v=>v|0)+')';
+const rc=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)},px=(x,y,c)=>rc(x,y,1,1,c);
+const disc=(cx,cy,r,c)=>{for(let y=-r;y<=r;y++){const w=Math.sqrt(r*r-y*y)|0;rc(cx-w,cy+y,2*w+1,1,c)}};
+let W=320,CX=160,U=1,cam=0,qual=1,eco=false,hd=false;const TL=8,MAXL=1e9,DAY=260,KEY='feedseed_v1';let LEAF=['#1f5a2a','#2f7d32','#4caf3d','#8bd84e'];
+let H=320,GY=240,S,paused=true,time=0,parts=[],ents=[],roots=[],pw=18,acc=0;
+const soil=document.createElement('canvas');
+const need=l=>6+l*5+Math.max(0,l-13)*4;
+const fresh=()=>({v:4,tod:0,c:30,hp:100,trees:[],dec:[],cam:0,inv:{s:Array(32).fill(0),d:{hive:0,feeder:0,lamp:0,fountain:0,barrel:0},p:{storm:0,drought:0,frost:0,tornado:0,flood:0,supercell:0}},cfg:{auto:0,storm:1,supercell:1,tornado:1,fire:1,flood:1,drought:1,frost:1,locust:1},pl:0,lvl:1,xp:0,wat:0,t:26,seed:1+Math.random()*900|0,fl:[],last:Date.now()});
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){S.last=Date.now();S.cam=cam;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+{const L0=load();S=L0?Object.assign(fresh(),L0,{v:L0.v|0}):fresh();if(!Array.isArray(S.fl))S.fl=[];
+ ['xp','wat','t'].forEach(k=>{if(!isFinite(S[k]))S[k]=0});S.lvl=Math.max(1,S.lvl|0||1);if(!Array.isArray(S.trees))S.trees=[];S.hp=cl(+S.hp||100,8,100);S.c=+S.c||0;if(!Array.isArray(S.dec))S.dec=[];S.inv.s=Array.from({length:32},(_,i)=>S.inv.s[i]|0);S.inv.d=Object.assign({hive:0,feeder:0,lamp:0,fountain:0,barrel:0},S.inv.d||{});
+ S.trees.forEach(t=>{if(t.wx==null){t.wx=Math.round((t.fx||0)*136);delete t.fx}});cam=+S.cam||0;S.tod=S.tod|0;S.cfg=Object.assign({auto:0,storm:1,supercell:1,tornado:1,fire:1,flood:1,drought:1,frost:1,locust:1},S.cfg||{});['storm','drought','frost','tornado','flood','supercell'].forEach(k=>S.inv.p[k]=S.inv.p[k]|0);
+ if(S.v<3){S.fl.forEach(f=>{if(f.dx==null){f.dx=(f.x||120)-120;delete f.x}});S.v=3}}
+function size(){const iw=innerWidth,ih=innerHeight,P=ih>=iw;let ps=cl(P?iw/320:ih/420,.9,2.2)*qual*(eco?1.35:hd?.68:1);W=Math.round(iw/ps);H=Math.round(ih/ps);
+ const cap=eco?190000:hd?820000:380000;while(W*H>cap){ps*=1.1;W=Math.round(iw/ps);H=Math.round(ih/ps)}
+ H=Math.max(H,260);cv.width=W;cv.height=H;ctx.imageSmoothingEnabled=false;GY=H*.75|0;CX=W>>1;U=GY/(P?300:240);
+ const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+ skyC=mk(W,GY);const hh=Math.ceil(GY*.2);hillA=mk(TS,hh);hillB=mk(TS,hh);hillM=mk(TS,Math.ceil(GY*.3));hillF=mk(TS,Math.ceil(GY*.11));soilC=mk(TS,H-GY);skyKey='';cbC=null;
+ onCv(soilC,()=>{const sh=soilC.height;for(let y=0;y<sh;y++)for(let x=0;x<TS;x++){const r=hs(x*1.7+y*31.3),d=y/sh,dd=d+Math.sin(x*6.2832*8/TS+d*9)*.03,
+   b=y<2?[66+(r*44|0),112,44]:y<4?(r>.5?[56,92,40]:[84,60,38]):dd<.35?[118,82,52]:dd<.7?[136,100,64]:[100,72,52],k=(r-.5)*18+(r>.93?20:0)-(r<.05?25:0)-(y>3?d*40:0);
+   ctx.fillStyle='rgb('+b.map(v=>cl(v+k,0,255)|0)+')';ctx.fillRect(x,y,1,1)}
+  for(let i=0;i<(TS/9|0);i++){const rx=hs(i*3.3)*TS|0,ry=(6+hs(i*7.1)*(sh-10))|0,rr=1+(hs(i)*2|0);ctx.fillStyle='#8d8a82';ctx.fillRect(rx,ry,rr+1,rr);ctx.fillStyle='#b8b5ab';ctx.fillRect(rx,ry,rr,1);ctx.fillStyle='#5e5b55';ctx.fillRect(rx+1,ry+rr,rr,1)}
+  for(let i=0;i<4;i++){const by=(sh*(.2+.2*i))|0;ctx.fillStyle='rgba(25,12,4,.5)';for(let x=0;x<TS;x++)ctx.fillRect(x,by+Math.sin(x*6.2832*6/TS+i*2)*5+Math.sin(x*6.2832*18/TS)*1.5|0,1,2)}
+  for(let i=0;i<10;i++){const gx=hs(i*5.7)*TS|0,gy=(sh*.55+hs(i*2.3)*sh*.4)|0;ctx.fillStyle=['#6ee7ff','#ff7ad9','#ffd36e'][i%3];ctx.fillRect(gx,gy,1,2);ctx.fillStyle='#fff8';ctx.fillRect(gx,gy,1,1)}
+  const gr=ctx.createLinearGradient(0,0,0,sh);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=gr;ctx.fillRect(0,0,TS,sh)});
+ mkRoots();mkBranches();mkEnts()}
+function mkRoots(){roots=[];const R=i=>hs(S.seed*9.1+i);let k=0;
+ for(let i=0;i<14;i++){const a0=Math.PI*(.12+.76*i/13)+(R(k++)-.5)*.3;let a=a0,x=(R(k++)-.5)*3,y=GY+1;const n=(22+R(k++)*34)*U|0,p=[];
+  for(let s=0;s<n;s++){a+=(R(k++)-.5)*.5;a+=(Math.PI/2-a)*.04;x+=Math.cos(a)*1.3;y+=Math.sin(a)*1.3;if(y>H-2)break;p.push([x|0,y|0])}
+  roots.push({p,s:0});
+  if(p.length>14){let b=a0+(i%2?.9:-.9),x2=p[9][0],y2=p[9][1];const q=[];
+   for(let s=0;s<14*U;s++){b+=(R(k++)-.5)*.6;x2+=Math.cos(b)*1.2;y2+=Math.sin(b)*1.2;if(y2>H-2||y2<GY+1)break;q.push([x2|0,y2|0])}
+   roots.push({p:q,s:1})}}}
+function addFlora(l){const n=Math.min(5+l,26),m=Math.min(l,5);for(let i=0;i<n;i++){const d=10+Math.random()*(14+l*9);
+ S.fl.push({fx:(Math.random()<.5?-1:1)*(.06+Math.random()*(.1+.07*l)),t:m>1?(Math.random()*m)|0:0,c:Math.random(),s:Math.random()})}if(S.fl.length>300)S.fl.splice(0,S.fl.length-300)}
+function mkEnts(){ents=[];const K=Math.max(1,W/320),L=S.lvl,A=(k,n,f)=>{for(let i=0;i<n;i++)ents.push(Object.assign({k,x:cam+(Math.random()-.5)*W*1.8,y:0,v:(Math.random()<.5?-1:1)*(4+Math.random()*8),ph:Math.random()*9},f()))};
+ if(L>=3)A('ant',Math.min(8,L)*K|0,()=>({y:GY+6+Math.random()*(H-GY-12)}));
+ if(L>=5)A('worm',Math.min(5,L-3)*K|0,()=>({y:GY+14+Math.random()*(H-GY-22),v:0}));if(L>=7)A('grub',2*K|0,()=>({y:GY+8+Math.random()*(H-GY)*.4,v:0}));if(L>=8)A('mole',1,()=>({y:GY+20,v:0}));
+ if(L>=7)A('bug',(L>=10?3:2)*K|0,()=>({y:GY+10+Math.random()*(H-GY-18)}));
+ if(L>=4)A('sant',2*K|0,()=>({y:GY-1}));
+ if(L>=9)A('bfly',Math.min(6,L-7)*K|0,()=>({y:GY-20-Math.random()*40,v:6+Math.random()*6}));
+ if(L>=10)A('bird',(L>=12?3:2)*K|0,()=>({y:15+Math.random()*GY*.3,v:14+Math.random()*10}));
+ if(L>=11)A('ff',12*K|0,()=>({y:GY-5-Math.random()*40,v:2}));
+ if(L>=14)A('rabbit',(1+(L>=20))*K|0,()=>({v:(Math.random()<.5?-1:1)*(5+Math.random()*4)}));
+ if(L>=15)A('frog',2,()=>({x:-Math.round(150*U)+4+Math.random()*30,v:0}));
+ if(L>=6)A('bee',Math.min(5,Math.max(1,L-4))*K|0,()=>({v:8+Math.random()*6}));
+ if(L>=18)A('deer',(1+(L>=26))*K|0,()=>({v:(Math.random()<.5?-1:1)*(3+Math.random()*3)}));
+ if(L>=20)A('owl',1,()=>({y:30+Math.random()*GY*.25,v:8}));
+ if(L>=23)A('fox',1,()=>({v:(Math.random()<.5?-1:1)*12}))}
+const MSG={2:'Virágok bújnak elő',3:'Gombák, páfrányok és hangyák',4:'Bokrok és sűrűbb fű',5:'Giliszták a talajban',6:'Magas virágok nyílnak',7:'Bogarak ásnak a gyökerek közt',8:'A fa szinte kifejlett!',9:'A fa kifejlett – a biom fejlődik: tó és pillangók',10:'Madarak érkeztek',11:'Szentjánosbogarak az éjszakában',12:'Erdőszél nő a láthatáron',13:'Teljes biom – gyönyörű!',14:'Nyulak költöztek az erdőbe',15:'Békák a tó partján',16:'Méhek dongják a virágokat',18:'Szarvas jelent meg a tisztáson',20:'Bagoly vadászik éjszaka',23:'Róka settenkedik a bokrok közt',30:'A fa ősfává érik'};
+const VER='2026.12.03.2';
+let tt;function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),Math.max(2800,s.length*55))}
+function sparkle(x,y,n,c){for(let i=0;i<n;i++)parts.push({k:'z',x:x+(Math.random()-.5)*30,y:y-Math.random()*40,vx:(Math.random()-.5)*20,vy:-10-Math.random()*20,l:1.2,c})}
+function gain(a){if(!S.pl)return;a*=(.3+.7*S.hp/100)*gmul();S.trees.forEach(t=>{if(t.g<1)t.g=Math.min(1,t.g+a*.0035)});S.xp+=a;if(Math.random()<.4)sparkle(CX,GY-8,1,'#b6ff6b');
+ while(S.xp>=need(S.lvl)&&S.lvl<MAXL){S.xp-=need(S.lvl);S.lvl++;coin(10+S.lvl*2);mkEnts();toast('Szint '+S.lvl+' – '+(MSG[S.lvl]||'az élővilág gazdagodik'));sparkle(CX,GY-20,24,'#d4ff7a');save()}
+ if(S.lvl>=MAXL)S.xp=Math.min(S.xp,need(MAXL))}
+function blob(cx,cy,r,o,pal){pal=pal||LEAF;cx|=0;cy|=0;r|=0;for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){if(x*x+y*y>r*r)continue;
+ const l=cl((-x*.5-y)/r*.5+.5+(hs((x+cx)*7.3+(y+cy)*13.1+o)-.5)*.55+(((x+y)&1)?.04:-.04),0,.999);px(cx+x,cy+y,(r>2&&y>0&&x*x+y*y>(r-1.5)*(r-1.5))?pal[0]:pal[l*4|0])}}
+function drawFl(f){const x=f.x|0,b=GY,sw=Math.round(Math.sin(time*1.6+x)*.7);
+ if(f.t==0){const h=3+(f.s*3|0);rc(x,b-h,1,h,'#3f8f3a');px(x-1,b-2,'#4caf3d');px(x+1,b-3,'#4caf3d');px(x+sw-1,b-h,'#fff8');px(x+sw+2,b-h-1,'#fff8');px(x+sw,b-h-2,'#fff8');rc(x+sw,b-h-1,2,2,['#ff6b8b','#ffd166','#f8f4ff','#b78cff'][f.c*4|0])}
+ else if(f.t==1){rc(x,b-2,1,2,'#efe6d0');rc(x-1,b-4,3,2,'#d64545');px(x,b-4,'#fff')}
+ else if(f.t==2){const c='#2f7d32';px(x,b-1,c);px(x,b-2,c);[[1,2],[2,3],[3,3],[4,2]].forEach(([i,h])=>{px(x-i,b-h,c);px(x+i,b-h,c)})}
+ else if(f.t==3){const o=ctx;blob(x,b-4,4+(f.s*2|0),x)}
+ else{rc(x,b-9,1,9,'#3f8f3a');rc(x-1+sw,b-12,3,3,'#ffd166');px(x+sw,b-11,'#7a4a1a')}}
+const SP=[
+ {n:'Tölgy',cb:.36,np:11,L:.46,a0:.8,up:1,k:.9,dd:3,sh:0,bark:['#3a2412','#6b4426','#9a6a3e'],sz:1,gr:1},
+ {n:'Nyír',cb:.3,np:14,L:.3,a0:.5,up:.5,k:.7,dd:3,sh:3,mk:1,bark:['#6e6e68','#e8e6dc','#ffffff'],sz:.95,gr:1.2},
+ {n:'Fenyő',cb:.2,np:20,L:.3,a0:1.1,up:.3,k:.5,dd:2,sh:1,ev:['#0f3d2a','#175a3a','#218050','#3aa86a'],bark:['#2e1c12','#5a3a24','#7a5232'],ub:['#8a4a22','#c0702e','#e09a52'],sz:1.05,gr:1.1},
+ {n:'Szakura',cb:.33,np:9,L:.5,a0:1,up:.8,k:1,dd:3,sh:0,sp0:['#d4688a','#ee92ae','#ffc0d0','#fff0f4'],bark:['#3a2a2a','#5c3f3f','#80585a'],sz:.9,gr:1},
+ {n:'Akác',cb:.55,np:8,L:.5,a0:.85,up:.5,k:.8,dd:3,sh:2,bark:['#2a2018','#4e3b2a','#7a6045'],sz:.95,gr:1.2},
+ {n:'Fűz',cb:.4,np:12,L:.42,a0:.6,up:.4,k:.8,dd:3,sh:3,sm:['#3d7a3a','#6fb85a','#a6dc78','#d6f5a8'],bark:['#3a3020','#6b5a38','#9a8a58'],sz:1,gr:1.3},
+ {n:'Juhar',cb:.38,np:11,L:.44,a0:.85,up:.9,k:.85,dd:3,sh:0,au:['#7a1c14','#b8301a','#e0662a','#f5b042'],bark:['#3a2a20','#6a4a36','#94704e'],sz:1,gr:1},
+ {n:'Baobab',cb:.78,np:7,L:.4,a0:.9,up:.7,k:.8,dd:2,sh:2,tw:2.4,tp:.2,sm:['#3a8a3a','#5cb04c','#8cd870','#c4f09a'],bark:['#5a4a3a','#8a7358','#b09a78'],sz:.9,gr:.6},
+ {n:'Rózsabokor',bush:1,cb:.05,np:9,L:.55,a0:.7,up:.8,k:.9,dd:2,sh:0,fl:'#e0457a',bark:['#3a2a1a','#5a3a24','#7a5232'],sz:.36,gr:3},
+ {n:'Levendula',bush:1,cb:.04,np:12,L:.4,a0:.35,up:1.4,k:.5,dd:1,sh:0,fl:'#9a6ae0',sm:['#4a7a5a','#6a9a78','#98c0a0','#c8e0d0'],bark:['#3a2a1a','#5a3a24','#7a5232'],sz:.34,gr:3},
+ {n:'Áfonya',bush:1,cb:.06,np:8,L:.5,a0:.8,up:.7,k:.9,dd:2,sh:0,fl:'#3a4ad0',bark:['#3a2a1a','#5a3a24','#7a5232'],sz:.36,gr:2.5},
+ {n:'Hortenzia',bush:1,cb:.05,np:8,L:.5,a0:.9,up:.6,k:.9,dd:2,sh:0,fl:'#6aa0f0',bark:['#3a2a1a','#5a3a24','#7a5232'],sz:.38,gr:2.5},
+ {n:'Hyperion',cb:.5,np:20,L:.16,a0:1.15,up:.35,k:.45,dd:2,sh:1,ev:['#0d3a24','#145230','#1e7242','#34a062'],bark:['#4a1c12','#7a3220','#a85238'],sz:3.1,gr:.3,tw:1.5,tp:.7},
+ {n:'Óriás mamutfenyő',cb:.55,np:14,L:.24,a0:.9,up:.5,k:.6,dd:2,sh:0,ev:['#12402a','#1a5a36','#26784a','#3e9a60'],bark:['#5a2a1a','#8a4a2e','#b8704a'],sz:2.3,gr:.35,tw:3.2,tp:.5},
+ {n:'Eukaliptusz',cb:.55,np:12,L:.3,a0:.7,up:.8,k:.6,dd:3,sh:3,sm:['#3e7a6a','#5a9a86','#86bca8','#bcdccc'],bark:['#7a7060','#c8c0a8','#eae4d0'],sz:2.7,gr:.35,tw:1.2,tp:.6},
+ {n:'Douglas-fenyő',cb:.3,np:20,L:.3,a0:1,up:.3,k:.5,dd:2,sh:1,ev:['#16452a','#1f6038','#2c8048','#4aa862'],bark:['#3a2418','#5e3a24','#84583a'],sz:2.6,gr:.4,tw:1.3,tp:.6},
+ {n:'Bükk',cb:.3,np:12,L:.44,a0:.75,up:.9,k:.85,dd:3,sh:0,au:['#6a2a10','#9a4a18','#c87a2a','#e8a848'],bark:['#6a6e70','#9a9fa0','#c4c8c6'],sz:1.05,gr:.9},
+ {n:'Gyertyán',cb:.28,np:12,L:.38,a0:.7,up:1,k:.8,dd:3,sh:0,au:['#7a6a1a','#a8901e','#d0b83a','#f0dc70'],bark:['#55595a','#868a88','#aeb2ae'],sz:.9,gr:1},
+ {n:'Kislevelű hárs',cb:.3,np:12,L:.42,a0:.7,up:1.1,k:.85,dd:3,sh:0,fl:'#f0e070',au:['#8a7a1a','#b8a02a','#dcc84a','#f4e488'],bark:['#3e3428','#6a5a48','#8e7c66'],sz:1,gr:.9},
+ {n:'Magas kőris',cb:.4,np:10,L:.42,a0:.6,up:1.2,k:.75,dd:3,sh:0,bark:['#4a4a44','#7a7a70','#a0a094'],sz:1.05,gr:1.1},
+ {n:'Fekete nyár',cb:.35,np:12,L:.5,a0:.8,up:.9,k:.9,dd:3,sh:0,au:['#7a6a1a','#b8981e','#dcc040','#f4e070'],bark:['#262018','#4a3e30','#6e604c'],sz:1.2,gr:1.3,tw:1.3},
+ {n:'Csertölgy',cb:.36,np:11,L:.44,a0:.85,up:.8,k:.95,dd:3,sh:0,au:['#5a3a1a','#7a5224','#9a6e34','#bc9050'],bark:['#1e1812','#3e3024','#5e4a36'],sz:1,gr:.9},
+ {n:'Vadcseresznye',cb:.38,np:8,L:.42,a0:.7,up:1,k:.8,dd:3,sh:0,sp0:['#d8c8cc','#eee4e6','#fbf6f7','#ffffff'],au:['#8a1c1c','#c03a24','#e0782e','#f2b04a'],bark:['#4a2224','#7a3e3a','#a86058'],sz:.9,gr:1.1},
+ {n:'Szitkai lucfenyő',cb:.14,np:24,L:.3,a0:1.15,up:.3,k:.5,dd:2,sh:1,ev:['#143a30','#1e5444','#2c705a','#4a9478'],bark:['#4a3a30','#6e5848','#927a66'],sz:2.5,gr:.35,tw:1.3,tp:.6},
+ {n:'Kauri',cb:.72,np:7,L:.42,a0:.75,up:.8,k:.8,dd:3,sh:2,sm:['#2e5a2a','#4a7a3a','#6a9a4e','#9cc070'],bark:['#6e6a5e','#9a958a','#c4beb0'],sz:1.9,gr:.4,tw:3.6,tp:.25},
+ {n:'Óriás tuja',cb:.12,np:22,L:.3,a0:1.25,up:.25,k:.55,dd:2,sh:1,ev:['#1a4a24','#26662e','#38843c','#5aa850'],bark:['#5a2a1a','#8a4a2e','#b06a46'],sz:2.2,gr:.4,tw:2.4,tp:.6},
+ {n:'Lepidodendron',lep:1,cb:.9,np:0,L:.3,a0:1,up:.5,k:.5,dd:1,sh:0,ev:['#2a4a1a','#3e6a24','#5a8c30','#86b444'],bark:['#2e3a24','#4a5a38','#6e7e52'],sz:1.9,gr:.35,tw:1,tp:.35}];
+const ASH=['#14100d','#241b15','#352a21','#52402f'],RT=new Map(),rt=t=>RT.get(t)||(RT.set(t,{bk:{},burn:0}),RT.get(t));
+let T0={wx:0,sp:0,seed:1,main:1};
+function mkBranches(){T0={wx:0,sp:0,seed:S.seed,main:1}}
+const cxOf=t=>(CX-cam+(t.wx||0))|0,wxOf=t=>t.wx||0,allTrees=()=>S.pl?[T0,...S.trees]:[];
+const smooth=t=>t*t*(3-2*t),stg=g=>g<.12?'Csíra':g<.4?'Csemete':g<.7?'Fiatal fa':g<1?'Lombosodó fa':'Kifejlett fa';
+function leafPx(x,y,d,s,c){rc(x,y,s+1,s>1?2:1,c);if(s>1)px(x+(d>0?s:0),y-1,c)}
+function seg(x0,y0,x1,y1,c,th){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))|0;for(let j=0;j<=n;j++)rc(x0+(x1-x0)*j/(n||1),y0+(y1-y0)*j/(n||1),th||1,1,c)}
+function seedling(g,hT,tx,top){const cot=g<.07?1:cl(1-(g-.07)/.05,0,1);
+ if(cot>.1){leafPx(tx-4,GY-3,-1,2,'#a8e063');leafPx(tx+1,GY-3,1,2,'#a8e063')}
+ const n=cl((g-.03)/.025,0,4)|0;
+ for(let j=0;j<n;j++){const ly=GY-4-j*3,r=j%2;if(GY-ly>hT)break;leafPx(tx+(r?2:-4),ly,r?1:-1,2,'#4caf3d');px(tx+(r?3:-3),ly,'#8bd84e')}
+ rc(tx,top-2,1,2,'#d6f78c')}
+// élethű ágrendszer: rekurzív elágazás (főág > mellékág > ág > vessző), gravitropizmus, fajonként más koronaforma
+function genSk(seed,sp){let n=0;const R=()=>hs(seed*7.13+(n++)*1.91),P2=Math.PI/2;
+ function mk(ang,len,dep){const m=Math.max(3,Math.round(len*22)),st=len/m,pts=[[0,0]],kids=[];let a=ang,x=0,y=0;
+  for(let i=0;i<m;i++){a+=(R()-.5)*.3;a+=(P2-a)*(dep?.03:.07)*sp.up;if(dep>=2&&sp.sh==3)a+=Math.cos(a)>0?-.07:.07;x+=Math.cos(a)*st;y+=Math.sin(a)*st;pts.push([x,y])}
+  if(dep<sp.dd){const kn=dep?2+(R()*2|0):3+(R()*2|0);
+   for(let j=0;j<kn;j++){const at=Math.max(2,Math.min(m,Math.round(m*(.28+.68*(j+R()*.6)/kn)))),side=(j+dep)%2?1:-1,t=Math.atan2(pts[at][1]-pts[at-1][1],pts[at][0]-pts[at-1][0]);
+    kids.push({at,n:mk(t+side*sp.k*(.7+R()*.5),len*(.6-.08*j/kn)*(.8+R()*.4),dep+1)})}}
+  return{pts,kids}}
+ const out=[];
+ for(let i=0;i<sp.np;i++){const fr=sp.sh==1?sp.cb+(1-sp.cb)*((i>>1)+.35+R()*.12)/Math.ceil(sp.np/2)*.97:sp.cb+(1-sp.cb)*(i+.3+R()*.4)/sp.np*.97,t=(fr-sp.cb)/(1-sp.cb),side=i%2?1:-1,
+  prof=sp.sh==1?.6-t*.5:sp.sh==2?.45+.55*Math.pow(t,.7):.55+.45*Math.sin(Math.PI*Math.min(1,t*1.05)),ph=sp.sh==1?1.72-t*.95+.1*R():sp.a0*(1.3-t*.8)+.2*R();
+  out.push({fr,s:side,n:mk(P2-side*ph,sp.L*prof*(.85+.3*R()),0)})}
+ return out}
+// élethű lombfolt: szabálytalan körvonal, gömbárnyékolás a fény felől, levélcsomós textúra, áttört szélek, kilógó levelek
+function clump(cx,cy,r,o,pal,sh,fq){cx|=0;cy|=0;if(r<1.2){px(cx,cy,pal[2]);px(cx-1,cy+1,pal[1]);return}
+ const ry=r*(fq||1),p1=hs(o*1.7)*6.28,p2=hs(o*2.9)*6.28,X=Math.ceil(r*1.3+1),Y=Math.ceil(ry*1.3+1),cs=r>4?2:1;
+ for(let y=-Y;y<=Y;y++)for(let x=-X;x<=X;x++){const nx=x/r,ny=y/ry,d=Math.sqrt(nx*nx+ny*ny),an=Math.atan2(ny,nx),
+   lc=hs(Math.floor((cx+x)/cs)*7.3+Math.floor((cy+y)/cs)*13.1+o*.37),e=1+.15*Math.sin(an*3+p1)+.09*Math.sin(an*5+p2)+(lc-.5)*(r>3?.32:.18);
+  if(d>e)continue;if(d>e-.2&&hs((cx+x)*3.1+(cy+y)*5.7+o)>.5)continue;
+  const nz=Math.sqrt(Math.max(0,1-d*d)),li=(-nx*.42-ny*.72+nz*.55)*.72+.3,v=cl(li+(lc-.5)*.42-sh,0,.999);
+  let c=pal[cl((v*4+(((x+y)&1)?.18:-.18))|0,0,3)];if(lc<.1&&d<e-.3)c=pal[0];
+  if(snow>.3&&ny<-.35&&li>.55&&lc>.3)c='#f2f8ff';px(cx+x,cy+y,c)}
+ if(r>2.5)for(let k=0;k<r*1.4;k++){const a=hs(o*5.1+k*1.37)*6.283,rr=1.08+hs(o+k*2.3)*.25,lx=cx+Math.cos(a)*r*rr|0,ly=cy+Math.sin(a)*ry*rr|0;
+  px(lx,ly,pal[Math.sin(a)<0?2:1]);if(k%3==0)px(lx+(Math.cos(a)>0?1:-1),ly,pal[1])}}
+// fajonként jellemző gyökérrendszer: karógyökér (tölgy, fenyő, akác), szívgyökér (nyír, juhar, szakura), tányérgyökér (fűz, baobab, mamutfenyő), bojtos (bokrok)
+// tűlevelű ágcsoport: vízszintes, a végein lecsüngő réteg, felül fénylő, alul sötét rojttal
+function spray(x,y,r,o,pal,dk){x|=0;y|=0;const w=Math.max(2,r*1.6|0),h=Math.max(1,r*.5|0),c0=dk>.5?pal[0]:pal[1];
+ for(let i=-w;i<=w;i++){const f=Math.abs(i)/w,th=Math.max(1,Math.round(h*(1-f*f*.7))),dr=Math.round(f*f*h*1.1),yy=y+dr-th+1;
+  for(let j=0;j<th;j++){const n=hs((x+i)*3.3+(yy+j)*7.1+o);px(x+i,yy+j,j==0?(n>.35?(i<0&&n>.85&&dk<.5?pal[3]:pal[2]):c0):n>.8?pal[1]:pal[0])}
+  if(hs((x+i)*1.7+o)>.45)px(x+i,yy+th,pal[0]);if(f<.6&&hs((x+i)*5.3+o)>.82)px(x+i,yy+th+1,pal[0])}}
+const RTY=['tap','heart','tap','heart','tap','flat','heart','flat','fib','fib','fib','fib','flat','flat','heart','heart','heart','heart','heart','tap','flat','tap','heart','flat','flat','flat','flat'];
+function genRoots(tr,sp,Ls,T){let n=0;const R=()=>hs(tr.seed*3.71+(n++)*.917),out=[],ty=RTY[tr.sp]||'heart',P2=Math.PI/2,asy=(R()-.5)*.5;
+ const grow=(x,y,a,len,th,ord,t0,pref,gv)=>{const st=1.2,m=Math.max(3,len/st|0),span=(1-t0)*(ord?.55:.8);let nl=(2+R()*3)*(ord?1.4:1)|0;
+  for(let i=1;i<=m;i++){a+=(R()-.5)*(ord?.55:.38);a+=(pref-a)*gv;if(y<2&&Math.sin(a)<.15)a+=.25;const nx=x+Math.cos(a)*st,ny=y+Math.sin(a)*st,f=i/m,tb=t0+f*span;
+   out.push({x0:x,y0:y,x1:nx,y1:ny,th:Math.max(1,th*(1-f*.75)),o:ord,tb});x=nx;y=ny;
+   if(ord<3&&i>m*.12&&i<m*.92&&R()<nl/m*1.15){nl--;const sd=R()<.5?-1:1,ca=a+sd*(.6+R()*.7);grow(x,y,ca,len*(.32+R()*.3),th*.55,ord+1,tb+.04,ty=='flat'&&!ord&&R()<.4?P2:ca*.7+P2*.3,.03)}}
+  if(ord>=2)for(let k=0;k<2;k++){const ha=a+(R()-.5)*2.4;out.push({x0:x,y0:y,x1:x+Math.cos(ha)*(2+R()*3),y1:y+Math.sin(ha)*(2+R()*3),th:1,o:4,tb:t0+span+.05})}};
+ if(ty=='tap'){grow(0,1,P2+(R()-.5)*.1,Ls*1.25,T,0,0,P2,.14);const k=4+(R()*3|0);for(let i=0;i<k;i++){const sd=i%2?1:-1,a=P2-sd*(.75+R()*.55)+asy;grow(sd,1,a,Ls*(.5+R()*.35)*(1+sd*asy),T*.7,0,.08+i*.05,a*.6+P2*.4,.025)}}
+ else if(ty=='heart'){const k=5+(R()*4|0);for(let i=0;i<k;i++){const a=Math.PI*(.18+.64*(i+R()*.5)/k)+asy*.3;grow((i/k-.5)*3,1,a,Ls*(.6+R()*.35),T*.85,0,i*.03,a,.035)}}
+ else if(ty=='flat'){const k=6+(R()*4|0);for(let i=0;i<k;i++){const sd=i%2?1:-1,a=P2-sd*(1.2+R()*.32);grow(sd*2,1,a,Ls*(.75+R()*.5)*(1+sd*asy),T*.85,0,i*.03,P2-sd*1.25,.05)}}
+ else{const k=10+(R()*6|0);for(let i=0;i<k;i++){const a=Math.PI*(.1+.8*i/k)+(R()-.5)*.2;grow(0,1,a,Ls*(.35+R()*.3),1.5,1,i*.02,a*.5+P2*.5,.04)}}
+ return out}
+const RCOL=[['#4a301c','#b88c5c','#d8b07a'],['#5a3c24','#c89c68','#e0bc86'],['#6a4a2e','#d6ae7a','#d6ae7a'],['#7a5a3a','#e2c28e','#e2c28e'],['#e8d4a8','#e8d4a8','#e8d4a8']];
+function drawRoots(tr,g){const R=rt(tr),sp=SP[tr.sp],uu=U*(tr.main?1+Math.min(.35,Math.max(0,S.lvl-13)*.012):.78*sp.sz),HF=3+84*uu,Ls=HF*(sp.bush?.9:.62),
+  RW=(Ls*2.2+12)|0,sh=H-GY,cx=cxOf(tr);if(cx+RW<0||cx-RW>W)return;
+ const rg=cl(.06+g*1.15,0,1),key=(rg*60|0)+','+Ls.toFixed(1)+','+sh+','+(R.burn>0?1:0);
+ if(R.rk!==key){R.rk=key;if(!R.rs||R.rL!==Ls){R.rs=genRoots(tr,sp,Ls,Math.max(2,Math.min(7,(2+5*uu)*(sp.tw||1)*.6)));R.rL=Ls}const c=R.rc||(R.rc=document.createElement('canvas'));c.width=2*RW;c.height=sh;
+  onCv(c,()=>{const vis=R.rs.filter(s=>s.tb<=rg&&s.y1<sh-2&&s.x1>-RW&&s.x1<RW);
+   for(const s of vis){if(s.o==4)continue;const t=Math.round(s.th),h=t>>1;ctx.globalAlpha=.7;rc(RW+s.x1-h-1,s.y1-h-(t>1?1:0),t+2,t+(t>1?2:1),RCOL[s.o][0])}ctx.globalAlpha=1;
+   for(const s of vis){const cc=RCOL[s.o],t=Math.round(s.th),h=t>>1,x=RW+s.x1-h,y=s.y1-h,tip=rg-s.tb<.04&&s.o<4;
+    if(s.o==4){ctx.globalAlpha=.4;px(RW+s.x1,s.y1,cc[0]);ctx.globalAlpha=1;continue}
+    rc(x,y,t,t,tip?'#f8ecc8':cc[1]);if(t>2)rc(x,y,Math.max(1,t>>1),1,cc[2])}})}
+ ctx.drawImage(R.rc,cx-RW,GY)}
+// ---- talajélet: hangyaboly, giliszták, pajorok, vakond, üregek (nyúl, borz, róka) ----
+const SD=()=>H-GY,pathPt=(P,s)=>{let L=0;const d=[];for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);d.push(l);L+=l}let r=cl(s,0,1)*L;
+ for(let i=0;i<d.length;i++){if(r<=d[i]||i==d.length-1){const f=d[i]?Math.min(1,r/d[i]):0;return[P[i][0]+(P[i+1][0]-P[i][0])*f,P[i][1]+(P[i+1][1]-P[i][1])*f,L]}r-=d[i]}return[P[0][0],P[0][1],L]};
+// hangyaboly járatrendszere (világkoordináta), kamrák a járat mentén
+const NEST=()=>{const x=Math.round(70*U),s=SD();return{x,P:[[x,GY],[x+3*U,GY+s*.12],[x-6*U,GY+s*.24],[x+2*U,GY+s*.36],[x+11*U,GY+s*.47],[x+1*U,GY+s*.58],[x-9*U,GY+s*.66]],C:[2,4,6]}};
+const MOLE=()=>{const x=Math.round(165*U),s=SD();return{x0:x-70*U,x1:x+70*U,y:wx=>GY+s*(.27+.05*Math.sin(wx*.045)+.03*Math.sin(wx*.11))}};
+const DENS=[[14,'rabbit',-245,.24,1],[17,'badger',255,.36,-1],[23,'fox',-335,.3,-1]];
+function denGeo(d){const bx=Math.round(d[2]*U),s=SD(),cx=bx+d[4]*30*U,cy=GY+s*d[3];return{bx,cx,cy,P:[[bx,GY-1],[bx+d[4]*10*U,GY+s*d[3]*.45],[bx+d[4]*20*U,GY+s*d[3]*.8],[cx,cy]]}}
+function dig(P,o,th,c){ctx.fillStyle=c;for(let i=1;i<P.length;i++){const[a,b]=[P[i-1],P[i]],n=Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1])|0);for(let j=0;j<=n;j++)ctx.fillRect(Math.round(a[0]+(b[0]-a[0])*j/n-o-th/2),Math.round(a[1]+(b[1]-a[1])*j/n-th/2),th,th)}}
+function oval(x,y,rx,ry,c){ctx.fillStyle=c;for(let j=-ry;j<=ry;j++){const w=Math.round(rx*Math.sqrt(1-(j*j)/(ry*ry+.01)));ctx.fillRect(Math.round(x-w),Math.round(y+j),2*w+1,1)}}
+function drawUnder(){const o=cam-CX,L=S.lvl,b=Math.sin(time*1.6);
+ // giliszta- és pajorjáratok
+ for(const e of ents)if(e.tr&&Math.abs(e.x-cam)<W/2+60){ctx.fillStyle='rgba(40,24,12,.45)';for(const p of e.tr)ctx.fillRect(Math.round(p[0]-o),Math.round(p[1]),2,2)}
+ if(L>=3){const N=NEST();if(Math.abs(N.x-o-CX)<W/2+60){dig(N.P,o,Math.max(2,1.6*U|0),'#2c1a0d');
+   N.C.forEach((k,i)=>{const p=N.P[k],x=p[0]-o,y=p[1];oval(x,y,7*U,3*U,'#24150a');oval(x,y+1.5*U,6*U,1.2*U,'#3a2616');for(let j=0;j<4+i;j++)px(x-4*U+hs(j*3.1+i)*8*U,y+hs(j*7.7+i)*2*U,i==1?'#f4f0e0':'#e8dcc0')});
+   const hx=N.x-o;for(let j=0;j<5*U;j++){ctx.fillStyle=j%2?'#7a5230':'#8e6438';ctx.fillRect(Math.round(hx-(5*U-j)),Math.round(GY-j*.7),Math.round((5*U-j)*2),1)}}}
+ if(L>=8){const M=MOLE();if(M.x1-o>-20&&M.x0-o<W+20){ctx.fillStyle='#2a190c';for(let wx=M.x0;wx<M.x1;wx++){const y=M.y(wx);ctx.fillRect(Math.round(wx-o),Math.round(y-1.5*U),1,Math.max(3,3*U|0))}
+   for(let k=0;k<3;k++){const wx=M.x0+(k+.5)*(M.x1-M.x0)/3,x=wx-o;for(let j=0;j<4*U;j++){ctx.fillStyle=j%2?'#5a3a20':'#6e4a2a';ctx.fillRect(Math.round(x-(4*U-j)*1.4),Math.round(GY-j*.8),Math.round((4*U-j)*2.8),1)}
+    ctx.fillStyle='#2a190c';for(let y=GY;y<M.y(wx);y++)ctx.fillRect(Math.round(x),y,2,1)}}}
+ for(const d of DENS){if(L<d[0])continue;const G=denGeo(d);if(Math.abs(G.cx-o-CX)>W/2+80&&Math.abs(G.bx-o-CX)>W/2+80)continue;
+  dig(G.P,o,Math.max(3,3.4*U|0),'#22130a');const cx=G.cx-o,cy=G.cy,rx=11*U,ry=5*U;oval(cx,cy,rx,ry,'#1e1108');oval(cx,cy+ry*.6,rx*.85,ry*.3,'#4a3a1c');
+  const hx=G.bx-o;oval(hx,GY-1,3.4*U,2*U,'#140a04');for(let j=0;j<4*U;j++){ctx.fillStyle=j%2?'#6b4a2c':'#7d5834';ctx.fillRect(Math.round(hx+d[4]*-6*U-(5*U-j)),Math.round(GY-j*.8),Math.round((5*U-j)*2),1)}
+  const s=Math.max(1,Math.round(U*.9)),R2=(ax,ay,w,h,c)=>rc(cx+ax*s,cy+ry*.5-(ay+h)*s+(ay>1?b*.4:0),w*s,h*s,c);
+  if(d[1]=='rabbit'){R2(-4,0,8,3,'#bba486');R2(-3,3,6,1,'#cdb89c');R2(3,1,3,3,'#cdb89c');R2(-1,4,4,1,'#b09878');px(cx+5*s,cy+ry*.5-3*s,'#222');R2(-5,1,1,1,'#fff')}
+  else if(d[1]=='badger'){R2(-5,0,10,3,'#5e5e5e');R2(-4,3,8,1,'#7a7a7a');R2(5,0,3,3,'#f0f0f0');R2(5,1,3,1,'#1a1a1a');px(cx+8*s,cy+ry*.5-1*s,'#222')}
+  else{R2(-5,0,10,3,'#d9772b');R2(-4,3,7,1,'#e88a3a');R2(3,0,3,3,'#e88a3a');R2(-6,0,3,2,'#c8641e');R2(-7,0,2,2,'#fff');px(cx+5*s,cy+ry*.5-2*s,'#222')}
+  if(Math.sin(time*.8+d[2])>.6){ctx.globalAlpha=.6;px(cx+rx*.3,cy-ry*.6-((time*4)%4),'#cfd8e0');ctx.globalAlpha=1}}}
+// mozgás: giliszta perisztaltikusan, kanyarogva, járatot hagyva; pajor lassan; hangyák a boly járataiban; vakond a járatában
+function moveSoil(e,dt){const top=GY+6,bot=H-5;
+ if(e.k=='worm'||e.k=='grub'){if(e.a==null){e.a=Math.random()*6.28;e.h=[];e.tr=[]}const wm=e.k=='worm',pu=Math.max(0,Math.sin(time*(wm?2.4:1)+e.ph)),sp=(wm?6:1.4)*(.15+.85*pu);
+  let sx=Math.cos(e.a),sy=Math.sin(e.a);sy+=(e.y<top+5?1:e.y>bot-5?-1:0)*dt*3;sx+=(Math.random()-.5)*dt*2.4;sy+=(Math.random()-.5)*dt*2.4+(wm&&rainI>.3&&e.y>top+10?-dt*.6:0);
+  e.a=Math.atan2(sy,sx);e.x+=Math.cos(e.a)*sp*dt;e.y=cl(e.y+Math.sin(e.a)*sp*dt,top,bot);
+  const l=e.h[0];if(!l||Math.hypot(l[0]-e.x,l[1]-e.y)>.7){e.h.unshift([e.x,e.y]);if(e.h.length>(wm?Math.round(13*U):Math.round(5*U)))e.h.pop()}
+  const t=e.tr[0];if(!t||Math.hypot(t[0]-e.x,t[1]-e.y)>1.5){e.tr.unshift([e.x,e.y]);if(e.tr.length>(wm?90:30))e.tr.pop()}return}
+ if(e.k=='ant'){const N=NEST();if(e.s==null){e.s=Math.random();e.sp=(Math.random()<.5?-1:1)*(6+Math.random()*7);e.cr=Math.random()<.35}const P=N.P,q=pathPt(P,e.s);
+  e.s+=e.sp*dt/q[2]*(.6+.4*Math.sin(time*3+e.ph));if(e.s>1||e.s<0){e.sp*=-1;e.s=cl(e.s,0,1);e.cr=Math.random()<.4}const n=pathPt(P,e.s);e.f=n[0]>=e.x?1:-1;e.x=n[0];e.y=n[1];return}
+ if(e.k=='mole'){const M=MOLE();if(e.s==null){e.s=Math.random();e.sp=.06}const pu=Math.max(0,Math.sin(time*1.3+e.ph));e.s+=e.sp*dt*pu;if(e.s>1||e.s<0){e.sp*=-1;e.s=cl(e.s,0,1)}
+  const nx=M.x0+(M.x1-M.x0)*e.s;e.f=nx>=e.x?1:-1;e.x=nx;e.y=M.y(nx)}}
+function drawSoilEnt(e){const x=e.x|0,f=e.f||1;
+ if(e.k=='worm'&&e.h){const n=e.h.length;for(let j=n-1;j>=0;j--){const p=e.h[j],sx=Math.round(p[0]-(cam-CX)),sy=Math.round(p[1]),cli=j>n*.22&&j<n*.36,
+   c=j==0?'#f7b6c0':cli?'#f2a0a8':j%2?'#d87888':'#e88a98';rc(sx,sy,cli?2:1,cli||j<n*.7?2:1,c)}return true}
+ if(e.k=='grub'&&e.h){const a=time*.8+e.ph,s=Math.max(1,Math.round(U*.8)),cx=x,cy=Math.round(e.y);for(let j=0;j<7;j++){const t=.4+j/7*4.2,r=2.4*s;rc(cx+Math.cos(t+a*.1)*r,cy+Math.sin(t+a*.1)*r,s,s,j?'#f0ead8':'#b0602a')}return true}
+ if(e.k=='ant'){const y=e.y|0;px(x,y,'#b8401e');px(x+f,y,'#c8502a');px(x+2*f,y,'#b8401e');const w=Math.sin(time*16+e.ph)>0;px(x+(w?0:f),y+1,'#2a1a1a');px(x+2*f-(w?0:f),y+1,'#2a1a1a');if(e.cr)px(x+3*f,y,'#f4f0e0');return true}
+ if(e.k=='mole'){const y=e.y|0,s=Math.max(1,Math.round(U*.8)),R2=(ax,ay,w,h,c)=>rc(x+(f>0?ax:-ax-w)*s,y+ay*s,w*s,h*s,c);R2(-4,-2,8,4,'#2e2a2c');R2(-3,-3,6,1,'#3e393c');R2(4,-1,2,2,'#e89aa6');R2(2,1,2,1,'#f0b0b8');R2(-5,0,1,1,'#e89aa6');return true}
+ return false}
+// ---- Lepidodendron (pikkelyfa): villásan (dichotóm) elágazó korona, fűszerű levelek, toboz-szerű sporangiumfüzérek ----
+function lepCrown(tr,g,tx,top,HF,pal,ts,bk,sw){const a=cl((g-.5)/.45,0,1);let n=0;const R=()=>hs(tr.seed*5.3+(n++)*1.7),tips=[];
+ const tuft=(x,y,r)=>{for(let k=0;k<9;k++){const an=-Math.PI*(.1+.8*k/8),l=r*(.7+R()*.5);seg(x,y,x+Math.cos(an)*l,y+Math.sin(an)*l*.9+l*.5,pal[(k%3)+1],1)}clump(x,y,r*.45,tr.seed+x,pal,.1,.7)};
+ if(a<=0){tuft(tx,top,(2+g*6)*ts);return}
+ const fork=(x,y,ang,len,d)=>{const ex=x+Math.sin(ang)*len,ey=y-Math.cos(ang)*len;seg(x,y,ex,ey,d<2?bk[1]:bk[2],d<1?3:d<3?2:1);
+  if(d<5&&len>1.5){const s=.5-d*.05+R()*.08;fork(ex,ey,ang-s,len*.76,d+1);fork(ex,ey,ang+s,len*.76,d+1)}else tips.push([ex,ey])};
+ fork(tx,top,(R()-.5)*.12,HF*.075*a,0);
+ tips.forEach((t,i)=>{tuft(t[0],t[1],(1.4+2.2*a)*ts);if(i%3==0&&a>.6)rc(t[0]+1,t[1]+2,1,Math.max(2,3*ts|0),'#8a7a3a')})}
+function drawTree(tr,g,ns){if(!S.pl)return;
+ const R=rt(tr),sp=SP[tr.sp],uu=U*(tr.main?1+Math.min(.35,Math.max(0,S.lvl-13)*.012):.78*sp.sz),cx=cxOf(tr),HF=3+84*uu,hT=3+g*84*uu,burn=R.burn>0,
+  pal=burn?ASH:sp.ev||(sp.sp0&&SID==0?sp.sp0:sp.au&&SID==2?sp.au:sp.sm&&SID<2?sp.sm:LEAF),L=S.lvl,lfE=burn?.15:sp.ev?1:LF*(.4+.6*S.hp/100),sw=ns?0:Math.sin(time*1.1+tr.seed)*(.5+g*2.4)*uu*wind,
+  tw=g<.12?1:sp.bush?1+(g*2|0):((2+(g*5*uu|0))*(sp.tw||1)|0),top=GY-hT,tx=cx+sw*Math.pow(hT/HF,2),fl=tr.main?cl(S.xp/need(L),0,1):.6,cf=smooth(cl(sp.sh==1?(g-.12)/.45:(g-.4)/.55,0,1))*lfE,ts=HF/87,
+  yt=g<.12?hT:Math.max(3,hT*.07),bk=burn?['#14100d','#241b15','#352a21']:sp.bark,dm=tr.main?sp.dd:Math.max(1,sp.dd-1);
+ if(g>.08){const sr=(5+g*34)*uu;ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(cx-sr|0,GY,2*sr|0,2);ctx.fillRect(cx-sr*.7|0,GY+2,1.4*sr|0,1)}
+ for(let i=0;i<hT;i++){const ox=sw*(i/HF)*(i/HF),w2=Math.max(1,Math.round(tw*(1-(sp.tp||.45)*i/hT)+(i<tw?(tw-i)>>1:0)));
+  for(let k=0;k<w2;k++){const m=k/(w2-1||1),n=hs(i*3+k*7+tr.seed);let c;
+   if(i>hT-yt&&!sp.lep)c=k%2?'#9cc55c':'#7fae4a';
+   else{c=m<.25?bk[0]:m>.75?bk[2]:bk[1];if(sp.mk&&hs(i*.37+k*3.1+tr.seed)>.9&&w2>2)c='#2a2a28';else if(hs(k*9.7+tr.seed)>.72&&m>.1&&w2>3)c=bk[0];else if(n>.88)c=bk[0];else if(n<.07)c=bk[2];if(sp.lep&&w2>2){const q=((i+k*3)%7+7)%7,r2=((i-k*3)%7+7)%7;c=q==0||r2==0?bk[0]:m>.7?bk[2]:bk[1]}if(sp.ub&&i>hT*.5&&m>.12&&g>.5)c=sp.ub[m<.35?0:m>.78?2:1];if(i==(hT-yt|0)&&w2>1)c=bk[0]}
+   rc(cx-(w2>>1)+k+ox,GY-1-i,1,1,c)}}
+ if(g<.12){seedling(g,hT,tx,top);return}if(sp.lep){lepCrown(tr,g,tx,top,HF,pal,ts,bk,sw);return}
+ const tips=[],sk=R.sk||(R.sk=genSk(tr.seed,sp));
+ const node=(n,ux,uy,sc,a,dep)=>{const P=n.pts,m=P.length-1;let x0=ux+sw*Math.pow((GY-uy)/HF,2),y0=uy;
+  for(let i=1;i<=m;i++){const qx=ux+P[i][0]*sc,qy=uy-P[i][1]*sc,h=GY-qy,x1=qx+sw*h*h/(HF*HF);
+   seg(x0,y0,x1,qy,burn?bk[1]:sp.sh==1&&cf>.1&&i>m*.2?pal[0]:i>m*.8?'#8a9a4a':bk[dep?2:1],dep==0&&i<m*.5?2:1);
+   if(snow>.25&&dep<2&&i%2==0)px(x1,qy-1,'#f4faff');if(cf<.6&&lfE>.3&&dep&&i%2==0&&sp.sh!=1)leafPx(x1,qy-1,1,1+(fl*1.5|0),pal[2]);
+   if(sp.sh==1&&i>m*.12&&(dep||i%2==0))tips.push({x:x1,y:qy,o:0,c:1});
+   for(const k of n.kids)if(k.at==i&&dep<dm){const kg=cl((a-.3)/.6,0,1);if(kg>0)node(k.n,qx,qy,HF*kg,kg,dep+1)}
+   x0=x1;y0=qy}
+  tips.push({x:x0,y:y0,o:dep>=dm||!n.kids.length?1:0,d:P[m][0]>0?1:-1})};
+ sk.forEach((p,idx)=>{const nh=HF*p.fr;if(nh>hT-4)return;const b=R.bk[idx]>0?1-.75*R.bk[idx]/100:1,a=cl((hT-nh)/(HF*.45),0,1)*b;if(a<.05)return;
+  node(p.n,cx+p.s*(tw>>1),GY-nh,HF*a,b<.6?0:a,0)});
+ if(cf>.04){const cy=GY-hT*(sp.cb+(1-sp.cb)*.55);
+  const fq=sp.sh==2?.62:sp.sh==1?.5:.88;let y0=1e9,y1=-1e9;tips.forEach(t=>{if(t.y<y0)y0=t.y;if(t.y>y1)y1=t.y});const chh=Math.max(1,y1-y0);
+  if(sp.sh==1&&cf>.15){const cb0=GY-hT*sp.cb,ht=cb0-top,rw=HF*sp.L*.4*cf;for(let y=0;y<ht;y+=2){const f=y/ht,w=rw*Math.pow(f,.85)*(.8+.3*hs(y*1.7+tr.seed)),xc=tx+sw*0;for(let x=-w;x<=w;x+=2){const n=hs((x|0)*3.7+y*1.3+tr.seed);rc(xc+x,top+y,2,2,n>.88?pal[1]:pal[0])}}}
+  if(cf>.25&&sp.sh!=1){const r=HF*.2*cf*(sp.sh==3?.75:1),sx=sw*Math.pow(hT*.7/HF,2);clump(cx+sx-r*.8,cy+r*.3,r*.7,4,pal,.3,fq);clump(cx+sx+r*.8,cy+r*.3,r*.7,5,pal,.3,fq);clump(cx+sx,cy,r,3,pal,.22,fq)}
+  tips.map((t,i)=>[t,i]).sort((a,b)=>b[0].y-a[0].y).forEach(([t,i])=>sp.sh==1?spray(t.x,t.y,(t.c?1.6+2.4*cf:2+4*cf)*ts,9+i,pal,cl((t.y-y0)/chh,0,1)):clump(t.x,t.y,t.c?(sp.sh==1?1.4+2.6*cf:1+2*cf)*ts:(1.2+(t.o?4.6:2.4)*cf)*ts,9+i,pal,cl((t.y-y0)/chh,0,1)*.28,fq));
+  if(sp.sh==3&&cf>.3){const wl=sp.n=='Fűz'?1:.45;tips.forEach((t,i)=>{if(!t.o)return;const L=(5+hs(i*3.3)*12)*ts*cf*wl*3;for(let j=0;j<L;j++)px(t.x+Math.sin(j*.25+i)*1.2+(hs(i)-.5)*4,t.y+2+j,pal[(j+i)%4==0?3:j%3?1:2])})}}
+ // rügyfakadás és hajtásnövekedés az ágvégeken
+ if(sp.sh==1){rc(tx,top-2,1,3,pal[2]);px(tx,top-3,pal[3])}
+ else tips.forEach(t=>{if(!t.o)return;
+  if(fl<.25||lfE<.3){rc(t.x,t.y-1,1,2,burn?bk[1]:'#6b3a22');px(t.x,t.y-2,fl>.12?'#b6e86a':'#c4563a')}
+  else if(!burn){const q=(fl-.25)/.75,sl=q*4*uu,d=t.d||0;seg(t.x,t.y,t.x+d*sl*.4,t.y-sl,'#9cc55c');
+   for(let j=1;j<=2;j++){const o=j%2?-1:1;leafPx(t.x+d*sl*.4*j/3+o,t.y-sl*j/3,o,1+(q*2.2|0),q<.6?'#c9f27a':'#7fcf4a')}px(t.x+d*sl*.4,t.y-sl-1,'#e3ffa0')}});
+ if(sp.fl&&SID<2)tips.forEach((t,i)=>{if(t.o)for(let j=0;j<2;j++)rc(t.x+(hs(i*5+j)-.5)*8*ts,t.y+(hs(i*9+j*3)-.5)*6*ts,2,2,sp.fl)});if(tr.main&&L>TL&&(SID==0||SID==2&&L>=12))tips.forEach((t,i)=>{if(t.o)for(let j=0;j<2;j++)rc(t.x+(hs(i*7+j)-.5)*10*ts,t.y+(hs(i*3+j*5)-.5)*8*ts,2,2,SID==2?'#e0453a':'#ffb3d1')})}
+// a másodlagos fák gyorsítótárazott sprite-ként rajzolódnak, a szél nyírással mozgatja őket
+function drawTreeC(tr,g){const R=rt(tr),sp=SP[tr.sp],uu=U*(tr.main?1+Math.min(.35,Math.max(0,S.lvl-13)*.012):.78*sp.sz),HF=3+84*uu,bw=(HF*.85+30)|0,bh=(HF*1.25+12)|0,
+ key=[snow*4|0,g*120|0,tr.main?S.lvl+':'+(S.xp/need(S.lvl)*24|0):0,SID,LF*12|0,S.hp/10|0,R.burn>0?1:0,Object.keys(R.bk).length,W,H].join();
+ R.u=fno;if(R.key!==key){R.key=key;const c2=R.cv||(R.cv=document.createElement('canvas')),c0=ctx;c2.width=2*bw;c2.height=bh+45;ctx=c2.getContext('2d');try{ctx.translate(bw-cxOf(tr),bh-GY);drawTree(tr,g,1)}finally{ctx=c0}}
+ const k=Math.sin(time*1.1+tr.seed)*(.5+g*2.4)*uu*wind/HF*.9+tnLean(tr);ctx.save();ctx.translate(cxOf(tr),GY);ctx.transform(1,0,-k,1,0,0);ctx.drawImage(R.cv,-bw,-bh);ctx.restore()}
+// ---- piac, ültetés, természeti csapások ----
+const MK=[
+ ['t','s',0,'Tölgy',60,'Hatalmas fa'],['t','s',1,'Nyír',100,'Fehér kéreg'],['t','s',2,'Fenyő',160,'Örökzöld'],['t','s',3,'Szakura',300,'Rózsaszín virágok'],['t','s',4,'Akác',220,'Ernyős korona'],['t','s',5,'Fűz',140,'Lehajló ágak'],['t','s',6,'Juhar',180,'Ősszel vörös'],['t','s',7,'Baobab',400,'Vastag törzs'],
+ ['b','s',8,'Rózsabokor',40,'Rózsaszín rózsák'],['b','s',9,'Levendula',50,'Lila virágok'],['b','s',10,'Áfonya',70,'Kék bogyók'],['b','s',11,'Hortenzia',90,'Kék virágfejek'],
+ ['d','d','hive','Méhkas',150,'Méhek, méz = érme'],['d','d','feeder','Madáretető',90,'Madarak jönnek'],['d','d','lamp','Lámpás',70,'Éjjel világít'],['d','d','fountain','Szökőkút',250,'Locsolja a talajt'],['d','d','barrel','Esővíz-hordó',100,'Gyűjti az esőt'],
+ ['p','x','fert','Trágya',50,'Azonnal növeli a fákat'],
+ ['p','p','storm','Villámhárító',80,'Kivédi a vihart'],['p','p','drought','Öntözés',80,'Kivédi az aszályt'],['p','p','frost','Fagytakaró',80,'Kivédi a fagyot'],['p','p','tornado','Szélfogó',110,'Kivédi a tornádót'],['p','p','supercell','Jégháló',110,'Kivédi a szupercellát'],['p','p','flood','Gát',100,'Kivédi az árvizet']];
+MK.push(['g','s',15,'Douglas-fenyő',600,'100 m – a Föld egyik legmagasabb fája'],['g','s',14,'Eukaliptusz',900,'100 m – a legmagasabb virágzó fa'],['g','s',13,'Óriás mamutfenyő',1400,'84 m – a legnagyobb térfogatú fa'],['g','s',12,'Hyperion',2000,'115 m – a világ legmagasabb fája']);
+MK.push(['h','s',16,'Bükk',90,'Sima szürke kéreg, ősszel rézvörös'],['h','s',17,'Gyertyán',80,'Hazánk gyakori erdei fája'],['h','s',18,'Kislevelű hárs',110,'Illatos, méhcsalogató virágok'],['h','s',19,'Magas kőris',100,'Ligeterdők sudár fája'],['h','s',20,'Fekete nyár',120,'Ártéri óriás, gyorsan nő'],['h','s',21,'Csertölgy',110,'Rücskös, mélyen barázdált kéreg'],['h','s',22,'Vadcseresznye',130,'Tavasszal fehér virágfelhő'],
+ ['g','s',23,'Szitkai lucfenyő',1100,'96 m – a legmagasabb lucfenyő'],['g','s',25,'Óriás tuja',1300,'70 m – vörös, rostos kérgű cédrus'],['g','s',24,'Kauri',1700,'51 m – hatalmas, ágtalan törzs'],
+ ['o','s',26,'Lepidodendron',3500,'Pikkelyfa: 40 m magas, 300 millió éves, a karbon kori kőszénerdők óriása, a dinoszauruszok előtt élt']);
+const LV={15:12,14:16,13:22,12:30,23:20,25:24,24:28,26:35};
+const INT=[{n:'Gyenge',d:.6,r:.7,t:.8},{n:'Közepes',d:1,r:1,t:1},{n:'Erős',d:1.6,r:1.8,t:1.25}];
+// ===== CSAPÁS-BEÁLLÍTÁSOK: itt egyszerűen testreszabhatod őket =====
+// nm: név · e: ikon · t: időtartam (mp) · d: sebzés/mp az erdő egészségére · a többi csapás-specifikus
+// (strike: villámgyakoriság, hail: jégszem/mp, tornado: tornádó esélye, speed: sebesség, r: sugár, cnt: darabszám, hp: tűzfront élete, h: árvízszint, up: kitépheti a kisebb fákat)
+const DZ={
+ storm:{nm:'Vihar',e:'⛈',t:30,d:2.2,strike:.22},
+ supercell:{nm:'Szupercella',e:'🌩',t:45,d:1.8,hail:14,strike:.45,tornado:.5},
+ tornado:{nm:'Tornádó',e:'🌪',t:40,d:14,speed:16,r:34,up:1},
+ fire:{nm:'Erdőtűz',e:'🔥',t:35,d:14,cnt:4,speed:7,hp:4},
+ flood:{nm:'Árvíz',e:'🌊',t:40,d:1.6,h:22},
+ drought:{nm:'Aszály',e:'☀',t:45,d:2.6},
+ frost:{nm:'Fagy',e:'❄',t:40,d:1.5},
+ locust:{nm:'Sáskajárás',e:'🦗',t:30,d:.15,cnt:40}},
+ dmg=()=>1/(1+S.lvl*.06),coin=n=>{S.c=(S.c||0)+n};
+let fno=0,sel=null,dz=null,dzCool=0,wind=1,flash=0,bolt=null,fires=[],lo=[],tn=null,fd=null,scorch=[],autoT=150,snow=0,TEMP=15,skyKey='',ptr=null,camV=0,camT=null,rainAcc=0,skyC,hillA,hillB,soilC,cbC,tab='t',cnT='',lvT='',fwT='';
+const TS=512,TB=[12,25,10,-4],DN={hive:'Méhkas',feeder:'Madáretető',lamp:'Lámpás',fountain:'Szökőkút',barrel:'Esővíz-hordó'},EM={storm:'⚡',drought:'💧',frost:'🔥',tornado:'🌪',supercell:'🌩',flood:'🌊',fert:'🌱'},
+ TABS=[['t','🌳','Fák'],['h','🍂','Hazai'],['g','🌲','Óriások'],['o','🦕','Ősidők'],['b','🌿','Bokrok'],['d','✨','Díszek'],['p','🛡','Védelem']],CBP=['#262c38','#454e60','#7a8499','#c3cbd8'],TH={},
+ PXo=()=>-Math.round(150*U),gmul=()=>.4+.6*cl(1-Math.abs(TEMP-18)/32,0,1);
+const onCv=(c,fn)=>{const c0=ctx;ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;try{fn()}finally{ctx=c0}},
+ tile=(c,off,y)=>{let x=-(((off%TS)+TS)%TS)|0;for(;x<W;x+=TS)ctx.drawImage(c,x,y)};
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+// pixelművészeti ég: korlátozott színsávok Bayer-raszterezéssel, éjjel Tejút és színes csillagok
+function renderSky(dayf,warm){const g=skyC.getContext('2d'),id=g.createImageData(W,GY),d=id.data,N=18,nt=cl(1-dayf/.55,0,1),pal=[];
+ for(let i=0;i<=N;i++)pal.push(skyAt(i/N,dayf,warm));
+ for(let y=0;y<GY;y++){const b=y/GY*N,b0=b|0,fr=b-b0,A=pal[b0],B=pal[Math.min(N,b0+1)];
+  for(let x=0;x<W;x++){let c=fr>BAY[(y&3)*4+(x&3)]?B:A,r=c[0],gg=c[1],bb=c[2];
+   if(nt>0){const u=(x/W-.15)*1.1-(y/GY)*.9,mw=Math.exp(-u*u*28)*(.55+.45*hs(((x>>1)*5.1+(y>>1)*9.7)|0))*nt*(1-y/GY*.6);
+    if(mw>BAY[(y&3)*4+(x&3)]*.9){r+=26*mw;gg+=24*mw;bb+=40*mw}const sr=hs(x*12.9898+y*78.233);
+    if(sr>.9985-mw*.004){const k=hs(x+y*3.3),t=nt*(.5+k*.5);r+=((k<.2?255:235)-r)*t;gg+=(240-gg)*t;bb+=((k>.8?255:215)-bb)*t}}
+   const o=(y*W+x)*4;d[o]=r;d[o+1]=gg;d[o+2]=bb;d[o+3]=255}}
+ g.putImageData(id,0,0)}
+function renderHills(dayf){const hh=hillA.height,f1=x=>hh*.55+Math.sin(x*6.2832*2/TS+2)*hh*.2+Math.sin(x*6.2832*7/TS)*hh*.07,f2=x=>hh*.4+Math.sin(x*6.2832*3/TS+3)*hh*.16+Math.sin(x*6.2832*11/TS)*hh*.05,sn=snow*.55,W9=[235,242,250],cc=(a,b)=>rgb(lA(lA(a,b,dayf),W9,sn));
+ onCv(hillA,()=>{ctx.clearRect(0,0,TS,hh);ctx.fillStyle=cc([16,28,48],[110,150,170]);for(let x=0;x<TS;x++)ctx.fillRect(x,hh-f1(x),1,f1(x));for(let i=0;i<24;i++){const x=hs(i*3.3)*TS|0,r=4+(hs(i)*5|0);disc(x,hh-f1(x)-r+2|0,r,cc([14,40,34],[60,120,90]))}});
+ onCv(hillB,()=>{ctx.clearRect(0,0,TS,hh);for(let x=0;x<TS;x++){const h=f2(x);ctx.fillStyle=cc([20,50,38],[70,150,80]);ctx.fillRect(x,hh-h,1,h);ctx.fillStyle=cc([40,80,50],[120,190,100]);ctx.fillRect(x,hh-h,1,1)}for(let i=0;i<16;i++){const x=hs(i*5.1+9)*TS|0,r=5+(hs(i+3)*5|0);disc(x,hh-f2(x)-r+3|0,r,cc([22,58,40],[80,160,90]))}})}
+function drawDeco(d){const x=cxOf(d),s=d.s||Math.max(1,Math.round(U*.9)),k=d.t,R=(ax,ay,w,h,c)=>rc(x+ax*s,GY-(ay+h)*s,w*s,h*s,c);
+ if(k=='hive'){R(-5,0,10,2,'#6b4426');R(-5,2,10,8,'#e0a830');R(-5,4,10,1,'#b07818');R(-5,7,10,1,'#b07818');R(-6,10,12,2,'#8a5a2a');R(-1,3,2,3,'#3a2a14');
+  for(let i=0;i<3;i++){const a=time*2+i*2.1+d.wx,bx=x+Math.cos(a)*9*s,by=GY-8*s+Math.sin(a*1.3)*5*s;px(bx,by,'#ffd23f');px(bx+1,by,'#222')}}
+ else if(k=='feeder'){R(-1,0,2,18,'#6b4426');R(-7,18,14,2,'#8a5a2a');R(-6,20,12,1,'#d8c070');R(-8,21,16,2,'#b05a2a');R(-2,23,4,2,'#b05a2a');if(Math.sin(time*.7+d.wx)>0){R(3,21,3,2,'#c44a3a');R(5,23,1,1,'#222')}}
+ else if(k=='lamp'){R(-1,0,2,22,'#2a2a34');R(-4,22,8,6,'#ffe27a');R(-5,28,10,2,'#2a2a34');R(-2,24,4,2,'#fff7c8')}
+ else if(k=='fountain'){R(-10,0,20,4,'#8a8f9a');R(-8,4,16,2,'#5aa9e6');R(-2,6,4,6,'#8a8f9a');R(-3,12,6,2,'#8a8f9a');for(let i=0;i<5;i++)px(x+(i-2)*s,GY-(14+Math.abs(Math.sin(time*6+i))*5)*s,'#cfeeff')}
+ else if(k=='barrel'){R(-5,0,10,12,'#8a5a2a');R(-5,3,10,1,'#4a3018');R(-5,8,10,1,'#4a3018');R(-5,11,10,1,'#5aa9e6')}}
+function thumb(m){const key=m[1]+m[2];if(TH[key])return TH[key];const c=document.createElement('canvas');c.width=c.height=96;
+ const c0=ctx,sv=[GY,CX,cam,U,W,H,SID,LF,snow,LEAF,S.pl];ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;
+ try{ctx.fillStyle='#8fd0f0';ctx.fillRect(0,0,96,96);ctx.fillStyle='#cfeefc';ctx.fillRect(0,42,96,32);ctx.fillStyle='#4caf3d';ctx.fillRect(0,84,96,12);ctx.fillStyle='#2f7d32';ctx.fillRect(0,84,96,2);ctx.fillStyle='#6b4426';ctx.fillRect(0,91,96,5);
+  GY=86;CX=48;cam=0;W=96;H=96;LF=1;snow=0;LEAF=PAL[1][0];S.pl=1;
+  if(m[1]=='s'){const sp=SP[m[2]];U=sp.bush?2.2:Math.min(.95,.74/(.78*sp.sz));SID=m[2]==3?0:m[2]==6?2:1;drawTree({wx:0,sp:m[2],seed:7,main:0},1,1)}else{U=1;SID=1;drawDeco({t:m[2],wx:0,s:3})}}catch(e){}
+ finally{[GY,CX,cam,U,W,H,SID,LF,snow,LEAF,S.pl]=sv;ctx=c0}
+ return TH[key]=c.toDataURL()}
+function renderInv(){let h='';SP.forEach((p,i)=>{if(S.inv.s[i]>0)h+='<button class="ch'+(sel&&sel.t=='s'&&sel.i==i?' on':'')+'" data-t="s" data-i="'+i+'">'+(p.bush?'🌿 ':'🌰 ')+p.n+' ×'+S.inv.s[i]+'</button>'});
+ for(const k in DN)if(S.inv.d[k]>0)h+='<button class="ch'+(sel&&sel.t=='d'&&sel.i==k?' on':'')+'" data-t="d" data-i="'+k+'">📦 '+DN[k]+' ×'+S.inv.d[k]+'</button>';$('inv').innerHTML=h}
+const have=m=>m[1]=='s'?S.inv.s[m[2]]:m[1]=='d'?S.inv.d[m[2]]:m[1]=='p'?S.inv.p[m[2]]:0;
+function renderMk(){$('mc').textContent='🪙 '+(S.c|0);$('mt').innerHTML=TABS.map(t=>'<button class="tb'+(t[0]==tab?' on':'')+'" data-tab="'+t[0]+'"><span>'+t[1]+'</span>'+t[2]+'</button>').join('');
+ $('ml').innerHTML=MK.map((m,i)=>{if(m[0]!=tab)return'';const lv=LV[m[2]]||0,lk=S.lvl<lv;
+  return'<button class="cd'+(S.c<m[4]||lk?' no':'')+(lk?' lk':'')+'" data-i="'+i+'">'+(m[1]=='s'||m[1]=='d'?'<img src="'+thumb(m)+'" alt="">':'<span class="em">'+EM[m[2]]+'</span>')+'<b>'+m[3]+'</b><small>'+m[5]+'</small><em>'+(have(m)?'nálad: '+have(m):'')+'</em><u>'+(lk?'🔒 '+lv+'. szint':m[4]+' 🪙')+'</u></button>'}).join('')}
+function showMk(){paused=true;ptr=null;renderMk();$('mk').classList.remove('hide')}
+function chime(){if(!AC||muted)return;const t=AC.currentTime;[76,81,88].forEach((m,i)=>note(m,t+i*.07,.5,'square',.025,.01))}
+function buy(i){const m=MK[i];if((LV[m[2]]||0)>S.lvl){toast('Ez a '+LV[m[2]]+'. szinttől érhető el');return}if(S.c<m[4]){toast('Még '+Math.ceil(m[4]-S.c)+' érme kell');return}S.c-=m[4];
+ if(m[1]=='s')S.inv.s[m[2]]++;else if(m[1]=='d')S.inv.d[m[2]]++;else if(m[1]=='p')S.inv.p[m[2]]++;else{gain(8+S.lvl);S.trees.forEach(t=>t.g=Math.min(1,t.g+.06));toast('A trágya hatott! 🌱')}
+ chime();renderInv();renderMk();save()}
+function plant(x){if(!sel)return;const wx=Math.round(x+cam-CX),isD=sel.t=='d',sp=isD?null:SP[sel.i],big=!isD&&!sp.bush;
+ for(const o of [...allTrees(),...S.dec]){const ob=o.sp!=null&&!SP[o.sp].bush;if(Math.abs(wxOf(o)-wx)<(big&&ob?46*((sp.sz>1.5||SP[o.sp].sz>1.5)?1.6:1):18))return toast('Túl közel van egy másik növényhez')}
+ if(S.trees.length+S.dec.length>=300)return toast('Tele van a kert');
+ if(isD){S.dec.push({t:sel.i,wx});S.inv.d[sel.i]--;toast(DN[sel.i]+' elhelyezve');if(S.inv.d[sel.i]<=0)sel=null}
+ else{S.trees.push({wx,sp:sel.i,g:0,seed:1+Math.random()*900|0});S.inv.s[sel.i]--;toast(sp.n+' elültetve');if(S.inv.s[sel.i]<=0)sel=null}
+ renderInv();for(let j=0;j<8;j++)parts.push({k:'s',x:x,y:GY-1,vx:(Math.random()-.5)*40,vy:-30-Math.random()*20,l:.5,c:'#6b4426'});save()}
+function mkCb(){const w=Math.min(W*.95|0,320),h=(GY*.5)|0,c=document.createElement('canvas');c.width=w;c.height=h;const c0=ctx;ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;const bx=w/2,by=h-6;
+ for(let k=0;k<16;k++){const t=k/15,y=by-t*h*.78,r=w*.17*(1-t*.3)+hs(k)*6,x=bx+(hs(k*3.1)-.5)*w*.14*(1-t*.6);blob(x,y,r,k,CBP)}
+ for(let k=0;k<12;k++){const u=k/11,x=bx+(u-.5)*w*.96,r=9+hs(k*7)*7+Math.sin(u*Math.PI)*9;blob(x,h*.14+hs(k)*7,r,90+k,CBP)}
+ ctx.fillStyle='#1b2029';ctx.fillRect(w*.1,h-12,w*.8,10);ctx=c0;return c}
+function spawnTn(c,I){const ts=allTrees(),b=wxOf(ts[Math.random()*ts.length|0]||T0),d=Math.random()<.5?1:-1;camT=b;tn={x:b-d*(W/2+c.r*U*.6),b,dir:d,v:c.speed*(.8+.3*I.d),r:c.r*U*.55*(.8+.2*I.d),I}}
+function startDz(k,auto){if(dz)return auto?0:toast('Már zajlik egy csapás');if(dzCool>0)return auto?0:toast('Várj még '+(dzCool|0)+' mp-et');
+ const c=DZ[k],I=INT[S.cfg[k]]||INT[1];
+ if(S.inv.p[k]>0){S.inv.p[k]--;coin(5);toast('A védelem kivédte: '+c.nm+' (+5 🪙)');save();return}
+ dz={k,T:c.t*I.t,t:c.t*I.t,win:0,hit:0,I,tr:0};toast(c.e+' '+c.nm+' kezdődik! ('+I.n+')');
+ if(k=='fire'){fires=[];const n=Math.round(c.cnt*I.d),ts=allTrees(),b=wxOf(ts[Math.random()*ts.length|0]||T0);camT=b;for(let i=0;i<n;i++)fires.push({x:b+(i%2?1:-1)*(W*.42+(i>>1)*W*.1),hp:c.hp,v:c.speed*(.8+.3*I.d)})}
+ if(k=='locust'){lo=[];const n=Math.round(c.cnt*I.d);for(let i=0;i<n;i++)lo.push({x:Math.random()*W,y:-10-Math.random()*60,vx:0,vy:0,ph:Math.random()*9})}
+ if(k=='tornado')spawnTn(c,I);if(k=='storm'||k=='supercell'||k=='tornado'||k=='drought')rb=0;if(k=='storm'||k=='supercell'||k=='tornado')clouds.forEach(q=>{q.life=Math.min(q.life,q.age+8)});
+ if(k=='flood')fd={h:0,max:c.h*U*I.d*.9}}
+function strike(){const ts0=allTrees(),ts=ts0.filter(t=>Math.abs(cxOf(t)-CX)<W*.7),t=(ts.length?ts:ts0)[Math.random()*(ts.length||ts0.length)|0],R=rt(t);R.burn=8;R.bk[Math.random()*SP[t.sp].np|0]=100;S.hp-=8*dmg();flash=.8;thunder(.05);bolt={x:cxOf(t),t:.3,s:Math.random()*99,top:stBase()*1.05};sparkle(cxOf(t),GY-60,10,'#ffe27a')}
+function hailHit(p){p.l=0;for(let j=0;j<2;j++)parts.push({k:'z',x:p.x,y:GY-1,vx:(Math.random()-.5)*40,vy:-30-Math.random()*30,l:.4,c:'#e8f4ff'});if(dz&&dz.I&&allTrees().some(t=>Math.abs(cxOf(t)-p.x)<60))S.hp-=.3*dmg()*dz.I.d}
+function endDz(){const L=S.lvl,c=Math.round((12+L*3+(dz.win?10+L*2:0))*dz.I.r);coin(c);
+ if(dz.k=='flood'){S.wat=3;gain(2+L*.5);toast('Az árvíz tápanyagot hagyott a talajban. +'+c+' 🪙')}else toast((dz.win?'Sikeres védekezés! ':'Túlélted a csapást. ')+'+'+c+' 🪙');
+ dz=null;dzCool=20;fires=[];lo=[];fd=null;save()}
+function updateDz(dt){const m=dmg()*(dz?dz.I.d:1);if(dzCool>0)dzCool-=dt;
+ wind+=((dz&&(dz.k=='storm'||dz.k=='supercell')?3.2:tn?6:WX.wf)-wind)*Math.min(1,dt*1.5);if(flash>0)flash=Math.max(0,flash-dt*.9);if(bolt&&(bolt.t-=dt)<=0)bolt=null;
+ if(scorch.length){scorch.forEach(q=>q.t-=dt);scorch=scorch.filter(q=>q.t>0)}
+ for(const tr of allTrees()){const R=rt(tr);if(R.burn>0){R.burn-=dt;if(Math.random()<dt*3)smoke(cxOf(tr)+(Math.random()-.5)*30,GY-40*U-Math.random()*40,14*U,1);if(Math.random()<dt*25)parts.push({k:'z',x:cxOf(tr)+(Math.random()-.5)*60,y:GY-20-Math.random()*90,vx:0,vy:-25,l:.8,g:1,c:['#ff9a2a','#ffd23f','#d6401a'][Math.random()*3|0]})}for(const i in R.bk){R.bk[i]-=dt*.8;if(R.bk[i]<=0)delete R.bk[i]}}
+ S.trees.forEach(t=>{const sp=SP[t.sp];if(t.g<1)t.g=Math.min(1,t.g+dt*.0006*(sp.gr||1)*gmul()*(S.wat>.1?1:.3)*S.hp/100);else if(!sp.bush)coin(.04*dt)});
+ S.dec.forEach(d=>{if(d.t=='hive')coin(.06*dt);else if(d.t=='feeder')coin(.02*dt);else if(d.t=='fountain')S.wat=Math.min(3,S.wat+.03*dt);else if(d.t=='barrel'&&(ev||dz&&(dz.k=='storm'||dz.k=='supercell')))S.wat=Math.min(3,S.wat+.1*dt);else if(d.t=='lamp')S.hp=Math.min(100,S.hp+.1*dt)});
+ snow+=(((SID==3&&TEMP<1)||(dz&&dz.k=='frost')?1:0)-snow)*dt*(SID==3||dz&&dz.k=='frost'?.015:.04);
+ if(tn){const c=DZ.tornado,m2=dmg()*tn.I.d;tn.x+=tn.dir*tn.v*dt+Math.sin(time*1.7)*4*dt;
+  for(const tr of allTrees()){const d=Math.abs(wxOf(tr)-tn.x);if(d<tn.r){S.hp-=c.d*m2*dt*.5;const R=rt(tr);if(Math.random()<dt*3)R.bk[Math.random()*SP[tr.sp].np|0]=100;
+   if(!tr.main&&c.up&&tn.I.d>1.3&&d<tn.r*.6&&((tr.hold=(tr.hold||0)+dt)>1)){S.trees.splice(S.trees.indexOf(tr),1);if(dz)dz.hit=1;toast('A tornádó kitépett egy fát!')}}}
+  updTornado(dt);
+  if((tn.x-tn.b)*tn.dir>W/2+tn.r*2.5)tn=null}
+ if(S.cfg.auto&&!dz&&dzCool<=0&&S.lvl>=3){autoT-=dt;if(autoT<=0){autoT=(S.cfg.auto==1?240:100)*(.7+Math.random()*.6);const ks=Object.keys(DZ);startDz(ks[Math.random()*ks.length|0],1)}}
+ if(!dz){if(S.hp<100&&S.wat>.15)S.hp=Math.min(100,S.hp+.6*dt);return}
+ dz.t-=dt;const k=dz.k,c=DZ[k];
+ if(k=='storm'){S.hp-=c.d*m*dt;if(Math.random()<dt*8)parts.push({k:'z',x:WX.dir>0?-2:W+2,y:GY*.3+Math.random()*GY*.65,vx:WX.dir*(110+Math.random()*80),vy:(Math.random()-.3)*40,l:W/110,c:['#4caf3d','#2f7d32','#8a6a3a'][Math.random()*3|0]});for(let i=0;i<4;i++)precip(Math.random()*W*1.3-W*.15*WX.dir,stBase(),'h');if(Math.random()<dt*c.strike*dz.I.d)strike()}
+ else if(k=='supercell'){S.hp-=c.d*m*dt;for(let i=0;i<5;i++)precip(Math.random()*W*1.3-W*.15*WX.dir,stBase(),'h');
+  if(Math.random()<c.hail*dz.I.d*dt)parts.push({k:'h',x:Math.random()*W,y:stBase(),vx:WX.dir*wind*20,vy:330,l:3});
+  if(Math.random()<dt*c.strike*(.5+dz.I.d))strike();
+  if(!dz.tr&&dz.t<dz.T*.55){dz.tr=1;if(!tn&&Math.random()<c.tornado*(dz.I.d>1?1.4:.8)){spawnTn(DZ.tornado,dz.I);toast('Tornádó csap le a szupercellából!')}}}
+ else if(k=='tornado'){if(!tn){dz.t=0;dz.win=dz.hit?0:1}}
+ else if(k=='flood'){const p=1-dz.t/dz.T,e=p<.3?p/.3:p<.7?1:(1-p)/.3;fd.h=fd.max*Math.max(0,e);S.hp-=c.d*m*dt*Math.max(0,e);S.wat=Math.min(3,S.wat+.3*dt)}
+ else if(k=='drought'){S.wat=Math.max(0,S.wat-.12*dt);if(S.wat<.08)S.hp-=c.d*m*dt}
+ else if(k=='frost'){S.hp-=c.d*m*dt;if(Math.random()<dt*12)parts.push({k:'z',x:Math.random()*W,y:-2,vx:-6,vy:20,l:12,c:'#e8f4ff'})}
+ else if(k=='fire'){const ts=allTrees();for(const f of fires){const n=ts.reduce((a,t)=>Math.abs(wxOf(t)-f.x)<Math.abs(wxOf(a)-f.x)?t:a,ts[0]),d=wxOf(n)-f.x;f.x+=Math.sign(d)*f.v*dt;if(Math.abs(d)<24){rt(n).burn=10;S.hp-=c.d*m;f.hp=0;dz.hit=1;toast('Tűz érte a fát!')}}
+  if(scorch.length<300&&Math.random()<dt*5)fires.forEach(f=>scorch.push({x:f.x,t:70}));
+  fires=fires.filter(f=>f.hp>0);if(!fires.length){dz.t=0;dz.win=dz.hit?0:1}if(Math.random()<dt*10)fires.forEach(f=>{const sx=f.x-cam+CX;parts.push({k:'z',g:1,x:sx,y:GY-8,vx:0,vy:-22,l:.9,c:'#ff9a2a'});smoke(sx,GY-10,10*U,1)})}
+ else if(k=='locust'){const cy=GY-(3+84*U)*.6;for(const l of lo){l.vx+=((CX-l.x)*.8+(Math.random()-.5)*160)*dt;l.vy+=((cy-l.y)*.8+(Math.random()-.5)*160)*dt;l.vx*=.97;l.vy*=.97;l.x+=l.vx*dt;l.y+=l.vy*dt;if(Math.abs(l.x-CX)<70&&Math.abs(l.y-cy)<60)S.hp-=c.d*m*dt}
+  if(!lo.length){dz.t=0;dz.win=1}}
+ S.hp=Math.max(8,S.hp);if(dz.t<=0)endDz()}
+// cumulonimbus (üllő alakú zivatarfelhő) az égen, a talaj mögött
+function drawDzSky(){if(!dz||(dz.k!='supercell'&&dz.k!='storm'))return;const a=Math.min(1,(dz.T-dz.t)/4,dz.t/4);if(!cbC)cbC=mkCb();const w=cbC.width,h=cbC.height,sup=dz.k=='supercell',bx=tn?tn.x-cam+CX:CX+Math.sin(time*.08)*W*.08,by=(sup?GY*.04:GY*.1)|0;
+ ctx.fillStyle='rgba(22,28,42,'+a*.5+')';ctx.fillRect(0,0,W,by+h*.6);ctx.globalAlpha=a*(sup?1:.85);ctx.drawImage(cbC,(bx-w/2)|0,by);
+ ctx.fillStyle='#3a4352';for(let x=bx-w*.4;x<bx+w*.4;x+=4)ctx.fillRect(x|0,by+h-3,3,3+hs(x*.13+(time*1.5|0))*7);
+ ctx.fillStyle='rgba(150,170,190,.16)';ctx.fillRect(bx-w*.4|0,by+h+4,w*.8|0,GY-by-h-4);
+ if(sup)for(let i=0;i<40;i++){const t=i/40,an=time*.6+i*.5;px(bx+Math.cos(an)*w*.38*t,by+h-10+Math.sin(an)*5*t,'#9db0a8')}
+ if(flash>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(200,210,255,'+flash*.35+')';ctx.fillRect(bx-w*.35|0,by+h*.15|0,w*.7|0,h*.7|0);ctx.globalCompositeOperation='source-over'}
+ ctx.globalAlpha=1}
+// ===== természeti csapások: újradolgozott látvány =====
+const dzA=()=>dz?Math.min(1,(dz.T-dz.t)/4,dz.t/4):0;
+let SMK=null;const smkSpr=()=>{if(SMK)return SMK;const k=document.createElement('canvas');k.width=k.height=32;const g=k.getContext('2d'),r=g.createRadialGradient(16,16,0,16,16,16);
+ r.addColorStop(0,'rgba(70,64,60,.9)');r.addColorStop(.55,'rgba(60,56,54,.45)');r.addColorStop(1,'rgba(50,48,48,0)');g.fillStyle=r;g.fillRect(0,0,32,32);return SMK=k};
+function smoke(x,y,s,dark){parts.push({k:'sm',x,y,vx:WX.dir*wind*6+(Math.random()-.5)*6,vy:-10-Math.random()*10,l:5+Math.random()*3,L:8,s:s*(.8+Math.random()*.4),d:dark?1:0})}
+// --- tornádó: a képernyő tetejétől a talajig érő, forgó, kötélszerűen hajló tölcsér, falfelhő, porfelhő, keringő törmelék ---
+const TNC=[[52,56,64],[150,154,162]];
+function tnGeo(){const cx0=tn.x-cam+CX,Rt=Math.max(W*.17,tn.r*2.2),Rb=Math.max(3,tn.r*.22),top=GY*.1,lag=-tn.dir*W*.07;
+ return{cx0,Rt,Rb,top,X:y=>{const t=cl((y-top)/(GY-top),0,1);return cx0+lag*(1-t)*(1-t)+Math.sin(t*3.6+time*.8)*Rt*.16*t*(1-t)*3},R:y=>{const t=cl((y-top)/(GY-top),0,1);return Rb+(Rt-Rb)*Math.pow(1-t,2.2)}}}
+// gomolygó felhőpamacs-sprite-ok (pixeles, dithered szél): szürke felhő és barnás por, 5 árnyalat
+let PUF=null;const PUFC=[[34,30,38],[58,52,60],[92,84,88],[136,124,116],[184,168,148]],PUFB=[[58,42,30],[92,70,50],[130,100,72],[168,136,100],[202,174,134]];
+function pufSpr(){if(PUF)return PUF;PUF=[];[PUFC,PUFB].forEach(P=>{for(let s=0;s<5;s++)for(let v=0;v<2;v++){const c=document.createElement('canvas');c.width=24;c.height=14;const g=c.getContext('2d');
+ for(let y=0;y<14;y++)for(let x=0;x<24;x++){const nx=(x-11.5)/11.5,ny=(y-6.5)/6.5,n=hs(x*3.1+y*7.7+v*13+s*1.7);if(nx*nx+ny*ny>1-n*.38)continue;
+  const k=ny>.25&&n>.35?Math.max(0,s-1):ny<-.35&&n>.65?Math.min(4,s+1):s;g.fillStyle=rgb(P[k]);g.fillRect(x,y,1,1)}PUF.push(c)}});return PUF}
+const puf=(b,s,v)=>pufSpr()[(b*5+cl(s|0,0,4))*2+v];
+// --- vihar / szupercella: gomolygó, többszintes polcfelhő (shelf cloud), sötétedő ég, esőfüggönyök a felhőalapból, száguldó foszlányok, villámfény a felhőkben ---
+const stBase=()=>GY*(dz&&dz.k=='supercell'?.2:.24);
+function drawStormSky(){if(!tn&&(!dz||(dz.k!='storm'&&dz.k!='supercell')))return;const a=tn?Math.max(dzA(),Math.min(1,(tn.age||0)/3)):dzA(),sup=tn||dz.k=='supercell',cb=stBase(),fl=Math.min(1,flash)*.25;
+ const g=ctx.createLinearGradient(0,0,0,GY);g.addColorStop(0,'rgba(12,14,22,'+.85*a+')');g.addColorStop(.5,'rgba(22,28,40,'+.78*a+')');g.addColorStop(1,'rgba(40,48,58,'+.3*a+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,GY);
+ if(sup){ctx.fillStyle='rgba(40,84,72,'+.2*a+')';ctx.fillRect(0,GY*.3,W,GY*.7)}
+ ctx.globalAlpha=a;ctx.fillStyle='#16151c';ctx.fillRect(0,0,W,cb*.55|0);
+ // esőfüggönyök a felhőalaptól a talajig, a széllel dőlve
+ for(let i=0;i<7;i++){const sp=W*1.5,x=((i*W*.23+time*WX.dir*wind*9-cam*.4)%sp+sp)%sp-W*.25,w=W*(.06+hs(i)*.1),sl=WX.dir*wind*.22;
+  ctx.fillStyle='rgba(120,135,158,'+(.1+.08*hs(i*3))*a+')';for(let y=cb;y<GY;y+=3)ctx.fillRect(x+(y-cb)*sl|0,y|0,w|0,3)}
+ // három szintű, gomolygó felhőalap: hátul sötét, elöl alacsonyabb, világosabb peremű polcfelhő
+ const t3=[[cb*.42,.35,0,52,.6],[cb*.72,.6,1,60,.8],[cb*.98,.95,2,46,1]];
+ for(const[yy,par,tier,ww,sc]of t3){const step=ww*.55*Math.max(1,U*.8),n=Math.ceil(W/step)+3,off=((cam*par+time*WX.dir*wind*(2+tier*3))%step+step)%step;
+  for(let i=-1;i<n;i++){const k=Math.floor((cam*par+time*WX.dir*wind*(2+tier*3))/step)+i,x=i*step-off+step*.5,bl=Math.sin(time*.7+k*1.7)*.12,w=ww*Math.max(1,U*.8)*(1+bl+hs(k*3.3+tier)*.4)*sc,h=w*(.42+hs(k*5+tier)*.12),
+   y=yy+Math.sin(time*.5+k)*2+(hs(k*7+tier)-.5)*8,sh=tier*.55+(fl>0?fl*2.4:0)+hs(k*1.3+tier)*.5;ctx.drawImage(puf(0,sh,(k+tier)&1),x-w/2|0,y-h/2|0,w|0,h|0)}}
+ // polcfelhő világos pereme
+ ctx.fillStyle='rgba(150,150,160,'+.35*a+')';for(let x=0;x<W;x+=4){const y=cb*1.12+Math.sin((x+time*WX.dir*wind*20+cam)*.03)*3;ctx.fillRect(x,y|0,4,1)}
+ // szupercella: forgó falfelhő a közepén
+ if(sup&&!tn){const cx=W*.55+Math.sin(time*.1)*W*.05;for(let pass=0;pass<2;pass++)for(let i=0;i<18;i++){const th=i/18*6.283+time*.45,s=Math.sin(th);if((s>0)!=!!pass)continue;const rr=W*.12*(1+.4*hs(i)),w=(50+hs(i*3)*40)*Math.max(1,U*.8);
+   ctx.drawImage(puf(0,(pass?1.3:.4)+fl*2,i&1),cx+Math.cos(th)*rr-w/2|0,cb*1.15+s*cb*.12-w*.18|0,w|0,w*.36|0)}}
+ // alacsony, száguldó foszlányfelhők (scud)
+ for(let i=0;i<7;i++){const sp=W*1.6,x=((i*W*.31+time*WX.dir*wind*26-cam*.8)%sp+sp)%sp-W*.3,y=cb*1.25+hs(i*7)*GY*.14,w=(26+hs(i)*34)*Math.max(1,U*.8);ctx.globalAlpha=a*.9;ctx.drawImage(puf(0,1.6+fl*2,i&1),x|0,y|0,w|0,w*.3|0)}
+ ctx.globalAlpha=1}
+// tornádó: forgó felhőpamacsokból álló, S alakban kígyózó tölcsér, ami a forgó felhőalapból ereszkedik le és földet ér; porfelhő a talajon
+function drawTornado(){if(!tn)return;const G=tnGeo();tn.age=(tn.age||0)+1/60;const reach=smooth(Math.min(1,tn.age/3)),bot=G.top+(GY-G.top)*reach;
+ // sötét felhőplafon és forgó mezociklon (falfelhő)
+ ctx.fillStyle='rgba(22,20,28,.75)';ctx.fillRect(0,0,W,G.top*.55|0);
+ for(let pass=0;pass<2;pass++)for(let i=0;i<30;i++){const th=i/30*6.283+time*.55,s=Math.sin(th);if((s>0)!=!!pass)continue;const rr=G.Rt*(1.5+.7*hs(i)),x=G.X(G.top)+Math.cos(th)*rr,y=G.top*.45+s*G.top*.28,w=(70+hs(i*3)*60)*Math.max(1,U*.8),h=w*.36;
+  ctx.drawImage(puf(0,pass?1+hs(i)*1.5:hs(i)*1.2,i&1),x-w/2|0,y-h/2|0,w|0,h|0)}
+ drawDebris(G,0);
+ // tölcsérmag (hézagmentes), majd hátsó és elülső forgó pamacsok
+ for(let y=G.top|0;y<bot;y+=2){const t=(y-G.top)/(GY-G.top),r=G.R(y)*.55;ctx.fillStyle=t>.78?'#3e3028':'#2a262c';ctx.fillRect(G.X(y)-r|0,y,(2*r|0)+1,2)}
+ for(let pass=0;pass<2;pass++)for(let y=G.top;y<=bot;y+=3){const t=(y-G.top)/(GY-G.top),R=G.R(y),n=R>40?6:R>14?5:4,om=2.2+6*t,cx=G.X(y),dust=t>.8?1:0;
+  for(let i=0;i<n;i++){const th=i/n*6.283+time*om*(tn.dir>0?1:-1)+y*.045,s=Math.sin(th);if((s>0)!=!!pass)continue;const c=Math.cos(th),lit=.5+.5*Math.cos(th+2.3),
+    x=cx+c*R*.6,w=R*.95+6,h=Math.max(5,Math.min(R*.42,18)),sh=pass?1.2+lit*2.6:lit*1.6;ctx.drawImage(puf(dust,sh,(i+(y|0))&1),x-w/2|0,y-h/2|0,w|0,h|0)}}
+ // földet érés: kavargó por- és törmelékfelhő
+ if(reach>.95){const k=Math.min(1,(tn.age-2.8)/1.5);for(let pass=0;pass<2;pass++)for(let i=0;i<20;i++){const th=i/20*6.283+time*2.4*(tn.dir>0?1:-1),s=Math.sin(th);if((s>0)!=!!pass)continue;
+   const rr=tn.r*(.7+.8*hs(i)),x=G.cx0+Math.cos(th)*rr,hh=(5+hs(i*2)*22)*U,y=GY-hh*(.45+.25*s),w=(16+hs(i*5)*22)*U,h=w*.5;ctx.globalAlpha=k*(pass?.9:.7);
+   ctx.drawImage(puf(1,pass?1+hs(i*7)*2.5:hs(i*7)*1.5,i&1),x-w/2|0,y-h/2|0,w|0,h|0)}ctx.globalAlpha=1}
+ drawDebris(G,1);
+ // szélcsíkok: a levegő a tölcsér felé áramlik
+ if(reach>.95){ctx.fillStyle='rgba(225,228,235,.35)';for(let i=0;i<34;i++){const u=(hs(i*1.7)+time*(.55+hs(i)*.4))%1,sd=i%2?-1:1,x=G.cx0+sd*(1-u)*W*.75,y=GY-4-hs(i*3.3)*GY*.6*(1-u*.4)-u*u*40,l=(8+hs(i*5)*22)*(1-u*.5);ctx.fillRect(Math.round(sd>0?x:x-l),y|0,l|0,1)}}}
+function drawDebris(G,front){for(const d of tn.deb||[]){const s=Math.sin(d.an);if((s>0)!=!!front)continue;const y=d.y,r=G.R(y)*d.k+2,x=G.X(y)+Math.cos(d.an)*r;ctx.globalAlpha=front?1:.6;
+ if(d.t==0)rc(x,y,2,2,'#6e5034');else if(d.t==1){px(x,y,'#4caf3d');px(x+1,y,'#2f7d32')}else if(d.t==2){const c=Math.cos(d.an*2);seg(x-2*c,y-1,x+2*c,y+1,'#6b4426',1)}else rc(x-2,y,4,1,'#c8a878')}ctx.globalAlpha=1}
+function updTornado(dt){if(!tn)return;if(!tn.deb)tn.deb=[];const G=tnGeo();
+ if((tn.age||0)>2.5&&parts.length<760)for(let i=0;i<dt*30;i++){const sd=Math.random()<.5?-1:1,x=sd<0?-4:W+4,v=-sd*(150+Math.random()*120);parts.push({k:'z',x,y:GY-2-Math.random()*GY*.55,vx:v,vy:-10-Math.random()*25,l:Math.abs((G.cx0-x)/v),c:['#4caf3d','#2f7d32','#8a6a3a','#c2a070','#6b4426'][Math.random()*5|0],w:Math.random()<.3?2:1})}
+ if((tn.age||0)<2.8)return;const near=allTrees().some(t=>Math.abs(wxOf(t)-tn.x)<tn.r*1.2),n=near?6:3;
+ for(let i=0;i<n*dt*10&&tn.deb.length<90;i++)tn.deb.push({an:Math.random()*6.28,y:GY-2-Math.random()*6,k:.6+Math.random()*.9,w:5+Math.random()*4,vy:-(12+Math.random()*30),t:near&&Math.random()<.6?(Math.random()<.6?1:2):Math.random()<.85?0:3});
+ for(let i=tn.deb.length-1;i>=0;i--){const d=tn.deb[i];d.an+=d.w*dt*(tn.dir>0?1:-1);d.y+=d.vy*dt;d.k+=dt*.05;
+  if(d.y<GY*.35||Math.random()<dt*.15){const r=G.R(d.y)*d.k,x=G.X(d.y)+Math.cos(d.an)*r;parts.push({k:'z',x,y:d.y,vx:-Math.sin(d.an)*d.w*r*.6,vy:20,l:1.5,c:d.t==1?'#4caf3d':d.t==2?'#6b4426':'#6e5034'});tn.deb.splice(i,1)}}}
+// a tornádó felé húzó beáramlás: a fák a tölcsér felé dőlnek, lökésesen
+const gLean=sx=>{if(!tn)return 0;const d=sx-(tn.x-cam+CX),f=Math.exp(-(d*d)/(2*(W*.35)**2));return Math.round(-Math.sign(d)*f*(2.2+Math.sin(time*7+sx*.1)))};
+function tnLean(tr){if(!tn)return 0;const d=cxOf(tr)-(tn.x-cam+CX),sg=W*.32,f=Math.exp(-(d*d)/(2*sg*sg));return -Math.sign(d)*f*(.42+.2*Math.sin(time*6+tr.seed*3))}
+// --- tűz: rétegzett, lobogó lángnyelvek, parázs, felszálló füstoszlop ---
+function drawFlames(sx,base,sz){for(let k=-6;k<=6;k++){const f=1-Math.abs(k)/7,fl=Math.sin(time*13+k*2.1+sx)+Math.sin(time*7.3+k*1.3),h=Math.max(1,(5+fl*2.2)*f*sz);
+  rc(sx+k,base-h,1,h,'#b02c14');rc(sx+k,base-h*.78,1,h*.78,'#f0601a');rc(sx+k,base-h*.5,1,h*.5,'#ffb02a');rc(sx+k,base-h*.22,1,h*.22,'#fff2a0');
+  if(fl>1.4&&f>.4)px(sx+k,base-h-2-((time*20+k)%4),'#ff8a2a')}}
+// --- aszály: hőremegés a talaj felett, repedezett föld, vakító, poros fény ---
+let CRK=null;function crackTile(){if(CRK&&CRK.width==TS)return CRK;CRK=document.createElement('canvas');CRK.width=TS;CRK.height=10;const g=CRK.getContext('2d');g.fillStyle='#3a2410';
+ for(let i=0;i<40;i++){let x=hs(i*3.7)*TS,y=hs(i*1.3)*8;for(let j=0;j<10;j++){g.fillRect(x|0,y|0,1,1);x+=hs(i*9+j)*3-.6;y+=hs(i*5+j*3)*2-1;y=cl(y,0,9)}}return CRK}
+function drawDrought(){const a=dzA();if(a<=0)return;
+ ctx.globalAlpha=a*.7;tile(crackTile(),cam,GY);ctx.globalAlpha=1;
+ const hh=Math.max(20,40*U)|0;for(let y=GY-hh;y<GY;y++){const o=Math.round(Math.sin(time*7+y*.8)*a*(1-(GY-y)/hh)*1.6);if(o)ctx.drawImage(cv,0,y,W,1,o,y,W,1)}
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(255,200,120,'+.12*a+')');g.addColorStop(1,'rgba(200,140,60,'+.1*a+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+// --- árvíz: zavaros, tükröző víz, hullámok, úszó uszadék ---
+function drawFlood(){if(!fd||fd.h<.5)return;const y0=GY-fd.h|0,h=fd.h|0;
+ for(let r=0;r<h;r++){const o=Math.round(Math.sin(time*2+r*.6)*(1+r*.08));ctx.globalAlpha=.42*(1-r/(h+4));ctx.drawImage(cv,0,y0-1-r*2,W,1,o,y0+r,W,1)}ctx.globalAlpha=1;
+ ctx.fillStyle='rgba(92,104,88,.55)';ctx.fillRect(0,y0,W,h);ctx.fillStyle='rgba(60,72,64,.45)';ctx.fillRect(0,y0+h*.45,W,h*.55+1);
+ ctx.fillStyle='rgba(220,232,236,.7)';for(let x=0;x<W;x+=7){const yy=y0+Math.round(Math.sin(time*2.6+x*.15));ctx.fillRect(x+((time*14*WX.dir|0)%7),yy,3,1)}
+ ctx.fillStyle='rgba(255,255,255,.45)';for(let x=0;x<W;x+=13)ctx.fillRect((x+(time*6|0))%W,y0+3+(x%3),2,1);
+ for(let i=0;i<7;i++){const x=((time*12*WX.dir+i*W*.19)%(W+60)+W+60)%(W+60)-30,y=y0-1+Math.sin(time*2+i)*1.3;
+  if(i%3==0){rc(x,y,10,2,'#5a3a20');rc(x,y,10,1,'#7a5230');px(x+10,y,'#c8a878')}else if(i%3==1){rc(x,y,5,1,'#6b4426');px(x+5,y-1,'#4caf3d');px(x+6,y-1,'#2f7d32')}else{rc(x,y,4,1,'#c8a878')}}}
+// --- fagy: jégvirág a képernyő szélén, csillogó dér a talajon, kékes fény ---
+let FRS=null;function frostTile(){if(FRS&&FRS.width==W&&FRS.height==H)return FRS;FRS=document.createElement('canvas');FRS.width=W;FRS.height=H;const g=FRS.getContext('2d');
+ const br=(x,y,a,l,d)=>{if(l<2||d>5)return;const ex=x+Math.cos(a)*l,ey=y+Math.sin(a)*l,n=l|0;for(let j=0;j<n;j++){g.fillStyle=j%3?'rgba(220,240,255,.55)':'rgba(255,255,255,.8)';g.fillRect(x+(ex-x)*j/n|0,y+(ey-y)*j/n|0,1,1)}
+  const k=3;for(let i=1;i<=k;i++){const px2=x+(ex-x)*i/(k+1),py2=y+(ey-y)*i/(k+1);br(px2,py2,a+1.05,l*.38,d+1);br(px2,py2,a-1.05,l*.38,d+1)}br(ex,ey,a+(Math.random()-.5)*.6,l*.6,d+1)};
+ const L=Math.min(W,H)*.22;[[0,0,.8],[W,0,2.35],[0,H,-.8],[W,H,-2.35]].forEach(([x,y,a])=>{for(let i=0;i<4;i++)br(x,y,a+(i-1.5)*.35,L*(.6+Math.random()*.5),0)});return FRS}
+function drawFrost(){const a=dzA();if(a<=0)return;ctx.globalAlpha=a*.85;ctx.drawImage(frostTile(),0,0);ctx.globalAlpha=1;
+ ctx.fillStyle='rgba(170,200,255,'+.1*a+')';ctx.fillRect(0,0,W,H);for(let i=0;i<W/4;i++){const x=hs(i*3.1)*W|0;if(Math.sin(time*4+i*7)>.6)px(x,GY-1-(hs(i)*2|0),'#ffffff')}}
+// --- sáskajárás: sűrű, hullámzó raj, árnyék a talajon ---
+function drawLocusts(){if(!lo.length)return;let mx=0,my=0;lo.forEach(l=>{mx+=l.x;my+=l.y});mx/=lo.length;my/=lo.length;
+ ctx.globalAlpha=.25;oval(mx,GY+1,Math.min(W*.3,lo.length*2),2,'#1a1a10');ctx.globalAlpha=1;
+ for(const l of lo){const w=Math.sin(time*40+l.ph)>0,d=l.vx>0?1:-1;rc(l.x-1,l.y,3,2,'#4e5a1a');px(l.x+d*2,l.y,'#2e3610');px(l.x-d*2,l.y+1,'#6a7424');rc(l.x-1+(w?0:d),l.y-1-(w?1:0),2,1,w?'rgba(230,236,190,.85)':'#9aaa4a')}}
+function drawDz(){
+ for(const q of scorch){const sx=q.x-cam+CX;if(sx<-5||sx>W+5)continue;ctx.globalAlpha=Math.min(.7,q.t/40);rc(sx-3,GY-1,7,2,'#15100c');ctx.globalAlpha=1;if(q.t>55&&hs(q.x)>.6)glow(sx,GY-1,2,'255,90,20',.1)}
+ for(const f of fires){const sx=f.x-cam+CX;if(sx<-20||sx>W+20)continue;glow(sx,GY-8,14,'255,120,40',.16+.04*Math.sin(time*17));drawFlames(sx,GY,Math.max(1,1.3*U));drawFlames(sx-5,GY,Math.max(.6,.8*U));drawFlames(sx+6,GY,Math.max(.6,.9*U))}
+ for(const t of allTrees()){if(rt(t).burn>0){const x=cxOf(t),hf=(3+84*U*(t.main?1:.7))*.6;if(x>-80&&x<W+80)glow(x,GY-hf,hf*.45,'255,110,30',.07+.04*Math.sin(time*20))}}
+ drawLocusts();if(dz&&dz.k=='drought')drawDrought();if(dz&&dz.k=='frost')drawFrost();
+ drawTornado();drawFlood();
+ if(dz&&dz.k=='supercell'){ctx.fillStyle='rgba(30,60,50,'+Math.min(1,(dz.T-dz.t)/4,dz.t/4)*.3+')';ctx.fillRect(0,0,W,H)}
+ drawBolt()}
+function renderDz(){const au=['Ki','Ritka','Gyakori'],st=(k,t)=>'<div class="st"><button class="sb" data-k="'+k+'" data-d="-1">◀</button><span>'+t+'</span><button class="sb" data-k="'+k+'" data-d="1">▶</button></div>';
+ $('zl').innerHTML='<div class="zr"><span style="flex:1">Napszak</span>'+st('tod',TODN[S.tod])+'</div><div class="zr"><span style="flex:1">Automatikus csapások</span>'+st('auto',au[S.cfg.auto])+'</div>'+Object.keys(DZ).map(k=>'<div class="zr"><button class="b" data-k="'+k+'">'+DZ[k].e+' '+DZ[k].nm+(S.inv.p[k]>0?' ·🛡'+S.inv.p[k]:'')+'</button>'+st(k,INT[S.cfg[k]].n)+'</div>').join('')}
+const SEAS=['Tavasz','Nyár','Ősz','Tél'],SI=['❀','☀','🍂','❄'],SL=DAY*3,GRS=['#9be15d','#4caf3d','#2f7d32','#b6f26a','#3f9a35'],
+ PAL=[[['#2a7a34','#4fb64a','#8bdc5a','#c6f58a'],GRS,.85],[['#1f5a2a','#2f7d32','#4caf3d','#8bd84e'],GRS,1],
+ [['#8a3b14','#c2571a','#e8902a','#f6cf4a'],['#d9b84a','#a8842c','#6e5a1e','#e6c35a','#8c6c24'],.8],
+ [['#4a3a30','#6b5a4c','#8a7a6a','#b0a090'],['#f2f8ff','#cfe0ee','#9fb4c6','#ffffff','#b9cbdb'],.1]];
+let GR=GRS,LF=1,SID=-1,ev=null,evT=50,rb=0,stT=30;
+const hx=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16));
+// évszakok: lombhullató fa – ősszel színeződik és hullat, télen kopasz, tavasszal újra lombosodik
+function season(){const pos=(S.t/SL)%4,i=pos|0,f=pos-i,t=smooth(cl((f-.75)/.25,0,1)),a=PAL[i],b=PAL[(i+1)%4],m=(x,y)=>rgb(lA(hx(x),hx(y),t));
+ LEAF=a[0].map((c,k)=>m(c,b[0][k]));GR=a[1].map((c,k)=>m(c,b[1][k]));LF=a[2]+(b[2]-a[2])*t;
+ const dp=curP(),tg=TB[i]+(TB[(i+1)%4]-TB[i])*t+5*Math.sin((dp-.1)*6.2832)+(ev?-3:0)+(dz&&dz.k=='frost'?-14:0)+(dz&&dz.k=='fire'?4:0);TEMP+=(tg-TEMP)*.03;
+ if(i!=SID){if(SID>=0&&!paused)toast(SI[i]+' '+SEAS[i]+' köszönt be');SID=i}}
+function drawFauna(e,x,f,w){const k=e.k;
+ if(k=='rabbit'){const y=(GY-1-Math.abs(Math.sin(time*5+e.ph))*4)|0,c='#cdb89c';rc(x,y-2,4,2,c);rc(x+(f>0?3:-1),y-3,2,2,c);rc(x+(f>0?4:-1),y-5,1,2,c);px(x-f,y-2,'#fff');px(x+(f>0?4:-1),y-3,'#222')}
+ else if(k=='frog'){const y=GY-1-(Math.sin(time*1.3+e.ph)>.9?3:0);rc(x,y-1,3,2,'#5fbf4a');px(x,y-2,'#e8ffe0');px(x+2,y-2,'#e8ffe0')}
+ else if(k=='bee'){const y=GY-14-Math.abs(Math.sin(time*1.5+e.ph))*14+Math.sin(time*.9+e.ph)*5;rc(x,y,2,1,'#ffd23f');px(x,y,'#222');px(x+(w?0:1),y-1,'rgba(255,255,255,.7)')}
+ else if(k=='deer'){const y=GY-1,c='#a8742a',l=w?1:0;rc(x,y-7,8,3,c);rc(x+(f>0?7:-2),y-10,3,3,c);px(x+(f>0?9:-2),y-9,'#222');rc(x+(f>0?8:-1),y-12,1,2,'#6b4426');rc(x+1,y-4,1,4-l,'#7d5528');rc(x+3,y-4,1,3+l,'#7d5528');rc(x+5,y-4,1,4-l,'#7d5528');rc(x+7,y-4,1,3+l,'#7d5528');px(x+(f>0?-1:8),y-7,'#fff')}
+ else if(k=='owl'){const y=e.y+Math.sin(time*.7+e.ph)*4,d=w?-1:0,c='#6b5848';rc(x-1,y,3,3,c);rc(x-4,y+d,3,1,c);rc(x+2,y+d,3,1,c);px(x-1,y,'#ffd23f');px(x+1,y,'#ffd23f')}
+ else if(k=='fox'){const y=GY-1,c='#d9772b';rc(x,y-4,6,2,c);rc(x+(f>0?5:-2),y-5,3,2,c);px(x+(f>0?7:-2),y-5,'#222');rc(x+(f>0?-3:6),y-4,3,2,'#fff');rc(x+1,y-2,1,2,'#7a3b10');rc(x+4,y-2,1,2,'#7a3b10')}}
+const JR=[[3,'Hangyaboly','Kamrák és járatok: a dolgozók petéket és bábokat hordanak.'],[5,'Gilisztajáratok','A giliszták perisztaltikus mozgással fúrják a talajt, eső előtt feljebb jönnek.'],[7,'Pajor','A cserebogár lárvája évekig él a földben, gyökerekkel táplálkozik.'],[8,'Vakond','Járatrendszert ás, a kitúrt földből vakondtúrás lesz.'],[14,'Nyúlüreg','A föld alatti kamrában pihen a nyúl.'],[17,'Borzkotorék','A borz mély kotorékban alszik napközben.'],[23,'Rókakotorék','A róka összegömbölyödve pihen az üregében.'],[35,'Lepidodendron','A karbon kor (kb. 300 millió éve) pikkelyfája, a kőszéntelepek alapja.'],[1,'Mag és csíra','Minden egy magból indul.'],[2,'Virágok','Beporzásra váró vadvirágok.'],[3,'Gombák és páfrányok','A gombák bontják az avart.'],[3,'Hangyák','A talaj szorgos lakói.'],[4,'Bokrok','Menedék a kisebb állatoknak.'],[5,'Giliszták','Fellazítják és trágyázzák a talajt.'],[6,'Magas virágok','Napraforgószerű, magas szárú virágok.'],[7,'Futóbogarak','Ragadozó bogarak a gyökerek közt.'],[9,'Tó és nádas','Víz a biom közepén.'],[9,'Pillangók','Beporzók a réten.'],[10,'Madarak','A lombkorona vendégei.'],[11,'Szentjánosbogarak','Éjszakai fényjátékosok.'],[12,'Erdőszél','Fiatal fák a láthatáron.'],[14,'Nyúl','Ugrál a fűben.'],[15,'Béka','A tó partján él.'],[16,'Méhek','Nappal gyűjtik a nektárt.'],[18,'Szarvas','A tisztás legnagyobb lakója.'],[20,'Bagoly','Éjszakai vadász.'],[23,'Róka','Settenkedik a bokrok közt.'],[30,'Ősfa','A fa vastagabb és magasabb lesz.']];
+JR.sort((a,b)=>a[0]-b[0]);
+function showJr(){$('jl').innerHTML=JR.map(([l,n,d])=>S.lvl>=l?'<div class="ji"><b>'+l+'.</b><span><strong>'+n+'</strong><br>'+d+'</span></div>':'<div class="ji lk"><b>'+l+'.</b><span>???<br>Ismeretlen – '+l+'. szinttől</span></div>').join('')+'<div class="ji"><span>A játék végtelen: minden szint gazdagabbá teszi az erdőt, az évszakok körbejárnak, és eső, szivárvány, hulló csillag színesíti a napokat.</span></div>';$('jr').classList.remove('hide')}
+// ===== felhők: tudományos típusok, önálló életciklus, időjárás-rendszer =====
+const curP=()=>S.tod?[0,.01,.25,.495,.75][S.tod]:(S.t%DAY)/DAY;
+// típus: [név, alapmagasság (az ég arányában), parallaxis, sebesség px/s, sprite méret]
+const CT={ci:['Cirrus',.1,.06,9,[110,26]],cs:['Cirrostratus',.12,.06,5,[210,22]],cc:['Cirrocumulus',.17,.08,7,[110,30]],ac:['Altocumulus',.26,.12,6,[120,32]],as:['Altostratus',.28,.12,4,[220,26]],
+ sc:['Stratocumulus',.4,.2,5,[130,36]],st:['Stratus',.46,.25,3,[210,24]],cu:['Cumulus',.44,.25,4,[84,46]],tcu:['Cumulus congestus',.46,.28,4,[84,92]],ns:['Nimbostratus',.42,.25,3,[210,54]],cb:['Cumulonimbus',.52,.3,3,[170,170]]},
+ CINFO={ci:'Cirrus (Ci): 6–12 km magasan, jégkristályokból álló szálas felhő. Jó idő jele.',cs:'Cirrostratus (Cs): vékony jégkristály-fátyol, a nap körül halót okoz. Közelgő front jele.',cc:'Cirrocumulus (Cc): magas, apró „bárányfelhők” sora.',ac:'Altocumulus (Ac): 2–6 km magas, hullámos, pelyhes felhők.',as:'Altostratus (As): szürke, egybefüggő réteg. Eső közeledtét jelzi.',sc:'Stratocumulus (Sc): alacsony, hengeres, tömbös rétegfelhő.',st:'Stratus (St): alacsony, ködszerű szürke réteg, szitálhat.',cu:'Cumulus (Cu): gomolyfelhő, lapos aljú. A felszálló meleg levegő okozza, jó idő.',tcu:'Cumulus congestus: tornyosuló gomolyfelhő, a zápor előfutára.',ns:'Nimbostratus (Ns): vastag, sötét felhő, tartós eső vagy hó.',cb:'Cumulonimbus (Cb): akár 12 km magas zivatarfelhő: villám, jég, felhőszakadás.'},
+ REGW={fair:{ci:3,cc:2,cu:4,sc:1,ac:1,cs:.5},unstable:{cu:4,tcu:3,cb:1.5,ci:1},wet:{as:2,ns:3,st:2,sc:1,cs:1}},
+ PW=['#98a3b6','#c7d0de','#edf1f7','#ffffff'],PG=['#4a5260','#6f7a8b','#9aa4b5','#c5ccd8'];
+let clouds=[],reg='fair',regT=40,rainI=0,spT=0,cL=null;const CLS={};
+function mkCloud(k,v){const[w,h]=CT[k][4],c=document.createElement('canvas');c.width=w;c.height=h;
+ onCv(c,()=>{const R=i=>hs(i*7.1+v*13.7+k.length*3.3),bl=(x,y,r,i,p)=>blob(x,y,r,i+v*50,p);
+  if(k=='ci'){ctx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<7;i++){const x=R(i)*20,y=4+R(i+9)*(h-8),len=40+R(i+3)*65;for(let q=0;q<len;q++){const yy=y+Math.sin(q*.12+i)*2+q*.05*(R(i+5)-.3);ctx.fillRect((x+q)|0,yy|0,1,1);if(q%6==0)ctx.fillRect((x+q)|0,(yy+1)|0,2,1)}}}
+  else if(k=='cs'||k=='as'){const col=k=='cs'?'255,255,255':'165,175,192';for(let y=0;y<h;y++){const a=Math.sin(y/h*Math.PI);for(let x=0;x<w;x++){const n=hs(x*.13+y*3.1+v);if(n<a*(.5+.3*Math.sin(x*.05))){ctx.fillStyle='rgba('+col+','+(.16+.25*n)+')';ctx.fillRect(x,y,1,1)}}}}
+  else if(k=='cc'){for(let r=0;r<2;r++)for(let i=0;i<9;i++)bl(8+i*11+(r%2)*5+R(i+r*9)*3,h*.35+r*11,3+R(i+r)*1.5,i+r*9,PW)}
+  else if(k=='ac'){for(let r=0;r<3;r++)for(let i=0;i<7;i++)bl(10+i*16+(r%2)*7+R(i+r*7)*4,8+r*9,4+R(i+r*3)*2.5,i+r*7,r==2?PG:PW)}
+  else if(k=='st'){for(let x=0;x<w;x+=4)bl(x+R(x)*3,h*.55+R(x+9)*4,6+R(x+2)*4,x,PG);ctx.fillStyle='#8a94a6';ctx.fillRect(6,h-7,w-12,3)}
+  else if(k=='sc'){for(let i=0;i<9;i++)bl(8+i*(w-16)/8,h*.6-R(i)*8,8+R(i+4)*6,i,i%2?PW:PG);ctx.fillStyle='#7d8798';ctx.fillRect(6,h-6,w-12,3)}
+  else if(k=='cu'||k=='tcu'){if(k=='cu')for(let i=0;i<10;i++){const a=i/9;bl(w/2+(a-.5)*w*.78,h*.62-Math.sin(a*Math.PI)*h*.36+R(i)*4,8+Math.sin(a*Math.PI)*11+R(i+5)*4,i,PW)}
+   else for(let i=0;i<14;i++){const t=i/13;bl(w/2+(R(i)-.5)*w*.16*(1-t*.3),h*.86-t*h*.78,w*.22*(1-t*.45)+R(i+7)*4,i,PW)}
+   ctx.fillStyle='#a3adbf';ctx.fillRect(w*.08,h-9,w*.84,4);ctx.fillStyle='#8a94a6';ctx.fillRect(w*.1,h-5,w*.8,2)}
+  else if(k=='ns'){for(let i=0;i<14;i++)bl(w*i/13,h*.42+R(i)*h*.12,12+R(i+3)*9,i,PG);for(let x=6;x<w-6;x+=3){ctx.fillStyle='#39414e';ctx.fillRect(x,h*.7,3,3+R(x)*10)}}
+  else if(k=='cb'){const bx=w/2,by=h-8;for(let i=0;i<14;i++){const t=i/13;bl(bx+(hs(i*3.1+v)-.5)*w*.12*(1-t*.6),by-t*h*.74,w*.15*(1-t*.3)+R(i)*5,i,CBP)}
+   for(let i=0;i<11;i++){const u=i/10;bl(bx+(u-.5)*w*.96,h*.14+R(i+20)*7,8+R(i+9)*6+Math.sin(u*Math.PI)*8,40+i,CBP)}
+   for(let i=0;i<9;i++)bl(bx+(i/8-.5)*w*.7,h-12+R(i+40)*3,9+R(i)*3,60+i,[CBP[0],CBP[0],CBP[1],CBP[1]])}});
+ return c}
+const spr=(k,v)=>CLS[k+v]||(CLS[k+v]=mkCloud(k,v));
+function spawnCloud(k,o){o=o||{};const t=CT[k],w=t[4][0],par=o.par!=null?o.par:t[2],sc=o.sc||[1,1.25,1.5][Math.random()*3|0];
+ const c={k,par,sc,b:t[1]*(.92+Math.random()*.16),v:t[3]*(.7+Math.random()*.6),age:o.fresh?Math.random()*50:0,life:o.life||(100+Math.random()*140),v1:Math.random()*2|0,ph:Math.random()*9,rn:0,prev:null,fade:0,fl:0,sup:o.sup||0,keep:o.keep||0};
+ c.x=o.x!=null?o.x:(o.fresh?cam*par+(Math.random()-.5)*W*1.6:cam*par-WX.dir*(CX+w*sc*.6));clouds.push(c);return c}
+function seedClouds(){clouds=[];const w=REGW[reg],ks=Object.keys(w);for(let i=0;i<8;i++)spawnCloud(ks[Math.random()*ks.length|0],{fresh:1})}
+const morph=(c,k)=>{c.prev=c.k;c.fade=4;c.k=k};
+function lightning(c,bx,by,hw){c.fl=1;const x=bx+(Math.random()-.5)*hw*1.6;flash=Math.max(flash,.35);thunder(.25+Math.abs(x-CX)/W*3.5);
+ const ts=allTrees().filter(t=>Math.abs(cxOf(t)-x)<26);
+ if(ts.length&&Math.random()<.5){const t=ts[0],R=rt(t);R.burn=7;R.bk[Math.random()*SP[t.sp].np|0]=100;S.hp-=5*dmg();bolt={x:cxOf(t),t:.3,s:Math.random()*99,top:by};sparkle(cxOf(t),GY-60,8,'#ffe27a')}else bolt={x,t:.3,s:Math.random()*99,top:by,ty:GY}}
+function updateClouds(dt){
+ regT-=dt;if(regT<=0){regT=12;reg=wxReg()}
+ spT-=dt;if(spT<=0&&clouds.filter(c=>!c.sup).length<(reg=='fair'?9:11)){spT=2+Math.random()*5;const w=REGW[reg],ks=Object.keys(w),tot=ks.reduce((a,k)=>a+w[k],0);let r=Math.random()*tot,pk=ks[0];for(const k of ks){if((r-=w[k])<=0){pk=k;break}}spawnCloud(pk)}
+ let rm=0;
+ for(let i=clouds.length-1;i>=0;i--){const c=clouds[i],t=CT[c.k],w=t[4][0]*c.sc;
+  if(!c.sup)c.x+=c.v*dt*(.6+wind*.4)*WX.dir;c.age+=dt;if(c.fade>0)c.fade-=dt;if(c.fl>0)c.fl-=dt*3;
+  if(!c.keep){if(reg=='unstable'){if(c.k=='cu'&&c.age>25&&Math.random()<dt*.05)morph(c,'tcu');else if(c.k=='tcu'&&c.age>45&&Math.random()<dt*.04)morph(c,'cb')}else if(reg=='wet'&&(c.k=='st'||c.k=='as')&&c.age>40&&Math.random()<dt*.03)morph(c,'ns')}
+  if(c.sup&&tn)c.x+=(tn.x-c.x)*Math.min(1,dt*1.5);
+  const sx=c.x-cam*c.par+CX,tg=(c.k=='ns'?.85:c.k=='cb'?(c.age>20||c.keep?1:0):c.k=='tcu'&&reg=='unstable'?.12:(c.k=='st'||c.k=='sc')&&WX.rh>.9?.18:0)*Math.min(1,(c.life-c.age)/10);
+  c.rn+=(tg-c.rn)*dt*.35;const by=c.b*GY,hw=w*.42;
+  if(c.rn>.04&&sx+hw>0&&sx-hw<W){rm=Math.max(rm,c.rn);const n=c.rn*(c.k=='cb'?4:2.5);for(let j=0;j<n;j++){const x=sx+(Math.random()-.5)*2*hw;if(x<0||x>W)continue;precip(x,by,c.k=='cb'?'h':c.k=='st'||c.k=='sc'?'d':'')}}
+  if(c.k=='cb'&&c.rn>.4){if(Math.random()<dt*.1*c.rn)lightning(c,sx,by,hw);if(c.sup&&c.rn>.8&&Math.random()<dt*.5)parts.push({k:'h',x:sx+(Math.random()-.5)*hw*2,y:by,vx:-30,vy:330,l:3})}
+  if(c.age>c.life||(!c.keep&&Math.abs(sx-CX)>W*1.4+w)||(c.keep&&c.age>c.keep))clouds.splice(i,1)}
+ const was=rainI;rainI+=(rm-rainI)*Math.min(1,dt*2);ev=rainI>.25?{t:1}:null;
+ if(was>.3&&rainI<=.3&&Math.sin(curP()*6.2832)>.3)rb=18;if(rb>0)rb-=dt;
+ if(ev){S.wat=Math.min(3,S.wat+.25*rainI*dt);gain(.12*rainI*dt)}}
+function cloudAt(x,y){for(let i=clouds.length-1;i>=0;i--){const c=clouds[i],d=CT[c.k][4],w=d[0]*c.sc,h=d[1]*c.sc,sx=c.x-cam*c.par+CX,by=c.b*GY;if(Math.abs(x-sx)<w*.5&&y>by-h&&y<by+4)return c}return null}
+function drawClouds(dayf,warm){const sunk=warm>.12,c0=ctx;if(sunk){if(!cL||cL.width!=W||cL.height!=GY){cL=document.createElement('canvas');cL.width=W;cL.height=GY}ctx=cL.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,W,GY)}
+ try{for(const c of clouds){const t=CT[c.k],w=t[4][0]*c.sc,sx=c.x-cam*c.par+CX;if(sx+w*.5<0||sx-w*.5>W)continue;const a=Math.min(1,c.age/8,(c.life-c.age)/10);if(a<=0)continue;
+  const put=(k,al)=>{const d=CT[k][4],ww=d[0]*c.sc,hh=d[1]*c.sc,yy=(c.b*GY-hh+(k=='cb'?hh*.06:0)+Math.sin(time*.4+c.ph)*1.2)|0,xx=(sx-ww/2)|0,bl=k=='cu'||k=='tcu'||k=='cb'||k=='sc',s=.5+.5*Math.sin(time*.25+c.ph);
+   ctx.globalAlpha=a*al*(bl?1-s*.5:1);ctx.drawImage(spr(k,c.v1),xx,yy,ww,hh);if(bl){ctx.globalAlpha=a*al*s*.5;ctx.drawImage(spr(k,1-c.v1),xx,yy,ww,hh)}return[xx,yy,ww,hh]};
+  if(c.fade>0&&c.prev)put(c.prev,c.fade/4);const[xx,yy,ww,hh]=put(c.k,c.fade>0?1-c.fade/4:1),by=c.b*GY;
+  if(c.rn>.08){ctx.globalAlpha=1;ctx.fillStyle='rgba(150,170,190,'+c.rn*.05+')';for(let q=0;q<3;q++){const hw=ww*(.38-q*.08);ctx.fillRect(sx-hw,by,hw*2,GY-by)}}
+  if(c.k=='cb'&&c.fl>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(190,200,255,'+c.fl*.12+')';ctx.fillRect(xx+ww*.2,yy+hh*.25,ww*.6,hh*.55);ctx.globalCompositeOperation='source-over'}
+  if(c.sup&&c.k=='cb'){ctx.globalAlpha=a;for(let i=0;i<36;i++){const q=i/36,an=time*.7+i*.5;px(sx+Math.cos(an)*ww*.36*q,by-6+Math.sin(an)*4*q,'#9db0a8')}}}
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+  if(sunk){ctx.globalCompositeOperation='source-atop';ctx.fillStyle='rgba(255,150,90,'+warm*.3+')';ctx.fillRect(0,0,W,GY);ctx.globalCompositeOperation='source-over'}
+ }finally{if(sunk){ctx=c0;ctx.drawImage(cL,0,0)}}}
+function drawEnt(e){if(drawSoilEnt(e))return;const x=e.x|0,f=e.v>0?1:-1,w=Math.sin(time*10+e.ph)>0;
+ if(e.k=='ant'||e.k=='sant'){const y=(e.k=='ant'?e.y:GY-1)|0,c=e.k=='ant'?'#d6572a':'#1a1010';
+  px(x,y,c);px(x+f,y,c);px(x+2*f,y,c);px(x+(w?0:f),y+1,'#2a1a1a');px(x+2*f-(w?0:f),y+1,'#2a1a1a')}
+ else if(e.k=='worm'){for(let i=0;i<6;i++)px(x-f*i,Math.round(e.y+Math.sin(time*4+i*.9+e.ph)*1.2),i?'#f07a8c':'#ffb0bc')}
+ else if(e.k=='bug'){const y=e.y|0;rc(x,y,3,2,'#2a9d8f');rc(x+(f>0?2:-1),y,1,2,'#1d6f66');px(x,y,'#7ee8d8');px(x,y+2,'#111');px(x+2,y+2,'#111')}
+ else if(e.k=='bfly'){const y=e.y+Math.sin(time*2+e.ph)*6,c=['#ff9f43','#feca57','#ff6b9d'][(e.ph|0)%3],d=w?1:0;px(x-1,y-d,c);px(x+1,y-d,c);px(x,y,'#222')}
+ else if(e.k=='bird'){const y=e.y+Math.sin(time+e.ph)*3,d=w?-1:0,c='#2b2b3a';px(x,y,c);px(x-1,y+d,c);px(x+1,y+d,c);px(x-2,y+(w?-2:1),c);px(x+2,y+(w?-2:1),c)}
+ else if(e.k=='ff'){const a=(Math.sin(time*2+e.ph*3)+1)/2;rc(e.x,e.y+Math.sin(time+e.ph)*4,1,1,'rgba(255,240,120,'+a+')')}
+ else drawFauna(e,x,f,w)}
+// ---- élethű időjárási modell: légnyomás, páratartalom, harmatpont, köd, széllökések, csapadéktípus, talajnedvesség ----
+const nse=x=>(Math.sin(x)+Math.sin(x*2.17+1.3)*.6+Math.sin(x*4.71+4.1)*.3+Math.sin(x*.53+2.2)*.8)/2.7,
+ WX={p:1013,tend:0,rh:.65,td:8,ws:3,wf:1,dir:1,fog:0,wet:0,pt:'r',ice:0,gs:0,dirT:0},
+ PSEAS=[-1,0,-4,-2],wxP=t=>1013+PSEAS[Math.max(0,SID)]+13*nse(t/520+S.seed)+5*nse(t/137+S.seed*2.3);
+function wxReg(){const day=Math.sin(curP()*6.2832);
+ if(WX.p<1005||(WX.tend<-1.4&&WX.p<1011))return 'wet';
+ if(TEMP>16&&WX.rh>.5&&day>.2&&WX.p<1019)return 'unstable';
+ return 'fair'}
+function wxUpdate(dt){const day=Math.sin(curP()*6.2832),sun=cl(day,0,1),dr=dz&&dz.k=='drought';
+ // légnyomás (hPa) és a 3 órás nyomástendencia megfelelője
+ WX.p=wxP(S.t);WX.tend=WX.p-wxP(S.t-40);
+ // relatív páratartalom: éjjel a lehűlés, eső és frontok növelik, napsütés, meleg és szél csökkenti
+ const rhT=cl(.5+.22*(1-sun)+rainI*.45+(reg=='wet'?.18:0)+WX.wet*.1-(TEMP>24?(TEMP-24)*.02:0)-sun*.12-WX.ws*.012-(dr?.45:0),.12,1);
+ WX.rh+=(rhT-WX.rh)*Math.min(1,dt*.025);
+ // harmatpont (Magnus-képlet)
+ const g=Math.log(Math.max(.01,WX.rh))+17.62*TEMP/(243.12+TEMP);WX.td=243.12*g/(17.62-g);
+ // köd: ha a levegő hőmérséklete megközelíti a harmatpontot, gyenge szélben, főleg éjjel és hajnalban; a nap feloszlatja
+ const fT=cl((3-(TEMP-WX.td))/3,0,1)*cl(1-(WX.ws-1.5)/5,0,1)*(1-sun*.85)*(dz?0:1);WX.fog+=(fT-WX.fog)*Math.min(1,dt*(fT>WX.fog?.02:.05));
+ // szél (m/s): alacsony nyomás és gyors nyomásváltozás erősíti, zivatarnál kifutószél, folyamatos széllökések
+ const base=(dz&&(dz.k=='storm'||dz.k=='supercell')?8:tn?16:0)+1.2+Math.max(0,1013-WX.p)*.32+Math.abs(WX.tend)*1.6+(reg=='unstable'&&rainI>.4?5:0)+(reg=='wet'?1.5:0),
+  gu=nse(time*.55+7)*.6+nse(time*1.9)*.3;WX.gs=Math.max(0,gu);WX.ws+=(base*(1+WX.gs*.9)-WX.ws)*Math.min(1,dt*1.2);WX.wf=cl(.45+WX.ws/4.5,.4,3);
+ // széliránykirordulás frontátvonuláskor
+ WX.dirT-=dt;if(WX.dirT<=0&&Math.abs(WX.tend)>1.6){WX.dirT=90;WX.dir=WX.tend>0?-1:1}
+ // csapadék típusa a hőmérséklet szerint: eső, ónos eső/havas eső, hó
+ WX.pt=TEMP>2?'r':TEMP<-1?'s':'m';
+ // talajnedvesség: eső nedvesíti, nap, meleg és szél szárítja; fagyban a tócsák befagynak
+ WX.wet=cl(WX.wet+rainI*dt*(WX.pt=='s'?.02:.12)-dt*(.003+.012*sun*cl(TEMP/25,.1,1.4)+.0015*WX.ws+(dr?.05:0))*(TEMP<0?.25:1),0,1);WX.ice=TEMP<-.5?1:0;
+ if(S.pl&&WX.ws>9&&Math.random()<dt*WX.gs*1.5)parts.push({k:'z',x:WX.dir>0?-2:W+2,y:GY-10-Math.random()*GY*.4,vx:WX.dir*(60+WX.ws*8),vy:(Math.random()-.4)*20,l:W/(60+WX.ws*8)+.5,c:SID==2?'#c2571a':LEAF[2]});
+ wxAudio()}
+// csapadékrészecske: esőcsepp ferde csíkként (a széllel dől), hópehely lebegve, havas eső vegyesen
+function precip(x,y,ty){const t=WX.pt=='m'?(Math.random()<.5?'r':'s'):WX.pt,z=.45+Math.random()*.55,vx=WX.dir*wind*(t=='s'?9:30);
+ if(t=='s'){if(ty!='w'&&Math.random()>.14)return;const vy=(18+Math.random()*16)*(.6+z*.5);parts.push({k:'f',x,y,vx,vy,l:(GY-y)/vy+.3,z,ph:Math.random()*9,w:Math.random()<.25?2:1})}
+ else{const vy=(ty=='d'?170:ty=='h'?340:290)*(.75+z*.35);parts.push({k:'r',x,y,vx,vy,l:(GY+1-y)/vy,z,d:ty=='d'?1:0})}}
+const RIP=[];let PUD=[];
+// esőcsepp becsapódás: fröccsenés, a tavon és a tócsákban hullámgyűrű
+function rainHit(p){const wx=p.x+cam-CX,pw=S.lvl>=9?(Math.min(46,24+(S.lvl-9)*5)*U|0):0,po=PXo();
+ if((pw&&wx>=po&&wx<po+pw)||PUD.some(q=>wx>=q.x&&wx<q.x+q.w)){if(RIP.length<40)RIP.push({x:wx,t:0})}
+ else if(p.z>.7&&Math.random()<.45)parts.push({k:'s',x:p.x,y:GY-1,vx:(Math.random()-.5)*24,vy:-14-Math.random()*16,l:.25,c:'rgba(200,225,255,.8)'})}
+// mennydörgés: a villám után a távolsággal arányos késéssel, mély morajlás
+let TH0=null,rnA=null;
+function thunder(dist){if(!AC||muted||!nb)return;const t=AC.currentTime+dist,s=AC.createBufferSource(),f=AC.createBiquadFilter(),v=AC.createGain(),d=2.5+dist*.8;
+ s.buffer=nb;s.loop=true;f.type='lowpass';f.frequency.setValueAtTime(dist<.8?900:420,t);f.frequency.exponentialRampToValueAtTime(90,t+d);
+ v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(.5/(1+dist*.6),t+(dist<.8?.02:.3));v.gain.exponentialRampToValueAtTime(.0001,t+d);
+ s.connect(f);f.connect(v);v.connect(mg);s.start(t,Math.random());s.stop(t+d+.1)}
+// eső- és szélzaj, a csapadék és a szélerősség szerint
+function wxAudio(){if(!AC||!nb||AC.state!='running')return;
+ if(!rnA){const mk=(ty,fr,q)=>{const s=AC.createBufferSource(),f=AC.createBiquadFilter(),v=AC.createGain();s.buffer=nb;s.loop=true;f.type=ty;f.frequency.value=fr;f.Q.value=q;v.gain.value=0;s.connect(f);f.connect(v);v.connect(mg);s.start(0,Math.random());return{f,v}};rnA={r:mk('highpass',1400,.3),w:mk('bandpass',320,1.4)}}
+ const t=AC.currentTime,rr=paused?0:rainI*(WX.pt=='s'?.15:1);rnA.r.v.gain.setTargetAtTime(rr*.16,t,.4);
+ rnA.w.v.gain.setTargetAtTime(paused?0:cl((WX.ws-2)/14,0,1)*.12,t,.3);rnA.w.f.frequency.setTargetAtTime(220+WX.ws*22+WX.gs*120,t,.3)}
+function wxIcon(){return dz&&(dz.k=='storm'||dz.k=='supercell')?'⛈':rainI>.25?(WX.pt=='s'?'🌨':reg=='unstable'?'⛈':'🌧'):WX.fog>.35?'🌫':reg=='wet'?'☁':reg=='unstable'?'⛅':Math.sin(curP()*6.2832)>0?'☀':'🌙'}
+function wxInfo(){const tr=WX.tend>.6?'emelkedik ↑':WX.tend<-.6?'süllyed ↓':'állandó →',bf=[.3,1.6,3.4,5.5,8,10.8,13.9,17.2,20.8,24.5,28.5,32.7],bn=bf.findIndex(v=>WX.ws<v),
+  pr=rainI>.25?(WX.pt=='s'?'havazás':WX.pt=='m'?'havas eső':rainI>.7?'felhőszakadás':rainI>.45?'eső':'szitálás'):'nincs csapadék';
+ return 'Légnyomás '+Math.round(WX.p)+' hPa, '+tr+' · Páratartalom '+Math.round(WX.rh*100)+'% · Harmatpont '+Math.round(WX.td)+'° · Szél '+WX.ws.toFixed(1)+' m/s ('+(bn<0?12:bn)+' Bf) '+(WX.dir>0?'nyugatról':'keletről')+' · '+pr+(WX.fog>.3?' · köd':'')+(WX.tend<-1.2?' · front közeleg':'')}
+
+// ---- grafika: fényudvar, fénysugarak, köd, tükröződés, távoli tájrétegek ----
+const GLW={},glowSpr=c=>{if(GLW[c])return GLW[c];const k=document.createElement('canvas');k.width=k.height=32;const g=k.getContext('2d'),r=g.createRadialGradient(16,16,0,16,16,16);
+ r.addColorStop(0,'rgba('+c+',1)');r.addColorStop(.35,'rgba('+c+',.45)');r.addColorStop(1,'rgba('+c+',0)');g.fillStyle=r;g.fillRect(0,0,32,32);return GLW[c]=k},
+ glow=(x,y,r,c,a)=>{const s=r*5;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,a*2.4);ctx.drawImage(glowSpr(c),x-s/2,y-s/2,s,s);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'};
+let FOGS=null;const fogSpr=()=>{if(FOGS)return FOGS;const k=document.createElement('canvas');k.width=64;k.height=20;const g=k.getContext('2d'),r=g.createRadialGradient(32,10,0,32,10,32);
+ r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(.5,'rgba(255,255,255,.4)');r.addColorStop(1,'rgba(255,255,255,0)');g.setTransform(1,0,0,.3125,0,6.875);g.fillStyle=r;g.fillRect(0,-22,64,64);return FOGS=k};
+const skyAt=(f,dayf,warm)=>lA(lA(lA([8,14,36],[28,40,82],f),lA([96,176,230],[190,232,250],f),dayf),[255,150,90],warm*f*f*.75);
+let SUN=null,hillM,hillF;
+function drawSun(p,dayf,warm){SUN=null;const veil=1-Math.min(.85,rainI*.9+WX.fog*.5);
+ if(p<.5){const sx=W*p*2|0,sy=GY-6-Math.sin(p*6.2832)*GY*.6|0,wc=warm>.1?'255,170,90':'255,236,170';SUN={x:sx,y:sy,a:veil};
+  glow(sx,sy,18+warm*14,wc,.13*veil);glow(sx,sy,7,'255,245,200',.35*veil);ctx.globalAlpha=veil;disc(sx,sy,5,warm>.3?'#ffcf70':'#ffe27a');disc(sx-1,sy-1,3,'#fff7c8');ctx.globalAlpha=1}
+ else{const q=p-.5,mx=W*q*2|0,my=GY-6-Math.sin(q*6.2832)*GY*.6|0;glow(mx,my,11,'190,210,255',.12*veil);ctx.globalAlpha=veil;disc(mx,my,5,'#e8ecff');px(mx-2,my-1,'#b9c2e0');px(mx+1,my+2,'#b9c2e0');px(mx+1,my-2,'#cdd5ee');ctx.globalAlpha=1}}
+// napsugarak (krepuszkuláris sugarak): alacsony napállásnál és szakadozó felhőzetnél a legerősebbek
+function drawRays(warm){if(!SUN||eco)return;const cov=clouds.filter(c=>!c.sup&&c.b>.2).length/10,st=SUN.a*(.3+warm*.9)*(.35+Math.min(1,cov)*.65)*(1-WX.fog*.6);if(st<.05)return;
+ const R=Math.hypot(W,H),g=ctx.createRadialGradient(SUN.x,SUN.y,4,SUN.x,SUN.y,R*.9);g.addColorStop(0,'rgba(255,225,160,'+.16*st+')');g.addColorStop(1,'rgba(255,225,160,0)');
+ ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();
+ for(let i=0;i<9;i++){const a=Math.PI*(.12+i*.095)+Math.sin(time*.07+i*1.7)*.025,w=.012+hs(i*3.1)*.025;ctx.moveTo(SUN.x,SUN.y);ctx.lineTo(SUN.x+Math.cos(a-w)*R,SUN.y+Math.sin(a-w)*R);ctx.lineTo(SUN.x+Math.cos(a+w)*R,SUN.y+Math.sin(a+w)*R);ctx.closePath()}
+ ctx.fill();ctx.globalCompositeOperation='source-over'}
+// távoli hegyvonulat (légköri perspektíva: kékes, halvány) és erdősáv
+function renderFar(dayf,warm){const hz=skyAt(1,dayf,warm),hm=hillM.height,hf=hillF.height,sn=snow*.6;
+ onCv(hillM,()=>{ctx.clearRect(0,0,TS,hm);const m=x=>{let v=0,a=.5,f=1;for(let o=0;o<4;o++){v+=a*(1-Math.abs(Math.sin(x*6.2832*f*2/TS+o*1.7+S.seed*.01)));a*=.5;f*=2}return v},
+  base=lA(lA([22,30,54],[96,120,158],dayf),hz,.45),lit=lA(base,[255,255,255],.12+warm*.1),cap=lA(lA([70,80,110],[236,242,250],dayf),hz,.25);
+  for(let x=0;x<TS;x++){const h=(hm*(.25+m(x)*.75))|0,d=m(x+1)-m(x-1);ctx.fillStyle=rgb(d>0?lit:base);ctx.fillRect(x,hm-h,1,h);
+   const ch=Math.max(0,h-hm*(.78-sn*.35))|0;if(ch>0){ctx.fillStyle=rgb(cap);ctx.fillRect(x,hm-h,1,Math.min(ch,(ch*.6+hs(x)*3)|0))}}
+  const gg=ctx.createLinearGradient(0,0,0,hm);gg.addColorStop(0,'rgba('+hz.map(v=>v|0)+',0)');gg.addColorStop(1,'rgba('+hz.map(v=>v|0)+',.55)');ctx.globalCompositeOperation='source-atop';ctx.fillStyle=gg;ctx.fillRect(0,0,TS,hm);ctx.globalCompositeOperation='source-over'});
+ onCv(hillF,()=>{ctx.clearRect(0,0,TS,hf);const c1=rgb(lA(lA(lA([10,24,22],[34,74,56],dayf),hz,.22),[236,242,250],sn*.5)),c2=rgb(lA(lA(lA([14,30,28],[52,100,70],dayf),hz,.18),[250,252,255],sn*.7));
+  for(let i=0;i<TS/3;i++){const x=(i*3+hs(i*1.3)*3)|0,th=(hf*(.35+hs(i*7.7)*.6))|0,bw=Math.max(2,th*.32);for(let y=0;y<th;y++){const w=Math.max(0,bw*(y/th))|0;ctx.fillStyle=c1;ctx.fillRect(x-w,hf-th+y,2*w+1,1)}ctx.fillStyle=c2;ctx.fillRect(x,hf-th,1,Math.max(1,th*.5|0))}
+  ctx.fillStyle=c1;ctx.fillRect(0,hf-3,TS,3)})}
+// köd: lassan sodródó, rétegzett ködpamacsok
+function drawFog(par,amt,lay){if(amt<.02)return;const sp=fogSpr(),fw=110*U*(lay?1.3:1),fh=34*U*(lay?1.2:1),n=Math.ceil(W/(fw*.45))+2,off=-(cam*par)+time*3*WX.dir*(lay?1.4:1);
+ const g=ctx.createLinearGradient(0,GY-fh*1.6,0,GY+2);g.addColorStop(0,'rgba(220,228,238,0)');g.addColorStop(1,'rgba(220,228,238,'+amt*(lay?.35:.5)+')');ctx.fillStyle=g;ctx.fillRect(0,GY-fh*1.6,W,fh*1.6+2);
+ for(let i=-1;i<n;i++){const k=Math.floor(off/(fw*.45)),j=i-k,x=((off%(fw*.45))+fw*.45)%(fw*.45)+i*fw*.45-fw*.5,y=GY-fh*(.55+hs(j*3.7+lay)*.6)+Math.sin(time*.3+j)*2;
+  ctx.globalAlpha=amt*(.35+hs(j*1.9+lay*5)*.45);ctx.drawImage(sp,x|0,y|0,fw,fh)}ctx.globalAlpha=1}
+// tükröződés: a tó és a tócsák a felettük lévő képet tükrözik, hullámzással; jégen sima, halvány tükör
+function reflect(x,w,h,al,wave,tint){x|=0;if(x+w<0||x>W)return;for(let r=0;r<h;r++){const o=wave?Math.round(Math.sin(time*2.2+r*.9+x*.05)*(.4+r*.12)*wave):0;
+  ctx.globalAlpha=al*(1-r/(h+2)*.6);ctx.drawImage(cv,x,GY-1-r*2,w,1,x+o,GY+r,w,1)}ctx.globalAlpha=1;if(tint){ctx.fillStyle=tint;ctx.fillRect(x,GY,w,h)}}
+function drawWet(w0,dayf,psx,pw){PUD=[];if(WX.wet<.15)return;
+ ctx.fillStyle='rgba(8,12,24,'+WX.wet*.22+')';ctx.fillRect(0,GY,W,H-GY);
+ for(let i=Math.floor(w0/46)-1,i1=Math.floor((w0+W)/46)+1;i<=i1;i++){const r=hs(i*7.7+S.seed);if(r>WX.wet*1.25-.2)continue;
+  const pwd=((5+hs(i*3.3)*16)*U*Math.min(1,WX.wet*1.6))|0,x=i*46+((hs(i*1.1)*30)|0);if(pwd<3)continue;if(pw&&x+pwd>PXo()&&x<PXo()+pw)continue;PUD.push({x,w:pwd})}}
+function drawReflections(w0,dayf,psx,pw,pd){
+ if(pw&&psx<W&&psx+pw>0){const ice=TEMP<-1;reflect(psx,pw,pd,ice?.35:.6,ice?0:1+wind*.4,ice?'rgba(220,240,255,.25)':'rgba(40,110,170,.28)');
+  if(!ice){ctx.fillStyle='rgba(230,245,255,.5)';for(let i=0;i<pw;i+=7)ctx.fillRect(psx+(i+(time*5*WX.dir|0)%7+7)%pw,GY+1+((i/7|0)%3)*2,2,1)}}
+ const ph=Math.max(2,(3*U)|0);for(const q of PUD){const x=q.x-w0;if(x+q.w<0||x>W)continue;ctx.fillStyle=WX.ice?'#b8cfe0':'#3a4e68';ctx.fillRect(x+1,GY,q.w-2,ph);ctx.fillRect(x,GY,q.w,ph-1);reflect(x,q.w,ph,WX.ice?.4:.55,WX.ice?0:.5,WX.ice?'rgba(225,240,255,.3)':'rgba(60,90,130,.2)');
+  ctx.fillStyle=WX.ice?'#e8f6ff':'rgba(200,225,255,.55)';ctx.fillRect(x+1,GY,Math.max(1,q.w*.3|0),1)}
+ for(let i=RIP.length-1;i>=0;i--){const q=RIP[i];q.t+=1/60;if(q.t>.5){RIP.splice(i,1);continue}const x=q.x-w0,r=1+q.t*8|0;ctx.fillStyle='rgba(220,240,255,'+(1-q.t*2)*.8+')';ctx.fillRect(x-r,GY,1,1);ctx.fillRect(x+r,GY,1,1);if(r>2){ctx.fillRect(x-r+1,GY+1,1,1);ctx.fillRect(x+r-1,GY+1,1,1)}}}
+// elágazó villám, izzó csatornával
+function boltPath(b){let n=b.s*1000|0;const R=()=>hs(n++*.731+b.s),pts=[],top=b.top||0,ty=b.ty||GY-(3+84*U)*.8,x0=b.x+(R()-.5)*40;
+ const walk=(x,y,ex,ey,seg,br)=>{const p=[[x,y]];let cx=x,cy=y;for(let i=1;i<=seg;i++){const t=i/seg;cx=x+(ex-x)*t+(R()-.5)*14*(1-t*.6);cy=y+(ey-y)*t;p.push([cx,cy]);
+   if(br&&R()<.22&&i<seg-2){const bl=4+R()*6|0;pts.push(walk(cx,cy,cx+(R()-.5)*70,cy+(ey-y)*(.2+R()*.25),bl,0))}}return p};
+ pts.unshift(walk(x0,top,b.x,ty,Math.max(8,(ty-top)/9|0),1));return pts}
+function drawBolt(){if(!bolt)return;if(!bolt.pts)bolt.pts=boltPath(bolt);
+ bolt.pts.forEach((p,k)=>{for(let i=1;i<p.length;i++){const[a,b]=[p[i-1],p[i]];if(!k){ctx.globalAlpha=.35;seg(a[0]-1,a[1],b[0]-1,b[1],'#a8b8ff',3)}ctx.globalAlpha=1;seg(a[0],a[1],b[0],b[1],k?'#d8e0ff':'#fffef0',k?1:2)}});
+ const e=bolt.pts[0][bolt.pts[0].length-1];glow(e[0],e[1],10,'200,210,255',.3);ctx.globalAlpha=1}
+let BL;function bloom(st){if(eco)return;const w=Math.max(1,W>>3),h=Math.max(1,H>>3);if(!BL||BL.width!=w||BL.height!=h){BL=document.createElement('canvas');BL.width=w;BL.height=h}
+ const b=BL.getContext('2d');b.imageSmoothingEnabled=true;b.globalCompositeOperation='copy';b.drawImage(cv,0,0,w,h);b.globalCompositeOperation='multiply';b.drawImage(BL,0,0);b.drawImage(BL,0,0);
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalCompositeOperation='screen';ctx.globalAlpha=st;ctx.drawImage(BL,0,0,W,H);ctx.restore();ctx.imageSmoothingEnabled=false}
+// ---- időjárás-jelenségek a főképernyőn, gyerekeknek: kis ikonok, koppintásra egyszerű magyarázat ----
+const WXK={
+ sun:['☀️','Napos','A nap melegít és világít. A fák a napfényből készítenek maguknak táplálékot!'],
+ cloud:['⛅','Felhős','A felhők apró vízcseppekből állnak, amik a levegőben lebegnek.'],
+ over:['☁️','Borult','Sok felhő takarja el a napot. Lehet, hogy hamarosan esni fog!'],
+ drizzle:['🌦️','Szitálás','Apró, finom esőcseppek hullanak, olyan kicsik, hogy szinte lebegnek.'],
+ rain:['🌧️','Eső','A felhőben a cseppek összeállnak, és ha elég nehezek, lehullanak. Esőben gyorsabban nő a fa!'],
+ pour:['🌊','Felhőszakadás','Nagyon sok eső esik egyszerre. Ilyenkor tócsák keletkeznek.'],
+ snow:['🌨️','Havazás','Ha nagyon hideg van, a felhőben a víz jégkristállyá fagy: ez a hópehely. Mindegyik más alakú!'],
+ sleet:['🌨️','Havas eső','Félig eső, félig hó: épp fagypont körül van a hőmérséklet.'],
+ storm:['⛈️','Zivatar','Magas, sötét felhőben villám és mennydörgés keletkezik. Ilyenkor maradj fedett helyen!'],
+ bolt:['⚡','Villám','Hatalmas elektromos szikra a felhő és a föld között. Először látjuk, aztán halljuk a dörgést!'],
+ hail:['🧊','Jégeső','Erős zivatarban a cseppek megfagynak, és jégdarabként hullanak le.'],
+ tornado:['🌪️','Tornádó','Egy forgó szélörvény, ami a felhőből ér le a földig. Nagyon erős, mindent felkap!'],
+ wind:['💨','Erős szél','A levegő gyorsan mozog: hajlanak a fák és repülnek a levelek.'],
+ breeze:['🍃','Szellő','Gyenge szél, ami lágyan mozgatja a leveleket.'],
+ fog:['🌫️','Köd','A köd egy felhő, ami leszállt a földre. Ezért nem látunk messzire!'],
+ rainbow:['🌈','Szivárvány','A napfény az esőcseppekben szivárványszínekre bomlik: piros, narancs, sárga, zöld, kék, lila.'],
+ frost:['❄️','Fagy','0 fok alatt a víz jéggé fagy. A tó is befagyhat!'],
+ hot:['🥵','Hőség','Nagyon meleg van. A fák is szomjasak: adj nekik vizet!'],
+ dew:['💧','Harmat','Éjjel lehűl a levegő, és reggelre apró vízcseppek ülnek a fűszálakon.'],
+ star:['🌠','Hullócsillag','Egy apró kődarab ég el az égen. Koppints rá gyorsan!'],
+ night:['🌙','Éjszaka','A nap lement, a hold és a csillagok világítanak. A szentjánosbogarak is előbújnak!'],
+ rise:['🌅','Napkelte','Felkel a nap, kezdődik a nap. Az ég narancssárga és rózsaszín lesz.'],
+ set:['🌇','Naplemente','Lemegy a nap. A felhők pirosas színt kapnak.'],
+ drought:['🏜️','Aszály','Sokáig nem esik eső, kiszárad a föld. Locsold a fákat!'],
+ flood:['🌊','Árvíz','Annyi víz gyűlik össze, hogy elönti a földet.'],
+ fire:['🔥','Erdőtűz','Ég az erdő! Koppints a lángokra a vízzel, hogy eloltsd!'],
+ locust:['🦗','Sáskák','Hatalmas sáskaraj eszi a leveleket. Koppints rájuk, hogy elkergesd őket!']};
+let wxT='';
+function wxNow(){const p=curP(),day=Math.sin(p*6.2832),k=[];
+ if(p<.05)k.push('rise');else if(p>.44&&p<.5)k.push('set');else if(p>=.5)k.push('night');
+ if(tn)k.push('tornado');
+ if(dz&&(dz.k=='storm'||dz.k=='supercell')||reg=='unstable'&&rainI>.4)k.push('storm');
+ if(dz&&dz.k=='supercell')k.push('hail');if(bolt)k.push('bolt');
+ if(rainI>.25)k.push(WX.pt=='s'?'snow':WX.pt=='m'?'sleet':rainI>.75?'pour':rainI>.45?'rain':'drizzle');
+ else if(day>0&&!k.includes('storm')&&!tn){const n=clouds.filter(c=>!c.sup&&c.b>.2).length;k.push(reg=='wet'||n>8?'over':n>3?'cloud':'sun')}
+ if(WX.fog>.3)k.push('fog');if(rb>0)k.push('rainbow');
+ if(WX.ws>8||tn)k.push('wind');else if(WX.ws>3.5)k.push('breeze');
+ if(TEMP<0)k.push('frost');else if(TEMP>28)k.push('hot');
+ if(WX.rh>.88&&rainI<.1&&p>.02&&p<.15)k.push('dew');
+ if(parts.some(q=>q.k=='star'))k.push('star');
+ if(dz&&WXK[dz.k])k.push(dz.k);
+ return[...new Set(k)].slice(0,6)}
+const WXSEEN={},WXORD=Object.keys(WXK);
+function renderWxKids(){const now=time;wxNow().forEach(q=>WXSEEN[q]=now);if(WXSEEN.bolt)WXSEEN.storm=Math.max(WXSEEN.storm||0,WXSEEN.bolt);
+ const k=WXORD.filter(q=>WXSEEN[q]!=null&&now-WXSEEN[q]<8&&q!='bolt').slice(0,6),s=k.join();if(s===wxT)return;wxT=s;const box=$('wx');
+ [...box.children].forEach(el=>{if(!k.includes(el.dataset.w))el.remove()});
+ k.forEach((q,i)=>{let el=box.querySelector('[data-w="'+q+'"]');if(!el){el=document.createElement('button');el.className='wc';el.dataset.w=q;el.innerHTML='<img src="'+wxIcon16(q)+'" alt="">'+WXK[q][1]}if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null)})}
+// ---- saját rajzolású, 16×16-os pixel art időjárás-ikonok ----
+const WXI={};
+function wxIcon16(k){if(WXI[k])return WXI[k];const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d'),
+ P=(x,y,col)=>{g.fillStyle=col;g.fillRect(x,y,1,1)},R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)},
+ D=(cx,cy,r,col)=>{for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y<=r*r+r*.6)P(cx+x,cy+y,col)},
+ sun=(x,y,r)=>{const o='#f08a1a';[[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,1],[-1,1],[1,-1]].forEach(([a,b],i)=>{const l=i<4?r+2:r+1;P(x+a*l,y+b*l,o);if(i<4)P(x+a*(l+1),y+b*(l+1),o)});D(x,y,r,'#f0b020');D(x,y,r-1,'#ffd84a');P(x-1,y-1,'#fff4b0')},
+ cloud=(x,y,dk)=>{const a=dk?['#3e4656','#5a6478','#7a8498']:['#9aa8bc','#d6e0ec','#ffffff'];D(x+3,y+1,2,a[0]);D(x+7,y,3,a[0]);D(x+11,y+1,2,a[0]);R(x+1,y+2,12,2,a[0]);
+  D(x+3,y,2,a[1]);D(x+7,y-1,3,a[1]);D(x+11,y,2,a[1]);R(x+1,y+1,12,2,a[1]);D(x+7,y-2,2,a[2]);P(x+3,y-1,a[2]);P(x+5,y-2,a[2])},
+ drop=(x,y,col)=>{P(x,y,col);R(x-1,y+1,2,2,col);P(x,y+1,'#cfeeff')},flake=(x,y,col)=>{P(x,y,col);P(x-1,y,col);P(x+1,y,col);P(x,y-1,col);P(x,y+1,col)},
+ bolt=(x,y,s)=>{const b=[[3,0],[2,1],[1,2],[0,3],[1,3],[2,3],[3,3],[2,4],[1,5],[0,6]];b.forEach(([a,c])=>{R(x+a*s,y+c*s,s,s,'#ffd23f')});P(x+3*s,y,'#fff4b0');P(x,y+6*s,'#f08a1a')};
+ switch(k){
+  case'sun':sun(8,8,4);break;
+  case'cloud':sun(10,5,3);cloud(1,8);break;
+  case'over':cloud(3,5,1);cloud(1,9);break;
+  case'drizzle':sun(11,4,3);cloud(0,6);P(4,12,'#6ec6ff');P(8,13,'#6ec6ff');P(6,15,'#6ec6ff');P(11,14,'#6ec6ff');break;
+  case'rain':cloud(1,4,1);drop(4,10,'#4aa8f0');drop(8,12,'#4aa8f0');drop(12,10,'#4aa8f0');break;
+  case'pour':cloud(1,3,1);for(let i=0;i<5;i++){P(2+i*3,9,'#4aa8f0');P(1+i*3,11,'#4aa8f0');P(2+i*3,13,'#6ec6ff');P(1+i*3,15,'#4aa8f0')}break;
+  case'snow':cloud(1,4);flake(4,11,'#ffffff');flake(9,13,'#e8f4ff');flake(13,10,'#ffffff');break;
+  case'sleet':cloud(1,4);drop(4,10,'#4aa8f0');flake(9,12,'#ffffff');drop(13,11,'#4aa8f0');break;
+  case'storm':cloud(1,4,1);bolt(6,8,1);drop(3,11,'#4aa8f0');drop(13,11,'#4aa8f0');break;
+  case'bolt':bolt(4,1,2);break;
+  case'hail':cloud(1,4,1);[[3,10],[7,12],[11,10],[5,14],[12,14]].forEach(([x,y])=>{R(x,y,2,2,'#cfe8ff');P(x,y,'#ffffff')});break;
+  case'tornado':for(let y=1;y<15;y++){const w=Math.round(7-y*.42),x=8+Math.round(Math.sin(y*.5)*1.5)-w;R(x,y,2*w,1,y%3?'#7a7484':'#9a94a2');P(x,y,'#4e4856')}R(4,14,8,2,'#8a6a40');P(3,13,'#6b4426');P(12,13,'#6b4426');break;
+  case'wind':['#d6e8f8','#ffffff','#d6e8f8'].forEach((col,i)=>{const y=4+i*4,l=[10,13,8][i];R(1,y,l,1,col);P(1+l,y-1,col);P(l,y-2,col);P(l-1,y-2,col)});break;
+  case'breeze':R(1,6,8,1,'#d6e8f8');R(3,10,6,1,'#d6e8f8');D(12,8,2,'#4caf3d');P(13,6,'#8bd84e');P(10,10,'#2f7d32');P(14,10,'#6b4426');break;
+  case'fog':for(let i=0;i<5;i++)R(1+(i%2)*2,3+i*3,12,2,i%2?'#b8c4d0':'#dfe6ee');break;
+  case'rainbow':['#e04040','#f09030','#f0d040','#50c050','#4090e0','#8050d0'].forEach((col,i)=>{const r=7-i;for(let a=0;a<=20;a++){const t=Math.PI*a/20;P(Math.round(8+Math.cos(t)*r),Math.round(13-Math.sin(t)*r),col)}});R(0,13,4,2,'#ffffff');R(12,13,4,2,'#ffffff');break;
+  case'frost':for(let i=0;i<4;i++){const a=i*Math.PI/4;for(let r=0;r<=6;r++){P(Math.round(8+Math.cos(a)*r),Math.round(8+Math.sin(a)*r),'#bfe4ff');P(Math.round(8-Math.cos(a)*r),Math.round(8-Math.sin(a)*r),'#bfe4ff')}}D(8,8,1,'#ffffff');break;
+  case'hot':R(7,1,3,10,'#ffffff');R(8,2,1,8,'#e04030');D(8,12,2,'#e04030');P(7,11,'#ff8070');R(11,3,2,1,'#c0c8d0');R(11,6,2,1,'#c0c8d0');sun(13,13,1);break;
+  case'dew':R(4,9,1,6,'#4caf3d');R(5,7,1,3,'#4caf3d');R(6,5,1,3,'#8bd84e');R(11,10,1,5,'#2f7d32');D(9,5,2,'#6ec6ff');P(8,4,'#ffffff');P(9,2,'#6ec6ff');break;
+  case'star':for(let i=0;i<7;i++)P(2+i,12-i,i<3?'#8a7a40':'#ffe9a0');flake(11,4,'#ffffff');P(11,4,'#fff4b0');P(4,3,'#fff');P(13,11,'#fff');break;
+  case'night':D(7,8,5,'#e8ecff');g.globalCompositeOperation='destination-out';D(10,6,4,'#000');g.globalCompositeOperation='source-over';P(4,9,'#b9c2e0');P(6,12,'#b9c2e0');P(13,11,'#fff');P(12,2,'#fff');P(14,7,'#ffe9a0');break;
+  case'rise':for(let i=0;i<4;i++)R(0,9+i*2,16,2,['#ffb070','#f08a50','#c06040','#6a3a4a'][i]);D(8,10,4,'#ffd84a');R(0,11,16,5,'#4a7a3a');R(0,11,16,1,'#6aa04a');P(8,3,'#f08a1a');P(3,6,'#f08a1a');P(13,6,'#f08a1a');break;
+  case'set':R(0,0,16,11,'#6a3a6a');R(0,5,16,6,'#c05050');D(8,10,4,'#ff8a3a');D(8,10,2,'#ffc060');R(0,11,16,5,'#2a3a2a');R(0,11,16,1,'#4a5a3a');break;
+  case'drought':sun(11,4,3);R(0,11,16,5,'#c8963c');R(0,11,16,1,'#e0b050');[[2,12],[3,13],[3,14],[8,12],[7,13],[8,14],[13,12],[12,13]].forEach(([x,y])=>P(x,y,'#6e4a1a'));break;
+  case'flood':R(0,10,16,6,'#3a7ab8');for(let x=0;x<16;x++){P(x,8+Math.round(Math.sin(x*.9)),'#8ac8ff');P(x,12+Math.round(Math.sin(x*.9+2)),'#6aa8e0')}R(3,4,2,5,'#6b4426');D(4,3,2,'#4caf3d');break;
+  case'fire':D(8,10,5,'#c0301a');D(8,10,3,'#f0701a');D(8,11,2,'#ffc040');P(8,3,'#c0301a');R(7,4,3,3,'#c0301a');P(5,5,'#f0701a');P(11,6,'#f0701a');P(8,7,'#f0701a');P(8,12,'#fff4b0');break;
+  case'locust':R(3,8,9,3,'#6a8a2a');R(11,7,3,3,'#7aa03a');P(13,7,'#1a1a10');R(4,6,7,2,'#a8c070');P(4,11,'#4a6018');P(2,12,'#4a6018');P(8,11,'#4a6018');P(9,12,'#4a6018');P(12,11,'#4a6018');P(14,6,'#4a6018');P(15,5,'#4a6018');break}
+ return WXI[k]=c.toDataURL()}
+// ---- megosztás és telepítési útmutató (iPhone/iPad: Safari „Főképernyőhöz adás”, Android: telepítés vagy APK) ----
+const UA=navigator.userAgent,IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1),AND=/Android/i.test(UA),
+ INAPP=/FBAN|FBAV|Instagram|Messenger|Line\/|TikTok|Snapchat|GSA\//i.test(UA),IOSOTHER=IOS&&/CriOS|FxiOS|EdgiOS|OPiOS/.test(UA),
+ STANDALONE=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true,
+ SHARE_URL=location.origin+location.pathname.replace(/index\.html$/,'')+'?telepit',APK_URL='https://github.com/strattila90-hue/feed-seed/releases/download/latest/app-debug.apk';
+let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!$('ins').classList.contains('hide'))insRender()});
+addEventListener('appinstalled',()=>{toast('A Feed&Seed telepítve! Indítsd a kezdőképernyőről.');$('ins').classList.add('hide')});
+const SVG={share:'<svg viewBox="0 0 24 24" class="si"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="#4aa8ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11H5v10h14V11h-1" fill="none" stroke="#4aa8ff" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" class="si"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="#e8f5d0" stroke-width="2.2"/><path d="M12 8v8M8 12h8" stroke="#e8f5d0" stroke-width="2.2" stroke-linecap="round"/></svg>',
+ dots:'<svg viewBox="0 0 24 24" class="si"><circle cx="5" cy="12" r="2" fill="#e8f5d0"/><circle cx="12" cy="12" r="2" fill="#e8f5d0"/><circle cx="19" cy="12" r="2" fill="#e8f5d0"/></svg>',
+ vdots:'<svg viewBox="0 0 24 24" class="si"><circle cx="12" cy="5" r="2" fill="#e8f5d0"/><circle cx="12" cy="12" r="2" fill="#e8f5d0"/><circle cx="12" cy="19" r="2" fill="#e8f5d0"/></svg>',
+ home:'<svg viewBox="0 0 24 24" class="si"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="#9be15d" stroke-width="2.2" stroke-linejoin="round"/></svg>'};
+let insTab=IOS?'ios':'and';
+function insRender(){const st=(n,h)=>'<li><b>'+n+'</b><span>'+h+'</span></li>';let h='<div class="itab"><button data-t="ios" class="'+(insTab=='ios'?'on':'')+'">iPhone / iPad</button><button data-t="and" class="'+(insTab=='and'?'on':'')+'">Android</button></div><ol class="isteps">';
+ if(insTab=='ios'){
+  if(IOS&&(INAPP||IOSOTHER))h+=st(1,'Ez az oldal most '+(INAPP?'egy másik alkalmazásban':'nem a Safariban')+' nyílt meg. Koppints a '+SVG.dots+' vagy '+SVG.share+' gombra, és válaszd: <em>Megnyitás Safariban</em> / <em>Megnyitás böngészőben</em>.'+(IOSOTHER?' (Chrome-ban is működik: '+SVG.share+' a címsorban → <em>Főképernyőhöz adás</em>.)':''));
+  else h+=st(1,'Nyisd meg ezt az oldalt a <em>Safari</em> böngészőben.');
+  h+=st(2,'Koppints a <em>Megosztás</em> gombra '+SVG.share+' a képernyő alján. Ha nem látod, előbb a '+SVG.dots+' gombra a címsor mellett, és ott válaszd a <em>Megosztás</em>t.');
+  h+=st(3,'Görgess lejjebb, és válaszd: <em>Főképernyőhöz adás</em> '+SVG.plus);
+  h+=st(4,'Ha megjelenik, hagyd bekapcsolva a <em>Megnyitás webappként</em> kapcsolót, majd koppints jobb fent a <em>Hozzáadás</em> gombra.');
+  h+=st(5,'Kész! A Feed&Seed ikonja '+SVG.home+' a főképernyőn van. Onnan indítsd: teljes képernyőn fut, és internet nélkül is működik.')}
+ else{
+  if(bip)h+='<button class="b" id="ibtn">Telepítés most</button>';
+  h+=st(1,'Nyisd meg ezt az oldalt a <em>Chrome</em> böngészőben.'+(AND&&INAPP?' (Most egy másik alkalmazásban nyílt meg: '+SVG.vdots+' → <em>Megnyitás Chrome-ban</em>.)':''));
+  h+=st(2,bip?'Koppints a fenti <em>Telepítés most</em> gombra, vagy a jobb felső '+SVG.vdots+' menüre.':'Koppints a jobb felső sarokban a '+SVG.vdots+' menüre.');
+  h+=st(3,'Válaszd: <em>Alkalmazás telepítése</em> vagy <em>Hozzáadás a kezdőképernyőhöz</em>. (Samsung böngészőben: ≡ → <em>Oldal hozzáadása</em> → <em>Kezdőképernyő</em>.)');
+  h+=st(4,'Koppints a <em>Telepítés</em> gombra.');
+  h+=st(5,'Kész! A Feed&Seed ikonja '+SVG.home+' a kezdőképernyőn van, internet nélkül is megy.');
+  h+='</ol><ol class="isteps" style="display:none">'}
+ h+='</ol><div class="ishare"><button class="b" id="ish">Megosztás barátokkal</button><small class="lnk">'+SHARE_URL.replace(/^https?:\/\//,'')+'</small><small>Aki megnyitja a linket, annak a játék lépésről lépésre megmutatja a telepítést.</small></div>';
+ $('il').innerHTML=h;const ib=$('ibtn');if(ib)ib.onclick=async()=>{if(!bip)return;bip.prompt();const r=await bip.userChoice.catch(()=>null);bip=null;if(r&&r.outcome=='accepted')$('ins').classList.add('hide');else insRender()};
+ $('ish').onclick=shareGame}
+async function shareGame(){const d={title:'Feed&Seed',text:'Nevelj velem fát a Feed&Seedben! 🌱 Nyisd meg, és a játék megmutatja, hogyan teheted fel a telefonodra.',url:SHARE_URL};
+ try{if(navigator.share){await navigator.share(d);return}}catch(e){if(e&&e.name=='AbortError')return}
+ try{await navigator.clipboard.writeText(SHARE_URL);toast('A link a vágólapra került – küldd el a barátaidnak!')}catch(e){prompt('Másold ki és küldd el ezt a linket:',SHARE_URL)}}
+function showIns(){paused=true;ptr=null;insRender();$('ins').classList.remove('hide')}
+function draw(){if(++fno%240==0)RT.forEach(r=>{if(r.cv&&fno-r.u>600){r.cv=null;r.key=''}});const L=S.lvl,g=S.pl?cl((L-1+S.xp/need(L))/TL,0,1):0,p=curP(),dayf=cl(.5+Math.sin(p*6.2832)*.9,0,1);
+ season();if(dz&&dz.k=='drought')GR=['#d9b84a','#a8842c','#6e5a1e','#e6c35a','#8c6c24'];else if(dz&&dz.k=='frost')GR=PAL[3][1];
+ const warm=cl(1-Math.abs(dayf-.4)*3,0,1),skk=(dayf*40|0)+':'+(warm*10|0)+':'+(snow*5|0);if(skk!==skyKey){skyKey=skk;renderSky(dayf,warm);renderHills(dayf);renderFar(dayf,warm)}
+ ctx.drawImage(skyC,0,0);
+ if(dayf<.6){ctx.globalAlpha=1-dayf/.6;for(let i=0;i<(W/8|0);i++)if(Math.sin(time*2+i*5)>-.6)px(hs(i)*W,hs(i+9)*GY*.7,'#fff');ctx.globalAlpha=1}
+ drawSun(p,dayf,warm);
+ drawClouds(dayf,warm);drawStormSky();
+ tile(hillM,cam*.08,GY-hillA.height*.45-hillM.height|0);tile(hillA,cam*.2,GY-hillA.height);tile(hillB,cam*.45,GY-hillB.height);drawFog(.5,WX.fog*.8,0);tile(hillF,cam*.62,GY-hillF.height);drawRays(warm);
+ if(rb>0&&dayf>.3){ctx.globalAlpha=Math.min(.55,rb/6);const cx0=W*.62,R0=Math.min(W*.42,GY*.7);['#ff5a5a','#ffa85a','#ffe45a','#6ee06e','#5ab4ff','#7a5aff','#c05aff'].forEach((c,k)=>{const r=R0-k*3;for(let a=0;a<=r*2;a++){const t=Math.PI*a/(r*2);rc(cx0+Math.cos(t)*r,GY-Math.sin(t)*r*.9,3,2,c)}});ctx.globalAlpha=1}
+ tile(soilC,cam,GY);
+ if(S.wat>0){ctx.fillStyle='rgba(30,70,140,'+S.wat/3*.2+')';ctx.fillRect(0,GY,W,H-GY)}
+ const pw=L>=9?(Math.min(46,24+(L-9)*5)*U|0):0,pd=Math.max(5,(7*U)|0),pxo=PXo(),psx=pxo-cam+CX,sh=cam-CX,w0=(cam-CX)|0;drawWet(w0,dayf,psx,pw);
+ if(S.pl){drawRoots(T0,g);for(const t of S.trees)drawRoots(t,t.g)}
+ if(pw&&psx<W&&psx+pw>0){const ice=TEMP<-1,c1=ice?'#e6f6ff':'#5fb4f0',c2=ice?'#cfeeff':'#3a8fd6',c3=ice?'#b0d8f0':'#2a6aa0';rc(psx,GY,pw,pd,c2);rc(psx,GY,pw,2,c1);rc(psx,GY+pd-1,pw,1,c3);if(!ice)for(let i=0;i<pw;i+=5)rc(psx+(i+(time*6|0))%pw,GY+(i%10?1:0),3,1,'#cfeeff');rc(psx-1,GY,1,pd,'#6b5a3a');rc(psx+pw,GY,1,pd,'#6b5a3a');for(let i=0;i<3;i++){const rx=psx+2+i*pw/3.5;rc(rx,GY-6,1,6,'#3f8f3a');rc(rx,GY-8,1,3,'#7a4a1a')}}
+ drawUnder();for(const e of ents){if((e.k=='ant'||e.k=='worm'||e.k=='bug'||e.k=='grub'||e.k=='mole')&&Math.abs(e.x-cam)<W/2+40){e.x-=sh;drawEnt(e);e.x+=sh}}
+ const gs=[];if(S.pl){gs.push({x:0,R:(90+L*26)*U*.7});for(const t of S.trees)gs.push({x:t.wx,R:(40+Math.min(1,t.g)*50)*U*.7});for(const d of S.dec)gs.push({x:d.wx,R:50*U*.7})}
+ const gv=gs.filter(q=>Math.abs(q.x-cam)<W/2+q.R+10),G=wx=>{let m=0;for(const q of gv){const v=1.3-Math.abs(wx-q.x)/q.R;if(v>m)m=v}return m>1?1:m},dens=cl(.25+L*.07,0,1);
+ for(let sx=0;sx<W;sx++){const wx=w0+sx,gg=G(wx);if(gg<=0||(pw&&wx>=pxo&&wx<pxo+pw))continue;const r=hs(wx*3.1+S.seed);if(r>dens*gg)continue;
+  const h=1+((hs(wx*1.3+S.seed)*(2+Math.min(L,9)*.7)*U)|0),sw=(h>2?Math.round(Math.sin(time*1.8+wx*.25)):0)+gLean(sx),tH=Math.max(1,(h*.4)|0),mH=Math.max(1,(h*.3)|0),bH=Math.max(0,h-tH-mH);
+  rc(sx,GY-bH,1,bH,GR[2]);rc(sx,GY-bH-mH,1,mH,GR[1]);rc(sx+sw,GY-h,1,tH,GR[0])}
+ if(S.pl&&L>=2){const av=[0];if(L>=3)av.push(1,2);if(L>=4)av.push(3);if(L>=6)av.push(4);const fd0=.1+Math.min(L,20)*.012;
+  for(let i=Math.floor(w0/7)-2,i1=Math.floor((w0+W)/7)+2;i<=i1;i++){const x=i*7+((hs(i*1.9+S.seed)*6)|0),gg=G(x);if(gg<=0||hs(i*3.7+S.seed)>fd0*gg||(pw&&x>=pxo&&x<pxo+pw))continue;drawFl({x:x-w0,t:av[(hs(i*5.3+S.seed)*av.length)|0],c:hs(i*2.1),s:hs(i*4.7)})}}
+ S.dec.forEach(d=>{if(Math.abs(cxOf(d)-CX)<W/2+40)drawDeco(d)});
+ const vt=S.trees.filter(t=>Math.abs(cxOf(t)-CX)<W/2+220*U);vt.sort((a,b)=>(SP[a.sp].bush?1:0)-(SP[b.sp].bush?1:0)||Math.abs(cxOf(b)-CX)-Math.abs(cxOf(a)-CX));
+ let mi=vt.findIndex(t=>SP[t.sp].bush);if(mi<0)mi=vt.length;for(let i=0;i<mi;i++)drawTreeC(vt[i],vt[i].g);if(Math.abs(cxOf(T0)-CX)<W/2+260*U)drawTreeC(T0,g);for(let i=mi;i<vt.length;i++)drawTreeC(vt[i],vt[i].g);
+ if(S.pl)for(let sx=0;sx<W;sx+=2){const wx=w0+sx,gg=G(wx);if(gg<=0||(pw&&wx>=pxo&&wx<pxo+pw))continue;const r=hs(wx*2.3+S.seed*3);if(r>.55*gg)continue;const h=((2+((r*9|0)%4)+(L>4?1:0))*U)|0,sw=Math.round(Math.sin(time*2+wx*.3)*(h>2?1:0))+gLean(sx);rc(sx,GY-h*.6,1,h*.6,GR[4]);rc(sx+sw,GY-h,1,h*.4+1,GR[3])}
+ if(snow>.02){const s2=Math.max(1,(snow*3)|0);ctx.fillStyle='#f4faff';ctx.fillRect(0,GY-s2,W,s2);ctx.fillStyle='#dbe8f5';for(let x=0;x<W;x+=3)ctx.fillRect(x,GY-s2-((hs(x+w0*.3)*snow*3)|0),3,1);ctx.fillStyle='#fff';for(let x=0;x<W;x+=11)ctx.fillRect(x+(time*3|0)%11,GY-s2,1,1)}
+ drawReflections(w0,dayf,psx,pw,pd);drawFog(1.25,WX.fog,1);
+ for(const e of ents){if(e.k=='ant'||e.k=='worm'||e.k=='bug'||e.k=='grub'||e.k=='mole'||e.k=='ff'||(e.k=='bee'&&dayf<=.4)||(e.k=='owl'&&dayf>=.5)||Math.abs(e.x-cam)>W/2+20)continue;e.x-=sh;drawEnt(e);e.x+=sh}
+ ctx.fillStyle='rgba(10,20,70,'+(1-dayf)*.38+')';ctx.fillRect(0,0,W,H);
+ {const ds=Math.min(.6,rainI*.45+WX.fog*.35);if(ds>.03){ctx.globalCompositeOperation='saturation';ctx.globalAlpha=ds;ctx.fillStyle='#808080';ctx.fillRect(0,0,W,H)}if(warm>.05&&dayf>.15){ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=warm*.55*(1-rainI*.6);ctx.fillStyle='#ffb070';ctx.fillRect(0,0,W,H)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
+ {const sg=tn?.32:dz&&(dz.k=='storm'||dz.k=='supercell')?.36*dzA():0,gl=Math.max(rainI*.3,sg);if(gl>.02){ctx.fillStyle='rgba(30,45,70,'+gl+')';ctx.fillRect(0,0,W,H)}}
+ if(TEMP<-2){ctx.fillStyle='rgba(150,190,255,.07)';ctx.fillRect(0,0,W,H)}else if(TEMP>30){ctx.fillStyle='rgba(255,170,60,.07)';ctx.fillRect(0,0,W,H)}
+ if(dayf<.6)for(const e of ents){if(e.k!='ff'||Math.abs(e.x-cam)>W/2+20)continue;const a=(Math.sin(time*2+e.ph*3)+1)/2,y=e.y+Math.sin(time+e.ph)*4,x=e.x-sh;glow(x,y,2,'255,240,120',a*.2);rc(x,y,1,1,'rgba(255,250,200,'+a+')')}
+ if(dayf<.7)for(const d of S.dec)if(d.t=='lamp'){const x=cxOf(d);if(x>-40&&x<W+40)glow(x,GY-26*Math.max(1,Math.round(U*.9)),9,'255,226,122',.1*(1-dayf))}
+ drawDz();
+ if(ptr&&!ptr.pan&&ptr.t>.25&&!sel&&S.pl){const x=ptr.x|0,y=Math.max(8,Math.min(ptr.y,GY-25)-34)|0;rc(x-10,y,20,5,'#e8eef6');rc(x-6,y-4,12,4,'#fff');rc(x+2,y-6,8,3,'#e8eef6');rc(x-10,y+4,20,2,'#a8b6c8')}
+ if(!S.pl){const sy=GY-60+Math.sin(time*2)*3,sx=CX-cam;ctx.globalAlpha=.2+.1*Math.sin(time*3);disc(sx,sy+1|0,7,'#ffe27a');ctx.globalAlpha=1;rc(sx-1,sy,3,4,'#c8923c');px(sx,sy,'#f0c060')}
+ for(const q of parts){if(q.k=='seed'){rc(q.x-1,q.y,3,4,'#c8923c');px(q.x,q.y,'#f0c060')}else if(q.k=='d'){rc(q.x,q.y,1,3,'#4aa8f0');px(q.x,q.y,'#cfeeff')}else if(q.k=='h'){rc(q.x,q.y,2,2,'#e8f4ff');px(q.x,q.y,'#fff')}else if(q.k=='r'){const n=q.d?2:(2+q.z*5)|0,dx=q.vx/q.vy;ctx.fillStyle='rgba(190,215,240,'+(q.d?.45:.25+q.z*.45)+')';for(let j=0;j<n;j++)ctx.fillRect(Math.round(q.x-dx*j),Math.round(q.y-j),1,1)}else if(q.k=='sm'){const f=q.l/q.L,s2=q.s*(1+(1-f)*2.2);ctx.globalAlpha=Math.min(1,f*1.6)*(q.d?.55:.35);ctx.drawImage(smkSpr(),q.x-s2/2,q.y-s2/2,s2,s2);ctx.globalAlpha=1}else if(q.k=='m'){const a=Math.min(1,q.l/2,(12-q.l)/2)*(.45+.35*Math.sin(time*3+q.ph)),ny=SUN&&Math.abs(q.x-SUN.x)<W*.4?1.6:1;ctx.globalAlpha=Math.max(0,a*ny*.8);ctx.fillStyle=q.ph>6?'#fff2b0':'#ffffff';ctx.fillRect(q.x|0,q.y|0,1,1);ctx.globalAlpha=1}else if(q.k=='f'){ctx.fillStyle=q.z>.8?'#fff':'rgba(240,246,255,'+(.5+q.z*.4)+')';ctx.fillRect(q.x|0,q.y|0,q.w,q.w);if(q.w>1&&q.z>.8){ctx.fillRect((q.x|0)-1,(q.y|0)+.5|0,1,1);ctx.fillRect((q.x|0)+2,q.y|0,1,1)}}else if(q.k=='star'){for(let j=0;j<9;j++)rc(q.x-j*1.6,q.y-j*.65,1,1,'rgba(255,247,200,'+(1-j/9)+')');rc(q.x,q.y,2,2,'#fff')}else{if(q.g)glow(q.x,q.y,2,'255,150,40',.12);rc(q.x,q.y,q.w||1,q.h||1,q.c)}}
+ bloom(.32+(1-dayf)*.25+warm*.15);if(flash>0){const f=Math.min(1,flash);ctx.fillStyle='rgba(205,215,255,'+(f*f*.1)+')';ctx.fillRect(0,0,W,H)}
+ const ct='🪙 '+(S.c|0)+'  🌡 '+Math.round(TEMP)+'°  '+wxIcon()+' 💧'+Math.round(WX.rh*100)+'%  💨'+Math.round(WX.ws)+' m/s';if(ct!==cnT){cnT=ct;$('cn').textContent=ct}if(fno%15==0)renderWxKids();
+ const fw=((S.xp/need(S.lvl)*100)|0)+'%';if(fw!==fwT){fwT=fw;$('fill').style.width=fw}
+ const lv=(L<=TL?stg(g)+' · '+L+'. szint ':'Biom · '+(L-TL)+'. szint ')+(SI[SID]||'')+(S.hp<99?' ♥'+(S.hp|0):'');if(lv!==lvT){lvT=lv;$('lv').textContent=lv}}
+function update(dt){
+ if(ptr){ptr.t+=dt;if(!ptr.pan&&!sel&&S.pl){if(ptr.t>.25){rainAcc+=dt*7;while(rainAcc>=1){rainAcc--;parts.push({k:'d',x:ptr.x+(Math.random()-.5)*10,y:Math.max(2,Math.min(ptr.y,GY-25)-Math.random()*8),vx:0,vy:20+Math.random()*30,l:5,c:'#6ec6ff'})}}
+  if(ptr.t>.35){if(ptr.x<W*.12)cam-=90*dt;else if(ptr.x>W*.88)cam+=90*dt}}}
+ if(camV){cam+=camV*dt;camV*=Math.pow(.02,dt);if(Math.abs(camV)<2)camV=0}
+ if(camT!=null){cam+=(camT-cam)*Math.min(1,dt*2);if(Math.abs(camT-cam)<1)camT=null}
+
+ if(S.pl){wxUpdate(dt);updateDz(dt);S.wat=Math.max(0,S.wat-.02*dt);if(S.wat>.1)gain(.04*dt);if(SID==3&&TEMP<2){if(Math.random()<dt*10)precip(Math.random()*W*1.2-W*.1*WX.dir,-2,'w')}
+  else if(S.lvl>=5&&Math.random()<dt*(SID==2?4:.7))parts.push({k:'z',x:CX+(Math.random()-.5)*Math.min(S.lvl,14)*9*U,y:GY-50*U,vx:7,vy:9,l:6,c:SID==2?['#e8902a','#c2571a','#f6cf4a'][Math.random()*3|0]:'#8bd84e'});
+  updateClouds(dt);{const df=cl(.5+Math.sin(curP()*6.2832)*.9,0,1);if(df>.35&&rainI<.2&&parts.length<700&&Math.random()<dt*(eco?1.5:4))parts.push({k:'m',x:Math.random()*W,y:GY*(.25+Math.random()*.72),vx:WX.dir*wind*(2+Math.random()*4),vy:(Math.random()-.5)*3,l:6+Math.random()*6,ph:Math.random()*9,L:12})}
+  stT-=dt;if(stT<=0){stT=35+Math.random()*50;const pp=curP();if(pp>.55&&pp<.95)parts.push({k:'star',x:Math.random()*W*.6,y:8+Math.random()*GY*.25,vx:55,vy:22,l:3.5,c:'#fff7c8'})}}
+ for(const e of ents){const hw=W*.9;if(e.k=='ant'||e.k=='mole'){moveSoil(e,dt);continue}if(e.k=='worm'||e.k=='grub'){moveSoil(e,dt);const d=e.x>cam+hw?-2*hw:e.x<cam-hw?2*hw:0;if(d){e.x+=d;e.h.forEach(p=>p[0]+=d);e.tr.length=0}continue}e.x+=e.v*dt;if(e.x>cam+hw)e.x-=2*hw;else if(e.x<cam-hw)e.x+=2*hw}
+ for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;
+  if(p.k=='d'||p.k=='seed')p.vy+=140*dt;else if(p.k=='s')p.vy+=60*dt;if(p.k=='h'&&p.y>=GY)hailHit(p);if(p.k=='sm'){p.vy*=Math.pow(.6,dt);p.vx+=WX.dir*wind*4*dt}if(p.k=='m'){p.y+=Math.sin(time*.9+p.ph)*4*dt;p.x+=Math.sin(time*.6+p.ph*2)*3*dt}if(p.k=='f')p.x+=Math.sin(time*1.7+p.ph)*9*dt;if(p.k=='r'&&p.y>=GY-1){rainHit(p);p.l=0}
+  if(p.k=='d'&&p.y>=GY){gain(.4);coin(.06);if(fires.length){fires.forEach(f=>{if(Math.abs(f.x-(p.x+cam-CX))<16)f.hp--});fires=fires.filter(f=>f.hp>0)}S.wat=Math.min(3,S.wat+.25);for(let j=0;j<4;j++)parts.push({k:'s',x:p.x,y:GY-1,vx:(Math.random()-.5)*30,vy:-20-Math.random()*20,l:.4,c:'#7fd1ff'});p.l=0}
+  if(p.k=='seed'&&p.y>=GY){S.pl=1;mkRoots();for(let j=0;j<8;j++)parts.push({k:'s',x:p.x,y:GY-1,vx:(Math.random()-.5)*40,vy:-30-Math.random()*20,l:.5,c:'#6b4426'});p.l=0;toast('A mag a földbe került…');save()}
+  if(p.l<=0)parts.splice(i,1)}if(parts.length>800)parts.splice(0,parts.length-800);
+ if((acc+=dt)>5){acc=0;save()}}
+let lt=performance.now();
+const DBG=/[?&]debug/.test(location.search),ERR=[];let fs=0,fc=0,fps=0;
+function logErr(m){{const l=document.getElementById('ld');if(l)l.classList.add('off')}ERR.push(m);if(ERR.length>4)ERR.shift();console.error('[Feed&Seed]',m)}
+addEventListener('error',e=>logErr((e.message||'hiba')+' @'+(e.lineno||'?')));
+addEventListener('unhandledrejection',e=>logErr('promise: '+(e.reason&&e.reason.message||e.reason)));
+if(DBG)$('dbg').classList.remove('hide');
+let ema=16,lq=0,ldr=0;
+function frame(n){if(eco&&n-ldr<31){requestAnimationFrame(frame);return}ldr=n;
+ try{const dt=Math.min(.05,(n-lt)/1000);ema+=(Math.min(n-lt,50)-ema)*.05;lt=n;if(!paused){time+=dt;S.t+=dt;update(dt)}draw();
+  if(!eco&&ema>25&&qual<1.9&&n-lq>5000&&n>6000){qual*=1.15;lq=n;size()}}catch(e){logErr(e.message)}
+ fc++;if(n-fs>500){fps=Math.round(fc*1000/(n-fs));fc=0;fs=n;
+  if(!$('dbg').classList.contains('hide'))$('dbg').textContent='FPS '+fps+'  '+W+'x'+H+'  U'+U.toFixed(2)+' q'+qual.toFixed(2)+'\nszint '+S.lvl+' xp '+S.xp.toFixed(1)+' víz '+S.wat.toFixed(2)+' '+Math.round(TEMP)+'°\nrészecske '+parts.length+' élőlény '+ents.length+' fa '+S.trees.length+'\n'+ERR.join('\n')}
+ requestAnimationFrame(frame)}
+const scr=e=>({x:e.clientX/innerWidth*W,y:e.clientY/innerHeight*H});
+let lastCl=null,lastClT=-9;cv.addEventListener('wheel',e=>{if(paused)return;e.preventDefault();camT=null;cam+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*W/innerWidth*.6},{passive:false});
+addEventListener('keydown',e=>{if(paused)return;const d=e.key=='ArrowLeft'||e.key=='a'?-1:e.key=='ArrowRight'||e.key=='d'?1:0;if(d){camT=null;camV=d*160}});
+cv.addEventListener('pointerdown',e=>{if(paused||ptr)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ const q=scr(e),x=q.x,y=q.y;startAudio();camT=null;camV=0;
+ if(!S.pl){if(!parts.some(p=>p.k=='seed'))parts.push({k:'seed',x:CX-cam,y:GY-60,vx:0,vy:10,l:9});$('hint').classList.add('hide');return}
+ const li=lo.findIndex(l=>Math.hypot(l.x-x,l.y-y)<20);if(li>=0){lo.splice(li,1);coin(.5);sparkle(x,y,6,'#c8d86a');return}
+ const cl0=cloudAt(x,y);if(cl0&&(cl0!==lastCl||time-lastClT>6)){lastCl=cl0;lastClT=time;toast(CINFO[cl0.k])}
+ const st=parts.find(p=>p.k=='star'&&Math.hypot(p.x-x,p.y-y)<18);if(st){st.l=0;gain(2+S.lvl*.3);toast('Hulló csillag – bónusz növekedés!');sparkle(x,y,12,'#fff7c8');return}
+ ptr={id:e.pointerId,x,y,sx:x,sy:y,lx:x,t:0,pan:0,v:0};
+ if(!sel)for(let i=0;i<5;i++)parts.push({k:'d',x:x+(Math.random()-.5)*10,y:Math.max(2,Math.min(y,GY-25)-Math.random()*8),vx:0,vy:20+Math.random()*30,l:5,c:'#6ec6ff'})});
+cv.addEventListener('pointermove',e=>{if(!ptr||e.pointerId!=ptr.id)return;const q=scr(e);if(!ptr.pan&&Math.hypot(q.x-ptr.sx,q.y-ptr.sy)>14&&ptr.t<.35)ptr.pan=1;
+ if(ptr.pan){const dx=q.x-ptr.lx;cam-=dx;ptr.v=-dx}ptr.lx=q.x;ptr.x=q.x;ptr.y=q.y});
+const pup=e=>{if(!ptr||e.pointerId!=ptr.id)return;if(ptr.pan)camV=ptr.v*60;else if(sel&&ptr.t<.5)plant(ptr.x);ptr=null};
+cv.addEventListener('pointerup',pup);cv.addEventListener('lostpointercapture',pup);addEventListener('blur',()=>{ptr=null});cv.addEventListener('pointercancel',pup);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+// ---- zene (generatív, WebAudio) ----
+let AC,mg,bus,nb,rvb,mus=(m=>m>=0&&m<=6&&m%1==0?m:5)(+(localStorage.getItem('fs_mus2')??5)),muted=mus==6,nt=0,bi=0;
+const MUSN=['Nyugodt','Lo-fi','Gitár','Természet','Zongora','Chill','Ki'],TODN=['Auto','Reggel','Dél','Alkony','Éjjel'],mtof=m=>440*2**((m-69)/12),
+ CH=[[45,57,60,64,67,71],[41,53,57,60,64,67],[48,55,60,64,67,71],[43,55,59,62,66,69]],CHL=[[45,57,60,64,67],[41,53,57,60,64],[36,55,60,64,67],[43,55,59,62,65]],PE=[69,72,74,76,79,81,84];
+function note(m,t,d,ty,g,a,lpf){const o=AC.createOscillator(),v=AC.createGain();o.type=ty;o.frequency.value=mtof(m);v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(g,t+a);v.gain.exponentialRampToValueAtTime(.0001,t+d);let n=o;
+ if(lpf){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(lpf,t);f.frequency.exponentialRampToValueAtTime(Math.max(200,lpf*.25),t+d);o.connect(f);n=f}n.connect(v);v.connect(bus);o.start(t);o.stop(t+d+.1)}
+function nz(t,d,g,f,ty,q){const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),v=AC.createGain();s.buffer=nb;fl.type=ty||'bandpass';fl.frequency.value=f;if(q)fl.Q.value=q;v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(v);v.connect(bus);s.start(t,Math.random()*1.5);s.stop(t+d+.05)}
+function kick(t){const o=AC.createOscillator(),v=AC.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);v.gain.setValueAtTime(.12,t);v.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(v);v.connect(mg);o.start(t);o.stop(t+.2)}
+function pluck(m,t){note(m,t,1.3,'triangle',.07,.004,2600);note(m+12,t,.5,'sine',.015,.004);nz(t,.03,.02,3500,'highpass')}
+function bird(t){const n=2+(Math.random()*3|0),f0=2200+Math.random()*1800;for(let i=0;i<n;i++){const o=AC.createOscillator(),v=AC.createGain(),q=t+i*.11;o.frequency.setValueAtTime(f0,q);o.frequency.exponentialRampToValueAtTime(f0*1.5,q+.07);v.gain.setValueAtTime(.0001,q);v.gain.linearRampToValueAtTime(.03,q+.015);v.gain.exponentialRampToValueAtTime(.0001,q+.09);o.connect(v);v.connect(bus);o.start(q);o.stop(q+.1)}}
+function piano(m,t,g){note(m,t,3,'sine',g,.006);note(m+12,t,1.6,'sine',g*.3,.006);note(m+19,t,1,'sine',g*.12,.006)}
+// lágy, tompított zongorahang (lecsengő felhangok, szűrő), zengetőbe küldve
+function ep(m,t,g,d){if(!rvb){const n=AC.sampleRate*3.2|0,ir=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const a=ir.getChannelData(c);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}
+  rvb=AC.createConvolver();rvb.buffer=ir;const rg=AC.createGain();rg.gain.value=.55;rvb.connect(rg);rg.connect(mg)}
+ d=d||4.5;const f=AC.createBiquadFilter(),v=AC.createGain();f.type='lowpass';f.frequency.setValueAtTime(Math.min(5200,mtof(m)*6),t);f.frequency.exponentialRampToValueAtTime(Math.max(300,mtof(m)*1.4),t+d*.7);
+ v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(g,t+.008);v.gain.exponentialRampToValueAtTime(g*.35,t+.5);v.gain.exponentialRampToValueAtTime(.0001,t+d);
+ [[1,'triangle',1],[2,'sine',.28],[3,'sine',.08],[1.003,'sine',.5]].forEach(([k,ty,a])=>{const o=AC.createOscillator(),og=AC.createGain();o.type=ty;o.frequency.value=mtof(m)*k;og.gain.value=a;o.connect(og);og.connect(f);o.start(t);o.stop(t+d+.1)});
+ f.connect(v);v.connect(bus);v.connect(rvb)}
+// ritkás, lassú, csendekkel tagolt dallam; akkordváltás ütemenként, időnként hosszabb szünet
+const CHP=[[50,57,62,66,69,73],[47,54,59,62,66,71],[43,50,55,59,62,66],[45,52,57,61,64,69],[50,57,62,64,69,74],[40,47,55,59,62,67]],CHS=[69,71,73,74,76,78,81,83,85,86];let chM=4,chR=0;
+const MUS=[
+ {spb:2,step(t,i){if(i%4==0)CH[(i>>2)%4].forEach((m,k)=>{note(m,t+k*.15,10,'sine',.045,3);note(m+.07,t,10,'triangle',.012,3)});if(Math.random()<.5)note(PE[Math.random()*PE.length|0],t+Math.random()*1.5,4,'sine',.05,.02)}},
+ {spb:.2083,step(t,i){const s=i%16,c=CHL[(i>>4)%4];if(s==0){c.forEach((m,k)=>note(m+12,t+k*.02,2.2,'triangle',.03,.01,1400));note(c[0]-12,t,1.6,'sine',.09,.01)}if(s==8)note(c[0]-5,t,.9,'sine',.07,.01);
+   if(s==0||s==8)kick(t);if(s==4||s==12)nz(t,.14,.06,1800,'bandpass',.8);if(s%2==0)nz(t,.04,.025,7000,'highpass');if(s==6&&Math.random()<.6)note(PE[Math.random()*PE.length|0]-12,t,.8,'triangle',.03,.01,1200);if(Math.random()<.15)nz(t,.02,.02,3000,'highpass')}},
+ {spb:.3333,step(t,i){const c=CH[(i>>4)%4],p=[0,2,1,2,3,2,1,2][i%8];pluck(c[p%c.length]-(p==0?12:0),t);if(i%16==0)note(c[0]-12,t,2.5,'sine',.05,.02)}},
+ {spb:.5,step(t,i){if(Math.random()<.35)bird(t+Math.random()*.4);if(i%24==0)nz(t,6,.03,900,'bandpass',.4);if(Math.random()<.08)note(PE[Math.random()*PE.length|0]+12,t,3,'sine',.035,.4)}},
+ {spb:.75,step(t,i){const sc=[60,62,64,67,69,72,74,76];if(i%16==0)[48,55,64].forEach((m,k)=>piano(m,t+k*.04,.03));if(Math.random()<.62)piano(sc[Math.random()*sc.length|0],t,.05)}},
+ {spb:.7,step(t,i){const s=i%16,c=CHP[(i>>4)%CHP.length],j=()=>Math.random()*.04;if(s==0)chR=Math.random()<.15?3:Math.max(0,chR-1);if(chR>1)return;
+   if(s==0){ep(c[0]-12,t,.11,7);ep(c[1],t+.35+j(),.05,6);if(Math.random()<.7)ep(c[3],t+.9+j(),.045,5.5)}if(s==8&&Math.random()<.6)ep(c[2],t+j(),.05,5);
+   if(chR==0&&(s%2==0?Math.random()<.42:Math.random()<.12)){chM=cl(chM+[-2,-1,-1,1,1,2,0][Math.random()*7|0],0,CHS.length-1);ep(CHS[chM],t+j(),.06+Math.random()*.03,4);if(Math.random()<.15)ep(CHS[Math.max(0,chM-2)],t+.02,.035,4)}}},
+ {spb:2,step(){}}];
+function startAudio(){if(AC){if(AC.state=='suspended'&&!muted)AC.resume();return}
+ const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();mg=AC.createGain();mg.gain.value=muted?0:.8;mg.connect(AC.destination);
+ bus=AC.createGain();bus.gain.value=.9;bus.connect(mg);
+ const d=AC.createDelay(2),fb=AC.createGain(),lpf=AC.createBiquadFilter();d.delayTime.value=.55;fb.gain.value=.45;lpf.frequency.value=1600;bus.connect(d);d.connect(lpf);lpf.connect(fb);fb.connect(d);lpf.connect(mg);
+ nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+ const n=AC.createBufferSource();n.buffer=nb;n.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=500;bp.Q.value=.6;const ng=AC.createGain();ng.gain.value=.02;const lf=AC.createOscillator(),lg=AC.createGain();lf.frequency.value=.12;lg.gain.value=.012;lf.connect(lg);lg.connect(ng.gain);lf.start();n.connect(bp);bp.connect(ng);ng.connect(mg);n.start();
+ setInterval(()=>{if(!AC||AC.state!='running'||mus==6)return;const st=MUS[mus];if(nt<AC.currentTime)nt=AC.currentTime+.05;while(nt<AC.currentTime+.4){st.step(nt,bi);nt+=st.spb;bi++}},100)}
+document.addEventListener('pointerdown',startAudio);
+// ---- menü ----
+const lab=()=>{$('snd').textContent='Zene: '+MUSN[mus];$('td').textContent='Napszak: '+TODN[S.tod];$('gx').textContent='Grafika: '+(eco?'Takarékos':hd?'Éles':'Auto')};
+function showMenu(){paused=true;ptr=null;$('menu').classList.remove('hide');$('hud').classList.add('hide');$('side').classList.add('hide');$('cn').classList.add('hide');$('wx').classList.add('hide');$('hint').classList.add('hide');$('go').textContent=S.pl?'Folytatás':'Játék indítása';$('nw').textContent='Új játék';save()}
+function play(){paused=false;$('menu').classList.add('hide');$('hud').classList.remove('hide');$('side').classList.remove('hide');$('cn').classList.remove('hide');$('wx').classList.remove('hide');renderInv();if(!S.pl)$('hint').classList.remove('hide')}
+$('go').onclick=play;$('pb').onclick=showMenu;
+$('nw').onclick=()=>{if($('nw').textContent!='Biztos? Koppints újra'&&S.pl){$('nw').textContent='Biztos? Koppints újra';return}S=fresh();parts=[];dz=null;fires=[];lo=[];tn=null;fd=null;scorch=[];sel=null;seedClouds();mkRoots();mkBranches();mkEnts();save();play()};
+$('snd').onclick=()=>{mus=(mus+1)%7;muted=mus==6;localStorage.setItem('fs_mus2',mus);nt=0;bi=0;if(mg)mg.gain.value=muted?0:.8;startAudio();lab()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(AC)AC.suspend()}else if(AC&&!muted)AC.resume()});
+addEventListener('pagehide',save);let rzt;addEventListener('resize',()=>{clearTimeout(rzt);rzt=setTimeout(size,120)});
+$('jb').onclick=showJr;$('mb').onclick=showMk;$('mx').onclick=()=>{$('mk').classList.add('hide');paused=false};
+$('ml').onclick=e=>{const b=e.target.closest('button[data-i]');if(b)buy(+b.dataset.i)};
+$('db').onclick=()=>{paused=true;ptr=null;renderDz();$('dz').classList.remove('hide')};
+$('zx').onclick=()=>{$('dz').classList.add('hide');paused=false};
+$('zl').onclick=e=>{const sb=e.target.closest('button.sb');if(sb){const k=sb.dataset.k,d=+sb.dataset.d;if(k=='auto')S.cfg.auto=(S.cfg.auto+d+3)%3;else if(k=='tod'){S.tod=(S.tod+d+5)%5;lab()}else S.cfg[k]=cl(S.cfg[k]+d,0,2);save();renderDz();return}const b=e.target.closest('button.b');if(b){$('dz').classList.add('hide');paused=false;startDz(b.dataset.k)}};
+$('inv').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const t=b.dataset.t,i=t=='s'?+b.dataset.i:b.dataset.i;sel=(sel&&sel.t==t&&sel.i==i)?null:{t,i};if(sel)toast('Koppints a talajra az ültetéshez');renderInv()};
+$('mt').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b){tab=b.dataset.tab;renderMk()}};$('hb').onclick=()=>{camT=0};$('td').onclick=()=>{S.tod=(S.tod+1)%5;lab();save()};
+$('gx').onclick=()=>{if(eco){eco=false}else if(hd){hd=false;eco=true}else hd=true;localStorage.setItem('fs_eco',eco?'1':'0');localStorage.setItem('fs_hd',hd?'1':'0');qual=1;lab();size()};
+$('cn').onclick=()=>toast(wxInfo());$('wx').onclick=e=>{const b=e.target.closest('.wc');if(b){const w=WXK[b.dataset.w];toast(w[1]+': '+w[2])}};$('insb').onclick=showIns;$('star').onclick=()=>{try{window.open('https://github.com/strattila90-hue/feed-seed','_blank','noopener')}catch(_){}};$('ver').textContent='verzió '+VER;
+$('upd').onclick=async()=>{save();$('upd').textContent='Frissítés…';try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.replace(location.pathname+'?v='+Date.now())};$('ix').onclick=()=>{$('ins').classList.add('hide');paused=!$('menu').classList.contains('hide')};$('il').onclick=e=>{const b=e.target.closest('.itab button');if(b){insTab=b.dataset.t;insRender()}};$('jx').onclick=()=>$('jr').classList.add('hide');
+let tc=0;document.querySelector('#menu h1').onclick=()=>{if(++tc>=5){tc=0;$('dbg').classList.toggle('hide')}};
+eco=localStorage.getItem('fs_eco')=='1';hd=!eco&&localStorage.getItem('fs_hd')=='1';if(navigator.hardwareConcurrency<=4||navigator.deviceMemory<=3)qual=1.12;
+size();lab();seedClouds();
+if(S.pl){const el=(Date.now()-(S.last||Date.now()))/1000;if(el>0)gain(Math.min(el,7200)*.004);play();$('menu').classList.add('hide')}else showMenu();
+if(false&&(IOS||AND||/[?&]telepit/.test(location.search))&&!STANDALONE()&&(/[?&]telepit/.test(location.search)||!localStorage.getItem('fs_ins')))setTimeout(()=>{try{localStorage.setItem('fs_ins','1')}catch(e){}showIns()},1300);
+requestAnimationFrame(frame);requestAnimationFrame(()=>requestAnimationFrame(()=>{const l=$('ld');if(l){l.classList.add('off');setTimeout(()=>l.remove(),700)}}));
+
+</script><script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body></html>

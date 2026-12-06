@@ -99,6 +99,35 @@ module.exports = async function play(browser, report) {
     }
     R(`Ugri Béka 1. pálya ${w}×${h}`, won, 'ugrás=' + jumps, p); await p.context().close();
   }
+  // Hernyókert: a generátor 1–300. szintig mindig megoldható kertet ad; elakadt hernyó odamászik és visszajön; 3 kert végigjátszása, a szint mentődik
+  for (const [age, w, h] of [['kicsi', 412, 915], ['nagy', 412, 915], ['nagy', 915, 412]]) {
+    const p = await phone(browser, { age, w, h }); await p.goto(BASE + 'hernyo/'); const log = [];
+    const bad = await p.evaluate((nagy) => {
+      const D = [[0, -1], [1, 0], [0, 1], [-1, 0]], fails = [];
+      for (let n = 1; n <= 300; n++) for (const asp of [2.2, 1, 0.4]) {
+        const L = window.__hernyo.make(n, nagy, asp), occ = L.occ.slice(), alive = new Set(L.arrows.map(a => a.id)); let prog = true;
+        const free = a => { let [x, y] = a.cells[0]; const [dx, dy] = D[a.di]; for (;;) { x += dx; y += dy; if (x < 0 || y < 0 || x >= L.cols || y >= L.rows) return true; const o = occ[y * L.cols + x]; if (o >= 0 && o !== a.id) return false; } };
+        while (alive.size && prog) { prog = false; for (const id of [...alive]) { const a = L.arrows[id]; if (free(a)) { alive.delete(id); a.cells.forEach(([x, y]) => { occ[y * L.cols + x] = -1; }); prog = true; } } }
+        if (alive.size || L.arrows.length < 2) fails.push(n + '@' + asp);
+      }
+      return fails.slice(0, 5);
+    }, age === 'nagy');
+    if (bad.length) log.push('megoldhatatlan: ' + bad.join(','));
+    await p.tap('#play'); await p.waitForTimeout(900);
+    const bh = await p.evaluate(() => window.__hernyo.blockedHead());
+    if (bh) { const n0 = await p.evaluate(() => window.__hernyo.left()); await p.touchscreen.tap(bh.x, bh.y); await p.waitForTimeout(2200); if (await p.evaluate(() => window.__hernyo.left()) !== n0) log.push('útban lévő hernyó mégis kiment'); }
+    for (let k = 0; k < 3; k++) {
+      const lv = await p.evaluate(() => window.__hernyo.level());
+      for (let g = 0; g < 200 && await p.evaluate(() => window.__hernyo.left()) > 0; g++) {
+        const fh = await p.evaluate(() => window.__hernyo.freeHead()); if (fh) await p.touchscreen.tap(fh.x, fh.y); await p.waitForTimeout(fh ? 90 : 250);
+      }
+      if (!await p.waitForFunction(() => !document.getElementById('next').hidden, null, { timeout: 8000 }).then(() => true, () => false)) { log.push(lv + '. kert nem ért véget'); break; }
+      await p.tap('#next'); await p.waitForTimeout(400);
+      if (await p.evaluate(() => window.__hernyo.level()) !== lv + 1) log.push('nem lépett szintet');
+    }
+    if (await p.evaluate(a => localStorage.getItem('gyj_hernyo_' + a), age) !== '4') log.push('a szint nem mentődött');
+    R(`Hernyókert ${age} ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
+  }
   // Tükörtó: 3 kör; rossz hely és csaló kép nem fogadható el, húzás és koppintás felváltva, semmi nem lóg ki
   for (const [age, w, h] of [['kicsi', 412, 915], ['nagy', 412, 915], ['nagy', 915, 412], ['kicsi', 640, 360]]) {
     const p = await phone(browser, { age, w, h, dpr: 2 }); await p.goto(BASE + 'tukorto/'); await p.tap('#play'); await p.waitForTimeout(500);

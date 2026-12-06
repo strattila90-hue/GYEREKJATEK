@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Hernyókert</title>
+<meta name="description" content="Hernyókert: koppints a hernyóra, és kimászik arra, amerre néz. Végtelen, mindig megoldható pályák; minden kimászott hernyóból pillangó lesz.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e4f2d6">
+<style>
+/* Hernyókert – nyíl-fejtörő gyerekeknek. Minden hernyó egy „nyíl”: arra mászik, amerre a feje néz.
+   Ha szabad előtte az út, kimászik a kertből és pillangó lesz belőle; ha valaki útban van, odamászik, megböki, és visszamegy.
+   Nincs élet, nincs időzítő, nincs „vesztettél”. A pályák végtelenek: a szint számából determinisztikusan generálódnak,
+   és a felépítésük miatt mindig megoldhatók. */
+html,body{background:#e4f2d6}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer;outline:none}
+#lvl{position:fixed;z-index:40;top:calc(env(safe-area-inset-top,0px) + 22px);left:50%;transform:translateX(-50%);
+  background:var(--paper);border:4px solid var(--ink);border-radius:999px;box-shadow:0 5px 0 var(--ink);padding:6px 18px 7px;
+  font:900 22px var(--font);white-space:nowrap;pointer-events:none;display:flex;align-items:center;gap:8px}
+#lvl i{font-style:normal;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:22px}
+#lvl b{display:inline-flex;gap:3px;align-items:center}
+#lvl b span{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--ink);background:#fff;box-sizing:border-box}
+#lvl b span.on{background:var(--ochre)}
+html.land #lvl{left:calc(env(safe-area-inset-left,0px) + 12px);transform:none;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);flex-direction:column;gap:2px;padding:8px 10px;border-radius:24px;font-size:20px}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(236,246,226,.94)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
+#start p{margin:0;max-width:340px;font-weight:700;color:var(--ink2);font-size:18px;line-height:1.35}
+#start .demo{position:relative;width:170px;height:120px;border-radius:30px;border:4px solid var(--ink);background:linear-gradient(180deg,#d9efc4,#bfe0a1);display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:48px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;overflow:hidden}
+#start .demo .fly{animation:fly 2.4s ease-in-out infinite}
+@keyframes fly{0%,100%{transform:translateY(4px) rotate(-6deg)}50%{transform:translateY(-10px) rotate(8deg)}}
+#start .cont{font-size:16px;color:var(--sage-d);font-weight:900}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){#start .demo .fly{animation:none}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Hernyókert: koppints a hernyókra, hogy kimásszanak a kertből">
+  <canvas id="cv" tabindex="0" role="application" aria-roledescription="játéktér" aria-label="Kert hernyókkal. Koppints egy hernyóra: arra mászik, amerre a feje néz. Billentyűzettel: nyilak a hernyók között, Enter a mászás."></canvas>
+  <div id="lvl" aria-live="polite"></div>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő kert" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start" role="region" aria-label="Kezdés">
+  <div class="card">
+    <h1>Hernyókert</h1>
+    <div class="demo" aria-hidden="true"><span>🐛</span><span style="font-size:30px">➜</span><span class="fly">🦋</span></div>
+    <p>Koppints a hernyóra! Arra mászik ki, amerre néz, és pillangó lesz belőle.</p>
+    <span class="cont" id="cont"></span>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$;
+const cv = $("cv"), ctx = cv.getContext("2d");
+const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // fel, jobbra, le, balra
+// hernyószínek: test, világos csík, sötét körvonal
+const PAL = [
+  { b: "#7cc85a", l: "#a8df8c", d: "#3f7a2a" }, { b: "#ffad4a", l: "#ffcf8f", d: "#b86a16" },
+  { b: "#5db8ee", l: "#9dd6f7", d: "#256f9f" }, { b: "#f483b2", l: "#f9b9d3", d: "#b2467a" },
+  { b: "#ae8cee", l: "#d2c0f6", d: "#6a49ad" }, { b: "#ffd23f", l: "#ffe485", d: "#b58f0c" },
+  { b: "#ff7f73", l: "#ffb1a9", d: "#b8433a" }, { b: "#4fcdb8", l: "#93e3d6", d: "#1d8c7c" },
+];
+
+/* ---------- determinisztikus véletlen: ugyanaz a szint mindig ugyanaz a kert ---------- */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- kertformák (u, v ∈ [-1, 1]) ---------- */
+const SHAPES = {
+  negyzet: () => true,
+  kerek: (u, v) => u * u + v * v <= 1.45,
+  kor: (u, v) => u * u + v * v <= 1.08,
+  rombusz: (u, v) => Math.abs(u) + Math.abs(v) <= 1.32,
+  sziv: (u, v) => { const x = u * 1.22, y = -v * 1.28 + 0.3; const q = x * x + y * y - 1; return q * q * q - x * x * y * y * y <= 0; },
+  virag: (u, v) => Math.abs(u) < 0.42 || Math.abs(v) < 0.42 || u * u + v * v < 0.62,
+  tojas: (u, v) => u * u / (v < 0 ? 0.72 : 1.0) + v * v <= 1.06,
+};
+
+/* ---------- pályagenerálás ----------
+   Visszafelé építkezik: minden új hernyó csak akkor kerülhet le, ha a feje előtti út a kert széléig szabad a már lerakottaktól.
+   Így fordított sorrendben (az utolsónak lerakottal kezdve) mindig mindenki ki tud mászni: a pálya garantáltan megoldható. */
+function makeLevel(n, nagy, aspect, maxSide) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const L = build(n, nagy, aspect, attempt, maxSide);
+    if (L.arrows.length >= (nagy ? 4 : 2)) return L;
+  }
+  return build(n, nagy, aspect, 99, maxSide);
+}
+function build(n, nagy, aspect, salt, maxSide) {
+  const R = rng(n * 9973 + (nagy ? 500009 : 7) + salt * 104729);
+  let base, maxLen, fill, turn, cap;
+  if (nagy) {
+    base = 5 + Math.min(4, Math.floor((n - 1) / 3));
+    maxLen = Math.min(9, 3 + Math.floor(n / 3));
+    fill = Math.min(0.95, 0.72 + n * 0.02); turn = Math.min(0.6, 0.28 + n * 0.015); cap = 99;
+  } else {
+    base = 4 + Math.min(2, Math.floor((n - 1) / 4));
+    maxLen = n < 6 ? 3 : 4;
+    fill = Math.min(0.8, 0.5 + n * 0.03); turn = 0.3; cap = Math.min(10, 3 + Math.floor(n / 2));
+  }
+  if (maxSide) base = Math.max(4, Math.min(base, maxSide));
+  const extra = nagy ? 4 : 2;
+  let cols, rows;
+  if (aspect >= 1) { cols = base; rows = clamp(Math.round(base * aspect), base, base + extra); }
+  else { rows = base; cols = clamp(Math.round(base / aspect), base, base + extra); }
+  // forma: az első néhány kert egyszerű, utána váltakozik
+  const names = base < 6 ? ["negyzet", "kerek"] : Object.keys(SHAPES);
+  let shape = n <= 2 ? "negyzet" : names[Math.floor(R() * names.length)];
+  let mask = new Uint8Array(rows * cols), cnt = 0;
+  const fillMask = (fn) => {
+    cnt = 0;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const u = ((c + 0.5) / cols) * 2 - 1, v = ((r + 0.5) / rows) * 2 - 1, on = fn(u, v) ? 1 : 0;
+      mask[r * cols + c] = on; cnt += on;
+    }
+  };
+  fillMask(SHAPES[shape]);
+  if (cnt < rows * cols * 0.55) { shape = "kerek"; fillMask(SHAPES.kerek); }
+  const occ = new Int16Array(rows * cols).fill(-1), arrows = [];
+  const inG = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows;
+  const free = (x, y) => inG(x, y) && mask[y * cols + x] && occ[y * cols + x] < 0;
+  const goal = Math.round(cnt * fill);
+  let filled = 0;
+  for (let tries = 0; tries < 3000 && filled < goal && arrows.length < cap; tries++) {
+    const hx = Math.floor(R() * cols), hy = Math.floor(R() * rows);
+    if (!free(hx, hy)) continue;
+    const di = Math.floor(R() * 4), [dx, dy] = DIRS[di];
+    // a fej előtti út a kert széléig: nem állhat rajta már lerakott hernyó
+    const ray = new Set(); let ok = true;
+    for (let x = hx + dx, y = hy + dy; inG(x, y); x += dx, y += dy) { if (occ[y * cols + x] >= 0) { ok = false; break; } ray.add(y * cols + x); }
+    if (!ok || !free(hx - dx, hy - dy)) continue;
+    const want = 2 + Math.floor(Math.pow(R(), nagy ? 0.8 : 1.3) * (maxLen - 1));
+    const cells = [[hx, hy], [hx - dx, hy - dy]], used = new Set([hy * cols + hx, (hy - dy) * cols + hx - dx]);
+    let bx = -dx, by = -dy; // a farok felé haladás iránya
+    while (cells.length < want) {
+      const [cx, cy] = cells[cells.length - 1];
+      const straight = [bx, by], side = R() < 0.5 ? [[by, -bx], [-by, bx]] : [[-by, bx], [by, -bx]];
+      const order = R() < turn ? [side[0], side[1], straight] : [straight, side[0], side[1]];
+      let moved = false;
+      for (const [sx, sy] of order) {
+        const nx = cx + sx, ny = cy + sy, k = ny * cols + nx;
+        if (free(nx, ny) && !used.has(k) && !ray.has(k)) { cells.push([nx, ny]); used.add(k); bx = sx; by = sy; moved = true; break; }
+      }
+      if (!moved) break;
+    }
+    const id = arrows.length;
+    cells.forEach(([x, y]) => { occ[y * cols + x] = id; });
+    filled += cells.length;
+    arrows.push({ id, cells, di });
+  }
+  // színek: a szomszédos hernyók lehetőleg ne legyenek egyformák
+  arrows.forEach((a) => {
+    const near = new Set();
+    a.cells.forEach(([x, y]) => DIRS.forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (inG(nx, ny)) { const o = occ[ny * cols + nx]; if (o >= 0 && o < a.id) near.add(arrows[o].col); } }));
+    const start = Math.floor(R() * PAL.length);
+    let col = start;
+    for (let i = 0; i < PAL.length; i++) { const c = (start + i) % PAL.length; if (!near.has(c)) { col = c; break; } }
+    a.col = col;
+  });
+  return { n, rows, cols, mask, occ, arrows, shape, seedFlowers: Math.floor(R() * 1e9) };
+}
+
+/* ---------- állapot ---------- */
+const nowS = () => performance.now() / 1000;
+let L = null, nagy = false, level = 1, gen = 0, won = false, bumps = 0, cleared = 0;
+let W = 0, H = 0, DPR = 1, cs = 40, ox = 0, oy = 0, bg = null;
+let flies = [], sparks = [], flowers = [], hint = null, kSel = null;
+function storeKey() { return "gyj_hernyo_" + (nagy ? "nagy" : "kicsi"); }
+function savedLevel() { const v = parseInt(KIT.store(storeKey()) || "1", 10); return v > 0 && v < 1e6 ? v : 1; }
+
+function boardArea() {
+  const land = innerWidth > innerHeight * 1.15;
+  document.documentElement.classList.toggle("land", land);
+  const sT = 0, m = 14;
+  if (land) return { x: 104, y: 16 + sT, w: Math.max(40, innerWidth - 208), h: Math.max(40, innerHeight - 32) };
+  return { x: m, y: 104, w: Math.max(40, innerWidth - 2 * m), h: Math.max(40, innerHeight - 104 - 22) };
+}
+
+function newLevel() {
+  nagy = KIT.age() === "nagy"; level = savedLevel(); gen++; won = false; bumps = 0; cleared = 0;
+  flies = []; sparks = []; flowers = []; hint = null; kSel = null; $("next").hidden = true;
+  const A = boardArea();
+  L = makeLevel(level, nagy, A.h / A.w, Math.floor(Math.min(A.w, A.h) / 40));
+  const t0 = nowS();
+  L.arrows.forEach((a, i) => prep(a, t0 + 0.15 + i * (nagy ? 0.025 : 0.06)));
+  layout();
+  renderLevelPill();
+  const g = gen;
+  setTimeout(() => {
+    if (g !== gen) return;
+    if (level === 1) KIT.say(nagy ? "Koppints a hernyókra! Arra másznak, amerre néznek. Kit engedsz ki először?" : "Koppints egy hernyóra! Arra mászik ki, amerre néz.");
+    else KIT.say(KIT.pick(["Új kert!", "Itt is vannak hernyók!", "Segíts nekik kimászni!", level + ". kert"]));
+  }, 450);
+  if (level <= 2) setTimeout(() => { if (g === gen && !won) showHint(); }, nagy ? 4500 : 2600);
+}
+
+// egy hernyó útvonala: a farkától a fejéig, majd a fej irányában tovább a kerten túl
+function prep(a, born) {
+  const [dx, dy] = DIRS[a.di], cols = L.cols, rows = L.rows;
+  a.len = a.cells.length;
+  const P = a.cells.slice().reverse().map(([x, y]) => [x + 0.5, y + 0.5]);
+  const Pc = a.cells.slice().reverse().map(([x, y]) => y * cols + x);
+  let [x, y] = a.cells[0], ray = 0;
+  for (;;) { x += dx; y += dy; if (x < 0 || y < 0 || x >= cols || y >= rows) break; P.push([x + 0.5, y + 0.5]); Pc.push(y * cols + x); ray++; }
+  for (let i = 0; i < a.len + 3; i++) { P.push([x + 0.5, y + 0.5]); Pc.push(-1); x += dx; y += dy; }
+  a.P = P; a.Pc = Pc; a.ray = ray; a.t = 0; a.v = 0; a.state = "idle"; a.born = born;
+  a.surprise = 0; a.blink = born + 1 + Math.random() * 4; a.wait = 0; a.ph = Math.random() * 6;
+  a.exitT = a.len + ray; // ekkor ér ki a farka is a kertből
+}
+
+/* ---------- elrendezés és háttér ---------- */
+function layout() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  if (!L) return;
+  const A = boardArea();
+  cs = Math.max(8, Math.min(A.w / L.cols, A.h / L.rows, 110));
+  ox = A.x + (A.w - cs * L.cols) / 2; oy = A.y + (A.h - cs * L.rows) / 2;
+  bg = drawBackground();
+}
+addEventListener("resize", () => { layout(); });
+
+const M = (x, y) => !!L && x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.mask[y * L.cols + x] === 1;
+function cellPath(c, x, y, s, e, rad) {
+  // egy kertcella, a kifelé álló sarkain lekerekítve; e: kitágítás (körvonalhoz)
+  const gx = Math.round((x - ox) / cs), gy = Math.round((y - oy) / cs);
+  const l = !M(gx - 1, gy), r = !M(gx + 1, gy), u = !M(gx, gy - 1), d = !M(gx, gy + 1);
+  const R = rad + e, x0 = x - e, y0 = y - e, w = s + 2 * e;
+  const tl = l && u ? R : 0, tr = r && u ? R : 0, br = r && d ? R : 0, bl = l && d ? R : 0;
+  c.moveTo(x0 + tl, y0); c.lineTo(x0 + w - tr, y0); c.arcTo(x0 + w, y0, x0 + w, y0 + tr, tr);
+  c.lineTo(x0 + w, y0 + w - br); c.arcTo(x0 + w, y0 + w, x0 + w - br, y0 + w, br);
+  c.lineTo(x0 + bl, y0 + w); c.arcTo(x0, y0 + w, x0, y0 + w - bl, bl);
+  c.lineTo(x0, y0 + tl); c.arcTo(x0, y0, x0 + tl, y0, tl); c.closePath();
+}
+function flower(c, x, y, r, petal, rot) {
+  c.save(); c.translate(x, y); c.rotate(rot || 0);
+  c.fillStyle = petal;
+  for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(0, -r * 0.62, r * 0.42, r * 0.6, 0, 0, Math.PI * 2); c.fill(); c.rotate(Math.PI * 2 / 5); }
+  c.fillStyle = "#ffd54a"; c.beginPath(); c.arc(0, 0, r * 0.38, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "rgba(160,100,20,.35)"; c.beginPath(); c.arc(r * 0.08, r * 0.1, r * 0.18, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+function drawBackground() {
+  const b = document.createElement("canvas"); b.width = cv.width; b.height = cv.height;
+  const c = b.getContext("2d"); c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // égbolt és rét
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#e3f3fa"); g.addColorStop(0.35, "#eef7e2"); g.addColorStop(1, "#cfe8b8");
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // lágy dombok
+  c.fillStyle = "rgba(150,200,120,.28)";
+  c.beginPath(); c.ellipse(W * 0.2, H * 1.02, W * 0.75, H * 0.3, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "rgba(120,180,100,.22)";
+  c.beginPath(); c.ellipse(W * 0.9, H * 1.05, W * 0.7, H * 0.26, 0, 0, Math.PI * 2); c.fill();
+  // fényfoltok
+  const R = rng(L.seedFlowers);
+  for (let i = 0; i < 9; i++) { c.fillStyle = "rgba(255,255,255," + (0.12 + R() * 0.18) + ")"; c.beginPath(); c.arc(R() * W, R() * H * 0.55, 20 + R() * 60, 0, Math.PI * 2); c.fill(); }
+  // virágok a réten (a kert körül)
+  const pet = ["#f7a9c4", "#ffffff", "#c9b3f2", "#ffcf7a", "#9fd3f5"];
+  for (let i = 0; i < 26; i++) {
+    const x = R() * W, y = H * 0.18 + R() * H * 0.82;
+    if (x > ox - 24 && x < ox + cs * L.cols + 24 && y > oy - 24 && y < oy + cs * L.rows + 24) continue;
+    c.strokeStyle = "#7bab5e"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 4, y + 10, x + 1, y + 20); c.stroke();
+    flower(c, x, y, 7 + R() * 6, pet[Math.floor(R() * pet.length)], R() * 3);
+  }
+  // fűcsomók
+  c.strokeStyle = "rgba(95,150,70,.55)"; c.lineWidth = 2; c.lineCap = "round";
+  for (let i = 0; i < 40; i++) {
+    const x = R() * W, y = H * 0.3 + R() * H * 0.7;
+    if (x > ox - 10 && x < ox + cs * L.cols + 10 && y > oy - 10 && y < oy + cs * L.rows + 14) continue;
+    for (let k = -1; k <= 1; k++) { c.beginPath(); c.moveTo(x + k * 3, y); c.quadraticCurveTo(x + k * 5, y - 7, x + k * 7, y - 12); c.stroke(); }
+  }
+  // a kert: árnyék, körvonal, fű
+  const rad = cs * 0.42, cells = [];
+  for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (M(x, y)) cells.push([ox + x * cs, oy + y * cs, x, y]);
+  const pass = (fill, e, dy) => { c.fillStyle = fill; c.beginPath(); cells.forEach(([x, y]) => cellPath(c, x, y + dy, cs, e, rad)); c.fill(); };
+  // a cellaútvonal a szomszédokat a pozícióból számolja: az eltolt árnyéknál ideiglenesen visszaállítjuk
+  c.save(); c.translate(0, 8); pass("rgba(60,90,40,.18)", 7, 0); c.restore();
+  pass("#5f8f4a", 6, 0);
+  pass("#a9d88a", 0, 0);
+  // finom sakktábla, hogy látsszanak a mezők
+  cells.forEach(([x, y, gx, gy]) => {
+    c.fillStyle = (gx + gy) % 2 ? "rgba(255,255,255,.16)" : "rgba(80,140,50,.07)";
+    c.beginPath(); cellPath(c, x, y, cs, 0, rad); c.fill();
+    c.fillStyle = "rgba(70,120,45,.22)"; c.beginPath(); c.arc(x + cs / 2, y + cs / 2, Math.max(2, cs * 0.06), 0, Math.PI * 2); c.fill();
+  });
+  // felső fény
+  const hl = c.createLinearGradient(0, oy, 0, oy + cs * L.rows);
+  hl.addColorStop(0, "rgba(255,255,255,.22)"); hl.addColorStop(0.5, "rgba(255,255,255,0)");
+  c.fillStyle = hl; c.beginPath(); cells.forEach(([x, y]) => cellPath(c, x, y, cs, 0, rad)); c.fill();
+  return b;
+}
+
+/* ---------- rajzolás ---------- */
+const gp = (x, y) => [ox + x * cs, oy + y * cs];
+function pt(a, s) {
+  const P = a.P, i = clamp(Math.floor(s), 0, P.length - 2), f = clamp(s - i, 0, 1);
+  return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f];
+}
+function drawCaterpillar(a, T) {
+  const C = PAL[a.col];
+  const age = T - a.born; if (age < 0) return;
+  const pop = KIT.reduced ? 1 : clamp(age / 0.35, 0, 1), sc = pop < 1 ? 1 + 2.7 * Math.pow(pop - 1, 3) + 1.7 * Math.pow(pop - 1, 2) : 1;
+  const moving = a.state === "go" || a.state === "bump";
+  const amp = cs * (KIT.reduced ? 0 : moving ? 0.07 : 0.035);
+  const r = cs * 0.31, headR = cs * 0.4, tail = a.t, head = a.t + a.len - 1;
+  // kiúszás közben a kerten kívüli részek halványodnak
+  let alpha = 1;
+  if (a.state === "go") { const out = head - (a.len - 1 + a.ray) - 0.5; if (out > 0) alpha = clamp(1 - (tail - (a.ray + 0.2)) / (a.len + 0.8), 0, 1); }
+  if (alpha <= 0) return;
+  const pts = [];
+  for (let s = tail; s < head - 0.01; s += 0.5) pts.push(s);
+  pts.push(head);
+  const pos = pts.map((s, j) => {
+    const [x, y] = pt(a, s), [x1, y1] = pt(a, s + 0.15), [x0, y0] = pt(a, s - 0.15);
+    let nx = -(y1 - y0), ny = x1 - x0; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    const w = j === pts.length - 1 ? 0 : Math.sin(T * (moving ? 12 : 3) + a.ph + j * 1.3) * amp;
+    const [px, py] = gp(x, y);
+    return [px + nx * w, py + ny * w];
+  });
+  ctx.save(); ctx.globalAlpha = alpha;
+  if (sc !== 1) { const [hx, hy] = pos[pos.length - 1]; ctx.translate(hx, hy); ctx.scale(sc, sc); ctx.translate(-hx, -hy); }
+  // tétlenségi segítség: ragyogó glória
+  if ((hint && hint.a === a) || kSel === a) {
+    const k = 0.5 + 0.5 * Math.sin(T * 6);
+    ctx.strokeStyle = "rgba(255,250,200," + (0.55 + 0.35 * k) + ")"; ctx.lineWidth = r * 2 + 14 + 8 * k; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); pos.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+  }
+  // árnyék
+  ctx.fillStyle = "rgba(40,60,30,.2)";
+  pos.forEach(([x, y], j) => { ctx.beginPath(); ctx.arc(x + 2, y + 5, j === pos.length - 1 ? headR : r, 0, Math.PI * 2); ctx.fill(); });
+  // lábacskák
+  ctx.fillStyle = C.d;
+  for (let j = 0; j < pos.length - 1; j += 1) {
+    const [x, y] = pos[j], s = pts[j], [x1, y1] = pt(a, s + 0.15), [x0, y0] = pt(a, s - 0.15);
+    let nx = -(y1 - y0), ny = x1 - x0; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    const st = Math.sin(T * (moving ? 18 : 2) + j) * (moving ? r * 0.25 : r * 0.08);
+    ctx.beginPath(); ctx.arc(x + nx * r * 0.95 + st * ny, y + ny * r * 0.95 - st * nx, r * 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x - nx * r * 0.95 + st * ny, y - ny * r * 0.95 - st * nx, r * 0.2, 0, Math.PI * 2); ctx.fill();
+  }
+  // testszelvények a faroktól a fej felé
+  for (let j = 0; j < pos.length - 1; j++) {
+    const [x, y] = pos[j], rr = r * (j === 0 ? 0.82 : 1);
+    ctx.fillStyle = C.d; ctx.beginPath(); ctx.arc(x, y, rr + 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = j % 2 ? C.l : C.b; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.38)"; ctx.beginPath(); ctx.arc(x - rr * 0.3, y - rr * 0.35, rr * 0.3, 0, Math.PI * 2); ctx.fill();
+  }
+  // fej
+  const [hx, hy] = pos[pos.length - 1], [ax, ay] = pt(a, head - 0.3), [bx, by] = pt(a, head);
+  let fx = bx - ax, fy = by - ay; { const l = Math.hypot(fx, fy) || 1; fx /= l; fy /= l; }
+  if (Math.hypot(bx - ax, by - ay) < 0.01) { fx = DIRS[a.di][0]; fy = DIRS[a.di][1]; }
+  const sx = -fy, sy = fx; // oldalirány
+  const surprised = a.surprise > T;
+  const wig = surprised && !KIT.reduced ? Math.sin(T * 40) * cs * 0.04 : 0;
+  const HX = hx + sx * wig, HY = hy + sy * wig;
+  // csápok
+  ctx.strokeStyle = C.d; ctx.lineWidth = Math.max(2, cs * 0.05); ctx.lineCap = "round";
+  for (const s of [-1, 1]) {
+    const bx0 = HX + fx * headR * 0.6 + sx * s * headR * 0.35, by0 = HY + fy * headR * 0.6 + sy * s * headR * 0.35;
+    const tx = HX + fx * headR * 1.45 + sx * s * headR * 0.75, ty = HY + fy * headR * 1.45 + sy * s * headR * 0.75;
+    ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.quadraticCurveTo(HX + fx * headR * 1.3 + sx * s * headR * 0.3, HY + fy * headR * 1.3 + sy * s * headR * 0.3, tx, ty); ctx.stroke();
+    ctx.fillStyle = C.b; ctx.beginPath(); ctx.arc(tx, ty, headR * 0.17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.fillStyle = C.d; ctx.beginPath(); ctx.arc(HX, HY, headR + 2.8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.b; ctx.beginPath(); ctx.arc(HX, HY, headR, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(HX - headR * 0.3, HY - headR * 0.38, headR * 0.3, 0, Math.PI * 2); ctx.fill();
+  // arc: a szemek abba az irányba néznek, amerre mászik
+  const blink = !surprised && T > a.blink && T < a.blink + 0.14;
+  if (T > a.blink + 0.14) a.blink = T + 2 + Math.random() * 5;
+  // az arc mindig egyenesen áll (szem fent, száj lent); az irányt a pupillák és a csápok mutatják
+  const er = headR * (surprised ? 0.34 : 0.28), cx0 = HX + fx * headR * 0.12, cy0 = HY + fy * headR * 0.12;
+  for (const s of [-1, 1]) {
+    const ex = cx0 + s * headR * 0.4, ey = cy0 - headR * 0.14;
+    if (blink) { ctx.strokeStyle = "#3a2c22"; ctx.lineWidth = Math.max(2, cs * 0.045); ctx.beginPath(); ctx.moveTo(ex - er, ey); ctx.lineTo(ex + er, ey); ctx.stroke(); continue; }
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(58,44,34,.6)"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "#3a2c22"; ctx.beginPath(); ctx.arc(ex + fx * er * 0.42, ey + fy * er * 0.42, er * (surprised ? 0.42 : 0.55), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex + fx * er * 0.42 - er * 0.18, ey + fy * er * 0.42 - er * 0.2, er * 0.18, 0, Math.PI * 2); ctx.fill();
+  }
+  // pirospozsgás arc és száj
+  ctx.fillStyle = "rgba(255,120,120,.38)";
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(cx0 + s * headR * 0.66, cy0 + headR * 0.22, headR * 0.15, 0, Math.PI * 2); ctx.fill(); }
+  ctx.strokeStyle = "#3a2c22"; ctx.lineWidth = Math.max(1.6, cs * 0.035);
+  if (surprised) { ctx.fillStyle = "#7a3b32"; ctx.beginPath(); ctx.ellipse(cx0, cy0 + headR * 0.38, headR * 0.12, headR * 0.15, 0, 0, Math.PI * 2); ctx.fill(); }
+  else { ctx.beginPath(); ctx.arc(cx0, cy0 + headR * 0.08, headR * 0.32, Math.PI * 0.25, Math.PI * 0.75); ctx.stroke(); }
+  ctx.restore();
+}
+
+// segítség: pöttyös út a fej előtt a kert széléig
+function drawRay(a, T) {
+  const k = 0.5 + 0.5 * Math.sin(T * 5);
+  for (let i = 1; i <= a.ray + 1; i++) {
+    const [x, y] = gp(...a.P[a.len - 1 + i]), [px, py] = gp(...a.P[a.len - 2 + i]);
+    const mx = (x + px) / 2, my = (y + py) / 2;
+    ctx.fillStyle = "rgba(255,255,255," + (0.55 + 0.35 * k) + ")";
+    ctx.beginPath(); ctx.arc(i <= a.ray ? x : mx, i <= a.ray ? y : my, cs * 0.09, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function drawFly(f, T) {
+  const C = PAL[f.col], fl = Math.abs(Math.sin((T - f.t0) * 15 + f.ph)), s = f.s;
+  ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(Math.sin((T - f.t0) * 3 + f.ph) * 0.25); ctx.globalAlpha = clamp(f.a, 0, 1);
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.scale(side * (0.25 + 0.75 * fl), 1);
+    ctx.fillStyle = C.d; ctx.beginPath(); ctx.ellipse(s * 0.55, -s * 0.35, s * 0.62, s * 0.5, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.b; ctx.beginPath(); ctx.ellipse(s * 0.55, -s * 0.35, s * 0.54, s * 0.42, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.l; ctx.beginPath(); ctx.ellipse(s * 0.45, s * 0.35, s * 0.4, s * 0.32, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.arc(s * 0.62, -s * 0.42, s * 0.14, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = "#4a3b2f"; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.14, s * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#4a3b2f"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(0, -s * 0.5); ctx.lineTo(-s * 0.25, -s * 0.85); ctx.moveTo(0, -s * 0.5); ctx.lineTo(s * 0.25, -s * 0.85); ctx.stroke();
+  ctx.restore();
+}
+
+function draw(T) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (bg) ctx.drawImage(bg, 0, 0); else { ctx.fillStyle = "#e4f2d6"; ctx.fillRect(0, 0, cv.width, cv.height); }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (!L) return;
+  // nyertes virágok a kertben
+  flowers.forEach((f) => { const k = clamp((T - f.t0) / 0.5, 0, 1); if (k > 0) flower(ctx, f.x, f.y, f.r * (KIT.reduced ? 1 : 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2)), f.c, f.rot + T * 0.2); });
+  if (hint && hint.until > T && hint.a.state === "idle") drawRay(hint.a, T);
+  // a mozgók legfelül
+  L.arrows.forEach((a) => { if (a.state === "idle") drawCaterpillar(a, T); });
+  L.arrows.forEach((a) => { if (a.state === "bump" || a.state === "go") drawCaterpillar(a, T); });
+  sparks.forEach((p) => { ctx.globalAlpha = clamp(p.life, 0, 1); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); });
+  ctx.globalAlpha = 1;
+  flies.forEach((f) => drawFly(f, T));
+}
+
+/* ---------- mozgás ---------- */
+function covered(by, cellIdx) {
+  const lo = Math.max(0, Math.floor(by.t)), hi = Math.min(by.Pc.length - 1, Math.ceil(by.t + by.len - 1));
+  for (let i = lo; i <= hi; i++) if (by.Pc[i] === cellIdx) return true;
+  return false;
+}
+function blockedNext(a, nt) {
+  // abba a mezőbe lépne-e a feje, amelyben épp egy másik mozgó hernyó teste van (akkor kivár egy kicsit)
+  const cur = Math.floor(a.t + a.len - 1 + 0.5), nxt = Math.floor(nt + a.len - 1 + 0.5);
+  if (nxt <= cur || nxt >= a.Pc.length) return false;
+  const k = a.Pc[nxt]; if (k < 0) return false;
+  return L.arrows.some((b) => b !== a && (b.state === "go" || b.state === "bump") && covered(b, k));
+}
+function update(dt, T) {
+  if (!L) return;
+  for (const a of L.arrows) {
+    if (a.state === "go") {
+      a.v = Math.min(15, a.v + 22 * dt);
+      const nt = a.t + a.v * dt;
+      if (blockedNext(a, nt) && a.wait < 0.7) { a.wait += dt; a.v = 2; continue; }
+      a.wait = 0; a.t = nt;
+      if (a.t >= a.exitT) finish(a, T);
+    } else if (a.state === "bump") {
+      if (a.phase === 0) {
+        a.v = Math.min(10, a.v + 25 * dt);
+        a.t = Math.min(a.bumpT, a.t + a.v * dt);
+        if (a.t >= a.bumpT) { a.phase = 1; a.pause = T + 0.28; bonk(a, T); }
+      } else if (T > a.pause) {
+        a.t -= 6 * dt;
+        if (a.t <= 0) { a.t = 0; a.state = "idle"; a.v = 0; }
+      }
+    }
+  }
+  for (const f of flies) {
+    const age = T - f.t0;
+    f.x += (f.vx + Math.sin(age * 2.2 + f.ph) * 40) * dt; f.y += f.vy * dt; f.vy = Math.max(-150, f.vy - 22 * dt);
+    if (f.y < -60 || f.x < -80 || f.x > W + 80) f.a -= dt * 2;
+  }
+  flies = flies.filter((f) => f.a > 0);
+  for (const p of sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.life -= dt * 1.6; }
+  sparks = sparks.filter((p) => p.life > 0);
+}
+function burst(x, y, col, n) {
+  for (let i = 0; i < n; i++) {
+    const ang = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 120;
+    sparks.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 60, r: 2 + Math.random() * 4, c: Math.random() < 0.5 ? col : "#fff7c2", life: 1 });
+  }
+}
+function finish(a, T) {
+  a.state = "gone";
+  const [dx, dy] = DIRS[a.di], e = a.P[a.len - 1 + a.ray];
+  let [x, y] = gp(e[0] + dx * 0.5, e[1] + dy * 0.5);
+  x = clamp(x, 30, W - 30); y = clamp(y, 60, H - 30);
+  flies.push({ x, y, vx: (dx || (Math.random() - 0.5)) * 50, vy: -50 - Math.random() * 40, col: a.col, t0: T, ph: Math.random() * 6, s: Math.max(16, Math.min(30, cs * 0.45)), a: 1 });
+  burst(x, y, PAL[a.col].b, 12);
+  KIT.note(KIT.PENTA[Math.min(KIT.PENTA.length - 1, 3 + (cleared % 7))], 0, 0.6, 0.16);
+  KIT.note(KIT.PENTA[Math.min(KIT.PENTA.length - 1, 5 + (cleared % 6))], 0.08, 0.6, 0.1);
+  cleared++;
+  if (L.arrows.every((b) => b.state === "gone")) win();
+}
+function bonk(a, T) {
+  const b = L.arrows[a.blocker]; if (b) { b.surprise = T + 0.7; }
+  KIT.note(330, 0, 0.25, 0.12); KIT.note(392, 0.1, 0.35, 0.1);
+  const [hx, hy] = gp(...pt(a, a.t + a.len - 1)), [dx, dy] = DIRS[a.di];
+  burst(hx + dx * cs * 0.45, hy + dy * cs * 0.45, "#ffffff", 5);
+}
+
+/* ---------- koppintás ---------- */
+function firstBlock(a) {
+  const [dx, dy] = DIRS[a.di]; let [x, y] = a.cells[0], k = 0;
+  for (;;) {
+    x += dx; y += dy; if (x < 0 || y < 0 || x >= L.cols || y >= L.rows) return null;
+    const o = L.occ[y * L.cols + x]; if (o >= 0 && o !== a.id) return { k, id: o };
+    k++;
+  }
+}
+function tapArrow(a) {
+  if (a.state !== "idle" || won) return;
+  const T = nowS();
+  if (a.born + 0.2 > T) { a.surprise = T + 0.3; KIT.note(KIT.PENTA[4], 0, 0.2, 0.06); return; }
+  if (hint && hint.a === a) hint = null;
+  const blk = firstBlock(a);
+  if (!blk) {
+    a.state = "go"; a.v = 4; a.wait = 0;
+    a.cells.forEach(([x, y]) => { L.occ[y * L.cols + x] = -1; });
+    KIT.note(523, 0, 0.25, 0.12); KIT.note(659, 0.06, 0.3, 0.1);
+    bumps = 0;
+  } else {
+    a.state = "bump"; a.phase = 0; a.v = 3; a.blocker = blk.id; a.bumpT = blk.k + 0.32;
+    bumps++;
+    if (bumps === 1 && Math.random() < 0.5) KIT.say(KIT.pick(["Hoppá! Valaki útban van.", "Ott egy másik hernyó!", "Előbb a másiknak kell kimásznia."]));
+    if (bumps >= (nagy ? 3 : 2)) { bumps = 0; const g = gen; setTimeout(() => { if (g === gen) showHint(); }, 700); }
+  }
+}
+function pickAt(x, y) {
+  if (!L) return null;
+  const gx = (x - ox) / cs, gy = (y - oy) / cs, cx = Math.floor(gx), cy = Math.floor(gy);
+  if (cx >= 0 && cy >= 0 && cx < L.cols && cy < L.rows) { const o = L.occ[cy * L.cols + cx]; if (o >= 0 && L.arrows[o].state === "idle") return L.arrows[o]; }
+  // kis mezőknél (vagy mellékoppintásnál) a legközelebbi hernyó, ha elég közel van
+  let best = null, bd = 0.8;
+  for (const a of L.arrows) {
+    if (a.state !== "idle") continue;
+    for (const [x0, y0] of a.cells) { const d = Math.hypot(gx - (x0 + 0.5), gy - (y0 + 0.5)); if (d < bd) { bd = d; best = a; } }
+  }
+  return best;
+}
+cv.addEventListener("pointerdown", (e) => {
+  if (e.button > 0) return;
+  e.preventDefault();
+  const a = pickAt(e.clientX, e.clientY);
+  if (a) tapArrow(a);
+  else if (L && !won) KIT.note(KIT.PENTA[1], 0, 0.2, 0.05);
+});
+
+/* ---------- billentyűzet ---------- */
+cv.addEventListener("keydown", (e) => {
+  if (!L || won) return;
+  const idle = L.arrows.filter((a) => a.state === "idle"); if (!idle.length) return;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (kSel && kSel.state === "idle") tapArrow(kSel); return; }
+  const k = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }[e.key]; if (k == null) return;
+  e.preventDefault();
+  if (!kSel || kSel.state !== "idle") { kSel = idle[0]; return; }
+  // a megadott irányban legközelebbi másik hernyó feje
+  const [dx, dy] = DIRS[k], [x0, y0] = kSel.cells[0]; let best = null, bd = 1e9;
+  for (const a of idle) {
+    if (a === kSel) continue;
+    const ddx = a.cells[0][0] - x0, ddy = a.cells[0][1] - y0, along = ddx * dx + ddy * dy;
+    if (along <= 0) continue;
+    const d = along + 2 * Math.abs(ddx * dy - ddy * dx); if (d < bd) { bd = d; best = a; }
+  }
+  if (best) kSel = best;
+});
+cv.addEventListener("blur", () => { kSel = null; });
+
+/* ---------- segítség ---------- */
+function freeArrow() {
+  if (!L) return null;
+  const idle = L.arrows.filter((a) => a.state === "idle" && !firstBlock(a));
+  return idle.length ? idle[Math.floor(Math.random() * idle.length)] : null;
+}
+function showHint() {
+  if (won || !L) return;
+  const a = freeArrow(); if (!a) return;
+  hint = { a, until: nowS() + 3.5 };
+}
+KIT.onIdle(() => { if ($("start").hidden && !won) showHint(); }, 9000);
+
+/* ---------- győzelem és következő kert ---------- */
+function win() {
+  won = true; const g = gen, T = nowS();
+  const R = rng(L.seedFlowers + 3), cells = [];
+  for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (M(x, y)) cells.push([x, y]);
+  const pet = ["#f7a9c4", "#ffffff", "#c9b3f2", "#ffcf7a", "#9fd3f5", "#ff9e8f"];
+  const n = Math.min(cells.length, 6 + Math.floor(cells.length / 5));
+  for (let i = 0; i < n; i++) {
+    const [x, y] = cells.splice(Math.floor(R() * cells.length), 1)[0];
+    const [px, py] = gp(x + 0.5, y + 0.5);
+    flowers.push({ x: px, y: py, r: cs * (0.22 + R() * 0.12), c: pet[Math.floor(R() * pet.length)], rot: R() * 3, t0: T + 0.3 + i * 0.07 });
+  }
+  KIT.store(storeKey(), String(level + 1));
+  setTimeout(() => {
+    if (g !== gen) return;
+    KIT.sfx.win(); KIT.celebrate(null, null, ["🦋", "🌸", "⭐", "🦋", "🌼", "💚"]);
+    KIT.say(KIT.pick(["Ügyes! Minden hernyóból pillangó lett!", "Hurrá! Kiürült a kert!", "Szép munka! Nézd, mennyi pillangó!", "Megcsináltad!"]));
+  }, 500);
+  setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 2300);
+}
+function renderLevelPill() {
+  const el = $("lvl"); el.innerHTML = "";
+  const i = KIT.el("i", "", "🌿"), s = KIT.el("span"); s.textContent = level + ". kert";
+  el.appendChild(i); el.appendChild(s);
+  el.setAttribute("aria-label", level + ". kert");
+}
+$("next").addEventListener("click", () => { $("next").hidden = true; newLevel(); });
+function showStart() {
+  nagy = KIT.age() === "nagy";
+  const lv = savedLevel(); $("cont").textContent = lv > 1 ? "Folytatás: " + lv + ". kert" : "";
+}
+$("play").addEventListener("click", () => { $("start").hidden = true; newLevel(); });
+KIT.init({ onAge: () => { if ($("start").hidden) newLevel(); else showStart(); } });
+showStart();
+
+/* ---------- fő ciklus ---------- */
+let last = 0;
+function frame(ms) {
+  const T = ms / 1000, dt = last ? Math.min(0.05, T - last) : 0; last = T;
+  update(dt, nowS()); draw(nowS());
+  requestAnimationFrame(frame);
+}
+layout();
+requestAnimationFrame(frame);
+
+// tesztekhez: a pálya állapota és a következő biztosan kimászni tudó hernyó feje (képernyő-koordinátában)
+window.__hernyo = {
+  level: () => level, won: () => won, left: () => L ? L.arrows.filter((a) => a.state !== "gone").length : -1,
+  make: makeLevel,
+  freeHead: () => { const a = L && L.arrows.filter((b) => b.state === "idle" && !firstBlock(b))[0]; if (!a) return null; const [x, y] = gp(a.cells[0][0] + 0.5, a.cells[0][1] + 0.5); return { x, y }; },
+  blockedHead: () => { const a = L && L.arrows.filter((b) => b.state === "idle" && firstBlock(b))[0]; if (!a) return null; const [x, y] = gp(a.cells[0][0] + 0.5, a.cells[0][1] + 0.5); return { x, y }; },
+};
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>
