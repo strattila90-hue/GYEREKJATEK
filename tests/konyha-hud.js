@@ -1,0 +1,39 @@
+// Főzőcske felső eszköztára: a szivacs kihúzható és takarít, a kukába ejtett tárgy eltűnik, a tipp gomb beszél,
+// hosszan nyomva a hang ki/be kapcsol; a csempepolc alul van, a helyek felül.
+const { BASE, phone } = require('./lib');
+module.exports = async function konyhaHud(browser, report) {
+  for (const [w, h] of [[412, 915], [915, 412]]) {
+    const p = await phone(browser, { age: 'nagy', w, h }); const log = [];
+    await p.addInitScript(() => { try { localStorage.setItem('konyha-hely', 'kave'); } catch (e) { } });
+    await p.goto(BASE + 'konyha/'); await p.waitForTimeout(800);
+    const cdp = await p.context().newCDPSession(p);
+    const T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    const L = await p.evaluate(() => window.__K.L);
+    const nav = await p.evaluate(() => document.getElementById('nav').getBoundingClientRect().bottom);
+    if (nav > L.TOPH + 2) log.push('a helysor nem felül van');
+    if (L.SB > L.H * 0.85 || L.SB < L.H * 0.7) log.push('a polc nem alul van: SB=' + L.SB);
+    // szivacs húzása az eszköztárból a pultra
+    const sb = await p.evaluate(() => { const r = document.getElementById('sponge').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    const cy = await p.evaluate(() => window.__K.ST.kave.cy);
+    await T('touchStart', sb.x, sb.y); for (let i = 1; i <= 8; i++) await T('touchMove', sb.x - i * 15, sb.y + (cy - 40 - sb.y) * i / 8); await T('touchEnd'); await p.waitForTimeout(400);
+    if (!await p.evaluate(() => window.__K.ST.kave.items.some(o => o.k === 'szivacs'))) log.push('a szivacs nem került a konyhába');
+    // a szivacs a kukába
+    const it = await p.evaluate(() => { const o = window.__K.ST.kave.items.find(q => q.k === 'szivacs'); return { x: o.x, y: o.y }; });
+    const bin = await p.evaluate(() => { const r = document.getElementById('bin').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await T('touchStart', it.x, it.y); for (let i = 1; i <= 10; i++) await T('touchMove', it.x + (bin.x - it.x) * i / 10, it.y + (bin.y - it.y) * i / 10); await p.waitForTimeout(60);
+    if (!await p.evaluate(() => document.getElementById('bin').classList.contains('hot'))) log.push('a kuka nem jelez, amikor fölé ér');
+    await T('touchEnd'); await p.waitForTimeout(300);
+    if (await p.evaluate(() => window.__K.ST.kave.items.some(o => o.k === 'szivacs'))) log.push('a kukába ejtett tárgy megmaradt');
+    // tipp: koppintás -> buborék; hosszú nyomás -> hang ki
+    await p.tap('#tip'); await p.waitForTimeout(300);
+    if (!await p.evaluate(() => document.getElementById('say').classList.contains('on'))) log.push('a tipp nem jelent meg');
+    const tb = await p.evaluate(() => { const r = document.getElementById('tip').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await p.mouse.move(tb.x, tb.y); await p.mouse.down(); await p.waitForTimeout(1400); await p.mouse.up(); await p.waitForTimeout(200);
+    if (!await p.evaluate(() => document.documentElement.classList.contains('k-mute'))) log.push('hosszú nyomásra nem némult el');
+    // villany
+    await p.tap('#lamp'); await p.waitForTimeout(200);
+    if (!await p.evaluate(() => document.getElementById('lamp').classList.contains('off'))) log.push('a villanygomb nem kapcsol');
+    report('konyha', `Eszköztár: szivacs, kuka, tipp, hang, villany ${w}×${h}`, log.length === 0 && p.errs.length === 0, [log.join('; '), ...p.errs].filter(Boolean).join(' | '));
+    await p.context().close();
+  }
+};
