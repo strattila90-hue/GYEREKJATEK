@@ -34,6 +34,23 @@ module.exports = async function konyhaHud(browser, report) {
     await p.tap('#lamp'); await p.waitForTimeout(200);
     if (!await p.evaluate(() => document.getElementById('lamp').classList.contains('off'))) log.push('a villanygomb nem kapcsol');
     report('konyha', `Eszköztár: szivacs, kuka, tipp, hang, villany ${w}×${h}`, log.length === 0 && p.errs.length === 0, [log.join('; '), ...p.errs].filter(Boolean).join(' | '));
+    // 2. modul: tűzhely fülei, élő helyjelző pötty, a pizza aktuális lépésének csempéje
+    const l2 = [];
+    await p.evaluate(() => window.__K.go('tuzhely')); await p.waitForTimeout(400);
+    if (await p.evaluate(() => document.getElementById('tabs').hidden || document.querySelectorAll('#tabs .tab').length !== 4)) l2.push('nincs 4 fül a tűzhelynél');
+    await p.tap('.tab[data-t="zoldseg"]'); await p.waitForTimeout(200);
+    const sh = await p.evaluate(() => { const st = window.__K.ST.tuzhely; return { ks: st.sh.slots.map(q => q.e.k), rail: st.rail.slots.map(q => q.e.k) }; });
+    if (!sh.ks.includes('repa') || sh.ks.includes('labas')) l2.push('a Zöldségek fül nem a zöldségeket mutatja: ' + sh.ks);
+    if (!sh.rail.includes('fakanal')) l2.push('az eszközök eltűntek a fülváltáskor');
+    if (await p.evaluate(() => { const st = window.__K.ST.tuzhely; st.shelfPos('tojas'); return st.tab; }) !== 'alap') l2.push('kérésre nem vált a tojás fülére');
+    await p.tap('.tab[data-t="zoldseg"]'); await p.waitForTimeout(6500);
+    if (await p.evaluate(() => window.__K.ST.tuzhely.tab) !== 'zoldseg') l2.push('a súgó-kéz átváltotta a gyerek fülét');
+    await p.evaluate(() => { window.__K.ST.tuzhely.m.b[0] = 2; window.__K.go('kave'); }); await p.waitForTimeout(700);
+    if (!await p.evaluate(() => document.querySelector('.nav[data-st="tuzhely"] i b').classList.contains('hot'))) l2.push('a tűzhely ikonján nincs jelzőpötty, pedig ég a láng');
+    await p.evaluate(() => { window.__K.ST.tuzhely.m.b[0] = 0; window.__K.go('pizza'); }); await p.waitForTimeout(300);
+    if (!await p.evaluate(() => (window.__K.ST.pizza.glowKeys() || []).includes('pizza'))) l2.push('a pizzánál nem a tészta csempéje világít');
+    if (!await p.evaluate(() => document.getElementById('tabs').hidden)) l2.push('a fülek a pizzánál is látszanak');
+    report('konyha', `Tűzhely fülei, helyjelző pötty, pizza-lépés fény ${w}×${h}`, l2.length === 0 && p.errs.length === 0, [l2.join('; '), ...p.errs].filter(Boolean).join(' | '));
     await p.context().close();
   }
 };
