@@ -897,7 +897,7 @@ function shelfLayout(st) {
   const toolCols = Math.ceil(tools.length / rows), rx1 = W - edge, rx0 = toolCols ? rx1 - (toolCols * P - g.gap) : rx1;
   // fülek (tűzhely): a tálca bal szélén, a csempék sorában (fekvőben egy sor, állóban 2×2)
   let x0 = edge; st.tabBox = null;
-  if (st.tabs) { const n = st.tabs.length, tr = rows === 2 ? 2 : 1, tc = Math.ceil(n / tr), tT = Math.round(rows === 2 ? T * 0.86 : T * 0.9), tg = Math.round(g.gap * 0.7);
+  if (st.tabs) { const n = st.tabs.length, tr = rows === 2 ? 2 : 1, tc = Math.ceil(n / tr), tT = Math.min(T, Math.max(64, Math.round(rows === 2 ? T * 0.86 : T * 0.9))) /* legalább 64 px-es érintési felület */, tg = Math.round(g.gap * 0.7);
     st.tabBox = { x: edge, y: SB + g.pad + (rows * T + (rows - 1) * g.gap - (tr * tT + (tr - 1) * tg)) / 2, cols: tc, T: tT, gap: tg };
     x0 = edge + tc * (tT + tg) - tg + Math.max(14, g.gap * 1.6); }
   const x1 = toolCols ? rx0 - Math.max(14, g.gap * 1.6) : W - edge, aw = x1 - x0;
