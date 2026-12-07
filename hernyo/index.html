@@ -31,7 +31,7 @@ html.land #lvp{grid-column:auto;width:56px}
 .hb svg{width:38px;height:38px}
 #hintb{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
 #fitb{bottom:calc(env(safe-area-inset-bottom,0px) + 18px);right:calc(env(safe-area-inset-right,0px) + 100px)}
-#win{position:fixed;inset:0;z-index:45;display:grid;place-items:center;padding:16px;background:rgba(48,72,36,.32)}
+#win{position:fixed;inset:0;z-index:45;display:grid;place-items:safe center;padding:56px 16px 16px;box-sizing:border-box;overflow:auto;background:rgba(48,72,36,.32)}
 #win[hidden]{display:none}
 #win .wc{position:relative;width:min(360px,92vw);box-sizing:border-box;background:var(--paper);border:4px solid var(--ink);border-radius:32px;box-shadow:0 8px 0 var(--ink);
   padding:62px 18px 20px;text-align:center;animation:wpop .5s cubic-bezier(.2,1.5,.4,1) both}
@@ -63,6 +63,17 @@ html.land #lvp{grid-column:auto;width:56px}
 #start .cont{font-size:16px;color:var(--sage-d);font-weight:900}
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
+@media (max-height:560px){
+  #win{padding:40px 12px 10px}
+  #win .wc{width:min(560px,94vw);padding:40px 16px 14px;display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:center}
+  #win .st{top:-36px} #win .st svg{width:56px;height:56px} #win .st svg:nth-child(2){width:72px;height:72px}
+  #wnum{grid-row:1 / span 2;margin:0;height:112px}
+  #win h2{font-size:26px;margin:0 0 6px}
+  #win .rows{grid-template-columns:1fr 1fr;column-gap:14px;font-size:15px;padding:8px 12px;margin:0 0 8px}
+  #wbadge,#wnext2,#next{grid-column:1 / span 2;justify-self:center}
+  #wbadge{margin:0 0 8px;font-size:16px} #wnext2{margin:0 0 8px}
+  #next{padding:6px 24px;font-size:21px}
+}
 @media (prefers-reduced-motion:reduce){#start .demo .fly,#win .wc,#win .st svg,#wbadge{animation:none}}
 </style>
 </head>
@@ -693,7 +704,7 @@ function drawWinNum(T) {
   const c = $("wnum"), g = c.getContext("2d");
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(DPR, 0, 0, DPR, 0, 0);
   const k = KIT.reduced ? 1 : clamp((T - winNumT) / (0.4 + 0.25 * String(level).length), 0, 1);
-  drawNum(g, level, c.width / DPR / 2, c.height / DPR / 2, 66, k, T, { bob: true, c0: level });
+  drawNum(g, level, c.width / DPR / 2, c.height / DPR / 2, +c.dataset.h || 66, k, T, { bob: true, c0: level });
 }
 
 /* ---------- mozgás ---------- */
@@ -939,10 +950,10 @@ function showWin(stars, secs, st) {
   $("wbadge").hidden = !badge; $("wbadge").textContent = badge;
   const toBadge = 10 - (level % 10);
   $("wnext2").textContent = toBadge === 10 ? "" : "Még " + toBadge + " kert a következő jelvényig!";
-  const c = $("wnum"), wpx = Math.max(140, numWidth(level, 66) + 70);
-  c.style.width = wpx + "px"; c.width = Math.round(wpx * DPR); c.height = Math.round(96 * DPR);
   winNumT = nowS() + 0.25;
   $("win").hidden = false; $("next").hidden = false; KIT.squish($("next"));
+  const c = $("wnum"); c.style.width = ""; const ch = Math.round(c.getBoundingClientRect().height || 96) || 96, nh = ch * 0.69, wpx = Math.max(ch * 1.4, numWidth(level, nh) + ch * 0.7);
+  c.style.width = wpx + "px"; c.width = Math.round(wpx * DPR); c.height = Math.round(ch * DPR); c.dataset.h = nh;
   try { $("next").focus({ preventScroll: true }); } catch (_) {}
 }
 function updProgress() {
