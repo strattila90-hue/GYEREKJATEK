@@ -52,13 +52,14 @@ html.land #stage{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px
 <div id="start" role="region" aria-label="Kezdés">
   <div class="card">
     <h1>Árnyékkereső</h1>
-    <div class="demo" aria-hidden="true"><span>🐘</span><span>👉</span><span>🐘</span></div>
+    <div class="demo" aria-hidden="true"><span><x-rz data-rz="elefant"></x-rz></span><span><x-rz data-rz="nyil"></x-rz></span><span><x-rz data-rz="elefant"></x-rz></span></div>
     <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
       <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
     </button>
   </div>
 </div>
 
+<script src="../rajz.js"></script>
 <script src="../kit.js"></script>
 <script>
 (() => {
@@ -66,11 +67,11 @@ html.land #stage{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px
 const $ = KIT.$;
 // témák: kicsiknél jól megkülönböztethető formák, nagyoknál hasonlóbbak is (pl. több négylábú)
 const THEMES = [
-  [["🐘","elefánt"],["🦒","zsiráf"],["🐢","teknős"],["🐇","nyuszi"],["🦆","kacsa"],["🐌","csiga"],["🐟","hal"],["🦔","süni"]],
-  [["🍎","alma"],["🍐","körte"],["🍌","banán"],["🍇","szőlő"],["🍓","eper"],["🥕","répa"],["🍄","gomba"],["🥦","brokkoli"]],
-  [["🚗","autó"],["🚲","bicikli"],["🚂","vonat"],["⛵","vitorlás"],["🚁","helikopter"],["✈️","repülő"],["🚜","traktor"],["🛴","roller"]],
-  [["🐄","tehén"],["🐖","malac"],["🐑","bárány"],["🐓","kakas"],["🐎","ló"],["🐐","kecske"],["🐈","cica"],["🐕","kutya"]],
-  [["☂️","esernyő"],["🎈","lufi"],["⭐","csillag"],["🌙","hold"],["❤️","szív"],["🔑","kulcs"],["🎸","gitár"],["⚽","labda"]],
+  [["elefant","elefánt"],["zsiraf","zsiráf"],["teknos","teknős"],["nyuszi","nyuszi"],["kacsa","kacsa"],["csiga","csiga"],["hal","hal"],["suni","süni"]],
+  [["alma","alma"],["korte","körte"],["banan","banán"],["szolo","szőlő"],["eper","eper"],["repa","répa"],["gomba","gomba"],["brokkoli","brokkoli"]],
+  [["auto","autó"],["bicikli","bicikli"],["vonat","vonat"],["vitorlas","vitorlás"],["helikopter","helikopter"],["repulo","repülő"],["traktor","traktor"],["roller","roller"]],
+  [["tehen","tehén"],["malac","malac"],["barany","bárány"],["kakas","kakas"],["lo","ló"],["kecske","kecske"],["cica","cica"],["kutya","kutya"]],
+  [["esernyo","esernyő"],["lufi","lufi"],["csillag","csillag"],["hold","hold"],["sziv","szív"],["kulcs","kulcs"],["gitar","gitár"],["labda","labda"]],
 ];
 let round = 0, items = [], done = 0, gen = 0, sel = null;
 
@@ -93,11 +94,11 @@ function newRound() {
   done = 0; gen++; select(null); $("next").hidden = true;
   const wall = $("wall"), grass = $("grass"); wall.innerHTML = ""; grass.innerHTML = "";
   KIT.shuffle(items.slice()).forEach((it) => {
-    const s = KIT.el("div", "slot", '<span class="sh"></span>'); s.querySelector(".sh").textContent = it[0]; s.dataset.k = it[0]; s.setAttribute("aria-label", "árnyék"); wall.appendChild(s);
+    const s = KIT.el("div", "slot", '<span class="sh"></span>'); s.querySelector(".sh").innerHTML = rajz(it[0]); s.dataset.k = it[0]; s.setAttribute("aria-label", "árnyék"); wall.appendChild(s);
     s.addEventListener("click", () => tapSlot(s));
   });
   KIT.shuffle(items.slice()).forEach((it) => {
-    const o = KIT.el("div", "obj"); o.textContent = it[0]; o.dataset.k = it[0]; o.setAttribute("role", "img"); o.setAttribute("aria-label", it[1]); grass.appendChild(o);
+    const o = KIT.el("div", "obj"); o.innerHTML = rajz(it[0]); o.dataset.k = it[0]; o.setAttribute("role", "img"); o.setAttribute("aria-label", it[1]); grass.appendChild(o);
     KIT.drag(o, {
       snap: 46,
       targets: () => [...wall.querySelectorAll(".slot:not(.done)")],

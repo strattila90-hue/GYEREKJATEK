@@ -7,8 +7,8 @@ android {
         applicationId "hu.gyerekjatek.app"
         minSdk 24
         targetSdk 34
-        versionCode 5
-        versionName "1.4"
+        versionCode 6
+        versionName "1.5"
     }
     // Állandó aláíró kulcs: a GitHub Actions a titkos APK_KEYSTORE / APK_KEY_PASSWORD értékekből állítja elő.
     // Így minden új APK ugyanazzal a kulccsal készül, és eltávolítás nélkül települ a régi fölé.

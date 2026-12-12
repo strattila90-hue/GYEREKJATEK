@@ -144,10 +144,10 @@
   KIT.squish = function (el) { if (!el) return; el.classList.remove("kit-squish"); void el.offsetWidth; el.classList.add("kit-squish"); };
   KIT.wiggle = function (el) { if (!el) return; el.classList.remove("kit-wiggle"); void el.offsetWidth; el.classList.add("kit-wiggle"); };
   KIT.celebrate = function (x, y, items) {
-    var list = items || ["⭐", "💛", "🌼", "⭐", "🫧", "💚"], W = innerWidth;
+    var list = items || ["csillag", "sziv_sarga", "margareta", "csillag", "buborek", "sziv_zold"], W = innerWidth;
     x = x == null ? W / 2 : x; y = y == null ? innerHeight * 0.55 : y;
     list.forEach(function (ch, i) {
-      var e = KIT.el("div", "kit-float", ch);
+      var e = KIT.el("div", "kit-float", (window.rajz && rajz(ch)) || ch);
       e.style.left = Math.max(10, Math.min(W - 60, x - 21 + (i - list.length / 2) * 46 + (Math.random() - 0.5) * 30)) + "px";
       e.style.top = (y + (Math.random() - 0.5) * 40) + "px"; e.style.animationDelay = (i * 0.12) + "s";
       document.body.appendChild(e); setTimeout(function () { e.remove(); }, 3400 + i * 120);

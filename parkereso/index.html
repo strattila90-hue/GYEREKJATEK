@@ -44,20 +44,21 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-l
 <div id="start" role="region" aria-label="Kezdés">
   <div class="c">
     <h1>Párkereső</h1>
-    <div class="demo" aria-hidden="true">🦊 🦊</div>
+    <div class="demo" aria-hidden="true"><x-rz data-rz="roka"></x-rz> <x-rz data-rz="roka"></x-rz></div>
     <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
       <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
     </button>
   </div>
 </div>
 
+<script src="../rajz.js"></script>
 <script src="../kit.js"></script>
 <script>
 (() => {
 "use strict";
 const $ = KIT.$;
-const PICS = [["🦊","róka"],["🐻","maci"],["🐸","béka"],["🐝","méhecske"],["🦋","pillangó"],["🐞","katica"],["🐢","teknős"],["🦔","süni"],
-  ["🍓","eper"],["🍐","körte"],["🌻","napraforgó"],["🍄","gomba"],["🐳","bálna"],["🦉","bagoly"],["🐿️","mókus"],["🐌","csiga"]];
+const PICS = [["roka","róka"],["maci","maci"],["beka","béka"],["meh","méhecske"],["pillango","pillangó"],["katica","katica"],["teknos","teknős"],["suni","süni"],
+  ["eper","eper"],["korte","körte"],["napraforgo","napraforgó"],["gomba","gomba"],["balna","bálna"],["bagoly","bagoly"],["mokus","mókus"],["csiga","csiga"]];
 const LEAF = '<svg viewBox="0 0 24 24" fill="none" stroke="#4a3b2f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14z"/><path d="M5 19l8-8"/></svg>';
 let round = 0, open = [], lock = false, got = 0, pairs = 0, gen = 0;
 
@@ -85,7 +86,7 @@ function newRound() {
   const grid = $("grid"); grid.innerHTML = "";
   deck.forEach((p) => {
     const c = KIT.el("button", "card up", '<div class="in"><div class="face back">' + LEAF + '</div><div class="face front"></div></div>');
-    c.type = "button"; c.dataset.k = p[0]; c.dataset.n = p[1]; c.setAttribute("aria-label", "kártya"); c.querySelector(".front").textContent = p[0];
+    c.type = "button"; c.dataset.k = p[0]; c.dataset.n = p[1]; c.setAttribute("aria-label", "kártya"); c.querySelector(".front").innerHTML = rajz(p[0]);
     c.addEventListener("click", () => flip(c)); grid.appendChild(c);
   });
   layout();

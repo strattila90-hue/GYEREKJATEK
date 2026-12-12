@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | ![Kezdőlap](docs/bemutato/1-fooldal.jpg) | ![Brekike](docs/bemutato/2-brekike.jpg) | ![Főzőcske](docs/bemutato/3-fozocske.jpg) | ![Dalos Kert](docs/bemutato/4-dalos-kert.jpg) | ![Jó éjt](docs/bemutato/5-jo-ejt.jpg) |
 
-📲 **Android alkalmazás (APK):** https://github.com/strattila90-hue/GYEREKJATEK/releases/download/apk/gyerekjatek.apk · 📖 **Telepítési útmutató:** [TELEPITES.md](TELEPITES.md)
+**Android alkalmazás (APK):** https://github.com/strattila90-hue/GYEREKJATEK/releases/download/apk/gyerekjatek.apk · **Telepítési útmutató:** [TELEPITES.md](TELEPITES.md)
 
 Játékok a legkisebbeknek, egy helyen. Telepíthető webapp: QR-kóddal bárki megnyithatja, a kezdőképernyőre tehető, és internet nélkül is működik.
 

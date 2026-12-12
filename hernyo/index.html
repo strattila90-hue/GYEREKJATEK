@@ -105,7 +105,7 @@ html.land #lvp{grid-column:auto;width:56px}
 <div id="start" role="region" aria-label="Kezdés">
   <div class="card">
     <h1>Hernyókert</h1>
-    <div class="demo" aria-hidden="true"><span>🐛</span><span style="font-size:30px">➜</span><span class="fly">🦋</span></div>
+    <div class="demo" aria-hidden="true"><span><x-rz data-rz="hernyo"></x-rz></span><span style="font-size:30px"><x-rz data-rz="nyil"></x-rz></span><span class="fly"><x-rz data-rz="pillango"></x-rz></span></div>
     <p>Koppints a hernyóra! Arra mászik ki, amerre néz, és pillangó lesz belőle.</p>
     <span class="cont" id="cont"></span>
     <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
@@ -114,6 +114,7 @@ html.land #lvp{grid-column:auto;width:56px}
   </div>
 </div>
 
+<script src="../rajz.js"></script>
 <script src="../kit.js"></script>
 <script>
 (() => {
@@ -933,7 +934,7 @@ function win() {
   const secs = Math.max(1, Math.round(T - t0Level - (intro ? intro.wd * 0.5 : 0)));
   setTimeout(() => {
     if (g !== gen) return;
-    KIT.sfx.win(); KIT.celebrate(null, null, ["🦋", "🌸", "⭐", "🦋", "🌼", "💚"]);
+    KIT.sfx.win(); KIT.celebrate(null, null, ["pillango", "virag", "csillag", "pillango", "margareta", "sziv_zold"]);
     KIT.say(stars === 3 ? KIT.pick(["Hibátlan! Minden hernyóból pillangó lett!", "Hurrá! Egyszer sem koccantak össze!", "Tökéletes! Három csillag!"])
       : KIT.pick(["Ügyes! Kiürült a kert!", "Szép munka! Nézd, mennyi pillangó!", "Megcsináltad!"]));
   }, 500);
@@ -943,12 +944,12 @@ function showWin(stars, secs, st) {
   $("wstars").innerHTML = [0, 1, 2].map((i) => STAR.replace("<svg", '<svg class="' + (i < stars ? "" : "off") + '"')).join("");
   $("wtitle").textContent = stars === 3 ? "Hibátlan!" : stars === 2 ? "Szép munka!" : "Megcsináltad!";
   const mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, "0"), rows = [
-    ["🦋 Pillangók", L.arrows.length], ["⏱️ Idő", mm + ":" + ss], ["🌿 Mai kertek", st.today], ["⭐ Összes csillag", st.stars],
+    [rajz("pillango") + " Pillangók", L.arrows.length], [rajz("ora") + " Idő", mm + ":" + ss], [rajz("zold_level") + " Mai kertek", st.today], [rajz("csillag") + " Összes csillag", st.stars],
   ];
-  if (st.streak >= 2) rows.push(["🔥 Hibátlan sorozat", st.streak]);
+  if (st.streak >= 2) rows.push([rajz("tuz") + " Hibátlan sorozat", st.streak]);
   $("wrows").innerHTML = rows.map(([k, v]) => "<div><span>" + k + "</span><b>" + v + "</b></div>").join("");
-  const badge = level % 50 === 0 ? "🏆 Kupa: " + level + " kert!" : level % 10 === 0 ? "🏅 Új jelvény: " + level + ". kert!" : "";
-  $("wbadge").hidden = !badge; $("wbadge").textContent = badge;
+  const badge = level % 50 === 0 ? rajz("kupa") + " Kupa: " + level + " kert!" : level % 10 === 0 ? rajz("erem") + " Új jelvény: " + level + ". kert!" : "";
+  $("wbadge").hidden = !badge; $("wbadge").innerHTML = badge;
   const toBadge = 10 - (level % 10);
   $("wnext2").textContent = toBadge === 10 ? "" : "Még " + toBadge + " kert a következő jelvényig!";
   winNumT = nowS() + 0.25;

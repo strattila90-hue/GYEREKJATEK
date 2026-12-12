@@ -170,8 +170,8 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
     <div id="frogPick" class="pick" role="radiogroup" aria-label="Válassz békát"></div>
     <div id="levelPick" class="lv" role="group" aria-label="Pályaválasztó"></div>
     <div id="modePick" class="mode" role="radiogroup" aria-label="Nehézség">
-      <button type="button" role="radio" data-mode="kicsi">🐣 Kicsiknek</button>
-      <button type="button" role="radio" data-mode="nagy">🦸 Nagyoknak</button>
+      <button type="button" role="radio" data-mode="kicsi"><x-rz data-rz="csibe"></x-rz> Kicsiknek</button>
+      <button type="button" role="radio" data-mode="nagy"><x-rz data-rz="korona"></x-rz> Nagyoknak</button>
     </div>
     <button class="btn play" id="playBtn" aria-label="Játék indítása">
       <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffaf0" stroke="#1d3a2a" stroke-width="2.2" stroke-linejoin="round"/></svg>
@@ -214,6 +214,7 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
 </div>
 </main>
 
+<script src="../rajz.js"></script>
 <script src="../vendor/qrcode.js"></script>
 <script>
 (function(){
@@ -267,12 +268,12 @@ const THEMES = {
 };
 let TH = THEMES.day;
 const LEVEL_INFO = [
-  {name:'Napos tó', theme:'day', icon:'\u2600\ufe0f'},
-  {name:'Virágos hullámok', theme:'bloom', icon:'\ud83c\udf38'},
-  {name:'Teknős-sziget', theme:'day', icon:'\ud83d\udc22'},
-  {name:'Őszi patak', theme:'autumn', icon:'\ud83c\udf42'},
-  {name:'Kacsa-öböl', theme:'bloom', icon:'\ud83e\udd86'},
-  {name:'Esti tó', theme:'night', icon:'\ud83c\udf19'}
+  {name:'Napos tó', theme:'day', icon:'nap'},
+  {name:'Virágos hullámok', theme:'bloom', icon:'virag'},
+  {name:'Teknős-sziget', theme:'day', icon:'teknos'},
+  {name:'Őszi patak', theme:'autumn', icon:'level'},
+  {name:'Kacsa-öböl', theme:'bloom', icon:'kacsa'},
+  {name:'Esti tó', theme:'night', icon:'hold'}
 ];
 
 /* ====== Pályák (előre megtervezve): x, távolság az előzőtől, sugár (farönknél fél-vastagság), extrák ====== */
@@ -297,7 +298,7 @@ let MAXU = clamp(parseInt(store('ugri-beka-max') || '0', 10) || 0, 0, TOTAL-1);
 let D = 0, PRED = 1, SNAP = 50;
 const SINK_PAL = ['#f1f3ae','#c6cb5c','#8d9036'];
 const THEME_ROT = ['day','bloom','autumn','night'];
-const THEME_ICON = {day:'\u2600\ufe0f', bloom:'\ud83c\udf38', autumn:'\ud83c\udf42', night:'\ud83c\udf19'};
+const THEME_ICON = {day:'nap', bloom:'virag', autumn:'level', night:'hold'};
 function getInfo(n){
   if(n < LEVEL_INFO.length) return LEVEL_INFO[n];
   const th = THEME_ROT[Math.floor((n-6)/5) % THEME_ROT.length];
@@ -1254,7 +1255,7 @@ function buildPickers(){
 function markPick(){
   [...$('frogPick').children].forEach((b,i) => b.setAttribute('aria-checked', String(FROGS[i] === SP)));
   $('modePick').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.mode === MODE)));
-  const inf = getInfo(level); $('lvBadge').textContent = inf.icon + ' ' + (level+1); $('lvBadge').title = inf.name + ' (' + (level+1) + ' / ' + TOTAL + ')';
+  const inf = getInfo(level); $('lvBadge').innerHTML = rajz(inf.icon) + ' ' + (level+1); $('lvBadge').title = inf.name + ' (' + (level+1) + ' / ' + TOTAL + ')';
   $('levelPick').querySelectorAll('button').forEach(b => { const st = +b.dataset.step; b.disabled = st < 0 ? level === 0 : level >= MAXU; });
 }
 $('playBtn').addEventListener('click', () => { initAudio(); $('startScreen').hidden = true; running = true; sfxCroak(); });

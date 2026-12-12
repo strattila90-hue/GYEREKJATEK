@@ -88,7 +88,7 @@ html.land #tray{display:grid;grid-template-columns:repeat(var(--tc),var(--t));al
 <div id="start" role="region" aria-label="Kezdés">
   <div class="card">
     <h1>Tükörtó</h1>
-    <div class="demo" aria-hidden="true"><i>⛵</i><i><span>⛵</span></i></div>
+    <div class="demo" aria-hidden="true"><i><x-rz data-rz="vitorlas"></x-rz></i><i><span><x-rz data-rz="vitorlas"></x-rz></span></i></div>
     <p>A tó elfelejtette a tükörképeket. Add vissza neki!</p>
     <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
       <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
@@ -96,6 +96,7 @@ html.land #tray{display:grid;grid-template-columns:repeat(var(--tc),var(--t));al
   </div>
 </div>
 
+<script src="../rajz.js"></script>
 <script src="../kit.js"></script>
 <script>
 (() => {
@@ -105,17 +106,17 @@ const $ = KIT.$;
 // a harmadik szám: magasság a part fölött (0 = a parton áll, a tükörképe a vízvonalnál kezdődik; az égiek lebegnek)
 const SCENES = [
   { name: "falu", sky: ["#dcebf4", "#f3efe0"], lake: ["#a9cce3", "#7fa7c9"], bank: "#c4d9b2",
-    items: [["🏠", "házikó", 0], ["🌳", "fa", 0], ["⛪", "templom", 0], ["🌞", "nap", 0.86], ["🌷", "tulipán", 0], ["🐄", "tehén", 0]] },
+    items: [["haziko", "házikó", 0], ["fa", "fa", 0], ["templom", "templom", 0], ["nap", "nap", 0.86], ["tulipan", "tulipán", 0], ["tehen", "tehén", 0]] },
   { name: "kikötő", sky: ["#d9ecf2", "#fbf1dc"], lake: ["#9fd0d8", "#6fa6b8"], bank: "#e6d3a8",
-    items: [["⛵", "vitorlás", 0], ["🚤", "motorcsónak", 0], ["🗼", "világítótorony", 0], ["☁️", "felhő", 0.84], ["🐦", "madár", 0.7], ["🌴", "pálmafa", 0]] },
+    items: [["vitorlas", "vitorlás", 0], ["motorcsonak", "motorcsónak", 0], ["vilagitotorony", "világítótorony", 0], ["felho", "felhő", 0.84], ["madar", "madár", 0.7], ["palmafa", "pálmafa", 0]] },
   { name: "hegyek", sky: ["#e3e6f3", "#f4eee4"], lake: ["#b2c8dc", "#7f9cbb"], bank: "#bcd2b0",
-    items: [["🏔️", "hegy", 0], ["🌲", "fenyő", 0], ["⛺", "sátor", 0], ["🦌", "szarvas", 0], ["🌤️", "napocska", 0.85], ["🦅", "sas", 0.72]] },
+    items: [["hegy", "hegy", 0], ["fenyo", "fenyő", 0], ["sator", "sátor", 0], ["szarvas", "szarvas", 0], ["napfelho", "napocska", 0.85], ["sas", "sas", 0.72]] },
   { name: "este", sky: ["#3f4f7a", "#8a8fb8"], lake: ["#3e5a7e", "#2b3f5c"], bank: "#5f7a63",
-    items: [["🌙", "hold", 0.82], ["⭐", "csillag", 0.65], ["🏡", "kis ház", 0], ["🦉", "bagoly", 0.48], ["🏮", "lámpás", 0], ["🌲", "fenyő", 0]] },
+    items: [["hold", "hold", 0.82], ["csillag", "csillag", 0.65], ["kishaz", "kis ház", 0], ["bagoly", "bagoly", 0.48], ["lampas", "lámpás", 0], ["fenyo", "fenyő", 0]] },
   { name: "kert", sky: ["#e2f0e6", "#fbf3df"], lake: ["#a7d3c9", "#76aea2"], bank: "#c9ddb0",
-    items: [["🌻", "napraforgó", 0], ["🐸", "béka", 0], ["🦋", "pillangó", 0.6], ["🍄", "gomba", 0], ["🌈", "szivárvány", 0.82], ["🐌", "csiga", 0]] },
+    items: [["napraforgo", "napraforgó", 0], ["beka", "béka", 0], ["pillango", "pillangó", 0.6], ["gomba", "gomba", 0], ["szivarvany", "szivárvány", 0.82], ["csiga", "csiga", 0]] },
 ];
-const EXTRA = [["🚂", "vonat"], ["🎈", "lufi"], ["🐘", "elefánt"], ["🚗", "autó"], ["🍉", "dinnye"]];
+const EXTRA = [["vonat", "vonat"], ["lufi", "lufi"], ["elefant", "elefánt"], ["auto", "autó"], ["dinnye", "dinnye"]];
 let round = 0, items = [], done = 0, gen = 0, sel = null, scene = null, nagy = false;
 
 /* ---------- elrendezés ---------- */
@@ -167,9 +168,9 @@ function newRound() {
   items = pick.map((p, i) => ({ e: p[0], name: p[1], h: p[2], fx: xs[i] }));
   const scn = $("scene");
   items.forEach((it, i) => {
-    it.o = KIT.el("div", "obj"); it.o.textContent = it.e; it.o.setAttribute("role", "img"); it.o.setAttribute("aria-label", it.name);
+    it.o = KIT.el("div", "obj"); it.o.innerHTML = rajz(it.e); it.o.setAttribute("role", "img"); it.o.setAttribute("aria-label", it.name);
     it.o.addEventListener("click", () => { wob(it); KIT.note(KIT.PENTA[2 + i * 2], 0, 0.5, 0.14); KIT.say(it.name); });
-    it.s = KIT.el("div", "slot" + (nagy ? " ring" : ""), '<span class="gh"></span>'); it.s.querySelector(".gh").textContent = it.e; it.s.dataset.k = it.e; it.s.setAttribute("aria-label", it.name + " tükörképe helye");
+    it.s = KIT.el("div", "slot" + (nagy ? " ring" : ""), '<span class="gh"></span>'); it.s.querySelector(".gh").innerHTML = rajz(it.e); it.s.dataset.k = it.e; it.s.setAttribute("aria-label", it.name + " tükörképe helye");
     it.s.addEventListener("click", (ev) => { ev.stopPropagation(); tapSlot(it); });
     scn.appendChild(it.o); scn.appendChild(it.s);
   });
@@ -178,7 +179,7 @@ function newRound() {
   if (nagy && round >= 1) { const x = KIT.pick(EXTRA); tiles.push({ e: x[0], name: x[1], extra: true }); }
   const tray = $("tray"); tray.innerHTML = "";
   KIT.shuffle(tiles).forEach((tl) => {
-    const c = KIT.el("div", "tile"); c.textContent = tl.e; c.dataset.k = tl.e; c.setAttribute("role", "img"); c.setAttribute("aria-label", tl.name + " tükörképe");
+    const c = KIT.el("div", "tile"); c.innerHTML = rajz(tl.e); c.dataset.k = tl.e; c.setAttribute("role", "img"); c.setAttribute("aria-label", tl.name + " tükörképe");
     if (tl.extra) c.dataset.extra = "1";
     tray.appendChild(c);
     KIT.drag(c, {
@@ -255,10 +256,10 @@ function finish() {
     // a tükörképek balról jobbra egy kis dallamot játszanak
     const order = items.slice().sort((a, b) => a.fx - b.fx);
     for (let i = 0; i < order.length; i++) { wob(order[i]); KIT.note(KIT.PENTA[3 + i * 2 - (i > 2 ? 1 : 0)], 0, 0.6, 0.15); await KIT.wait(KIT.reduced ? 120 : 300); if (g !== gen) return; }
-    KIT.sfx.win(); KIT.celebrate(null, null, ["💧", "⭐", "🫧", "💙", "🌼"]);
+    KIT.sfx.win(); KIT.celebrate(null, null, ["csepp", "csillag", "buborek", "sziv_kek", "margareta"]);
     KIT.say(KIT.pick(["Ügyes! Tükörsima lett a tó.", "Nézd, a tó újra mindent lát!", "Köszönöm! Most már a tó is tudja, mi van a parton."]));
     // egy kacsa átúszik a tavon
-    const duck = KIT.el("div", "", "🦆"); duck.id = "duck"; duck.style.top = "72%"; $("scene").appendChild(duck);
+    const duck = KIT.el("div", "", rajz("kacsa")); duck.id = "duck"; duck.style.top = "72%"; $("scene").appendChild(duck);
     requestAnimationFrame(() => requestAnimationFrame(() => { duck.style.left = "110%"; }));
   }, 450);
   setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 2600);

@@ -48,7 +48,7 @@ html.land #task{flex-direction:column;padding:0}
 </head>
 <body>
 <main id="stage" aria-label="Számoló Mókus">
-  <section id="task" aria-live="polite"><div id="squirrel" role="img" aria-label="mókus">🐿️</div><div id="card"></div>
+  <section id="task" aria-live="polite"><div id="squirrel" role="img" aria-label="mókus"><x-rz data-rz="mokus"></x-rz></div><div id="card"></div>
     <button class="kit-btn" id="give" type="button" aria-label="Odaadom a mókusnak" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
     </button></section>
@@ -61,19 +61,20 @@ html.land #task{flex-direction:column;padding:0}
 <div id="start" role="region" aria-label="Kezdés">
   <div class="card">
     <h1>Számoló Mókus</h1>
-    <div class="demo" aria-hidden="true">🐿️ 🌰🌰🌰</div>
+    <div class="demo" aria-hidden="true"><x-rz data-rz="mokus"></x-rz> <x-rz data-rz="makk"></x-rz><x-rz data-rz="makk"></x-rz><x-rz data-rz="makk"></x-rz></div>
     <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
       <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
     </button>
   </div>
 </div>
 
+<script src="../rajz.js"></script>
 <script src="../kit.js"></script>
 <script>
 (() => {
 "use strict";
 const $ = KIT.$, NUM = KIT.NUM;
-const FOODS = [["🌰", "makk", "makkot"], ["🍄", "gomba", "gombát"], ["🍎", "alma", "almát"], ["🫐", "áfonya", "áfonyát"], ["🥜", "mogyoró", "mogyorót"]];
+const FOODS = [["makk", "makk", "makkot"], ["gomba", "gomba", "gombát"], ["alma", "alma", "almát"], ["afonya", "áfonya", "áfonyát"], ["mogyoro", "mogyoró", "mogyorót"]];
 // dobókocka-szerű pontképek (1–6), utána két sor
 const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 let round = 0, target = 0, parts = null, food = FOODS[0], nagy = false, cells = [], busy = false, gen = 0, flying = 0;
@@ -136,7 +137,7 @@ function phrase() {
 function inBasket() { return cells.filter((c) => c.firstChild).length; }
 function free() { return cells.filter((c) => !c.firstChild).length - flying; }
 function makeFood(ground) {
-  const a = KIT.el("div", "acorn", food[0]); a.setAttribute("role", "img"); a.setAttribute("aria-label", food[1]); ground.appendChild(a);
+  const a = KIT.el("div", "acorn", rajz(food[0])); a.setAttribute("role", "img"); a.setAttribute("aria-label", food[1]); ground.appendChild(a);
   KIT.drag(a, {
     snap: 50,
     targets: () => [$("basket")],
@@ -169,7 +170,7 @@ function takeOut(a) {
 }
 function success() {
   busy = true; $("give").hidden = true; const g = gen;
-  KIT.squish($("squirrel")); KIT.sfx.win(); KIT.celebrate(null, null, ["🌰", "💛", "⭐", "🍂", "💚"]);
+  KIT.squish($("squirrel")); KIT.sfx.win(); KIT.celebrate(null, null, ["makk", "sziv_sarga", "csillag", "level", "sziv_zold"]);
   say("Köszönöm! Pont " + NUM[target] + "! Nyam!");
   setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1500);
 }
