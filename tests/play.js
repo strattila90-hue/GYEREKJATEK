@@ -153,6 +153,29 @@ module.exports = async function play(browser, report) {
     R(`Tükörtó ${age} ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
   }
 
+  // Cicajelmez: 5 kör; a rossz cica nem fogadható el (és nem ér véget a kör), a jó cica a kosárba ugrik; semmi nem lóg ki
+  for (const [age, w, h] of [['kicsi', 412, 915], ['nagy', 412, 915], ['nagy', 915, 412], ['kicsi', 640, 360], ['nagy', 1024, 768]]) {
+    const p = await phone(browser, { age, w, h, dpr: 2 }); await p.goto(BASE + 'cica/'); await p.tap('#play'); await p.waitForTimeout(400);
+    const log = [];
+    for (let round = 0; round < 5; round++) {
+      const want = await p.$eval('#kid', k => k.dataset.k), keys = await p.$$eval('.cub:not(.fill)', s => s.map(x => x.dataset.k));
+      if (new Set(keys).size !== keys.length) log.push(round + '. kör: két egyforma cica');
+      if (keys.filter(k => k === want).length !== 1) { log.push(round + '. kör: nincs pontosan egy jó cica'); break; }
+      const wrong = keys.find(k => k !== want);
+      await (await p.$(`.cub[data-k="${wrong}"]`)).tap(); await p.waitForTimeout(500);
+      if (!await p.$eval('#next', n => n.hidden) || await p.$eval('#pal', x => x.classList.contains('on'))) log.push('rossz cicát elfogadta');
+      const off = await p.evaluate(() => [...document.querySelectorAll('.cub,#kid,#basket')].filter(e => { const r = e.getBoundingClientRect(); return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).length);
+      if (off) log.push(round + '. kör: ' + off + ' elem kilóg');
+      const small = await p.$$eval('.cub', s => s.filter(x => x.getBoundingClientRect().width < 64).length); if (small) log.push(round + '. kör: túl kicsi rekesz');
+      await (await p.$(`.cub[data-k="${want}"]`)).tap();
+      if (!await p.waitForFunction(() => !document.getElementById('next').hidden, null, { timeout: 6000 }).then(() => true, () => false)) { log.push(round + '. kör nem ért véget'); break; }
+      if (!await p.$eval('#pal', x => x.classList.contains('on'))) log.push('a cica nem ugrott a kosárba');
+      await p.tap('#next'); await p.waitForTimeout(400);
+    }
+    if (age === 'nagy' && await p.$$eval('.cub:not(.fill)', s => s.length) < 5) log.push('nagyoknál nem nehezedik');
+    R(`Cicajelmez ${age} ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
+  }
+
   // Feed&Seed: nem lehet a végtelenségig jobbra-balra menni; a bejárható terület a kerttel arányos
   for (const [w, h] of [[412, 915], [915, 412]]) {
     const p = await phone(browser, { w, h }); await p.goto(BASE + 'feed-seed/'); await p.waitForTimeout(500); await p.tap('#go'); await p.waitForTimeout(700); const log = [];
