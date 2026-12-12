@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Kütyütábla</title>
+<meta name="description" content="Kütyütábla: fa tábla kapcsolóval, csengővel, tekerővel, cipzárral, kis ajtóval és lámpával. Szabad, nyugodt ok-okozat játék 1–4 éveseknek, pontozás nélkül.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f6e7c8">
+<style>
+/* Szoba fala (táblánként más tapéta), rajta egy nagy, csavarozott fa kütyütábla. */
+#stage{position:fixed;inset:0;touch-action:none;transition:background-color .4s ease;
+  background-color:#f6e7c8;background-image:radial-gradient(rgba(201,140,80,.16) 3px,transparent 3.5px),radial-gradient(rgba(201,140,80,.1) 3px,transparent 3.5px);background-size:44px 44px;background-position:0 0,22px 22px}
+#stage.w-auto{background-color:#dcebf3;background-image:repeating-linear-gradient(90deg,rgba(111,156,188,.12) 0 22px,transparent 22px 44px)}
+#stage.w-allatok{background-color:#e3eed3;background-image:radial-gradient(rgba(110,143,106,.18) 3px,transparent 3.5px),radial-gradient(rgba(110,143,106,.1) 3px,transparent 3.5px)}
+#stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12%;background:repeating-linear-gradient(90deg,transparent 0 120px,rgba(120,80,40,.14) 120px 123px),linear-gradient(180deg,#e2b673,#d6a45f);border-top:4px solid rgba(74,59,47,.25)}
+#board{position:absolute;z-index:2;box-sizing:border-box;border-style:solid;border-color:#b07a45;border-radius:30px;
+  background-color:#e6bd84;background-size:100% 100%;
+  box-shadow:0 0 0 4px var(--ink),0 12px 0 4px rgba(74,59,47,.55),inset 0 0 0 3px rgba(74,59,47,.22),inset 0 8px 18px rgba(255,255,255,.18);
+  transition:opacity .25s ease,transform .3s ease}
+#board.out{opacity:0;transform:translateX(-36px)}
+#board.pre{opacity:0;transform:translateX(36px);transition:none}
+.screw{position:absolute;width:16px;height:16px;pointer-events:none}
+.screw svg{display:block;width:100%;height:100%}
+#plaque{position:absolute;left:50%;transform:translateX(-50%);height:32px;box-sizing:border-box;padding:0 14px;display:flex;align-items:center;gap:10px;
+  background:linear-gradient(180deg,#fff3d6,#f6e0b0);border:3px solid var(--ink);border-radius:12px;box-shadow:0 3px 0 rgba(74,59,47,.6);
+  font:900 18px var(--font);color:var(--ink);white-space:nowrap;pointer-events:none;z-index:3}
+#plaque .dots{display:flex;gap:5px}
+#plaque .dots i{width:9px;height:9px;border-radius:50%;border:2px solid var(--ink);background:#fffdf7}
+#plaque .dots i.on{background:var(--terra)}
+.gadget{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;border-radius:24px}
+.gadget:focus-visible{outline:4px solid var(--sky-d);outline-offset:2px}
+.gadget svg{display:block;width:100%;height:100%;overflow:visible}
+.gadget.kit-hint{animation:kit-breathe 1.4s ease-in-out infinite}
+.deco{position:absolute;display:grid;place-items:center;pointer-events:none;opacity:.55}
+.deco svg{width:56%;height:56%}
+.blink{animation:blink 5.2s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+/* villanykapcsoló */
+.k-glass{transition:fill .2s ease}
+[data-on="1"] .k-glass{fill:#ffe172}
+.k-rays{opacity:0;transition:opacity .25s ease}
+[data-on="1"] .k-rays{opacity:1}
+.k-awake{opacity:0}
+[data-on="1"] .k-awake{opacity:1}
+[data-on="1"] .k-sleep{opacity:0}
+.k-knob{transition:transform .18s cubic-bezier(.3,1.5,.5,1)}
+[data-on="1"] .k-knob{transform:translateX(24px)}
+.k-track{transition:fill .2s ease}
+[data-on="1"] .k-track{fill:#bfe3a8}
+/* csengő */
+.ring .c-swing{animation:ring 1.1s ease-out}
+.ring .c-clap{animation:ring2 1.1s ease-out}
+@keyframes ring{0%{transform:rotate(0)}12%{transform:rotate(16deg)}30%{transform:rotate(-13deg)}48%{transform:rotate(9deg)}66%{transform:rotate(-5deg)}84%{transform:rotate(2deg)}100%{transform:rotate(0)}}
+@keyframes ring2{0%{transform:rotate(0)}14%{transform:rotate(-12deg)}32%{transform:rotate(12deg)}50%{transform:rotate(-8deg)}68%{transform:rotate(4deg)}100%{transform:rotate(0)}}
+/* tekerő */
+.t-rot.anim{transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
+/* ajtó retesszel */
+.d-door{transition:transform .42s cubic-bezier(.3,1.25,.5,1) .2s}
+[data-on="1"] .d-door{transform:scaleX(.13) skewY(-9deg);transition-delay:.16s}
+.d-bolt{transition:transform .2s ease .55s}
+[data-on="1"] .d-bolt{transform:translateX(-24px);transition-delay:0s}
+.d-pet{transform:translateY(84px);transition:transform .3s ease}
+[data-on="1"] .d-pet{transform:none;transition:transform .5s cubic-bezier(.3,1.5,.5,1) .42s}
+/* cipzár */
+[data-on="1"] .z-star{animation:twinkle 1.8s ease-in-out infinite}
+@keyframes twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.12) rotate(8deg)}}
+/* abakusz */
+.a-bead{transition:transform .3s cubic-bezier(.3,1.3,.5,1)}
+/* nyomógombok */
+.b-cap{transition:transform .08s ease}
+.b-cap.down{transform:translateY(7px)}
+.b-glow{opacity:0;transition:opacity .7s ease}
+.b-glow.lit{opacity:.55;transition:opacity .05s}
+/* kormány */
+.w-wheel.back{transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+/* lakat kulccsal */
+.l-key{transition:transform .25s ease .25s}
+[data-on="1"] .l-key{transform:rotate(-90deg);transition-delay:0s}
+.l-shk{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+[data-on="1"] .l-shk{transform:translateY(-20px);transition-delay:.22s}
+/* óra */
+.o-hand.anim{transition:transform .9s cubic-bezier(.4,0,.3,1)}
+.o-sec{animation:sec 60s steps(60) infinite}
+@keyframes sec{to{transform:rotate(360deg)}}
+.ring .o-bells{animation:jingle .5s ease 2}
+@keyframes jingle{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+/* közlekedési lámpa */
+.s-lens{transition:fill .2s ease}
+.s-glow,.s-face{opacity:0;transition:opacity .25s ease}
+[data-s="0"] .s-L0 .s-lens{fill:#ff7466}[data-s="1"] .s-L1 .s-lens{fill:#ffd34d}[data-s="2"] .s-L2 .s-lens{fill:#63d47e}
+[data-s="0"] .s-L0 .s-glow,[data-s="1"] .s-L1 .s-glow,[data-s="2"] .s-L2 .s-glow,[data-s="0"] .s-L0 .s-face,[data-s="1"] .s-L1 .s-face,[data-s="2"] .s-L2 .s-face{opacity:1}
+/* lapozó gomb: saját rajzolt nyíl */
+#next{position:fixed;z-index:30;width:76px;height:76px;min-width:0;min-height:0;padding:0;border-radius:50%;background:var(--ochre);
+  left:50%;margin-left:-38px;top:calc(env(safe-area-inset-top,0px) + 12px)}
+html.land #next{left:auto;margin-left:0;top:auto;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+#next svg{width:50px;height:50px}
+/* kezdőkép */
+#start{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(251,246,236,.94)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900;color:var(--ink)}
+#start .demo{height:150px;display:flex;align-items:center}
+#start .demo svg{height:100%;width:auto}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){.blink,.o-sec,[data-on="1"] .z-star,.ring .c-swing,.ring .c-clap,.ring .o-bells,.gadget.kit-hint{animation:none}#board,#board.out{transition:none}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Kütyütábla: nyomkodd, húzd és tekerd a kütyüket">
+  <div id="board" role="group" aria-label="Kütyütábla">
+    <div id="plaque"><span id="bname">Ház</span><span class="dots" id="dots"></span></div>
+  </div>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő tábla" data-kit-nosnd>
+  <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 19.5q0-2 2-2h15.5V10q0-2.6 2.2-1.4l15 13.2q1.6 1.4 0 2.8l-15 13.2q-2.2 1.2-2.2-1.4v-7.6H9q-2 0-2-2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round"/><path d="M11 22.5h13" stroke="#e9bf63" stroke-width="2.4" stroke-linecap="round"/></svg>
+</button>
+<div id="start" role="region" aria-label="Kezdés">
+  <div class="card">
+    <h1>Kütyütábla</h1>
+    <div class="demo" id="demo" aria-hidden="true"></div>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../rajz.js"></script>
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$, INK = "#4a3b2f";
+let uid = 0;
+const nagy = () => KIT.age() === "nagy";
+
+/* ================= hangok: halk, kerek, szintetizált (Web Audio a KIT.audio()-n át) ================= */
+let bus = null, noiseBuf = null;
+function A() {
+  if (window.GYJ_mute && GYJ_mute()) return null;
+  const a = KIT.audio(); if (!a) return null;
+  if (!bus) {
+    bus = a.createGain(); bus.gain.value = 0.7;
+    const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3600;
+    bus.connect(lp); lp.connect(a.destination);
+  }
+  return a;
+}
+// egy hang: hullámforma, frekvenciagörbe, szűrő, vibrato, tremolo, lágy burkoló
+function tone(type, f, o = {}) {
+  const a = A(); if (!a) return;
+  const t = a.currentTime + (o.at || 0), dur = o.dur || 0.3, vol = o.vol || 0.06, att = o.att || 0.01;
+  const osc = a.createOscillator(); osc.type = type;
+  if (o.path) { osc.frequency.setValueAtTime(o.path[0][0], t); o.path.slice(1).forEach((p) => osc.frequency.linearRampToValueAtTime(p[0], t + p[1])); }
+  else { osc.frequency.setValueAtTime(f, t); if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t + dur); }
+  if (o.vib) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = o.vibF || 6; lg.gain.value = o.vib; l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + dur + 0.05); }
+  let node = osc;
+  if (o.bp) { const fl = a.createBiquadFilter(); fl.type = "bandpass"; fl.frequency.value = o.bp; fl.Q.value = o.q || 1; node.connect(fl); node = fl; }
+  if (o.lp) { const fl = a.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = o.lp; node.connect(fl); node = fl; }
+  if (o.trem) { const tg = a.createGain(), l = a.createOscillator(), lg = a.createGain(); tg.gain.value = 1 - o.trem / 2; lg.gain.value = o.trem / 2; l.frequency.value = o.tremF || 8; l.connect(lg); lg.connect(tg.gain); node.connect(tg); node = tg; l.start(t); l.stop(t + dur + 0.05); }
+  const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  node.connect(g); g.connect(bus); osc.start(t); osc.stop(t + dur + 0.05);
+}
+function noise(o = {}) {
+  const a = A(); if (!a) return;
+  if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * 0.5, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = a.currentTime + (o.at || 0), dur = o.dur || 0.05, s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = noiseBuf; fl.type = "bandpass"; fl.frequency.value = o.bp || 2500; fl.Q.value = o.q || 1.2;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.06, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(fl); fl.connect(g); g.connect(bus); s.start(t, Math.random() * 0.4); s.stop(t + dur + 0.02);
+}
+const note = (f, at, dur, vol) => { if (A()) KIT.note(f, at, dur, vol); };
+const P = KIT.PENTA;
+const snd = {
+  click(at = 0) { noise({ at, dur: 0.03, vol: 0.09, bp: 2600, q: 1.5 }); tone("triangle", 1300, { at, dur: 0.045, vol: 0.05, att: 0.002 }); },
+  tick() { tone("sine", 2100, { dur: 0.035, vol: 0.035, att: 0.002 }); },
+  clack(f, at = 0) { tone("triangle", f, { at, dur: 0.08, vol: 0.1, att: 0.002 }); noise({ at, dur: 0.02, vol: 0.035, bp: f * 3, q: 2 }); },
+  ding(f, at = 0) { [[1, 0.06, 1.4], [2.76, 0.025, 0.8], [5.4, 0.012, 0.45], [8.93, 0.005, 0.25]].forEach((p) => tone("sine", f * p[0], { at, dur: p[2], vol: p[1], att: 0.003 })); },
+  bell() { this.ding(1568); this.ding(1976, 0.13); },
+  horn() { [0, 0.24].forEach((at) => { tone("square", 440, { at, dur: 0.17, vol: 0.03, lp: 1300, att: 0.02 }); tone("square", 554, { at, dur: 0.17, vol: 0.025, lp: 1300, att: 0.02 }); }); },
+  brm() { tone("sawtooth", 82, { f2: 118, dur: 0.28, vol: 0.04, lp: 480, att: 0.03 }); },
+  zip() { noise({ dur: 0.05, vol: 0.04, bp: 2600 + Math.random() * 1600, q: 1.4 }); },
+  twinkle() { note(1047, 0, 0.5, 0.08); note(1319, 0.09, 0.5, 0.07); note(1568, 0.18, 0.8, 0.06); },
+  lock(at = 0) { this.click(at); this.click(at + 0.09); },
+  chime() { note(784, 0, 0.9, 0.11); note(523, 0.32, 1.2, 0.11); },
+};
+// állathangok (rövidek, lágyak)
+const VOICE = {
+  cica() { tone("sawtooth", 0, { path: [[430, 0], [720, 0.2], [400, 0.62]], dur: 0.68, vol: 0.06, bp: 1200, q: 2, lp: 2600, att: 0.06 }); },
+  kutya() { [0, 0.24].forEach((at) => tone("sawtooth", 300, { at, f2: 190, dur: 0.16, vol: 0.07, bp: 800, q: 1.5 })); },
+  nyuszi() { [0, 0.12, 0.24].forEach((at) => tone("sine", 1400, { at, f2: 1900, dur: 0.08, vol: 0.05 })); },
+  mokus() { [0, 0.07, 0.14, 0.21, 0.28].forEach((at) => tone("triangle", 1800, { at, f2: 2400, dur: 0.05, vol: 0.04 })); },
+  bagoly() { [0, 0.45].forEach((at) => tone("sine", 420, { at, f2: 370, dur: 0.34, vol: 0.1, att: 0.06 })); },
+  maci() { tone("sawtooth", 120, { f2: 92, dur: 0.6, vol: 0.08, lp: 520, att: 0.05, vib: 6, vibF: 5 }); },
+  roka() { [0, 0.18].forEach((at) => tone("sine", 900, { at, f2: 1300, dur: 0.12, vol: 0.06 })); },
+  suni() { [0, 0.1, 0.2].forEach((at) => noise({ at, dur: 0.06, vol: 0.05, bp: 2400, q: 2 })); },
+  tehen() { tone("sawtooth", 150, { f2: 112, dur: 1, vol: 0.09, lp: 620, att: 0.14, vib: 3, vibF: 5 }); },
+  malac() { [0, 0.2].forEach((at) => tone("square", 260, { at, f2: 200, dur: 0.14, vol: 0.035, bp: 900, q: 2 })); },
+  barany() { tone("sawtooth", 380, { dur: 0.7, vol: 0.07, bp: 1100, q: 1.5, trem: 0.8, tremF: 9, att: 0.05 }); },
+  kecske() { tone("sawtooth", 300, { dur: 0.6, vol: 0.07, bp: 1000, q: 1.5, trem: 0.9, tremF: 11, att: 0.04 }); },
+  kakas() { [[520, 0, 0.13], [690, 0.14, 0.13], [770, 0.28, 0.2], [600, 0.5, 0.36]].forEach((n) => tone("sawtooth", n[0], { at: n[1], dur: n[2], vol: 0.05, bp: 1200, q: 1.6 })); },
+  kacsa() { [0, 0.22].forEach((at) => tone("sawtooth", 330, { at, f2: 270, dur: 0.15, vol: 0.06, bp: 1000, q: 3 })); },
+  beka() { [0, 0.32].forEach((at) => tone("square", 180, { at, f2: 160, dur: 0.22, vol: 0.04, lp: 700, trem: 1, tremF: 28 })); },
+  lo() { tone("sawtooth", 650, { f2: 480, dur: 0.9, vol: 0.055, bp: 1300, q: 1.2, vib: 40, vibF: 11 }); },
+};
+const ANIMAL_NAME = { cica: "cica", kutya: "kutya", nyuszi: "nyuszi", mokus: "mókus", bagoly: "bagoly", maci: "maci", roka: "róka", suni: "süni", tehen: "tehén", malac: "malac", barany: "bárány", kecske: "kecske", kakas: "kakas", kacsa: "kacsa", beka: "béka", lo: "ló" };
+
+/* ================= rajzsegédek (a rajz.js stílusában: vastag barna körvonal, pasztell, kedves arc) ================= */
+function screw(x, y) {
+  return '<circle cx="' + x + '" cy="' + y + '" r="5.5" fill="#ddd5c6" stroke="' + INK + '" stroke-width="2.5"/><path d="M' + (x - 3) + " " + (y + 2) + 'l6-4" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/>';
+}
+function plate(x, y, w, h, fill, r) {
+  r = r == null ? 26 : r;
+  return '<rect x="' + (x + 4) + '" y="' + (y + 7) + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="rgba(74,45,20,.26)"/>' +
+    '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="5"/>' +
+    '<path d="M' + (x + r) + " " + (y + 8) + "h" + (w - 2 * r) + '" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".35"/>';
+}
+function eyes(cx, y, gap, r) {
+  r = r || 7;
+  const e = (x) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/><circle cx="' + (x + r * 0.12) + '" cy="' + (y + r * 0.15) + '" r="' + (r * 0.6) + '" fill="' + INK + '"/><circle cx="' + (x + r * 0.32) + '" cy="' + (y - r * 0.25) + '" r="' + (r * 0.24) + '" fill="#fff"/>';
+  return '<g class="blink" style="transform-origin:' + cx + "px " + y + "px;animation-delay:" + (-(uid++ * 1.7) % 5).toFixed(1) + 's">' + e(cx - gap / 2) + e(cx + gap / 2) + "</g>";
+}
+function cheeks(cx, y, gap, rx) { rx = rx || 6; return '<ellipse cx="' + (cx - gap / 2) + '" cy="' + y + '" rx="' + rx + '" ry="' + rx * 0.62 + '" fill="#ef9a8f" opacity=".75"/><ellipse cx="' + (cx + gap / 2) + '" cy="' + y + '" rx="' + rx + '" ry="' + rx * 0.62 + '" fill="#ef9a8f" opacity=".75"/>'; }
+function smile(cx, y, w) { w = w || 7; return '<path d="M' + (cx - w) + " " + y + "q" + w + " " + w * 0.85 + " " + 2 * w + ' 0" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round"/>'; }
+function starPath(cx, cy, R, r) {
+  let d = "";
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; d += (i ? "L" : "M") + (cx + rr * Math.cos(a)).toFixed(1) + " " + (cy + rr * Math.sin(a)).toFixed(1); }
+  return d + "Z";
+}
+const pol = (cx, cy, r, deg) => { const a = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+function sector(cx, cy, r, a0, a1) { const p = pol(cx, cy, r, a0), q = pol(cx, cy, r, a1); return "M" + cx + " " + cy + "L" + p[0].toFixed(1) + " " + p[1].toFixed(1) + "A" + r + " " + r + " 0 0 1 " + q[0].toFixed(1) + " " + q[1].toFixed(1) + "Z"; }
+const angleOf = (p, cx, cy) => Math.atan2(p.y - cy, p.x - cx) * 180 / Math.PI;
+const wrap180 = (d) => ((d + 540) % 360) - 180;
+const animalSVG = (name, x, y, s) => rajz(name).replace('<svg class="rz"', '<svg x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '"');
+
+/* ================= a kütyük =================
+   Mindegyik: { w: 1|2 (rácscella), label, hint, svg(), setup(el, api) -> { down, move, up, tap } }
+   A koordináták a rajz saját (200×200 vagy 400×200) rajzlapján értendők. */
+const G = {};
+
+// Villanykapcsoló: kattan, a körte felgyullad és kinyitja a szemét
+G.kapcsolo = (o) => ({
+  w: 1, label: "Villanykapcsoló és lámpa", hint: "Kapcsold fel a lámpát!",
+  svg() {
+    let rays = "";
+    for (let i = 0; i < 8; i++) { const a = pol(100, 60, 44, i * 45), b = pol(100, 60, 54, i * 45); if (i === 4) continue; rays += "M" + a[0].toFixed(1) + " " + a[1].toFixed(1) + "L" + b[0].toFixed(1) + " " + b[1].toFixed(1); }
+    return '<svg viewBox="0 0 200 200">' + plate(14, 14, 172, 172, o.plate) +
+      '<g class="k-rays"><circle cx="100" cy="62" r="42" fill="#fff3b0" opacity=".9"/><path d="' + rays + '" stroke="#f2b632" stroke-width="6" stroke-linecap="round"/></g>' +
+      '<path class="k-glass" d="M100 24c-21 0-35 15-35 33 0 12 6 20 12 27 4 5 6 9 6 14h34c0-5 2-9 6-14 6-7 12-15 12-27 0-18-14-33-35-33z" fill="#eef1f2" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M76 48q3-10 13-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/>' +
+      '<g class="k-sleep" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"><path d="M80 60q6 5 12 0M108 60q6 5 12 0"/></g>' +
+      '<g class="k-awake">' + eyes(100, 58, 28, 7.5) + cheeks(100, 72, 46, 6) + "</g>" + smile(100, 74, 7) +
+      '<rect x="82" y="98" width="36" height="20" rx="5" fill="#c6ccd3" stroke="' + INK + '" stroke-width="4"/><path d="M85 105h30M85 111h30" stroke="' + INK + '" stroke-width="2.5" opacity=".45"/>' +
+      '<path d="M91 118h18l-4 7h-10z" fill="' + INK + '"/>' +
+      '<rect x="58" y="134" width="84" height="42" rx="14" fill="#fffdf7" stroke="' + INK + '" stroke-width="4.5"/>' + screw(68, 155) + screw(132, 155) +
+      '<rect class="k-track" x="76" y="143" width="48" height="24" rx="12" fill="#e3d8c6" stroke="' + INK + '" stroke-width="3"/>' +
+      '<g class="k-knob"><circle cx="88" cy="155" r="13" fill="' + o.acc + '" stroke="' + INK + '" stroke-width="4"/><circle cx="84" cy="151" r="3.5" fill="#fff" opacity=".75"/></g></svg>';
+  },
+  setup(el, api) {
+    el.dataset.on = "0"; let acted = false;
+    const set = (on) => {
+      el.dataset.on = on ? "1" : "0"; snd.click();
+      if (on) note(880, 0.03, 0.5, 0.07); else note(587, 0.03, 0.4, 0.05);
+      api.bump(); api.nagy(on ? "Világos!" : "Sötét!");
+    };
+    return {
+      down() { acted = false; },
+      // jobbra vagy fölfelé húzva fel, balra vagy lefelé le
+      move(p, dx, dy) {
+        if (acted) return; const v = Math.abs(dx) > Math.abs(dy) ? dx : -dy; if (Math.abs(v) < 12) return;
+        acted = true; if ((v > 0) !== (el.dataset.on === "1")) set(v > 0);
+      },
+      tap() { set(el.dataset.on !== "1"); },
+    };
+  },
+});
+
+// Csengő: meglengetve csilingel
+G.csengo = (o) => ({
+  w: 1, label: "Csengő", hint: "Csengess!",
+  svg() {
+    return '<svg viewBox="0 0 200 200">' + plate(14, 14, 172, 172, o.plate) +
+      '<rect x="60" y="24" width="80" height="18" rx="9" fill="#c98a52" stroke="' + INK + '" stroke-width="4.5"/>' + screw(72, 33) + screw(128, 33) +
+      '<g class="c-swing" style="transform-origin:100px 42px">' +
+      '<g class="c-clap" style="transform-origin:100px 60px"><path d="M100 60v86" stroke="' + INK + '" stroke-width="5"/><circle cx="100" cy="150" r="12" fill="#c98a3a" stroke="' + INK + '" stroke-width="4.5"/></g>' +
+      '<circle cx="100" cy="50" r="9" fill="none" stroke="' + INK + '" stroke-width="5"/>' +
+      '<path d="M100 56c-27 0-41 22-41 48v18c0 9-12 11-14 20h110c-2-9-14-11-14-20v-18c0-26-14-48-41-48z" fill="' + o.bell + '" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M45 142h110" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/><path d="M48 136h104" stroke="#fff" stroke-width="3" opacity=".35" stroke-linecap="round"/>' +
+      '<path d="M72 92q2-18 16-24" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>' +
+      eyes(100, 100, 26, 7) + cheeks(100, 114, 44, 6) + smile(100, 114, 6) + "</g></svg>";
+  },
+  setup(el, api) {
+    let acted = false;
+    const ring = () => {
+      el.classList.remove("ring"); void el.getBoundingClientRect(); el.classList.add("ring");
+      snd.bell(); api.bump(); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("ring"), 1200);
+    };
+    return { down() { acted = false; ring(); }, move() {}, tap() {}, key: ring };
+  },
+});
+
+// Tekerő gomb: húzva forog a színes korong, és fölfelé/lefelé lépked a hang
+G.tekero = (o) => ({
+  w: 1, label: "Tekerő gomb színes koronggal", hint: "Tekerd körbe!",
+  svg() {
+    const C = o.colors || ["#ef8a7a", "#f3c45a", "#9fd08a", "#7fb8e0", "#b9a2dd", "#f2a65a"];
+    let s = "", dots = "", grip = "";
+    C.forEach((c, i) => { s += '<path d="' + sector(100, 106, 68, i * 60, (i + 1) * 60) + '" fill="' + c + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>'; const d = pol(100, 106, 54, i * 60 + 30); dots += '<circle cx="' + d[0].toFixed(1) + '" cy="' + d[1].toFixed(1) + '" r="5" fill="#fffdf7" opacity=".85"/>'; });
+    for (let i = 0; i < 10; i++) { const d = pol(100, 106, 31, i * 36); grip += '<circle cx="' + d[0].toFixed(1) + '" cy="' + d[1].toFixed(1) + '" r="6" fill="#fffdf7" stroke="' + INK + '" stroke-width="3"/>'; }
+    return '<svg viewBox="0 0 200 200">' + plate(14, 14, 172, 172, o.plate) +
+      '<path d="M100 36l-10-14h20z" fill="#e0574f" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<g class="t-rot" style="transform-origin:100px 106px"><circle cx="100" cy="106" r="70" fill="' + INK + '"/>' + s + dots + grip +
+      '<circle cx="100" cy="106" r="29" fill="#fffdf7" stroke="' + INK + '" stroke-width="4.5"/>' + eyes(100, 102, 18, 5.5) + cheeks(100, 112, 30, 4) + smile(100, 113, 5) +
+      '<path d="M100 77v-1" stroke="' + INK + '" stroke-width="7" stroke-linecap="round"/></g></svg>';
+  },
+  setup(el, api, svg) {
+    const rot = svg.querySelector(".t-rot"); let a = 0, last = 0, step = 0, tlast = 0;
+    el.dataset.n = "0";
+    const apply = () => { rot.style.transform = "rotate(" + a.toFixed(1) + "deg)"; };
+    const stepTo = () => {
+      const s = Math.floor(a / 30); if (s === step) return;
+      const up = s > step; step = s; const now = performance.now();
+      if (now - tlast > 45) { tlast = now; note(P[((s % 9) + 9) % 9 + 1], 0, 0.35, 0.12); snd.tick(); }
+      api.bump(); if (nagy() && ((s % 6) + 6) % 6 === 0 && up) api.nagy("Körbe!");
+    };
+    return {
+      down(p) { rot.classList.remove("anim"); last = angleOf(p, 100, 106); },
+      move(p) { if (Math.hypot(p.x - 100, p.y - 106) < 10) return; const an = angleOf(p, 100, 106); a += wrap180(an - last); last = an; apply(); stepTo(); },
+      tap() { rot.classList.add("anim"); a += 60; apply(); const s0 = step; stepTo(); if (step === s0) api.bump(); note(P[6], 0.12, 0.4, 0.1); },
+    };
+  },
+});
+
+// Kis ajtó retesszel: a retesz elhúzva kinyílik, mögötte egy állat kukucskál ki és megszólal
+G.ajto = (o) => ({
+  w: 1, label: "Kis ajtó retesszel", hint: "Húzd el a reteszt!",
+  svg() {
+    const id = "dc" + (uid++), D = "M64 182V112q0-26 36-26t36 26v70z";
+    const barn = o.style === "pajta";
+    const door = barn
+      ? '<path d="' + D + '" fill="' + o.door + '" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/><path d="M70 106L130 176M130 106L70 176" stroke="#fff3e6" stroke-width="7" stroke-linecap="round"/><path d="M68 108h64v68H68z" fill="none" stroke="#fff3e6" stroke-width="5" stroke-linejoin="round"/>'
+      : '<path d="' + D + '" fill="' + o.door + '" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/><path d="M82 96v82M100 88v90M118 96v82" stroke="' + INK + '" stroke-width="2.5" opacity=".25"/><circle cx="100" cy="112" r="10" fill="#d8ecf5" stroke="' + INK + '" stroke-width="3.5"/><path d="M100 102v20M90 112h20" stroke="' + INK + '" stroke-width="2.5"/>';
+    return '<svg viewBox="0 0 200 200"><defs><clipPath id="' + id + '"><path d="' + D + '"/></clipPath></defs>' +
+      '<rect x="38" y="70" width="132" height="120" rx="8" fill="rgba(74,45,20,.26)"/>' +
+      '<rect x="34" y="62" width="132" height="122" rx="8" fill="' + o.wall + '" stroke="' + INK + '" stroke-width="5"/>' +
+      (barn ? '<path d="M38 86h124M38 110h124M38 134h124M38 158h124" stroke="' + INK + '" stroke-width="2" opacity=".18"/>' : '<circle cx="48" cy="78" r="3" fill="' + INK + '" opacity=".15"/><circle cx="152" cy="78" r="3" fill="' + INK + '" opacity=".15"/>') +
+      '<path d="M18 72L100 16L182 72Z" fill="' + o.roof + '" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M44 62L100 24L156 62" fill="none" stroke="#fff" stroke-width="3" opacity=".3" stroke-linejoin="round"/>' +
+      '<path d="' + D + '" fill="#3d2f28"/>' +
+      '<g clip-path="url(#' + id + ')"><g class="d-pet"></g></g>' +
+      '<rect x="136" y="130" width="18" height="16" rx="3" fill="#c7ccd3" stroke="' + INK + '" stroke-width="3"/>' +
+      '<g class="d-door" style="transform-origin:64px 140px">' + door +
+      '<g class="d-bolt"><rect x="106" y="133" width="44" height="10" rx="5" fill="#c7ccd3" stroke="' + INK + '" stroke-width="3"/><circle cx="114" cy="128" r="7" fill="#e7b24a" stroke="' + INK + '" stroke-width="3"/></g>' +
+      '<circle cx="124" cy="158" r="5" fill="#e7b24a" stroke="' + INK + '" stroke-width="3"/></g></svg>';
+  },
+  setup(el, api, svg) {
+    el.dataset.on = "0"; let k = Math.floor(Math.random() * o.animals.length), acted = false;
+    const pet = svg.querySelector(".d-pet");
+    const toggle = () => {
+      const open = el.dataset.on !== "1";
+      if (open) {
+        const name = o.animals[k++ % o.animals.length]; pet.innerHTML = animalSVG(name, 60, 104, 80);
+        el.dataset.animal = name; el.dataset.on = "1"; snd.lock(); api.bump();
+        api.later(() => { (VOICE[name] || VOICE.cica)(); }, 620);
+        api.later(() => api.say("Kukucs! " + (nagy() ? "Egy " + ANIMAL_NAME[name] + " lakik itt!" : ANIMAL_NAME[name].replace(/^./, (m) => m.toUpperCase()) + "!")), 1300);
+      } else { el.dataset.on = "0"; snd.lock(0.3); api.bump(); }
+    };
+    return {
+      down() { acted = false; },
+      move(p, dx, dy) { if (!acted && Math.hypot(dx, dy) > 16) { acted = true; toggle(); } },
+      tap: toggle,
+    };
+  },
+});
+
+// Cipzár: lehúzva szétnyílik az anyag, mögötte egy csillag ragyog
+G.cipzar = (o) => ({
+  w: 1, label: "Cipzár", hint: "Húzd le a cipzárt!",
+  svg() {
+    const id = "zc" + (uid++), pouch = '<rect x="30" y="20" width="140" height="164" rx="28"/>';
+    let sky = ""; [[52, 46], [146, 58], [60, 150], [140, 160], [84, 126], [124, 118]].forEach((d) => { sky += '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="2.6" fill="#fff6c8"/>'; });
+    return '<svg viewBox="0 0 200 200"><defs><clipPath id="' + id + '">' + pouch + "</clipPath></defs>" +
+      '<rect x="34" y="27" width="140" height="164" rx="28" fill="rgba(74,45,20,.26)"/>' +
+      '<rect x="30" y="20" width="140" height="164" rx="28" fill="#4b3f6b"/>' + sky +
+      '<g class="z-star" style="transform-origin:100px 76px"><path d="' + starPath(100, 76, 32, 15) + '" fill="#ffd84d" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' + eyes(100, 74, 14, 4.2) + smile(100, 83, 4) + "</g>" +
+      '<g clip-path="url(#' + id + ')"><path class="z-L" fill="' + o.fabric + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/><path class="z-R" fill="' + o.fabric + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path class="z-tL" fill="none" stroke="#f3e7c9" stroke-width="7" stroke-dasharray="3 3"/><path class="z-tR" fill="none" stroke="#f3e7c9" stroke-width="7" stroke-dasharray="3 3"/>' +
+      '<path class="z-shut" fill="none" stroke="#f3e7c9" stroke-width="12" stroke-dasharray="3 3"/>' +
+      '<rect x="38" y="28" width="124" height="148" rx="22" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6" opacity=".55"/></g>' +
+      '<rect x="30" y="20" width="140" height="164" rx="28" fill="none" stroke="' + INK + '" stroke-width="5"/>' +
+      '<rect x="92" y="150" width="16" height="8" rx="3" fill="#c7ccd3" stroke="' + INK + '" stroke-width="2.5"/>' +
+      '<g class="z-pull"><rect x="89" y="0" width="22" height="16" rx="5" fill="#e7b24a" stroke="' + INK + '" stroke-width="3.5"/><rect x="92" y="13" width="16" height="30" rx="8" fill="#e7b24a" stroke="' + INK + '" stroke-width="3.5"/><circle cx="100" cy="34" r="4" fill="' + INK + '"/></g></svg>';
+  },
+  setup(el, api, svg) {
+    el.dataset.on = "0";
+    const q = (c) => svg.querySelector(c), L = q(".z-L"), R = q(".z-R"), tL = q(".z-tL"), tR = q(".z-tR"), sh = q(".z-shut"), pull = q(".z-pull");
+    const T0 = 30, T1 = 148; let f = 0, f0 = 0, lastZ = 0, anim = 0;
+    const draw = () => {
+      const yp = T0 + f * (T1 - T0), ow = 58 * Math.min(1, f * 1.3);
+      L.setAttribute("d", "M0 0H" + (100 - ow).toFixed(1) + "V" + T0 + "L100 " + yp.toFixed(1) + "V200H0Z");
+      R.setAttribute("d", "M200 0H" + (100 + ow).toFixed(1) + "V" + T0 + "L100 " + yp.toFixed(1) + "V200H200Z");
+      tL.setAttribute("d", "M" + (100 - ow + 3).toFixed(1) + " " + T0 + "L100 " + yp.toFixed(1));
+      tR.setAttribute("d", "M" + (100 + ow - 3).toFixed(1) + " " + T0 + "L100 " + yp.toFixed(1));
+      sh.setAttribute("d", "M100 " + yp.toFixed(1) + "V" + (T1 + 4));
+      pull.setAttribute("transform", "translate(0 " + (yp - 6).toFixed(1) + ")");
+    };
+    const check = () => {
+      if (f >= 0.85 && el.dataset.on !== "1") { el.dataset.on = "1"; api.bump(); snd.twinkle(); api.later(() => api.say(nagy() ? "Kukucs! Egy csillag!" : "Csillag!"), 350); }
+      else if (f <= 0.12 && el.dataset.on === "1") { el.dataset.on = "0"; api.bump(); note(523, 0, 0.3, 0.07); }
+    };
+    const tween = (to, ms) => {
+      cancelAnimationFrame(anim); const from = f, t0 = performance.now(); let z = 0;
+      const stepF = (now) => {
+        const k = KIT.reduced ? 1 : Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+        f = from + (to - from) * e; draw(); if (++z % 3 === 0 && k < 1) snd.zip();
+        if (k < 1 && el.isConnected) anim = requestAnimationFrame(stepF); else check();
+      };
+      anim = requestAnimationFrame(stepF);
+    };
+    draw();
+    return {
+      down() { cancelAnimationFrame(anim); f0 = f; lastZ = f; },
+      move(p, dx, dy) {
+        f = Math.max(0, Math.min(1, f0 + dy / (T1 - T0))); draw();
+        if (Math.abs(f - lastZ) > 0.06) { lastZ = f; snd.zip(); } check();
+      },
+      up(p, moved) { if (moved) tween(f > 0.5 ? 1 : 0, 220); },
+      tap() { tween(f < 0.5 ? 1 : 0, 480); },
+    };
+  },
+});
+
+// Abakusz: három rúd színes golyókkal, húzva csúsznak (nagyoknál kimondja, hány golyó van jobbra)
+G.abakusz = (o) => ({
+  w: 2, label: "Golyós számoló", hint: "Húzd át a golyókat!",
+  svg() {
+    const Y = [56, 100, 144]; let s = "";
+    Y.forEach((y, r) => {
+      s += '<path d="M40 ' + y + 'H360" stroke="' + INK + '" stroke-width="9" stroke-linecap="round"/><path d="M40 ' + y + 'H360" stroke="#c9b79f" stroke-width="4" stroke-linecap="round"/>';
+      for (let i = 0; i < 5; i++) s += '<g class="a-bead" data-r="' + r + '" data-i="' + i + '" style="transform:translateX(' + (64 + 34 * i) + 'px)"><ellipse cx="0" cy="' + y + '" rx="16" ry="19" fill="' + o.colors[r][1] + '" stroke="' + INK + '" stroke-width="4"/><ellipse cx="-5" cy="' + (y - 7) + '" rx="4.5" ry="6.5" fill="#fff" opacity=".55"/></g>';
+    });
+    const post = (x) => '<rect x="' + (x + 4) + '" y="27" width="28" height="164" rx="12" fill="rgba(74,45,20,.26)"/><rect x="' + x + '" y="20" width="28" height="164" rx="12" fill="' + o.frame + '" stroke="' + INK + '" stroke-width="5"/>';
+    return '<svg viewBox="0 0 400 200">' + post(16) + post(356) +
+      '<rect x="24" y="172" width="352" height="18" rx="9" fill="' + o.frame + '" stroke="' + INK + '" stroke-width="5"/>' + s + "</svg>";
+  },
+  setup(el, api, svg) {
+    el.dataset.n = "0"; const Y = [56, 100, 144], rr = [0, 0, 0], beads = [...svg.querySelectorAll(".a-bead")];
+    let row = 0, bi = 0, acted = false;
+    const place = (r) => beads.forEach((b) => { if (+b.dataset.r !== r) return; const i = +b.dataset.i, right = i >= 5 - rr[r]; b.style.transform = "translateX(" + (right ? 200 + 34 * i : 64 + 34 * i) + "px)"; });
+    const xOf = (r, i) => (i >= 5 - rr[r] ? 200 + 34 * i : 64 + 34 * i);
+    const setR = (r, v) => {
+      if (v === rr[r]) return false;
+      const moved = Math.abs(v - rr[r]); rr[r] = v; place(r);
+      for (let k = 0; k < Math.min(moved, 5); k++) snd.clack(P[2 + r * 2] * 1.5, k * 0.05 + 0.12);
+      api.bump(); if (nagy()) api.later(() => api.say(KIT.NUM[v].replace(/^./, (m) => m.toUpperCase())), 380);
+      return true;
+    };
+    const pick = (p) => { row = 0; let bd = 1e9; Y.forEach((y, r) => { if (Math.abs(p.y - y) < bd) { bd = Math.abs(p.y - y); row = r; } }); bi = 0; bd = 1e9; for (let i = 0; i < 5; i++) { const d = Math.abs(p.x - xOf(row, i)); if (d < bd) { bd = d; bi = i; } } };
+    const toggle = () => { const right = bi >= 5 - rr[row]; setR(row, right ? 4 - bi : 5 - bi); };
+    return {
+      down(p) { acted = false; pick(p); },
+      move(p, dx) {
+        if (acted || Math.abs(dx) < 16) return;
+        const right = bi >= 5 - rr[row];
+        if (dx > 0 && !right) { acted = true; setR(row, 5 - bi); }
+        else if (dx < 0 && right) { acted = true; setR(row, 4 - bi); }
+      },
+      tap(p) { if (p) pick(p); toggle(); },
+      key() { bi = rr[0] ? 5 - rr[0] : 0; row = 0; toggle(); },
+    };
+  },
+});
+
+// Nyomógombok: mindegyik egy hang (nagyoknál a színét is kimondja)
+G.gombok = (o) => ({
+  w: 2, label: "Színes nyomógombok", hint: "Nyomd meg a gombokat!",
+  svg() {
+    let s = "";
+    o.colors.forEach((c, i) => {
+      const x = 82 + i * 118;
+      s += '<circle class="b-glow" data-i="' + i + '" cx="' + x + '" cy="100" r="62" fill="' + c[1] + '"/>' +
+        '<circle cx="' + x + '" cy="102" r="52" fill="#e9e0cf" stroke="' + INK + '" stroke-width="5"/><ellipse cx="' + x + '" cy="112" rx="42" ry="34" fill="rgba(74,59,47,.25)"/>' +
+        '<g class="b-cap" data-i="' + i + '"><ellipse cx="' + x + '" cy="104" rx="40" ry="34" fill="' + c[2] + '" stroke="' + INK + '" stroke-width="4.5"/>' +
+        '<ellipse cx="' + x + '" cy="94" rx="40" ry="32" fill="' + c[1] + '" stroke="' + INK + '" stroke-width="4.5"/>' +
+        '<path d="M' + (x - 24) + ' 84q8-12 22-13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/>' +
+        eyes(x, 92, 22, 5.5) + cheeks(x, 103, 36, 5) + smile(x, 103, 5) + "</g>";
+    });
+    return '<svg viewBox="0 0 400 200">' + plate(14, 30, 372, 150, o.plate, 34) + screw(34, 50) + screw(366, 50) + screw(34, 160) + screw(366, 160) + s + "</svg>";
+  },
+  setup(el, api, svg) {
+    el.dataset.n = "0"; const caps = [...svg.querySelectorAll(".b-cap")], glows = [...svg.querySelectorAll(".b-glow")]; let cur = -1, kb = 0;
+    const press = (i) => {
+      cur = i; caps[i].classList.add("down"); glows[i].classList.add("lit");
+      note([P[5], P[7], P[9]][i] || P[5], 0, 0.7, 0.16); el.dataset.c = o.colors[i][0]; api.bump();
+      if (nagy()) api.say(o.colors[i][0].replace(/^./, (m) => m.toUpperCase()));
+    };
+    const release = () => { if (cur < 0) return; const i = cur; cur = -1; caps[i].classList.remove("down"); glows[i].classList.remove("lit"); };
+    return {
+      down(p) { press(Math.max(0, Math.min(2, Math.round((p.x - 82) / 118)))); },
+      up() { release(); }, tap() {},
+      key() { const i = kb++ % 3; press(i); setTimeout(release, 180); },
+    };
+  },
+});
+
+// Kormány dudával: középen dudál, húzva fordul, elengedve visszaáll
+G.kormany = (o) => ({
+  w: 1, label: "Kormány dudával", hint: "Dudálj egyet!",
+  svg() {
+    let notches = "";
+    for (let i = 0; i < 12; i++) { const a = pol(100, 104, 66, i * 30 + 15), b = pol(100, 104, 76, i * 30 + 15); notches += "M" + a[0].toFixed(1) + " " + a[1].toFixed(1) + "L" + b[0].toFixed(1) + " " + b[1].toFixed(1); }
+    const sp = [180, 300, 60].map((d) => { const e = pol(100, 104, 66, d); return "M100 104L" + e[0].toFixed(1) + " " + e[1].toFixed(1); }).join("");
+    return '<svg viewBox="0 0 200 200">' + plate(14, 14, 172, 172, o.plate) +
+      '<g class="w-wheel" style="transform-origin:100px 104px">' +
+      '<path d="' + sp + '" stroke="' + INK + '" stroke-width="20" stroke-linecap="round"/><path d="' + sp + '" stroke="' + o.ring + '" stroke-width="11" stroke-linecap="round"/>' +
+      '<circle cx="100" cy="104" r="71" fill="none" stroke="' + INK + '" stroke-width="24"/><circle cx="100" cy="104" r="71" fill="none" stroke="' + o.ring + '" stroke-width="14"/>' +
+      '<path d="' + notches + '" stroke="' + INK + '" stroke-width="3" opacity=".4" stroke-linecap="round"/>' +
+      '<path d="M52 64q18-22 48-24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/>' +
+      '<g class="w-hub" style="transform-origin:100px 104px"><circle cx="100" cy="104" r="34" fill="' + o.hub + '" stroke="' + INK + '" stroke-width="5"/>' +
+      eyes(100, 98, 22, 6) + cheeks(100, 111, 36, 5) + '<ellipse cx="100" cy="114" rx="6" ry="4.5" fill="' + INK + '"/></g></g></svg>';
+  },
+  setup(el, api, svg) {
+    el.dataset.n = "0"; const wh = svg.querySelector(".w-wheel"), hub = svg.querySelector(".w-hub");
+    let a = 0, last = 0, turned = false, lastB = 0;
+    const honk = () => { KIT.squish(hub); snd.horn(); api.bump(); api.nagy("Tütü!"); };
+    return {
+      down(p) { wh.classList.remove("back"); last = angleOf(p, 100, 104); turned = false; },
+      move(p) {
+        if (Math.hypot(p.x - 100, p.y - 104) < 12) return;
+        const an = angleOf(p, 100, 104); a = Math.max(-150, Math.min(150, a + wrap180(an - last))); last = an;
+        wh.style.transform = "rotate(" + a.toFixed(1) + "deg)";
+        if (Math.abs(a - lastB) > 40) { lastB = a; snd.brm(); }
+        if (!turned && Math.abs(a) > 20) { turned = true; api.bump(); }
+      },
+      up(p, moved) { if (moved) { wh.classList.add("back"); a = 0; lastB = 0; wh.style.transform = "rotate(0deg)"; } },
+      tap: honk,
+    };
+  },
+});
+
+// Lakat kulccsal: a kulcs elfordul, a lakat kipattan
+G.zar = (o) => ({
+  w: 1, label: "Lakat kulccsal", hint: "Fordítsd el a kulcsot!",
+  svg() {
+    return '<svg viewBox="0 0 200 200">' + plate(14, 14, 172, 172, o.plate) +
+      '<g class="l-shk"><path d="M66 100V64a34 34 0 0 1 68 0v36" fill="none" stroke="' + INK + '" stroke-width="22"/><path d="M66 100V64a34 34 0 0 1 68 0v36" fill="none" stroke="#d3d8de" stroke-width="12"/><path d="M73 62a27 27 0 0 1 18-24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/></g>' +
+      '<rect x="40" y="90" width="120" height="86" rx="22" fill="' + o.body + '" stroke="' + INK + '" stroke-width="5"/>' +
+      '<path d="M54 102h92" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/>' +
+      eyes(100, 114, 52, 7.5) + cheeks(100, 128, 76, 6) +
+      '<circle cx="100" cy="138" r="9" fill="' + INK + '"/><path d="M96 140h8l2 12h-12z" fill="' + INK + '"/>' +
+      '<g class="l-key" style="transform-origin:100px 140px"><rect x="96" y="140" width="8" height="18" fill="#c9cfd6" stroke="' + INK + '" stroke-width="3"/>' +
+      '<circle cx="100" cy="168" r="14" fill="' + o.key + '" stroke="' + INK + '" stroke-width="4"/><circle cx="100" cy="168" r="4.5" fill="' + o.body + '" stroke="' + INK + '" stroke-width="2.5"/></g></svg>';
+  },
+  setup(el, api) {
+    el.dataset.on = "0"; let acted = false;
+    const toggle = () => {
+      const open = el.dataset.on !== "1"; el.dataset.on = open ? "1" : "0"; api.bump();
+      snd.click(); snd.lock(open ? 0.24 : 0.02);
+      if (open) { note(659, 0.3, 0.4, 0.07); api.nagy("Kinyílt!"); } else api.nagy("Bezárva!");
+    };
+    return { down() { acted = false; }, move(p, dx, dy) { if (!acted && Math.hypot(dx, dy) > 16) { acted = true; toggle(); } }, tap: toggle };
+  },
+});
+
+// Óra mutatóval: a nagymutató körbehúzható, egész óránál csilingel (nagyoknál kimondja)
+const HOUR = ["tizenkettő", "egy", "kettő", "három", "négy", "öt", "hat", "hét", "nyolc", "kilenc", "tíz", "tizenegy"];
+G.ora = (o) => ({
+  w: 1, label: "Óra mutatóval", hint: "Forgasd a mutatót!",
+  svg() {
+    const C = ["#ef8a7a", "#f3c45a", "#9fd08a", "#7fb8e0", "#b9a2dd", "#f2a65a"]; let marks = "";
+    for (let h = 0; h < 12; h++) {
+      const p = pol(100, 112, 44, h * 30);
+      marks += h % 3 === 0 ? '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 6.5).toFixed(1) + '" text-anchor="middle" font-family="Nunito,Arial Rounded MT Bold,system-ui,sans-serif" font-weight="900" font-size="19" fill="' + INK + '">' + (h || 12) + "</text>"
+        : '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4.5" fill="' + C[h % 6] + '" stroke="' + INK + '" stroke-width="2"/>';
+    }
+    const bell = (x, rot) => '<g transform="rotate(' + rot + " " + x + ' 40)"><path d="M' + (x - 18) + ' 48a18 18 0 0 1 36 0z" fill="' + o.bell + '" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/><circle cx="' + x + '" cy="26" r="4" fill="' + INK + '"/></g>';
+    return '<svg viewBox="0 0 200 200">' +
+      '<path d="M66 172l-12 18M134 172l12 18" stroke="' + INK + '" stroke-width="9" stroke-linecap="round"/>' +
+      '<g class="o-bells" style="transform-origin:100px 60px">' + bell(56, -28) + bell(144, 28) + "</g>" +
+      '<circle cx="104" cy="119" r="70" fill="rgba(74,45,20,.26)"/>' +
+      '<circle cx="100" cy="112" r="70" fill="' + o.rim + '" stroke="' + INK + '" stroke-width="5"/><circle cx="100" cy="112" r="57" fill="#fffdf7" stroke="' + INK + '" stroke-width="3.5"/>' + marks +
+      '<g class="o-hand o-h" style="transform-origin:100px 112px"><path d="M100 112V88" stroke="' + INK + '" stroke-width="11" stroke-linecap="round"/><path d="M100 112V88" stroke="' + o.hour + '" stroke-width="5" stroke-linecap="round"/></g>' +
+      '<g class="o-hand o-m" style="transform-origin:100px 112px"><path d="M100 112V74" stroke="' + INK + '" stroke-width="9" stroke-linecap="round"/><path d="M100 112V74" stroke="' + o.min + '" stroke-width="4" stroke-linecap="round"/></g>' +
+      '<g class="o-sec" style="transform-origin:100px 112px"><path d="M100 120V72" stroke="#e0574f" stroke-width="2.5" stroke-linecap="round"/></g>' +
+      '<circle cx="100" cy="112" r="7" fill="' + o.bell + '" stroke="' + INK + '" stroke-width="3.5"/></svg>';
+  },
+  setup(el, api, svg) {
+    el.dataset.n = "0"; el.dataset.h = "12";
+    const mh = svg.querySelector(".o-m"), hh = svg.querySelector(".o-h"); let M = 0, last = 0, step = 0, hr = 0;
+    const apply = () => { mh.style.transform = "rotate(" + M.toFixed(1) + "deg)"; hh.style.transform = "rotate(" + (M / 12).toFixed(1) + "deg)"; };
+    const hourCheck = () => {
+      const h = Math.floor(M / 360); if (h === hr) return; hr = h;
+      const name = ((h % 12) + 12) % 12; el.dataset.h = String(name || 12);
+      snd.chime(); el.classList.remove("ring"); void el.getBoundingClientRect(); el.classList.add("ring");
+      if (nagy()) api.later(() => api.say(HOUR[name].replace(/^./, (m) => m.toUpperCase()) + " óra."), 300);
+    };
+    const stepCheck = () => { const s = Math.floor(M / 30); if (s !== step) { step = s; snd.tick(); api.bump(); } };
+    return {
+      down(p) { mh.classList.remove("anim"); hh.classList.remove("anim"); last = angleOf(p, 100, 112); },
+      move(p) { if (Math.hypot(p.x - 100, p.y - 112) < 12) return; const an = angleOf(p, 100, 112); M += wrap180(an - last); last = an; apply(); stepCheck(); hourCheck(); },
+      tap() { mh.classList.add("anim"); hh.classList.add("anim"); M = (Math.floor(M / 360) + 1) * 360; step = Math.floor(M / 30); apply(); api.bump(); hourCheck(); },
+    };
+  },
+});
+
+// Közlekedési lámpa: a megérintett lámpa világít (piros, sárga, zöld)
+const LAMPS = [["piros", "#8a5550"], ["sárga", "#8a7a4e"], ["zöld", "#4f7a5a"]], LIT = ["#ff7466", "#ffd34d", "#63d47e"];
+G.lampa = (o) => ({
+  w: 1, label: "Közlekedési lámpa", hint: "Melyik lámpa világítson?",
+  svg() {
+    let s = "";
+    [48, 102, 156].forEach((y, i) => {
+      s += '<g class="s-L' + i + '"><circle class="s-glow" cx="100" cy="' + y + '" r="34" fill="' + LIT[i] + '" opacity="0" style="fill-opacity:.45"/>' +
+        '<path d="M66 ' + (y - 10) + 'a34 30 0 0 1 68 0z" fill="#3f444c" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<circle class="s-lens" cx="100" cy="' + y + '" r="21" fill="' + LAMPS[i][1] + '" stroke="' + INK + '" stroke-width="4"/>' +
+        '<g class="s-face">' + eyes(100, y - 3, 16, 4.5) + smile(100, y + 7, 4.5) + "</g></g>";
+    });
+    return '<svg viewBox="0 0 200 200">' + plate(24, 24, 152, 152, o.plate, 30) + screw(44, 44) + screw(156, 44) + screw(44, 156) + screw(156, 156) +
+      '<rect x="70" y="16" width="72" height="180" rx="26" fill="rgba(74,45,20,.26)"/>' +
+      '<rect x="64" y="8" width="72" height="184" rx="26" fill="' + o.box + '" stroke="' + INK + '" stroke-width="5"/>' +
+      '<path d="M74 22v156" stroke="#fff" stroke-width="3" opacity=".25" stroke-linecap="round"/>' + s + "</svg>";
+  },
+  setup(el, api) {
+    let cur = -1;
+    const light = (i) => {
+      cur = i; el.dataset.s = String(i); el.dataset.on = "1"; api.bump();
+      note([P[3], P[5], P[7]][i], 0, 0.6, 0.14);
+      if (nagy()) api.say(LAMPS[i][0].replace(/^./, (m) => m.toUpperCase()) + (i === 2 ? ", mehetünk!" : i === 0 ? ", állj!" : "!"));
+    };
+    const at = (p) => (p.y < 75 ? 0 : p.y < 129 ? 1 : 2); let lit = false;
+    return {
+      // húzva végigsimítható: mindig az ujj alatti lámpa világít
+      down() { lit = false; },
+      move(p) { const i = at(p); if (i !== cur) { lit = true; light(i); } },
+      up(p, moved) { if (moved && !lit && p) light(at(p)); },
+      tap(p) { light(p ? at(p) : (cur + 1) % 3); },
+    };
+  },
+});
+
+/* ================= a három tábla ================= */
+const BOARDS = [
+  { id: "haz", name: "Ház", wood: ["#e8c08a", "#c7955c", "#b07a45"], deco: ["virag", "nap", "sziv"],
+    items: [
+      ["kapcsolo", { plate: "#fbf3e2", acc: "#e9897a" }],
+      ["csengo", { plate: "#a9cce3", bell: "#f4c84f" }],
+      ["ajto", { style: "haz", roof: "#d9705f", wall: "#f6e3c0", door: "#8fc0a0", animals: ["cica", "kutya", "nyuszi", "mokus", "bagoly"] }],
+      ["ora", { rim: "#e8a9a3", bell: "#f3c74f", hour: "#d9705f", min: "#5b8fd1" }],
+      ["zar", { plate: "#c3b4d9", body: "#f3c74f", key: "#8fc0e6" }],
+      ["cipzar", { fabric: "#e8a07f" }],
+      ["gombok", { plate: "#fff4dc", colors: [["piros", "#ef6f62", "#b9483e"], ["sárga", "#f6cd4f", "#c89b26"], ["kék", "#5fa2dd", "#3d76ad"]] }],
+    ] },
+  { id: "auto", name: "Autó", wood: ["#efcf9c", "#d2a46a", "#b8834c"], deco: ["auto", "felho", "nap"],
+    items: [
+      ["gombok", { plate: "#e3eef5", colors: [["zöld", "#68c06a", "#3f8f45"], ["narancs", "#f39a4a", "#c46c22"], ["lila", "#a98bd6", "#7b5cae"]] }],
+      ["kormany", { plate: "#b9d7ea", ring: "#6c7280", hub: "#e9897a" }],
+      ["lampa", { box: "#59606b", plate: "#f6d98c" }],
+      ["tekero", { plate: "#c3b4d9" }],
+      ["kapcsolo", { plate: "#fbf3e2", acc: "#5b8fd1" }],
+      ["zar", { plate: "#a8c3a0", body: "#e9897a", key: "#f3c74f" }],
+      ["csengo", { plate: "#f3c1b5", bell: "#c9d2db" }],
+    ] },
+  { id: "allatok", name: "Állatok", wood: ["#ddb07a", "#b9864f", "#9c6a3a"], deco: ["virag", "fa", "margareta"],
+    items: [
+      ["ajto", { style: "pajta", roof: "#8f5d45", wall: "#e6735f", door: "#d0584a", animals: ["tehen", "malac", "barany", "kakas", "kacsa", "beka", "lo", "kecske"] }],
+      ["csengo", { plate: "#a8c3a0", bell: "#e7b24a" }],
+      ["tekero", { plate: "#f6e3c0", colors: ["#9fd08a", "#f3c45a", "#ef8a7a", "#7fb8e0", "#f2a65a", "#b9a2dd"] }],
+      ["cipzar", { fabric: "#8fc0a0" }],
+      ["kormany", { plate: "#f3c1b5", ring: "#63ad62", hub: "#f3c74f" }],
+      ["ora", { rim: "#9fd08a", bell: "#e9897a", hour: "#8f5d45", min: "#5b8fd1" }],
+      ["abakusz", { frame: "#d9a46a", colors: [["piros", "#ef7f73"], ["sárga", "#f4c65a"], ["kék", "#7db4e3"]] }],
+    ] },
+];
+
+/* ================= faerezet: táblánként saját, determinisztikus SVG-háttér ================= */
+function grain(b, seed) {
+  let s = seed;
+  const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  let d = "", lines = "";
+  for (let i = 0; i < 26; i++) {
+    const y = 6 + i * 11.6 + r() * 6, amp = 2 + r() * 5;
+    d = "M-10 " + y.toFixed(1);
+    for (let x = 0; x <= 420; x += 70) d += " Q" + (x + 35) + " " + (y + (r() - 0.5) * amp * 2).toFixed(1) + " " + (x + 70) + " " + (y + (r() - 0.5) * amp).toFixed(1);
+    lines += '<path d="' + d + '" fill="none" stroke="' + b.wood[1] + '" stroke-width="' + (1 + r() * 2.4).toFixed(1) + '" opacity="' + (0.25 + r() * 0.35).toFixed(2) + '"/>';
+  }
+  let knots = "";
+  for (let k = 0; k < 3; k++) {
+    const x = 40 + r() * 320, y = 30 + r() * 240;
+    for (let j = 0; j < 4; j++) knots += '<ellipse cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" rx="' + (6 + j * 7) + '" ry="' + (3 + j * 3.2) + '" fill="' + (j ? "none" : b.wood[2]) + '" stroke="' + b.wood[1] + '" stroke-width="1.6" opacity="' + (0.55 - j * 0.1) + '"/>';
+  }
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="none">' +
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".07"/></linearGradient></defs>' +
+    '<rect width="400" height="300" fill="' + b.wood[0] + '"/>' + lines + knots +
+    '<path d="M0 100H400M0 200H400" stroke="' + b.wood[2] + '" stroke-width="2.2" opacity=".5"/><path d="M0 102H400M0 202H400" stroke="#fff" stroke-width="1.2" opacity=".25"/>' +
+    '<rect width="400" height="300" fill="url(#g)"/></svg>';
+  return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+}
+const SCREW = '<svg viewBox="0 0 20 20"><circle cx="10" cy="11" r="8" fill="rgba(74,45,20,.3)"/><circle cx="10" cy="10" r="8" fill="#e3dccf" stroke="' + INK + '" stroke-width="2.4"/><path d="M5.5 12.5l9-5" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round"/><path d="M5 7a6 6 0 0 1 4-3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+/* ================= tábla felépítése, méretezés ================= */
+let bi = 0, gen = 0, switching = false, cur = null, tried = new Set(), cheered = false;
+const board = $("board");
+
+// egyszerre egy ujj kütyünként; a tenyér (nagy érintés vagy sok ujj egyszerre) nem zavar
+const downs = new Set();
+addEventListener("pointerdown", (e) => downs.add(e.pointerId), true);
+addEventListener("pointerup", (e) => downs.delete(e.pointerId), true);
+addEventListener("pointercancel", (e) => downs.delete(e.pointerId), true);
+const isPalm = (e) => (e.pointerType === "touch" && (e.width > 90 || e.height > 90)) || downs.size > 4;
+document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+function wire(el, svg, h, vbw) {
+  let pid = null, sx = 0, sy = 0, moved = false, rect = null, P0 = null;
+  const toPt = (e) => { const s = Math.max(vbw / rect.width, 200 / rect.height); return { x: (e.clientX - rect.left) * s - (rect.width * s - vbw) / 2, y: (e.clientY - rect.top) * s - (rect.height * s - 200) / 2 }; };
+  el.addEventListener("pointerdown", (e) => {
+    if (pid !== null || switching || (e.button && e.button > 0) || isPalm(e)) return;
+    e.preventDefault(); KIT.audio();
+    pid = e.pointerId; sx = e.clientX; sy = e.clientY; moved = false; rect = svg.getBoundingClientRect();
+    try { el.setPointerCapture(pid); } catch (_) {}
+    P0 = toPt(e); if (h.down) h.down(P0);
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== pid) return;
+    if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) > 9) moved = true;
+    if (moved && h.move) { const p = toPt(e); h.move(p, p.x - P0.x, p.y - P0.y); }
+  });
+  const end = (e, cancel) => {
+    if (e.pointerId !== pid) return; pid = null;
+    const p = toPt(e); if (h.up) h.up(p, moved, cancel);
+    if (!moved && !cancel && h.tap) h.tap(p);
+  };
+  el.addEventListener("pointerup", (e) => end(e, false));
+  el.addEventListener("pointercancel", (e) => end(e, true));
+  el.addEventListener("lostpointercapture", (e) => end(e, true));
+  el.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); KIT.audio();
+    if (h.key) h.key(); else { if (h.down) h.down({ x: vbw / 2, y: 100 }); if (h.tap) h.tap(null); if (h.up) h.up(null, false); }
+  });
+}
+
+function build() {
+  const B = BOARDS[bi]; gen++; const g = gen;
+  tried = new Set(); cheered = false;
+  board.querySelectorAll(".gadget,.deco,.screw").forEach((e) => e.remove());
+  board.dataset.b = String(bi); board.dataset.name = B.id;
+  board.style.backgroundImage = grain(B, 7 + bi * 101); board.style.borderColor = B.wood[2];
+  $("stage").className = "w-" + B.id; $("bname").textContent = B.name;
+  $("dots").innerHTML = BOARDS.map((_, i) => '<i class="' + (i === bi ? "on" : "") + '"></i>').join("");
+  ["tl", "tr", "bl", "br"].forEach((c) => { const s = KIT.el("div", "screw " + c, SCREW); board.appendChild(s); });
+  cur = B.items.map(([type, o]) => {
+    const def = G[type](o), el = KIT.el("div", "gadget");
+    el.dataset.g = type; el.dataset.n = "0"; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", def.label);
+    el.innerHTML = def.svg(); const svg = el.querySelector("svg"); svg.setAttribute("aria-hidden", "true");
+    board.appendChild(el);
+    const api = {
+      bump() { if (g !== gen) return; el.dataset.n = String(+el.dataset.n + 1); tried.add(el); el.classList.remove("kit-hint"); allTried(); },
+      say(t) { if (g === gen) KIT.say(t); },
+      nagy(t) { if (g === gen && nagy()) KIT.say(t); },
+      later(fn, ms) { setTimeout(() => { if (g === gen) fn(); }, ms); },
+    };
+    const h = def.setup(el, api, svg); wire(el, svg, h, def.w === 2 ? 400 : 200);
+    return { el, def };
+  });
+  sizeUp();
+}
+
+function allTried() {
+  if (cheered || tried.size < cur.length) return; cheered = true; const g = gen;
+  setTimeout(() => {
+    if (g !== gen) return;
+    const r = board.getBoundingClientRect();
+    KIT.sfx.win(); KIT.celebrate(r.left + r.width / 2, r.top + r.height * 0.6, ["csillag", "sziv", "sziv_sarga", "csillag", "sziv_zold"]);
+    KIT.say(nagy() ? "Mindent kipróbáltál! Lapozz, ott is vannak kütyük!" : "Mindent kipróbáltál! Ügyes vagy!");
+    $("next").classList.add("kit-hint"); setTimeout(() => $("next").classList.remove("kit-hint"), 5000);
+  }, 1500);
+}
+
+function pack(widths, c) {
+  const grid = [], pos = [];
+  widths.forEach((w) => {
+    for (let r = 0; ; r++) {
+      grid[r] = grid[r] || new Array(c).fill(0);
+      for (let col = 0; col + w <= c; col++) {
+        let ok = true; for (let k = 0; k < w; k++) if (grid[r][col + k]) ok = false;
+        if (ok) { for (let k = 0; k < w; k++) grid[r][col + k] = 1; pos.push({ r, c: col, w }); return; }
+      }
+    }
+  });
+  const empty = []; grid.forEach((row, r) => row.forEach((v, c2) => { if (!v) empty.push({ r, c: c2 }); }));
+  return { pos, rows: grid.length, empty };
+}
+
+function sizeUp() {
+  if (!cur) return;
+  const W = innerWidth, H = innerHeight, land = W > H;
+  document.documentElement.classList.toggle("land", land);
+  const L = land ? 100 : 10, Rr = land ? 100 : 10, T = land ? 16 : 100, Bm = land ? 20 : 22;
+  const AW = W - L - Rr, AH = H - T - Bm, fb = 12, plq = 16, out = 10;
+  const widths = cur.map((x) => x.def.w);
+  let best = null;
+  for (let c = 2; c <= 5; c++) {
+    const pk = pack(widths, c); let p = 14, cell = 0;
+    for (let it = 0; it < 3; it++) { cell = Math.min((AW - 2 * fb - 2 * p - out) / c, (AH - 2 * fb - 2 * p - plq - out) / pk.rows); p = Math.max(14, Math.min(26, cell * 0.09)); }
+    cell = Math.min(cell, 236);
+    const score = cell - pk.empty.length * 3;
+    if (!best || score > best.score) best = { c, pk, cell: Math.floor(cell), p, score };
+  }
+  const { c, pk, cell, p } = best, gap = Math.max(7, Math.min(16, Math.round(cell * 0.06)));
+  const bw = c * cell + 2 * p + 2 * fb, bh = pk.rows * cell + 2 * p + plq + 2 * fb;
+  Object.assign(board.style, { left: Math.round(L + (AW - bw) / 2) + "px", top: Math.round(T + (AH - bh) / 2) + "px", width: bw + "px", height: bh + "px", borderWidth: fb + "px" });
+  cur.forEach((x, i) => {
+    const q = pk.pos[i], s = cell - gap, w = x.def.w === 2 ? 2 * s : s;
+    const left = p + q.c * cell + (q.w * cell - w) / 2, top = p + plq + q.r * cell + gap / 2;
+    Object.assign(x.el.style, { left: Math.round(left) + "px", top: Math.round(top) + "px", width: Math.round(w) + "px", height: Math.round(s) + "px" });
+  });
+  board.querySelectorAll(".deco").forEach((e) => e.remove());
+  pk.empty.forEach((q, i) => {
+    const d = KIT.el("div", "deco", rajz(BOARDS[bi].deco[i % BOARDS[bi].deco.length])); d.setAttribute("aria-hidden", "true");
+    Object.assign(d.style, { left: p + q.c * cell + "px", top: p + plq + q.r * cell + "px", width: cell + "px", height: cell + "px" });
+    board.appendChild(d);
+  });
+  const sc = 3, e = sc + "px";
+  const pos = { tl: { left: e, top: e }, tr: { right: e, top: e }, bl: { left: e, bottom: e }, br: { right: e, bottom: e } };
+  board.querySelectorAll(".screw").forEach((s) => { const k = s.classList[1]; Object.assign(s.style, { left: "", right: "", top: "", bottom: "" }, pos[k]); });
+  $("plaque").style.top = -(fb + 5) + "px";
+}
+addEventListener("resize", sizeUp);
+
+function nextBoard() {
+  if (switching || !cur) return;
+  switching = true; gen++; const g = gen;
+  note(P[4], 0, 0.3, 0.1); note(P[6], 0.08, 0.4, 0.1); $("next").classList.remove("kit-hint");
+  const go = () => {
+    if (g !== gen) return;
+    bi = (bi + 1) % BOARDS.length; build();
+    if (KIT.reduced) { switching = false; } else {
+      board.classList.remove("out"); board.classList.add("pre"); void board.offsetWidth; board.classList.remove("pre");
+      setTimeout(() => { switching = false; }, 300);
+    }
+    KIT.say(BOARDS[bi].name + "!");
+  };
+  if (KIT.reduced) go(); else { board.classList.add("out"); setTimeout(go, 260); }
+}
+$("next").addEventListener("click", nextBoard);
+
+// tétlenségnél egy még ki nem próbált kütyü finoman megmozdul (kicsiknél fel is ragyog)
+KIT.onIdle(() => {
+  if (!cur || switching || !$("start").hidden) return;
+  const left = cur.filter((x) => !tried.has(x.el)), pick = KIT.pick(left.length ? left : cur);
+  KIT.wiggle(pick.el); KIT.sfx.pop();
+  if (left.length) {
+    if (!nagy()) { pick.el.classList.add("kit-hint"); setTimeout(() => pick.el.classList.remove("kit-hint"), 3200); }
+    KIT.say(pick.def.hint);
+  } else KIT.squish($("next"));
+}, 14000);
+
+$("play").addEventListener("click", () => {
+  $("start").hidden = true; build();
+  KIT.say(nagy() ? "Kütyütábla! Nyomd meg, húzd el, tekerd körbe! Mit csinálnak a kütyük?" : "Kütyütábla! Nyomd meg, húzd el, tekerd!");
+});
+
+// kezdőkép: kis fa tábla felgyújtott lámpával, nyitott ajtóval és tekerővel
+(function demo() {
+  const B = BOARDS[0], parts = [G.kapcsolo(B.items[0][1]).svg(), G.ajto(Object.assign({}, B.items[2][1])).svg(), G.tekero({ plate: "#a9cce3" }).svg()];
+  const inner = parts.map((s, i) => s.replace("<svg ", '<svg x="' + (20 + i * 150) + '" y="22" width="140" height="140" ')).join("");
+  $("demo").innerHTML = '<svg viewBox="0 0 490 184" data-on="1"><rect x="6" y="10" width="478" height="168" rx="26" fill="#b07a45" stroke="' + INK + '" stroke-width="5"/>' +
+    '<rect x="16" y="18" width="458" height="150" rx="18" fill="#e8c08a"/><path d="M20 60q120-8 220 2t230-4M20 104q130 8 230-2t220 4M20 144q110-6 230 2t220-2" fill="none" stroke="#c7955c" stroke-width="2.4" opacity=".6"/>' +
+    inner.replace('<g class="d-pet"></g>', '<g class="d-pet" style="transform:none">' + animalSVG("cica", 60, 104, 80) + "</g>").replace('class="d-door" style="', 'class="d-door" style="transform:scaleX(.13) skewY(-9deg);') + "</svg>";
+})();
+
+KIT.init({ onAge: () => { if ($("start").hidden) build(); } });
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>

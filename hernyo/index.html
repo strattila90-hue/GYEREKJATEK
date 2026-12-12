@@ -154,15 +154,16 @@ const SHAPES = {
 const BIG_SHAPES = ["gyuru", "kereszt", "lepcso"];
 
 /* ---------- pályaméret a szint szerint ----------
-   Nagyoknál a kert területe a szinttel nő (5×5-től kb. 30×40-ig), minden 7. kert kisebb „pihenő kert”,
+   Nagyoknál a kert területe a szinttel gyorsan nő (5×5-től kb. 30×33-ig; a 15. kert ≈ 15×15, a 25. ≈ 20×20), minden 7. kert kisebb „pihenő kert”,
    minden 10. „óriáskert”. A 90. szint után a méret szintenként (determinisztikusan) hullámzik. */
 function levelArea(n, nagy) {
   if (!nagy) {
-    let a = Math.min(190, 16 + (n - 1) * 4);
+    let a = Math.min(230, 16 + (n - 1) * 6);
     if (n > 6 && n % 7 === 0) a *= 0.6;
     return Math.round(a);
   }
-  let a = n <= 3 ? 25 + (n - 1) * 8 : Math.min(980, 40 + (n - 3) * 11);
+  // 4. szinttől gyorsan nő (15. kert ≈ 230, 25. ≈ 390 mező), a 35. után lassabban
+  let a = n <= 3 ? 25 + (n - 1) * 8 : n <= 35 ? 40 + (n - 3) * 16 : Math.min(1000, 552 + (n - 35) * 9);
   if (n > 90) a = 620 + Math.floor(rng(n * 31 + 7)() * 480);
   if (n > 6 && n % 7 === 0) a *= 0.55; // pihenő kert
   else if (n >= 10 && n % 10 === 0) a = Math.min(1300, a * 1.3); // óriáskert
@@ -183,11 +184,11 @@ function build(n, nagy, aspect, salt) {
   const R = rng(n * 9973 + (nagy ? 500009 : 7) + salt * 104729);
   let maxLen, fill, turn, cap;
   if (nagy) {
-    maxLen = Math.min(16, 3 + Math.floor(n / 4));
-    fill = Math.min(0.97, 0.74 + n * 0.012); turn = Math.min(0.7, 0.28 + n * 0.012); cap = 999;
+    maxLen = Math.min(16, 3 + Math.floor(n / 3));
+    fill = Math.min(0.97, 0.76 + n * 0.014); turn = Math.min(0.75, 0.3 + n * 0.018); cap = 999;
   } else {
-    maxLen = Math.min(6, n < 6 ? 3 : 4 + Math.floor((n - 6) / 10));
-    fill = Math.min(0.86, 0.5 + n * 0.025); turn = 0.3; cap = Math.min(28, 3 + Math.floor(n / 2));
+    maxLen = Math.min(7, n < 6 ? 3 : 4 + Math.floor((n - 6) / 6));
+    fill = Math.min(0.88, 0.5 + n * 0.028); turn = Math.min(0.5, 0.3 + n * 0.008); cap = Math.min(36, 4 + Math.floor(n * 0.7));
   }
   const area = levelArea(n, nagy), asp = clamp(aspect || 1, 0.3, 3);
   let rows = Math.max(4, Math.round(Math.sqrt(area * asp))), cols = Math.max(4, Math.round(area / rows));
@@ -209,18 +210,14 @@ function build(n, nagy, aspect, salt) {
   const inG = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows;
   const free = (x, y) => inG(x, y) && mask[y * cols + x] && occ[y * cols + x] < 0;
   const goal = Math.round(cnt * fill);
+  const rayOwn = Array.from({ length: rows * cols }, () => []);
+  const chainP = nagy ? clamp((n - 3) * 0.065, 0, 0.85) : clamp((n - 8) * 0.02, 0, 0.25);
+  const inward = nagy ? clamp((n - 8) * 0.035, 0, 0.6) : clamp((n - 10) * 0.025, 0, 0.35);
   let filled = 0;
   const maxTries = Math.max(3000, cnt * 30);
-  for (let tries = 0; tries < maxTries && filled < goal && arrows.length < cap; tries++) {
-    const hx = Math.floor(R() * cols), hy = Math.floor(R() * rows);
-    if (!free(hx, hy)) continue;
-    const di = Math.floor(R() * 4), [dx, dy] = DIRS[di];
-    // a fej előtti út a kert széléig: nem állhat rajta már lerakott hernyó
-    let ok = true;
-    for (let x = hx + dx, y = hy + dy; inG(x, y); x += dx, y += dy) if (occ[y * cols + x] >= 0) { ok = false; break; }
-    if (!ok || !free(hx - dx, hy - dy)) continue;
+  function place(hx, hy, di, want) {
+    const [dx, dy] = DIRS[di];
     const onRay = (x, y) => dx ? y === hy && (x - hx) * dx > 0 : x === hx && (y - hy) * dy > 0;
-    const want = 2 + Math.floor(Math.pow(R(), nagy ? 0.8 : 1.3) * (maxLen - 1));
     const cells = [[hx, hy], [hx - dx, hy - dy]], used = new Set([hy * cols + hx, (hy - dy) * cols + hx - dx]);
     let bx = -dx, by = -dy; // a farok felé haladás iránya
     while (cells.length < want) {
@@ -237,7 +234,54 @@ function build(n, nagy, aspect, salt) {
     const id = arrows.length;
     cells.forEach(([x, y]) => { occ[y * cols + x] = id; });
     filled += cells.length;
-    arrows.push({ id, cells, di });
+    // kiket zár el (az ő útjukon fekszik): a lánc hossza alatta
+    let down = 1;
+    cells.forEach(([x, y]) => rayOwn[y * cols + x].forEach((o) => { if (arrows[o].down + 1 > down) down = arrows[o].down + 1; }));
+    const ray = [];
+    for (let x = hx + dx, y = hy + dy; inG(x, y); x += dx, y += dy) { const k = y * cols + x; if (mask[k]) { ray.push(k); rayOwn[k].push(id); } }
+    arrows.push({ id, cells, di, ray, down });
+  }
+  for (let tries = 0; tries < maxTries && filled < goal && arrows.length < cap; tries++) {
+    // láncépítés: az új hernyó annak az útjába kerül, amelyik a leghosszabb „ki kit enged ki” lánc végén áll
+    let hx = -1, hy = -1, chain = arrows.length > 0 && R() < chainP;
+    if (chain) {
+      let top = null;
+      for (const a of arrows) if (a.ray.some((k) => occ[k] < 0) && (!top || a.down > top.down || (a.down === top.down && R() < 0.5))) top = a;
+      const opts = top ? top.ray.filter((k) => occ[k] < 0) : [];
+      if (opts.length) { const k = opts[Math.floor(R() * opts.length)]; hx = k % cols; hy = (k - hx) / cols; } else chain = false;
+    }
+    if (!chain) { hx = Math.floor(R() * cols); hy = Math.floor(R() * rows); }
+    if (!free(hx, hy)) continue;
+    // irány: láncnál az első, amerre szabad az út; különben véletlen, magasabb szinten inkább a kert belseje felé
+    const rayFree = (k) => { const [ex, ey] = DIRS[k]; for (let x = hx + ex, y = hy + ey; inG(x, y); x += ex, y += ey) if (occ[y * cols + x] >= 0) return false; return free(hx - ex, hy - ey); };
+    let di = Math.floor(R() * 4);
+    if (chain) { const o = Math.floor(R() * 4); di = -1; for (let q = 0; q < 4; q++) if (rayFree((o + q) % 4)) { di = (o + q) % 4; break; } if (di < 0) continue; }
+    else if (R() < inward) {
+      let best = -1;
+      for (let k = 0; k < 4; k++) { const [ex, ey] = DIRS[k]; const run = ex ? (ex > 0 ? cols - 1 - hx : hx) : (ey > 0 ? rows - 1 - hy : hy); if (run > best) { best = run; di = k; } }
+    }
+    const [dx, dy] = DIRS[di];
+    // a fej előtti út a kert széléig: nem állhat rajta már lerakott hernyó
+    if (!rayFree(di)) continue;
+    place(hx, hy, di, 2 + Math.floor(Math.pow(R(), nagy ? 0.8 : 1.3) * (maxLen - 1)));
+  }
+  // utólagos kitöltés: a maradék szabad helyekre is kerül hernyó (csak ahol az útja a szélig szabad),
+  // így sűrűbb a kert, és többen zárják el egymást – a kert továbbra is mindig megoldható
+  if (filled < goal) {
+    const left = [];
+    for (let k = 0; k < rows * cols; k++) if (mask[k] && occ[k] < 0) left.push(k);
+    for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)), t = left[i]; left[i] = left[j]; left[j] = t; }
+    for (const k of left) {
+      if (filled >= goal || arrows.length >= cap) break;
+      if (occ[k] >= 0) continue;
+      const hx = k % cols, hy = (k - hx) / cols, o = Math.floor(R() * 4);
+      for (let q = 0; q < 4; q++) {
+        const d = (o + q) % 4, [ex, ey] = DIRS[d];
+        if (!free(hx - ex, hy - ey)) continue;
+        let ok = true; for (let x = hx + ex, y = hy + ey; inG(x, y); x += ex, y += ey) if (occ[y * cols + x] >= 0) { ok = false; break; }
+        if (ok) { place(hx, hy, d, 2 + Math.floor(R() * (maxLen - 1))); break; }
+      }
+    }
   }
   // színek: a szomszédos hernyók lehetőleg ne legyenek egyformák
   arrows.forEach((a) => {

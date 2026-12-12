@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Gyűrűpiramis</title>
+<meta name="description" content="Gyűrűpiramis: fűzd fel a színes gyűrűket a rúdra a legnagyobbtól a legkisebbig. Méret szerinti sorba rendezés 2–7 éveseknek, pontozás nélkül.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f3e3c7">
+<style>
+/* Meleg játszószoba: fent pöttyös tapéta, lent fapadló. A piramis a padlón áll, a gyűrűk a szőnyegen hevernek.
+   Minden helyet a JS számol (sizeUp), a #frame csak a szabadon hagyandó sávokat (házikó, fogaskerék) méri ki. */
+html body{background:#f3e3c7}
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;--hz:55%}
+#wall{position:absolute;left:0;right:0;top:0;height:var(--hz);
+  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.55) 0 4px,transparent 5px) 0 0/46px 46px,
+    radial-gradient(circle at 50% 50%,rgba(217,138,108,.16) 0 3px,transparent 4px) 23px 23px/46px 46px,
+    linear-gradient(180deg,#f6e9d3,#f1dfc1)}
+#wall::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:#fbf3e4;border-top:3px solid rgba(74,59,47,.35);border-bottom:3px solid rgba(74,59,47,.45)}
+#floor{position:absolute;left:0;right:0;top:var(--hz);bottom:0;
+  background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(120,72,30,.22) 118px 121px),
+    repeating-linear-gradient(180deg,rgba(255,255,255,.06) 0 14px,transparent 14px 28px),
+    linear-gradient(180deg,#e2b77d,#d6a466)}
+#rug{position:absolute;border-radius:48px;background:
+    repeating-linear-gradient(90deg,transparent 0 34px,rgba(255,255,255,.22) 34px 50px),
+    linear-gradient(180deg,#bcd7c4,#a9cbb4);
+  border:4px solid rgba(74,59,47,.55);box-shadow:inset 0 0 0 9px #d7e9dc,inset 0 0 0 12px rgba(74,59,47,.2),0 8px 0 rgba(74,59,47,.12)}
+#frame{position:fixed;inset:0;box-sizing:border-box;pointer-events:none;visibility:hidden;
+  padding:calc(env(safe-area-inset-top,0px) + 96px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(14px,env(safe-area-inset-left,0px))}
+html.land #frame{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
+#box{width:100%;height:100%}
+#scene{position:fixed;inset:0;z-index:1}
+#tower{position:absolute;inset:0;z-index:3;pointer-events:none}
+#tower > *{position:absolute}
+.stand svg,.shelf svg,.ghost svg{display:block;width:100%;height:100%;overflow:visible}
+.ring,.head{position:absolute;z-index:5}
+.ring::before,.head::before{content:"";position:absolute;inset:-14px -10px}
+.rin,.hin{width:100%;height:100%;transition:transform .35s ease}
+.ring svg,.head svg{display:block;width:100%;height:100%;overflow:visible}
+.ring .peg{display:none}
+.ring.thru .peg{display:inline}
+.ring.thru .gs{display:none}
+.ring.on{z-index:auto}
+.ghost{opacity:.6}
+.ghost.next{animation:gpulse 1.8s ease-in-out infinite}
+@keyframes gpulse{0%,100%{opacity:.45}50%{opacity:.95}}
+.slot::after{content:"";position:absolute;left:50%;bottom:-3px;width:30px;height:12px;margin-left:-15px;border-radius:12px 12px 0 0;background:#c99258;border:3px solid var(--ink);border-bottom:0;box-sizing:border-box;transition:background .3s}
+.slot.next::after{background:var(--ochre);animation:gpulse 1.6s ease-in-out infinite}
+.slot.full::after{display:none}
+.head .wink,.head .m1{display:none}
+.head.happy .m0,.head.happy .eR{display:none}
+.head.happy .wink,.head.happy .m1{display:inline}
+.head .blk{transform-box:fill-box;transform-origin:50% 50%;animation:blink 4.6s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.head:not(.on) .hin{animation:breathe 3.2s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.97)}}
+.num{position:absolute;z-index:40;pointer-events:none;font:900 46px/1 var(--font);color:#fffdf7;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;
+  text-shadow:0 4px 0 rgba(74,59,47,.35);animation:numup 1.3s ease-out forwards}
+@keyframes numup{0%{opacity:0;transform:translateY(8px) scale(.6)}20%{opacity:1;transform:translateY(0) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translateY(-34px) scale(1)}}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(251,246,236,.93)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900;color:var(--ink)}
+#start .demo{height:170px;display:flex;align-items:flex-end}
+#start .demo svg{height:100%;width:auto;overflow:visible}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){.head .blk,.head:not(.on) .hin,.ghost.next,.slot.next::after{animation:none}.num{animation-duration:.8s}}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"><div id="wall"></div><div id="floor"></div><div id="rug"></div></div>
+<div id="frame" aria-hidden="true"><div id="box"></div></div>
+<main id="scene" aria-label="Gyűrűpiramis: fűzd fel a gyűrűket a legnagyobbtól a legkisebbig">
+  <div id="tower"></div>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start" role="region" aria-label="Kezdés">
+  <div class="card">
+    <h1>Gyűrűpiramis</h1>
+    <div class="demo" id="demo" aria-hidden="true"></div>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../rajz.js"></script>
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$, INK = "#4a3b2f";
+// szivárvány: piros, narancs, sárga, zöld, türkiz, kék, lila
+const RAIN = ["#e9655b", "#f39a4b", "#f3c94a", "#86c46a", "#4fb5c2", "#6b8fd9", "#a47bd0"];
+const POLE = "#e2ae72";
+let uid = 0;
+
+/* ---------- színsegédek ---------- */
+function mix(hex, t, to) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (to - v) * t));
+  return "#" + ((1 << 24) | (c[0] << 16) | (c[1] << 8) | c[2]).toString(16).slice(1);
+}
+const light = (h, t) => mix(h, t, 255), dark = (h, t) => mix(h, t, 0);
+const f1 = (v) => +v.toFixed(1);
+
+/* ---------- rajzok ---------- */
+// fekvő gyűrű oldalnézetből (tórusz): függőleges fény-árnyék átmenet, sötétebb szélek, fénycsík, lyuk a rúdnak.
+// A .peg a lyukból kiálló rúddarab (csak ha a gyűrű a rúdon van), a .gs az árnyéka a padlón.
+function flatRingSVG(W, T, col) {
+  const id = "fr" + (uid++), hy = f1(T * 0.3), hrx = 19, hry = f1(Math.max(4, T * 0.1)), x2 = f1(Math.min(W * 0.36, W / 2 - 30));
+  return '<svg viewBox="0 0 ' + W + " " + T + '" aria-hidden="true"><defs>' +
+    '<linearGradient id="' + id + 'v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + light(col, 0.55) + '"/><stop offset=".34" stop-color="' + col + '"/><stop offset=".78" stop-color="' + dark(col, 0.12) + '"/><stop offset="1" stop-color="' + dark(col, 0.34) + '"/></linearGradient>' +
+    '<linearGradient id="' + id + 'h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a2a1c" stop-opacity=".3"/><stop offset=".15" stop-color="#3a2a1c" stop-opacity="0"/><stop offset=".85" stop-color="#3a2a1c" stop-opacity="0"/><stop offset="1" stop-color="#3a2a1c" stop-opacity=".34"/></linearGradient>' +
+    '<linearGradient id="' + id + 'p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c58a50"/><stop offset=".4" stop-color="#f3cc93"/><stop offset="1" stop-color="#b67b43"/></linearGradient></defs>' +
+    '<ellipse class="gs" cx="' + W / 2 + '" cy="' + (T + 2) + '" rx="' + f1(W * 0.47) + '" ry="7" fill="rgba(74,59,47,.2)"/>' +
+    '<rect x="0" y="0" width="' + W + '" height="' + T + '" rx="' + T / 2 + '" fill="url(#' + id + 'v)"/>' +
+    '<rect x="0" y="0" width="' + W + '" height="' + T + '" rx="' + T / 2 + '" fill="url(#' + id + 'h)"/>' +
+    '<path d="M' + f1(T * 0.4) + " " + f1(T * 0.78) + "Q" + W / 2 + " " + f1(T * 0.98) + " " + f1(W - T * 0.4) + " " + f1(T * 0.78) + '" fill="none" stroke="' + dark(col, 0.4) + '" stroke-opacity=".35" stroke-width="' + f1(T * 0.07) + '" stroke-linecap="round"/>' +
+    '<ellipse cx="' + W / 2 + '" cy="' + hy + '" rx="' + hrx + '" ry="' + hry + '" fill="#5a4334" stroke="' + dark(col, 0.3) + '" stroke-width="2"/>' +
+    '<g class="peg"><rect x="' + (W / 2 - 12) + '" y="-3" width="24" height="' + f1(hy + 3) + '" fill="url(#' + id + 'p)"/><path d="M' + (W / 2 - 12) + ' -3V' + hy + "M" + (W / 2 + 12) + " -3V" + hy + '" stroke="' + INK + '" stroke-width="3"/></g>' +
+    '<path d="M' + f1(T * 0.48) + " " + f1(T * 0.21) + "H" + x2 + '" stroke="#fff" stroke-opacity=".75" stroke-width="' + f1(T * 0.1) + '" stroke-linecap="round"/>' +
+    '<circle cx="' + f1(x2 + T * 0.2) + '" cy="' + f1(T * 0.21) + '" r="' + f1(T * 0.05) + '" fill="#fff" fill-opacity=".75"/>' +
+    '<rect x="0" y="0" width="' + W + '" height="' + T + '" rx="' + T / 2 + '" fill="none" stroke="' + INK + '" stroke-width="5"/></svg>';
+}
+// álló gyűrű szemből (fánk): sugárirányú átmenet a cső domborulatához, fénycsík bal fent
+function roundRingSVG(D, col) {
+  const id = "rr" + (uid++), R = D / 2, ri = f1(D * 0.21), c = R, f0 = ri / R, mid = (ri + R) / 2;
+  const ang = (a) => [f1(c + mid * Math.cos(a * Math.PI / 180)), f1(c + mid * Math.sin(a * Math.PI / 180))];
+  const p1 = ang(198), p2 = ang(252), q1 = ang(262), q2 = ang(272);
+  const ann = "M" + (c - R) + " " + c + "a" + R + " " + R + " 0 1 0 " + 2 * R + " 0a" + R + " " + R + " 0 1 0 " + -2 * R + " 0Z" +
+    "M" + (c - ri) + " " + c + "a" + ri + " " + ri + " 0 1 1 " + 2 * ri + " 0a" + ri + " " + ri + " 0 1 1 " + -2 * ri + " 0Z";
+  return '<svg viewBox="0 0 ' + D + " " + D + '" aria-hidden="true"><defs>' +
+    '<radialGradient id="' + id + 'r" cx="' + c + '" cy="' + c + '" r="' + R + '" gradientUnits="userSpaceOnUse"><stop offset="' + f1(f0 * 100) / 100 + '" stop-color="' + dark(col, 0.3) + '"/><stop offset="' + f1((f0 + 1) / 2 * 100 - 6) / 100 + '" stop-color="' + light(col, 0.4) + '"/><stop offset="1" stop-color="' + dark(col, 0.28) + '"/></radialGradient>' +
+    '<linearGradient id="' + id + 'v" x1="0" y1="0" x2="0" y2="1"><stop offset=".4" stop-color="#3a2a1c" stop-opacity="0"/><stop offset="1" stop-color="#3a2a1c" stop-opacity=".22"/></linearGradient></defs>' +
+    '<ellipse class="gs" cx="' + c + '" cy="' + (D + 1) + '" rx="' + f1(R * 0.7) + '" ry="6" fill="rgba(74,59,47,.2)"/>' +
+    '<path d="' + ann + '" fill="url(#' + id + 'r)" fill-rule="evenodd"/><path d="' + ann + '" fill="url(#' + id + 'v)" fill-rule="evenodd"/>' +
+    '<path d="M' + p1 + "A" + f1(mid) + " " + f1(mid) + " 0 0 1 " + p2 + '" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="' + f1(D * 0.07) + '" stroke-linecap="round"/>' +
+    '<path d="M' + q1 + "A" + f1(mid) + " " + f1(mid) + " 0 0 1 " + q2 + '" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="' + f1(D * 0.05) + '" stroke-linecap="round"/>' +
+    '<path d="' + ann + '" fill="none" stroke="' + INK + '" stroke-width="5"/></svg>';
+}
+// a piramis feje: fa golyó piros bóbitával, nagy szemekkel; kész állapotban mosolyog és kacsint
+function headSVG() {
+  const id = "hd" + (uid++), eye = (x) => '<circle cx="' + x + '" cy="54" r="9.5" fill="#fff" stroke="' + INK + '" stroke-width="3"/><circle cx="' + (x + 1) + '" cy="55.5" r="5.5" fill="' + INK + '"/><circle cx="' + (x + 3) + '" cy="52.5" r="2" fill="#fff"/>';
+  return '<svg viewBox="0 0 100 110" aria-hidden="true"><defs><radialGradient id="' + id + '" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#fdebcb"/><stop offset=".55" stop-color="#f3cf9c"/><stop offset="1" stop-color="#d9a066"/></radialGradient>' +
+    '<radialGradient id="' + id + 'k" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f7a39a"/><stop offset="1" stop-color="#d9564c"/></radialGradient></defs>' +
+    '<ellipse class="gs" cx="50" cy="104" rx="34" ry="6" fill="rgba(74,59,47,.2)"/>' +
+    '<circle cx="50" cy="14" r="11" fill="url(#' + id + 'k)" stroke="' + INK + '" stroke-width="3.5"/><circle cx="46" cy="10" r="3" fill="#fff" opacity=".7"/>' +
+    '<circle cx="50" cy="60" r="43" fill="url(#' + id + ')" stroke="' + INK + '" stroke-width="4"/>' +
+    '<path d="M24 38Q32 26 46 23" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>' +
+    '<g class="blk"><g class="eL">' + eye(33) + '</g><g class="eR">' + eye(65) + '</g></g>' +
+    '<path class="wink" d="M57 56q9-9 18 0" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' +
+    '<ellipse cx="22" cy="71" rx="7" ry="4.5" fill="#ef9a8f" opacity=".75"/><ellipse cx="78" cy="71" rx="7" ry="4.5" fill="#ef9a8f" opacity=".75"/>' +
+    '<path class="m0" d="M41 74q9 7 18 0" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>' +
+    '<g class="m1"><path d="M35 70Q50 92 65 70Z" fill="#c9544c" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/><path d="M42 80Q50 75 58 80Q54 85 50 85Q46 85 42 80Z" fill="#f29c95"/></g></svg>';
+}
+// talapzat és rúd (egységek: 340 széles)
+function standSVG(c) {
+  const id = "st" + (uid++), b = c.b0, pt = c.poleTop;
+  return '<svg viewBox="0 0 340 ' + c.Hu + '" aria-hidden="true"><defs>' +
+    '<linearGradient id="' + id + 'p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c58a50"/><stop offset=".38" stop-color="#f3cc93"/><stop offset="1" stop-color="#b67b43"/></linearGradient>' +
+    '<linearGradient id="' + id + 's" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b3773f"/><stop offset=".35" stop-color="#d9a066"/><stop offset="1" stop-color="#a86d38"/></linearGradient>' +
+    '<radialGradient id="' + id + 't" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f6d19e"/><stop offset="1" stop-color="#dfa86b"/></radialGradient></defs>' +
+    '<ellipse cx="170" cy="' + (b + 40) + '" rx="172" ry="13" fill="rgba(74,59,47,.2)"/>' +
+    '<path d="M12 ' + (b + 14) + "V" + (b + 34) + "A158 16 0 0 0 328 " + (b + 34) + "V" + (b + 14) + 'Z" fill="url(#' + id + 's)" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+    '<path d="M40 ' + (b + 36) + "Q170 " + (b + 52) + " 300 " + (b + 36) + '" fill="none" stroke="#8f5a2b" stroke-opacity=".35" stroke-width="3"/>' +
+    '<ellipse cx="170" cy="' + (b + 14) + '" rx="158" ry="16" fill="url(#' + id + 't)" stroke="' + INK + '" stroke-width="4.5"/>' +
+    '<path d="M60 ' + (b + 12) + "Q110 " + (b + 4) + " 150 " + (b + 6) + "M200 " + (b + 22) + "Q250 " + (b + 24) + " 285 " + (b + 15) + '" fill="none" stroke="#b9824b" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>' +
+    '<ellipse cx="170" cy="' + (b + 15) + '" rx="17" ry="5" fill="#7a5230"/>' +
+    '<path d="M157 ' + (b + 15) + "V" + (pt + 13) + "A13 13 0 0 1 183 " + (pt + 13) + "V" + (b + 15) + 'A13 4 0 0 1 157 ' + (b + 15) + 'Z" fill="url(#' + id + 'p)" stroke="' + INK + '" stroke-width="4.5"/>' +
+    '<path d="M166 ' + (pt + 10) + "V" + (b - 6) + '" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/></svg>';
+}
+// halvány körvonal a kicsiknek: hova kerül a gyűrű
+function ghostSVG(W, T, col) {
+  return '<svg viewBox="0 0 ' + W + " " + T + '" aria-hidden="true"><rect x="2" y="2" width="' + (W - 4) + '" height="' + (T - 4) + '" rx="' + (T / 2 - 2) + '" fill="' + col + '" fill-opacity=".22" stroke="' + INK + '" stroke-opacity=".55" stroke-width="4" stroke-dasharray="12 10"/></svg>';
+}
+// fali polc két tartóval (a fordított feladathoz)
+function shelfSVG(c) {
+  const id = "sh" + (uid++), y = c.yb, W = c.Wz;
+  return '<svg viewBox="0 0 ' + W + " " + c.Hz + '" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c48a"/><stop offset="1" stop-color="#c98d52"/></linearGradient></defs>' +
+    '<path d="M' + f1(W * 0.14) + " " + (y + 18) + "h30l-30 38z M" + f1(W * 0.86) + " " + (y + 18) + "h-30l30 38z" + '" fill="#c48a4f" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+    '<rect x="2" y="' + y + '" width="' + (W - 4) + '" height="22" rx="9" fill="url(#' + id + ')" stroke="' + INK + '" stroke-width="4.5"/>' +
+    '<path d="M16 ' + (y + 7) + "H" + (W - 16) + '" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/></svg>';
+}
+
+/* ---------- körök ---------- */
+// kicsi: 3 (majd 4) gyűrű, nagyon eltérő méret, halvány körvonalak; nagy: 5–7 gyűrű, kisebb különbség,
+// néha egyszínű gyűrűk (csak a méret segít), néha fordított feladat a polcon (a legkisebbtől a legnagyobbig)
+const NAGY = [
+  { mode: "pole", n: 5 }, { mode: "pole", n: 5, mono: true }, { mode: "shelf", n: 4 },
+  { mode: "pole", n: 6 }, { mode: "pole", n: 6, mono: true }, { mode: "shelf", n: 4, mono: true },
+  { mode: "pole", n: 7 }, { mode: "pole", n: 7, mono: true }, { mode: "shelf", n: 4 },
+];
+function roundDef(age, r) {
+  if (age !== "nagy") return { mode: "pole", n: r < 3 ? 3 : 4, ghosts: true };
+  return NAGY[r < NAGY.length ? r : 6 + ((r - 6) % 3)];
+}
+function makeRound(def) {
+  const c = { mode: def.mode, n: def.n, mono: !!def.mono, ghosts: !!def.ghosts, placed: 0, stage: "rings", misses: 0, idle: 0 };
+  const n = c.n;
+  if (c.mono) { const col = KIT.pick(RAIN); c.cols = Array(n).fill(col); }
+  else {
+    const cols = []; for (let k = 0; k < n; k++) cols.push(RAIN[Math.round(k * (RAIN.length - 1) / Math.max(1, n - 1))]);
+    c.cols = c.ghosts ? cols : KIT.shuffle(cols); // kicsiknél a klasszikus szivárványsor, nagyoknál a szín nem árulkodik
+  }
+  if (c.mode === "pole") {
+    c.W = c.ghosts ? (n === 3 ? [300, 205, 115] : [300, 235, 170, 110]) : Array.from({ length: n }, (_, k) => Math.round(300 - k * 180 / (n - 1)));
+    c.T = c.ghosts ? (n === 3 ? 80 : 70) : { 5: 56, 6: 50, 7: 46 }[n];
+    c.step = c.T * 0.74;
+    c.poleTop = 92; const stackTop = 130;
+    c.b0 = Math.round(stackTop + c.T + (n - 1) * c.step - 18); c.Hu = c.b0 + 54;
+  } else {
+    c.D = Array.from({ length: n }, (_, k) => Math.round(180 - k * 80 / (n - 1)));
+    const asc = c.D.slice().reverse(); let x = 18; c.slotX = [];
+    asc.forEach((d) => { c.slotX.push(x + d / 2); x += d + 14; });
+    c.Wz = x - 14 + 18; c.yb = c.D[0] + 6; c.Hz = c.yb + 58;
+  }
+  // a szétszórt tárgyak sorrendje és egy kis véletlen elmozdulás (átméretezéskor is ugyanaz marad)
+  const keys = Array.from({ length: n }, (_, k) => k); if (c.mode === "pole") keys.push("head");
+  c.order = KIT.shuffle(keys); c.jit = {}; c.rot = {};
+  keys.forEach((k) => { c.jit[k] = [Math.random() * 2 - 1, Math.random() * 2 - 1]; c.rot[k] = c.mode === "pole" ? (Math.random() * 2 - 1) * 6 : (Math.random() * 2 - 1) * 30; });
+  return c;
+}
+const want = () => (cur.mode === "pole" ? cur.placed : cur.n - 1 - cur.placed);
+const unit = (k) => (k === "head" ? [100, 110] : cur.mode === "pole" ? [cur.W[k], cur.T] : [cur.D[k], cur.D[k]]);
+
+/* ---------- elrendezés ---------- */
+let round = 0, cur = null, gen = 0, busy = false, L = null, headTimer = 0;
+const SMAX = 1.3, GAP = 16, PX = 12, PY = 16;
+function pack(s, bw, bh) {
+  // „első helyre, ahol elfér”: a véletlen sorrend megmarad, de a széles és keskeny tárgyak egy sorba kerülhetnek
+  const rows = [];
+  cur.order.forEach((k) => {
+    const u = unit(k), w = u[0] * s + 2 * PX, h = u[1] * s + 2 * PY;
+    let row = rows.find((r) => r.w + w <= bw);
+    if (!row) { row = { it: [], w: 0, h: 0 }; rows.push(row); }
+    row.it.push({ k, w, h }); row.w += w; row.h = Math.max(row.h, h);
+  });
+  return { ok: rows.every((r) => r.w <= bw) && rows.reduce((a, r) => a + r.h, 0) <= bh, rows };
+}
+function solve(A) {
+  const need = cur.mode === "pole" ? [340, cur.Hu] : [cur.Wz, cur.Hz];
+  // álló képernyőn inkább egymás alatt, széles képernyőn egymás mellett (ha az csak kicsit kisebb méretet ad)
+  const pref = A.w > A.h * 1.25 ? "row" : "col";
+  let best = null;
+  for (const dir of ["col", "row"]) for (let f = 0.25; f <= 0.751; f += 0.025) {
+    const tw = dir === "col" ? A.w : A.w * f - GAP / 2, th = dir === "col" ? A.h * f - GAP / 2 : A.h;
+    const bw = dir === "col" ? A.w : A.w - tw - GAP, bh = dir === "col" ? A.h - th - GAP : A.h;
+    let hi = Math.min(tw / need[0], th / need[1], SMAX), lo = 0;
+    if (!(hi > 0) || bw <= 0 || bh <= 0) continue;
+    if (!pack(hi, bw, bh).ok) { for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (pack(m, bw, bh).ok) lo = m; else hi = m; } hi = lo; }
+    const score = hi * (dir === pref ? 1 : 0.85);
+    if (!best || score > best.score + 0.004) best = { s: hi, score, dir, tw, th, bw, bh };
+  }
+  return best;
+}
+function sizeUp() {
+  if (!cur) return;
+  const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
+  const r = $("box").getBoundingClientRect(), A = { x: r.left, y: r.top, w: r.width, h: r.height };
+  const B = solve(A); if (!B) return;
+  const s = Math.max(0.2, B.s); L = { s };
+  const tz = { x: A.x, y: A.y, w: B.tw, h: B.th };
+  const sz = B.dir === "col" ? { x: A.x, y: A.y + B.th + GAP, w: B.bw, h: B.bh } : { x: A.x + B.tw + GAP, y: A.y, w: B.bw, h: B.bh };
+  let hz;
+  if (cur.mode === "pole") {
+    L.ox = tz.x + (tz.w - 340 * s) / 2; L.oy = tz.y + tz.h - cur.Hu * s; // a talapzat a zóna alján áll
+    hz = B.dir === "col" ? L.oy + (cur.b0 - 10) * s : Math.min(L.oy + (cur.b0 - 10) * s, A.y + A.h * 0.5);
+    const st = $("stand"); Object.assign(st.style, { left: L.ox + "px", top: L.oy + "px", width: 340 * s + "px", height: cur.Hu * s + "px" });
+    Object.assign($("pole").style, { left: L.ox + 10 * s + "px", top: L.oy + (cur.poleTop - 30) * s + "px", width: 320 * s + "px", height: (cur.b0 + 40 - cur.poleTop + 30) * s + "px" });
+    document.querySelectorAll(".ghost").forEach((g) => { const k = +g.dataset.i; box(g, fin(k), cur.W[k] * s, cur.T * s); });
+  } else {
+    L.ox = tz.x + (tz.w - cur.Wz * s) / 2; L.oy = tz.y + (tz.h - cur.Hz * s) / 2;
+    hz = B.dir === "col" ? L.oy + cur.Hz * s + GAP / 2 : Math.max(L.oy + cur.Hz * s + 10, A.y + A.h * 0.5);
+    Object.assign($("shelf").style, { left: L.ox + "px", top: L.oy + "px", width: cur.Wz * s + "px", height: cur.Hz * s + "px" });
+    Object.assign($("shelfHit").style, { left: L.ox + "px", top: L.oy + "px", width: cur.Wz * s + "px", height: (cur.yb + 22) * s + "px" });
+    document.querySelectorAll(".slot").forEach((g) => { const k = +g.dataset.i, j = cur.n - 1 - k; box(g, { x: L.ox + cur.slotX[j] * s, y: L.oy + (cur.yb - cur.D[k] / 2) * s }, cur.D[k] * s, cur.D[k] * s); });
+  }
+  $("bg").style.setProperty("--hz", Math.round(hz) + "px");
+  Object.assign($("rug").style, { left: sz.x - 6 + "px", top: sz.y - 4 + "px", width: sz.w + 12 + "px", height: sz.h + 8 + "px" });
+  // szétszórt helyek: sorok egyenletesen elosztva, kis véletlen elmozdulással
+  const P = pack(s, sz.w, sz.h), rows = P.rows, th = rows.reduce((a, q) => a + q.h, 0), vg = Math.max(0, (sz.h - th) / (rows.length + 1));
+  L.spot = {}; let y = sz.y + vg;
+  rows.forEach((q) => {
+    const hg = Math.max(0, (sz.w - q.w) / (q.it.length + 1)); let x = sz.x + hg;
+    q.it.forEach((it) => {
+      const j = cur.jit[it.k];
+      L.spot[it.k] = { x: x + it.w / 2 + j[0] * Math.min(hg * 0.4, 18), y: y + q.h / 2 + j[1] * Math.min(vg * 0.4, 12) };
+      x += it.w + hg;
+    });
+    y += q.h + vg;
+  });
+  document.querySelectorAll(".ring").forEach((el) => {
+    const k = +el.dataset.i, u = unit(k);
+    box(el, el.classList.contains("on") ? fin(k) : L.spot[k], u[0] * s, u[1] * s);
+  });
+  const h = $("head"); if (h) box(h, cur.stage === "done" ? headSpot() : L.spot.head, 100 * s, 110 * s);
+  $("tower").style.transformOrigin = cur.mode === "pole" ? (L.ox + 170 * s) + "px " + (L.oy + (cur.b0 + 30) * s) + "px" : "50% 50%";
+}
+addEventListener("resize", sizeUp);
+function box(el, c, w, h) { Object.assign(el.style, { left: c.x - w / 2 + "px", top: c.y - h / 2 + "px", width: w + "px", height: h + "px" }); el._c = c; }
+// a gyűrű végső helye (középpont)
+function fin(k) {
+  const s = L.s;
+  if (cur.mode === "pole") return { x: L.ox + 170 * s, y: L.oy + (cur.b0 + 18 - cur.T / 2 - k * cur.step) * s };
+  return { x: L.ox + cur.slotX[cur.n - 1 - k] * s, y: L.oy + (cur.yb - cur.D[k] / 2) * s };
+}
+// ahová a soron következő gyűrű kerülne – ide próbál a rossz gyűrű is, aztán visszacsúszik
+function nextSpot(k) {
+  const s = L.s;
+  if (cur.mode === "pole") return { x: L.ox + 170 * s, y: L.oy + (cur.b0 + 18 - cur.T / 2 - cur.placed * cur.step) * s };
+  return { x: L.ox + cur.slotX[cur.placed] * s, y: L.oy + (cur.yb - cur.D[k] / 2) * s };
+}
+function above(k) {
+  const s = L.s;
+  if (cur.mode === "pole") return { x: L.ox + 170 * s, y: L.oy + (cur.poleTop - cur.T / 2 - 12) * s };
+  const j = cur.mode === "shelf" ? cur.placed : 0;
+  return { x: L.ox + cur.slotX[j] * s, y: L.oy + (cur.yb - cur.D[k] / 2 - cur.D[0] * 0.45) * s };
+}
+const headSpot = () => ({ x: L.ox + 170 * L.s, y: L.oy + (cur.poleTop - 92 + 55) * L.s });
+
+/* ---------- mozgatás (Web Animations, csak transform) ---------- */
+function fly(el, pts, dur) {
+  const last = pts[pts.length - 1], w = parseFloat(el.style.width), h = parseFloat(el.style.height);
+  Object.assign(el.style, { left: last.x - w / 2 + "px", top: last.y - h / 2 + "px" }); el._c = last;
+  const kf = pts.map((p) => {
+    const f = { transform: "translate(" + f1(p.x - last.x) + "px," + f1(p.y - last.y) + "px) rotate(" + (p.r || 0) + "deg)" };
+    if (p.o != null) f.offset = p.o; if (p.e) f.easing = p.e; return f;
+  });
+  return new Promise((res) => {
+    let a; try { a = el.animate(kf, { duration: KIT.reduced ? 1 : dur }); } catch (_) { res(); return; }
+    a.onfinish = res; a.oncancel = res;
+  });
+}
+const later = (ms, g, fn) => setTimeout(() => { if (g === gen) fn(); }, KIT.reduced ? 0 : ms);
+
+/* ---------- játékmenet ---------- */
+function lock(on) {
+  document.querySelectorAll(".ring:not(.on)").forEach((r) => { r.dataset.lock = on ? "1" : ""; });
+  const h = $("head"); if (h && cur.stage !== "done") h.dataset.lock = on ? "1" : "";
+}
+function tryStart() { if (busy || !cur || cur.stage !== "rings") return false; busy = true; lock(true); clearHints(); return true; }
+function clearHints() { document.querySelectorAll(".kit-hint").forEach((e) => e.classList.remove("kit-hint")); }
+function hint(el, ms) { if (!el) return; el.classList.add("kit-hint"); const g = gen; setTimeout(() => { if (g === gen) el.classList.remove("kit-hint"); }, ms || 2800); }
+const ringEl = (k) => document.querySelector('.ring[data-i="' + k + '"]');
+function markNext() {
+  document.querySelectorAll(".ghost,.slot").forEach((g) => g.classList.toggle("next", cur.stage === "rings" && +g.dataset.i === want()));
+}
+
+function newRound() {
+  const age = KIT.age(); gen++; busy = false; clearTimeout(headTimer);
+  cur = makeRound(roundDef(age, round));
+  document.querySelectorAll(".ring,.head,.num").forEach((e) => e.remove());
+  const tw = $("tower"); tw.innerHTML = ""; tw.getAnimations && tw.getAnimations().forEach((a) => a.cancel());
+  $("next").hidden = true;
+  if (cur.mode === "pole") {
+    tw.insertAdjacentHTML("beforeend", '<div class="stand" id="stand">' + standSVG(cur) + "</div>");
+    if (cur.ghosts) cur.W.forEach((w, k) => { const g = KIT.el("div", "ghost", ghostSVG(w, cur.T, cur.cols[k])); g.dataset.i = k; g.style.zIndex = 2; tw.appendChild(g); });
+    const p = KIT.el("div"); p.id = "pole"; p.setAttribute("aria-label", "A piramis rúdja"); tw.appendChild(p);
+  } else {
+    tw.insertAdjacentHTML("beforeend", '<div class="shelf" id="shelf">' + shelfSVG(cur) + "</div>");
+    const hit = KIT.el("div"); hit.id = "shelfHit"; tw.appendChild(hit);
+    for (let k = 0; k < cur.n; k++) { const sl = KIT.el("div", "slot"); sl.dataset.i = k; sl.style.zIndex = 2; tw.appendChild(sl); }
+  }
+  const sc = $("scene");
+  for (let k = 0; k < cur.n; k++) {
+    const u = unit(k), r = KIT.el("div", "ring", '<div class="rin">' + (cur.mode === "pole" ? flatRingSVG(u[0], u[1], cur.cols[k]) : roundRingSVG(u[0], cur.cols[k])) + "</div>");
+    r.dataset.i = k; r.setAttribute("role", "img"); r.setAttribute("aria-label", "gyűrű");
+    r.querySelector(".rin").style.transform = "rotate(" + f1(cur.rot[k]) + "deg)";
+    sc.appendChild(r);
+    KIT.drag(r, {
+      snap: 20,
+      targets: () => [cur.mode === "pole" ? $("pole") : $("shelfHit")].filter(Boolean),
+      accept: () => tryStart(),
+      onDrop: (t) => { const b = t.getBoundingClientRect(); go(r, { x: b.left + b.width / 2, y: b.top + b.height / 2 }); },
+      onTap: () => { if (tryStart()) go(r, null); },
+    });
+  }
+  if (cur.mode === "pole") {
+    const h = KIT.el("div", "head", '<div class="hin">' + headSVG() + "</div>"); h.id = "head"; h.setAttribute("role", "img"); h.setAttribute("aria-label", "a piramis feje");
+    sc.appendChild(h);
+    KIT.drag(h, {
+      snap: 20,
+      targets: () => [$("pole")].filter(Boolean),
+      accept: () => headStart(),
+      onDrop: (t) => { const b = t.getBoundingClientRect(); headUp({ x: b.left + b.width / 2, y: b.top + b.height / 2 }); },
+      onMiss: (t) => { KIT.sfx.back(); if (t && cur.stage === "rings") tooEarly(); },
+      onTap: () => { if (headStart()) headUp(null); else if (cur.stage === "rings" && !busy) tooEarly(); },
+    });
+  }
+  markNext(); sizeUp();
+}
+
+function intro() {
+  if (cur.mode === "shelf") KIT.say("Most fordítva! Rakd sorba a polcon a gyűrűket: a legkisebbtől a legnagyobbig!");
+  else if (cur.mono) KIT.say("Most minden gyűrű egyforma színű. Csak a méretük segít! Kezdd a legnagyobbal!");
+  else KIT.say(KIT.age() === "nagy" ? "Építsünk piramist! Alulra a legnagyobb gyűrű kerül." : "Építsünk piramist! Először a legnagyobb gyűrű kell. Húzd a rúdra, vagy koppints rá!");
+}
+
+function go(r, from) {
+  if (!r.isConnected) { busy = false; return; }
+  const k = +r.dataset.i, g = gen; cur.idle = 0;
+  if (k === want()) place(r, k, from, g); else reject(r, k, from, g);
+}
+
+// jó gyűrű: felröppen a rúd tetejére, és lecsúszik a helyére; a gyerek számol vele
+async function place(r, k, from, g) {
+  const S = from || r._c, F = fin(k), A = above(k), pole = cur.mode === "pole";
+  r.style.zIndex = 30; r.querySelector(".rin").style.transform = "";
+  if (!from) KIT.sfx.pop();
+  if (pole) later(380, g, () => r.classList.add("thru"));
+  await fly(r, [{ x: S.x, y: S.y, e: "ease-out" }, { x: A.x, y: A.y, o: 0.42, e: "ease-in" }, { x: F.x, y: F.y, o: 0.84, e: "ease-out" }, { x: F.x, y: F.y - 6 * L.s, o: 0.92, e: "ease-in" }, F], 950);
+  if (g !== gen) return;
+  const n = cur.placed++;
+  r.classList.add("on"); r.dataset.lock = "1"; r.style.zIndex = 3 + k;
+  $("tower").appendChild(r);
+  if (!pole) { const sl = document.querySelector('.slot[data-i="' + k + '"]'); if (sl) sl.classList.add("full"); }
+  const gh = document.querySelector('.ghost[data-i="' + k + '"]'); if (gh) gh.remove();
+  KIT.squish(r.querySelector(".rin")); KIT.sfx.count(n); KIT.say(KIT.NUM[n + 1]);
+  numPop(F, r, n + 1);
+  markNext();
+  if (cur.placed === cur.n) { pole ? ringsDone(g) : shelfDone(g); return; }
+  busy = false; lock(false);
+}
+function numPop(F, r, n) {
+  const e = KIT.el("div", "num", String(n)), w = parseFloat(r.style.width);
+  e.style.left = Math.min(innerWidth - 50, F.x + w / 2 + 10) + "px"; e.style.top = F.y - 26 + "px";
+  $("scene").appendChild(e); setTimeout(() => e.remove(), 1400);
+}
+
+// nem ő jön: felcsúszik, megbillen a tetején, aztán visszacsúszik a helyére; rávezető mondat
+async function reject(r, k, from, g) {
+  const O = r._c, S = from || O, N = nextSpot(k), A = above(k), pole = cur.mode === "pole", rot = cur.rot[k];
+  cur.misses++;
+  r.style.zIndex = 30; const rin = r.querySelector(".rin"); rin.style.transform = "";
+  const tooSmall = pole ? k > want() : k < want();
+  KIT.say(pole ? (tooSmall ? "Ez túl kicsi még. Keressük a legnagyobbat!" : "Ez nagyobb, mint ami már fent van. Nem fér rá!")
+    : "Ez túl nagy még. Keressük a legkisebbet!");
+  if (pole) { later(350, g, () => r.classList.add("thru")); later(1500, g, () => r.classList.remove("thru")); }
+  later(700, g, () => KIT.sfx.hmm());
+  await fly(r, [
+    { x: S.x, y: S.y, e: "ease-out" }, { x: A.x, y: A.y, o: 0.2, e: "ease-in" }, { x: N.x, y: N.y, o: 0.34, e: "ease-out" },
+    { x: N.x, y: N.y, r: -9, o: 0.43 }, { x: N.x, y: N.y, r: 8, o: 0.52 }, { x: N.x, y: N.y, r: -5, o: 0.6 }, { x: N.x, y: N.y, r: 0, o: 0.66, e: "ease-in-out" },
+    { x: A.x, y: A.y, o: 0.78, e: "ease-in-out" }, { x: O.x, y: O.y, r: rot },
+  ], 2100);
+  if (g !== gen) return;
+  r.style.zIndex = ""; rin.style.transform = "rotate(" + f1(rot) + "deg)"; KIT.sfx.back();
+  busy = false; lock(false);
+  // kicsiknél rögtön, nagyoknál a második tévedés után megmutatjuk, melyik jön
+  if (KIT.age() !== "nagy" || cur.misses >= 2) hint(ringEl(want()), 3000);
+}
+
+// minden gyűrű fent: jöhet a fej (a gyerek teszi fel, vagy pár másodperc múlva magától felugrik)
+function ringsDone(g) {
+  cur.stage = "head"; busy = false;
+  const h = $("head"); h.dataset.lock = "";
+  later(700, g, () => { KIT.say("Most jöhet a fejecske! Tedd a tetejére!"); hint(h, 4000); });
+  headTimer = setTimeout(() => { if (g === gen && cur.stage === "head" && !busy && !KIT.busy()) { busy = true; headUp(null); } }, KIT.reduced ? 2600 : (KIT.age() === "nagy" ? 5200 : 3800));
+}
+function headStart() { if (busy || !cur || cur.stage !== "head") return false; busy = true; clearHints(); return true; }
+function tooEarly() { KIT.sfx.hmm(); KIT.wiggle($("head").querySelector(".hin")); KIT.say("Én a végén jövök! Előbb a gyűrűk. Melyik a legnagyobb?"); if (KIT.age() !== "nagy") hint(ringEl(want()), 2600); }
+async function headUp(from) {
+  const h = $("head"), g = gen; clearTimeout(headTimer); clearHints();
+  if (!h) return;
+  h.dataset.lock = "1"; h.style.zIndex = 30;
+  const S = from || h._c, F = headSpot(), A = { x: F.x, y: F.y - 40 * L.s };
+  KIT.sfx.pop();
+  await fly(h, [{ x: S.x, y: S.y, e: "ease-out" }, { x: A.x, y: A.y, o: 0.6, e: "ease-in" }, F], 750);
+  if (g !== gen) return;
+  cur.stage = "done"; h.classList.add("on", "happy"); h.style.zIndex = 20; $("tower").appendChild(h);
+  KIT.squish(h.querySelector(".hin"));
+  // a piramis táncol egyet, közben felcsendül a gyűrűk hangja alulról felfelé
+  const tw = $("tower");
+  try {
+    tw.animate([
+      { transform: "none" }, { transform: "rotate(-6deg) translateY(-6px)", offset: 0.15 }, { transform: "rotate(5deg) translateY(-12px) scaleX(.92)", offset: 0.32 },
+      { transform: "rotate(-4deg) translateY(-4px)", offset: 0.5 }, { transform: "rotate(3deg) translateY(-8px) scaleX(.95)", offset: 0.68 }, { transform: "rotate(-1.5deg)", offset: 0.84 }, { transform: "none" },
+    ], { duration: KIT.reduced ? 1 : 1700, easing: "ease-in-out" });
+  } catch (_) {}
+  for (let k = 0; k < cur.n; k++) later(k * 130, g, () => KIT.sfx.count(k));
+  later(cur.n * 130 + 200, g, () => {
+    KIT.sfx.win(); KIT.celebrate(F.x, F.y, ["csillag", "sziv", "sziv_sarga", "csillag", "sziv_kek"]);
+    KIT.say(KIT.pick(["Kész a piramis! Ügyes vagy!", "Hurrá, kész a torony! Szép munka!", "Nagyon szép piramis! Ügyes vagy!"]));
+  });
+  later(cur.n * 130 + 1500, g, showNext);
+}
+// polc kész: a gyűrűk sorban felugranak, egyre magasabb hanggal
+function shelfDone(g) {
+  cur.stage = "done";
+  for (let j = 0; j < cur.n; j++) later(250 + j * 170, g, () => {
+    const r = ringEl(cur.n - 1 - j); KIT.sfx.count(j + 2);
+    try { r.animate([{ transform: "none" }, { transform: "translateY(" + -26 * L.s + "px)", easing: "ease-in" }, { transform: "none" }], { duration: KIT.reduced ? 1 : 420, easing: "ease-out" }); } catch (_) {}
+  });
+  later(cur.n * 170 + 500, g, () => {
+    KIT.sfx.win(); const c = fin(0); KIT.celebrate(L.ox + cur.Wz * L.s / 2, c.y, ["csillag", "sziv_zold", "sziv_sarga", "csillag"]);
+    KIT.say("Ügyes vagy! A legkisebbtől a legnagyobbig, szép sorban!");
+  });
+  later(cur.n * 170 + 1700, g, showNext);
+}
+function showNext() { busy = false; $("next").hidden = false; KIT.squish($("next")); }
+
+// tétlenségnél: elmondjuk, mit keresünk; kicsiknél (nagyoknál másodszorra) a jó gyűrű is felragyog
+KIT.onIdle(() => {
+  if (!cur || busy || !$("start").hidden || KIT.busy()) return;
+  if (cur.stage === "head") { hint($("head"), 3000); KIT.say("Tedd fel a fejecskét a tetejére!"); return; }
+  if (cur.stage !== "rings") return;
+  cur.idle++;
+  KIT.say(cur.mode === "shelf" ? "Melyik a legkisebb gyűrű?" : cur.placed ? "Melyik a következő? A legnagyobb, ami még lent van." : "Melyik a legnagyobb gyűrű?");
+  if (KIT.age() !== "nagy" || cur.idle >= 2) hint(ringEl(want()), 3200);
+  else KIT.wiggle($(cur.mode === "pole" ? "stand" : "shelf"));
+}, 11000);
+
+$("next").addEventListener("click", () => { round++; newRound(); intro(); });
+$("play").addEventListener("click", () => { $("start").hidden = true; newRound(); intro(); });
+
+// kezdőkép: a piramis két gyűrűvel, a harmadik éppen érkezik, mellette a fejecske
+(function demo() {
+  const c = makeRound({ mode: "pole", n: 3, ghosts: true }), s = 1, nest = (svg, x, y, w, h) => svg.replace("<svg ", '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" ');
+  let out = standSVG(c).replace(/^<svg viewBox="0 0 340 \d+"[^>]*>/, "").replace(/<\/svg>$/, "");
+  [0, 1].forEach((k) => { const y = c.b0 + 18 - c.T - k * c.step; out += nest(flatRingSVG(c.W[k], c.T, c.cols[k]), 170 - c.W[k] / 2, y, c.W[k], c.T).replace('class="peg"', 'class="peg" style="display:inline"').replace(/<ellipse class="gs"[^>]*>/, ""); });
+  out += '<g transform="rotate(-8 170 ' + (c.poleTop + 10) + ')">' + nest(flatRingSVG(c.W[2], c.T, c.cols[2]), 170 - c.W[2] / 2, c.poleTop - c.T + 10, c.W[2], c.T).replace(/<ellipse class="gs"[^>]*>/, "") + "</g>";
+  out += '<path d="M240 ' + (c.poleTop - 20) + "q22 20 6 50" + '" fill="none" stroke="#d98a6c" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/>';
+  out += nest(headSVG(), 350, c.Hu - 120, 100, 110).replace('class="m0"', 'class="m0" style="display:none"').replace('class="m1"', 'class="m1" style="display:inline"').replace('class="wink"', 'class="wink" style="display:none"');
+  $("demo").innerHTML = '<svg viewBox="0 0 460 ' + c.Hu + '">' + out + "</svg>";
+})();
+KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); intro(); } } });
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>
