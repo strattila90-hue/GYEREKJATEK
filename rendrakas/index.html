@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Rendrakás</title>
+<meta name="description" content="Rendrakás: tegyél rendet a napfényes gyerekszobában! A gyümölcs a kosárba, a játék a ládába, a ruha a fiókba kerül. Csoportosítás 3–7 éveseknek, pontozás nélkül.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fbe3a8">
+<style>
+/* Napfényes gyerekszoba: fent a csíkos tapéta ablakkal (vagy alacsony képernyőn zászlófüzérrel),
+   lent a deszkapadló szőnyeggel; a szőnyegen a szétszórt tárgyak, a padló alján a tárolók. Minden méretet a JS számol (sizeUp). */
+html body{background:#e9b766}
+#room{position:fixed;inset:0;overflow:hidden;--fy:200px}
+#wall{position:absolute;left:0;right:0;top:0;height:var(--fy);
+  background:radial-gradient(circle at 50% 0,rgba(255,255,255,.55),transparent 60%),repeating-linear-gradient(90deg,#fde8b3 0 28px,#fbe0a1 28px 56px)}
+#wall::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(233,150,120,.28) 2.5px,transparent 3px);background-size:56px 56px;background-position:14px 18px}
+#wall::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:12px;background:#fff6e2;border-top:3px solid rgba(74,59,47,.55);border-bottom:3px solid rgba(74,59,47,.35)}
+#floorbg{position:absolute;left:0;right:0;bottom:0;top:var(--fy);
+  background:repeating-linear-gradient(90deg,transparent 0 150px,rgba(140,88,36,.16) 150px 153px),
+  repeating-linear-gradient(180deg,#eab96a 0 38px,#e4b061 38px 41px)}
+/* napfény a padlón: lassan lélegző fényfolt (csak opacity anim.) */
+#sun{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(255,250,225,.55),rgba(255,250,225,0));animation:glowb 7s ease-in-out infinite}
+@keyframes glowb{0%,100%{opacity:.75}50%{opacity:1}}
+#rug{position:absolute;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,#f8d9c7 0 52%,#f2bfa9 52% 58%,#f8d9c7 58% 70%,#b9d6ea 70% 76%,#f8d9c7 76% 88%,#e8a9a3 88% 96%,transparent 97%);
+  opacity:.9;box-shadow:0 0 0 0 transparent}
+#win{position:absolute;pointer-events:none}
+#win svg,#flags svg{display:block;width:100%;height:100%}
+#win .cl{animation:drift 26s linear infinite}
+#win .cl2{animation-duration:34s;animation-delay:-14s}
+@keyframes drift{from{transform:translateX(-60px)}to{transform:translateX(150px)}}
+#win .ray{transform-box:fill-box;transform-origin:center;animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#flags{position:absolute;pointer-events:none}
+#flags .fl{transform-box:fill-box;transform-origin:50% 0;animation:sway 3.6s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+
+/* tárgyak */
+.item{position:absolute;z-index:2;width:var(--s);height:var(--s);touch-action:none;-webkit-tap-highlight-color:transparent}
+.item .rot{position:absolute;inset:0;transform:rotate(var(--r,0deg));transition:transform .2s ease}
+.item .rot::before{content:"";position:absolute;left:14%;right:14%;bottom:2%;height:14%;border-radius:50%;background:rgba(74,59,47,.16)}
+.item svg{position:relative;display:block;width:100%;height:100%;overflow:visible}
+.item.sel .rot{transform:translateY(-4%) scale(1.1) rotate(0deg)}
+.item.sel .rot::after{content:"";position:absolute;inset:-6%;border-radius:50%;border:5px solid #fff6d8;box-shadow:0 0 0 4px var(--ochre);opacity:.9}
+.item.gone{visibility:hidden;pointer-events:none}
+.item.kit-wiggle .rot{animation:kit-wiggle .5s ease 2}
+.item.kit-wiggle{animation:none}
+/* tárolók: hátsó réteg, a beletett tárgyak, elülső réteg (arccal és a kategória jelével) */
+.bin{position:absolute;z-index:1;cursor:pointer;touch-action:manipulation;transform-origin:50% 100%;-webkit-tap-highlight-color:transparent}
+.bin>svg,.bin .in{position:absolute;inset:0;width:100%;height:100%}
+.bin>svg{display:block;overflow:visible}
+.bin .in{pointer-events:none}
+.bin .mini{position:absolute;width:34%;aspect-ratio:1;transform:rotate(var(--r,0deg))}
+.bin .mini svg{display:block;width:100%;height:100%;overflow:visible}
+.bin .mini.drop{animation:drop .45s cubic-bezier(.3,1.4,.5,1)}
+@keyframes drop{from{transform:translateY(-45%) rotate(var(--r,0deg))}to{transform:translateY(0) rotate(var(--r,0deg))}}
+.bin .eh,.bin .m2,.bin .m3{display:none}
+.bin.happy .eo,.bin.happy .m1,.bin.no .m1{display:none}
+.bin.happy .eh,.bin.happy .m2,.bin.no .m3{display:inline}
+.bin .blink{transform-box:fill-box;transform-origin:center;animation:blink 5.5s infinite;animation-delay:var(--bd,0s)}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+#bins.pick .bin,.bin.pick{filter:drop-shadow(0 0 6px #fff7d6)}
+#demo .eh,#demo .m3{display:none}
+.bin::after{content:"";position:absolute;left:-8%;right:-8%;top:-10%;bottom:-4%;border-radius:40%;background:radial-gradient(closest-side,rgba(255,246,200,.85),rgba(255,246,200,0));opacity:0;transition:opacity .8s ease;z-index:-1;pointer-events:none}
+#room.shine .bin::after{opacity:1}
+.fly{position:fixed;z-index:45;pointer-events:none}
+.fly svg{display:block;width:100%;height:100%;overflow:visible}
+/* kész: a szoba ragyog */
+#glow{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease;background:radial-gradient(ellipse at 50% 35%,rgba(255,252,230,.55),rgba(255,240,190,.15) 60%,transparent 80%)}
+#room.shine #glow{opacity:1}
+.spark{position:absolute;pointer-events:none;width:30px;height:30px;animation:tw 1.8s ease-in-out infinite}
+@keyframes tw{0%,100%{transform:scale(.3);opacity:.2}50%{transform:scale(1);opacity:1}}
+
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(251,246,236,.93)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900;color:var(--ink)}
+#start .demo{display:flex;gap:10px;align-items:flex-end;height:150px}
+#start .demo svg{height:100%;width:auto}
+#start .demo .it{height:62%;align-self:center}
+#start .demo .ar{height:34%;align-self:center}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){#sun,#win .cl,#win .ray,#flags .fl,.bin .blink,.spark,.bin .mini.drop{animation:none!important}#glow,.bin::after{transition:none}}
+</style>
+</head>
+<body>
+<main id="room" aria-label="Rendrakás: tedd a tárgyakat a helyükre">
+  <div id="wall"></div>
+  <div id="floorbg"></div>
+  <div id="sun"></div>
+  <div id="win" aria-hidden="true" hidden></div>
+  <div id="flags" aria-hidden="true" hidden></div>
+  <div id="rug"></div>
+  <div id="glow"></div>
+  <section id="bins" aria-label="Tárolók"></section>
+  <section id="floor" aria-label="Szétszórt tárgyak"></section>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start" role="region" aria-label="Kezdés">
+  <div class="card">
+    <h1>Rendrakás</h1>
+    <div class="demo" id="demo" aria-hidden="true"></div>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../rajz.js"></script>
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$, INK = "#4a3b2f";
+
+/* ---------- saját rajzok a rajz.js stílusában (100×100, 4 px körvonal) ---------- */
+const star = (cx, cy, r, fill, sw) => {
+  let d = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.48 : r; d += (i ? "L" : "M") + (cx + rr * Math.cos(a)).toFixed(1) + " " + (cy + rr * Math.sin(a)).toFixed(1); }
+  return '<path d="' + d + 'Z" fill="' + fill + '" stroke="' + INK + '" stroke-width="' + (sw || 2.5) + '" stroke-linejoin="round"/>';
+};
+const book = (cover, spine, deco) =>
+  '<path d="M30 16h54v72H30z" fill="#fff"/><path d="M76 20v64M80 20v64" stroke="#d9cbb5" stroke-width="2.5"/>' +
+  '<path d="M24 12h52q4 0 4 4v66q0 4-4 4H24z" fill="' + cover + '"/>' +
+  '<path d="M16 16q0-4 4-4h10v74H20q-4 0-4-4z" fill="' + spine + '"/><path d="M16 26h14M16 72h14" stroke="#ffe08a" stroke-width="4"/>' + deco;
+const OWN = {
+  polo: '<path d="M34 16L16 24 6 44l16 8 6-8v42h44V44l6 8 16-8-10-20-18-8q-6 10-16 10T34 16z" fill="#7cbbe6"/><path d="M38 18q12 10 24 0" fill="none"/>' +
+    '<path d="M28 64h44" stroke="#fff" stroke-width="5"/><path d="M28 72h44" stroke="#f3c96b" stroke-width="5"/>',
+  nadrag: '<path d="M24 12h52l6 78H58L50 40l-8 50H18z" fill="#6f8fd0"/><path d="M24 12h52v12H24z" fill="#557ac0"/><path d="M50 24v16M30 24q2 12 12 12M70 24q-2 12-12 12" fill="none"/><circle cx="50" cy="18" r="2.5" fill="#f3c96b" stroke="none"/>',
+  zokni: '<path d="M34 10h30v48l18 12q12 8 6 18-6 8-18 2L42 76q-8-4-8-14z" fill="#f29ca3"/><path d="M34 10h30v14H34z" fill="#fff"/>' +
+    '<path d="M36 36h26M36 46h26" stroke="#fff" stroke-width="5" stroke-linecap="butt"/><path d="M70 90q14 6 18-6" fill="none" stroke="#c95f6c" stroke-width="4"/>',
+  sapka: '<path d="M16 70q0-44 34-44t34 44z" fill="#e8665a"/><path d="M30 36q-6 14-6 34M50 28v42M70 36q6 14 6 34" fill="none" stroke="#c94c42" stroke-width="3"/>' +
+    '<rect x="12" y="64" width="76" height="20" rx="8" fill="#f6cf6b"/><path d="M24 66v16M36 66v16M48 66v16M60 66v16M72 66v16" stroke="#d6a93f" stroke-width="3"/><circle cx="50" cy="20" r="11" fill="#fff"/>',
+  cipo: '<path d="M10 76q0-26 12-30l18-6q6 14 18 12l14 6q20 4 20 18z" fill="#8fd08a"/><path d="M60 52q-4 10-4 24" fill="none" stroke="#5fa35a" stroke-width="3"/>' +
+    '<path d="M36 46l8 10M44 43l8 10" fill="none" stroke="#fff" stroke-width="4"/><path d="M8 76h86q0 14-12 14H18Q8 90 8 76z" fill="#fff"/><path d="M14 84h74" stroke="#d9cbb5" stroke-width="3"/>',
+  mesekonyv: book("#b48fd9", "#8e68b8", star(54, 46, 15, "#ffe08a", 3)),
+  kepeskonyv: book("#8cc97f", "#5fa35a", '<circle cx="62" cy="36" r="9" fill="#ffd36b" stroke="' + INK + '" stroke-width="3"/><path d="M30 76q14-24 28-8 10-12 20 8z" fill="#5fb05a" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>'),
+  piroskonyv: book("#e8665a", "#c24b40", '<path d="M54 64C36 52 38 34 48 34q6 0 6 8q0-8 6-8c10 0 12 18-6 30z" fill="#ffd0d0" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>'),
+  kekkonyv: book("#6fa7dc", "#4f86bd", '<path d="M62 30a18 18 0 1 0 6 32a14 14 0 1 1-6-32z" fill="#ffe08a" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>'),
+  paradicsom: '<path d="M50 30c26-2 38 14 36 32-2 18-18 28-36 28S16 80 14 62c-2-18 10-34 36-32z" fill="#ec5a46"/>' +
+    '<path d="M50 34l-10-10 8 2 2-10 4 10 10-4-6 10q-4 4-8 2z" fill="#5fb05a"/><ellipse cx="32" cy="54" rx="6" ry="9" fill="#fff" stroke="none" opacity=".45"/>',
+  paprika: '<path d="M30 36q-8 26 2 44 8 12 18 4 10 8 18-4 10-18 2-44-10-6-20-2-10-4-20 2z" fill="#f6c443"/><path d="M50 40v40" fill="none" stroke="#d9a22a" stroke-width="3"/>' +
+    '<path d="M50 36V24q2-8 10-8" fill="none" stroke="#5fb05a" stroke-width="7"/><path d="M50 36V24q2-8 10-8" fill="none"/><ellipse cx="38" cy="52" rx="4" ry="9" fill="#fff" stroke="none" opacity=".45"/>',
+  kalapacs: '<path d="M44 40h12l3 50q-9 6-18 0z" fill="#d9a066"/><path d="M16 18h52q14 0 18 10l2 12H16z" fill="#a9b4c0"/><path d="M16 18v22" fill="none"/><path d="M24 26h36" stroke="#d3dae2" stroke-width="4"/>',
+  csavarhuzo: '<g transform="rotate(35 50 50)"><rect x="38" y="6" width="24" height="42" rx="11" fill="#e8665a"/><path d="M46 14v26M54 14v26" stroke="#c24b40" stroke-width="3"/>' +
+    '<rect x="46" y="48" width="8" height="34" fill="#c8d0d8"/><path d="M46 82h8l-2 12h-4z" fill="#c8d0d8"/></g>',
+  csavarkulcs: '<g transform="rotate(-38 50 50)"><rect x="43" y="30" width="14" height="48" rx="6" fill="#c8d0d8"/>' +
+    '<path d="M36 8c-12 8-10 26 4 30h20c14-4 16-22 4-30l-2 14H38z" fill="#c8d0d8"/><circle cx="50" cy="84" r="12" fill="#c8d0d8"/><circle cx="50" cy="84" r="4.5" fill="#fbf6ec"/></g>',
+};
+Object.assign(window.RAJZ, OWN);
+const art = (k) => rajz(k);
+
+/* ---------- kategóriák és tárolók ---------- */
+// noun: a kategória neve; acc: „Hová tesszük …?”; place: „… megy!”; bin: a tároló neve
+const CATS = {
+  gyumolcs: { noun: "gyümölcs", acc: "a gyümölcsöket", place: "a kosárba", bin: "gyümölcskosár", icon: "alma" },
+  jatek:    { noun: "játék", acc: "a játékokat", place: "a játékládába", bin: "játékláda", icon: "labda" },
+  ruha:     { noun: "ruha", acc: "a ruhákat", place: "a ruhásfiókba", bin: "ruhásfiók", icon: "polo" },
+  konyv:    { noun: "könyv", acc: "a könyveket", place: "a könyvespolcra", bin: "könyvespolc", icon: "mesekonyv" },
+  zoldseg:  { noun: "zöldség", acc: "a zöldségeket", place: "a zöldségesládába", bin: "zöldségesláda", icon: "repa" },
+  szerszam: { noun: "szerszám", acc: "a szerszámokat", place: "a szerszámosládába", bin: "szerszámosláda", icon: "kalapacs" },
+};
+// [rajz, név névelővel, trükkös?]
+const ITEMS = {
+  gyumolcs: [["alma", "Az alma"], ["korte", "A körte"], ["banan", "A banán"], ["szolo", "A szőlő"], ["eper", "Az eper"], ["dinnye", "A dinnye", 1]],
+  jatek: [["labda", "A labda"], ["lufi", "A lufi"], ["auto", "Az autó"], ["vonat", "A vonat"], ["maci", "A maci"], ["roller", "A roller"], ["gitar", "A gitár"]],
+  ruha: [["polo", "A póló"], ["nadrag", "A nadrág"], ["zokni", "A zokni"], ["sapka", "A sapka"], ["cipo", "A cipő", 1]],
+  konyv: [["mesekonyv", "A mesekönyv"], ["kepeskonyv", "A képeskönyv"], ["piroskonyv", "A piros könyv"], ["kekkonyv", "A kék könyv"]],
+  zoldseg: [["repa", "A répa"], ["brokkoli", "A brokkoli"], ["paradicsom", "A paradicsom", 1], ["paprika", "A paprika", 1]],
+  szerszam: [["kalapacs", "A kalapács"], ["csavarhuzo", "A csavarhúzó"], ["csavarkulcs", "A csavarkulcs"]],
+};
+const okSay = (it) => it.k === "konyv" ? it.name + " a könyvespolcra megy, a többi könyv mellé!" : it.name + " " + CATS[it.k].noun + ", " + CATS[it.k].place + " megy!";
+const hintSay = (it) => it.k === "konyv" ? "Ez egy könyv. Hová tesszük a könyveket?" : it.name + " " + CATS[it.k].noun + ". Hová tesszük " + CATS[it.k].acc + "?";
+const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/* tárolók rajzai (160×150): hátsó réteg, elülső réteg; open = a nyílás szintje (arány), depth = mennyi bújik el a beletett tárgyból */
+let uid = 0;
+function face(y, xl, xr) {
+  const eye = (x) => '<circle cx="' + x + '" cy="' + y + '" r="7" fill="#fff" stroke="' + INK + '" stroke-width="3"/><circle cx="' + (x + 0.6) + '" cy="' + (y + 1) + '" r="4" fill="' + INK + '"/><circle cx="' + (x + 2) + '" cy="' + (y - 1.4) + '" r="1.6" fill="#fff"/>';
+  const m = (xl + xr) / 2;
+  return '<g class="eo"><g class="blink">' + eye(xl) + eye(xr) + '</g></g>' +
+    '<g class="eh" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"><path d="M' + (xl - 6) + " " + (y + 2) + "q6-8 12 0M" + (xr - 6) + " " + (y + 2) + 'q6-8 12 0"/></g>' +
+    '<ellipse cx="' + (xl - 3) + '" cy="' + (y + 10) + '" rx="5" ry="3" fill="#ef8f86" opacity=".6"/><ellipse cx="' + (xr + 3) + '" cy="' + (y + 10) + '" rx="5" ry="3" fill="#ef8f86" opacity=".6"/>' +
+    '<path class="m1" d="M' + (m - 5) + " " + (y + 5) + 'q5 5 10 0" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>' +
+    '<path class="m2" d="M' + (m - 8) + " " + (y + 3) + 'q8 13 16 0z" fill="#d9675a" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+    '<ellipse class="m3" cx="' + m + '" cy="' + (y + 7) + '" rx="3" ry="3.6" fill="' + INK + '"/>';
+}
+function medal(k, cx, cy, r) {
+  const s = (r * 1.5) / 100;
+  return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#fffaf0" stroke="' + INK + '" stroke-width="3.5"/>' +
+    '<g transform="translate(' + (cx - 50 * s) + " " + (cy - 50 * s) + ") scale(" + s + ')"><g fill="none" stroke="' + INK + '" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">' + RAJZ[CATS[k].icon] + "</g></g>";
+}
+const SH = '<ellipse cx="80" cy="142" rx="66" ry="7" fill="rgba(74,59,47,.18)"/>';
+const S = ' stroke="' + INK + '" stroke-linejoin="round"';
+const BINS = {
+  gyumolcs: {
+    open: 64 / 150, depth: 11,
+    back: () => SH + '<path d="M28 64C26 8 134 8 132 64" fill="none" stroke="' + INK + '" stroke-width="13" stroke-linecap="round"/><path d="M28 64C26 8 134 8 132 64" fill="none" stroke="#e6b56c" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M28 64C26 8 134 8 132 64" fill="none" stroke="#c08a45" stroke-width="3" stroke-dasharray="4 7"/>' +
+      '<ellipse cx="80" cy="64" rx="58" ry="15" fill="#7d5230"' + S + ' stroke-width="4"/>',
+    front: (id) => '<defs><clipPath id="' + id + '"><path d="M22 64Q80 84 138 64L127 130Q80 148 33 130Z"/></clipPath></defs>' +
+      '<path d="M22 64Q80 84 138 64L127 130Q80 148 33 130Z" fill="#e6b56c"/>' +
+      '<g clip-path="url(#' + id + ')" fill="none" stroke="#c08a45"><path d="M18 92Q80 110 142 92M18 116Q80 134 142 116" stroke-width="4"/><path d="M44 72l4 70M64 76l2 70M96 76l-2 70M116 72l-4 70" stroke-width="3" stroke-dasharray="8 8"/></g>' +
+      '<path d="M22 64Q80 84 138 64L127 130Q80 148 33 130Z" fill="none"' + S + ' stroke-width="4"/>' +
+      '<path d="M22 64Q80 84 138 64" fill="none" stroke="' + INK + '" stroke-width="12" stroke-linecap="round"/><path d="M22 64Q80 84 138 64" fill="none" stroke="#f2c780" stroke-width="6" stroke-linecap="round"/>' +
+      face(94, 54, 106) + medal("gyumolcs", 80, 118, 16),
+  },
+  jatek: {
+    open: 58 / 150, depth: 11,
+    back: () => SH + '<path d="M22 58L34 12q2-4 6-4h80q4 0 6 4l12 46z" fill="#d79a5c"' + S + ' stroke-width="4"/><path d="M34 52l8-34h76l8 34z" fill="#c4864a"/>' +
+      star(62, 34, 8, "#ffe08a") + star(98, 30, 7, "#a9d4f0") + '<rect x="16" y="52" width="128" height="14" fill="#6e4425"' + S + ' stroke-width="4"/>',
+    front: () => '<rect x="14" y="58" width="132" height="78" rx="8" fill="#e7a865"' + S + ' stroke-width="4"/><path d="M17 86h126M17 112h126" stroke="#c4864a" stroke-width="3"/>' +
+      star(32, 124, 8, "#ffe08a") + star(128, 124, 8, "#a9d4f0") + '<rect x="10" y="53" width="140" height="13" rx="6" fill="#c4864a"' + S + ' stroke-width="3.5"/>' +
+      face(84, 54, 106) + medal("jatek", 80, 114, 16),
+  },
+  ruha: {
+    open: 64 / 150, depth: 13,
+    back: () => SH + '<rect x="24" y="30" width="112" height="70" rx="6" fill="#b9d6ea"' + S + ' stroke-width="4"/><rect x="18" y="22" width="124" height="13" rx="5" fill="#9cc2dd"' + S + ' stroke-width="3.5"/>' +
+      '<path d="M26 44h108l4 22H22z" fill="#f3d3b6"' + S + ' stroke-width="3"/><path d="M32 48h96l2 16H30z" fill="#8a6a4a"/>',
+    front: () => '<rect x="30" y="130" width="10" height="12" rx="2" fill="#8a6a4a"' + S + ' stroke-width="3"/><rect x="120" y="130" width="10" height="12" rx="2" fill="#8a6a4a"' + S + ' stroke-width="3"/>' +
+      '<rect x="24" y="90" width="112" height="42" rx="4" fill="#b9d6ea"' + S + ' stroke-width="4"/><rect x="32" y="98" width="96" height="28" rx="5" fill="#cfe3f1"' + S + ' stroke-width="3"/>' +
+      '<rect x="16" y="62" width="128" height="32" rx="7" fill="#f7c9a4"' + S + ' stroke-width="4"/>' +
+      face(76, 52, 108) + medal("ruha", 80, 113, 15),
+  },
+  konyv: {
+    open: 62 / 150, depth: 0, mini: 24, spread: [18, 58, 38, 28, 48],
+    back: () => SH + '<rect x="24" y="16" width="112" height="50" fill="#f2d7a8"/><rect x="24" y="16" width="112" height="7" fill="rgba(74,59,47,.15)"/>' +
+      '<rect x="112" y="34" width="8" height="28" rx="2" fill="#e8a9a3"' + S + ' stroke-width="2.5"/><rect x="121" y="30" width="9" height="32" rx="2" fill="#a9cce3"' + S + ' stroke-width="2.5"/>',
+    front: () => '<rect x="14" y="12" width="12" height="128" rx="4" fill="#c98b4e"' + S + ' stroke-width="3.5"/><rect x="134" y="12" width="12" height="128" rx="4" fill="#c98b4e"' + S + ' stroke-width="3.5"/>' +
+      '<rect x="24" y="72" width="112" height="62" fill="#e8b071"' + S + ' stroke-width="3.5"/>' +
+      '<rect x="10" y="6" width="140" height="14" rx="6" fill="#d99a5a"' + S + ' stroke-width="4"/><rect x="16" y="62" width="128" height="11" rx="3" fill="#d99a5a"' + S + ' stroke-width="3.5"/>' +
+      '<rect x="12" y="132" width="136" height="10" rx="4" fill="#c98b4e"' + S + ' stroke-width="3.5"/>' +
+      face(88, 56, 104) + medal("konyv", 80, 114, 15),
+  },
+  zoldseg: {
+    open: 58 / 150, depth: 11,
+    back: () => SH + '<rect x="18" y="38" width="124" height="12" rx="3" fill="#a3cf84"' + S + ' stroke-width="3.5"/><rect x="18" y="48" width="124" height="16" fill="#5c4a2c"' + S + ' stroke-width="4"/>',
+    front: () => '<rect x="16" y="58" width="128" height="78" rx="6" fill="#5e7d3c"' + S + ' stroke-width="4"/>' +
+      '<rect x="16" y="58" width="128" height="24" rx="4" fill="#b5db92"' + S + ' stroke-width="3"/><rect x="16" y="86" width="128" height="22" rx="4" fill="#b5db92"' + S + ' stroke-width="3"/><rect x="16" y="112" width="128" height="24" rx="4" fill="#b5db92"' + S + ' stroke-width="3"/>' +
+      '<rect x="12" y="54" width="18" height="86" rx="4" fill="#93c06e"' + S + ' stroke-width="3.5"/><rect x="130" y="54" width="18" height="86" rx="4" fill="#93c06e"' + S + ' stroke-width="3.5"/>' +
+      face(68, 54, 106) + medal("zoldseg", 80, 112, 16),
+  },
+  szerszam: {
+    open: 62 / 150, depth: 11,
+    back: () => SH + '<path d="M20 62l8-36h104l8 36z" fill="#c9554a"' + S + ' stroke-width="4"/><path d="M30 58l6-26h88l6 26z" fill="#b2473d"/>' +
+      '<rect x="16" y="54" width="128" height="12" fill="#5a3a34"' + S + ' stroke-width="4"/>',
+    front: () => '<rect x="12" y="60" width="136" height="76" rx="10" fill="#e8786b"' + S + ' stroke-width="4"/><rect x="12" y="60" width="136" height="14" rx="6" fill="#d4625a"' + S + ' stroke-width="3.5"/>' +
+      '<rect x="28" y="66" width="14" height="12" rx="3" fill="#d8dde3"' + S + ' stroke-width="3"/><rect x="118" y="66" width="14" height="12" rx="3" fill="#d8dde3"' + S + ' stroke-width="3"/>' +
+      face(92, 54, 106) + medal("szerszam", 80, 117, 16),
+  },
+};
+const binSVG = (k, part) => '<svg viewBox="0 0 160 150" aria-hidden="true">' + (part === "back" ? BINS[k].back() : BINS[k].front("bc" + uid++)) + "</svg>";
+
+/* ---------- díszlet: ablak és zászlófüzér ---------- */
+const WINDOW = '<svg viewBox="0 0 240 200"><defs><clipPath id="wc"><rect x="34" y="18" width="172" height="150" rx="10"/></clipPath></defs>' +
+  '<rect x="26" y="10" width="188" height="166" rx="16" fill="#fffaf0"' + S + ' stroke-width="4"/>' +
+  '<g clip-path="url(#wc)"><rect x="34" y="18" width="172" height="150" fill="#bfe1f3"/><rect x="34" y="120" width="172" height="48" fill="#cfe9c0"/><path d="M34 132q40-22 86-4t86-6v46H34z" fill="#a8d38f"/>' +
+  '<g transform="translate(160 56)"><g class="ray"><path d="M0-34v-12M0 34v12M-34 0h-12M34 0h12M-24-24l-8-8M24 24l8 8M-24 24l-8 8M24-24l8-8" stroke="#f6c443" stroke-width="5" stroke-linecap="round"/></g>' +
+  '<circle r="22" fill="#ffd95e" stroke="' + INK + '" stroke-width="3.5"/><path d="M-9-3q3-4 6 0M3-3q3-4 6 0" fill="none" stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"/><path d="M-6 6q6 6 12 0" fill="none" stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"/></g>' +
+  '<g class="cl"><path d="M40 64q0-12 14-12 6-10 18-6 12-2 14 10 10 2 8 10H42q-4 0-2-2z" fill="#fff" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/></g>' +
+  '<g class="cl cl2"><path d="M20 100q0-9 10-9 5-8 14-4 10 0 10 8 7 1 6 7H22q-3 0-2-2z" fill="#fff" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/></g></g>' +
+  '<path d="M120 18v150M34 92h172" stroke="#fffaf0" stroke-width="8"/><path d="M120 18v150M34 92h172" stroke="' + INK + '" stroke-width="2" opacity=".35"/>' +
+  '<rect x="34" y="18" width="172" height="150" rx="10" fill="none"' + S + ' stroke-width="3.5"/>' +
+  '<rect x="14" y="166" width="212" height="16" rx="7" fill="#f2d7a8"' + S + ' stroke-width="4"/>' +
+  // függöny
+  '<path d="M8 6h40q-8 40 4 92 8 34-6 76H8z" fill="#f2a7a0"' + S + ' stroke-width="4"/><path d="M22 12q-4 60 4 160M34 12q-4 50 6 150" fill="none" stroke="#d9837c" stroke-width="3"/>' +
+  '<path d="M232 6h-40q8 40-4 92-8 34 6 76h38z" fill="#f2a7a0"' + S + ' stroke-width="4"/><path d="M218 12q4 60-4 160M206 12q4 50-6 150" fill="none" stroke="#d9837c" stroke-width="3"/>' +
+  '<rect x="2" y="0" width="236" height="10" rx="5" fill="#c98b4e"' + S + ' stroke-width="3.5"/>' +
+  // virágcserép a párkányon
+  '<g transform="translate(150 120) scale(.5)"><g fill="none" stroke="' + INK + '" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">' + RAJZ.tulipan + "</g></g></svg>";
+function flagsSVG(w) {
+  const n = Math.max(4, Math.round(w / 46)), cols = ["#e8a9a3", "#ffe08a", "#a9cce3", "#b5db92", "#c3b4d9"], step = 1000 / n;
+  let s = '<svg viewBox="0 0 1000 60" preserveAspectRatio="none"><path d="M0 6Q500 30 1000 6" fill="none" stroke="' + INK + '" stroke-width="3"/>';
+  for (let i = 0; i < n; i++) {
+    const x = step * (i + 0.5), y = 6 + 24 * (1 - Math.pow((x - 500) / 500, 2)) * 0.98;
+    s += '<path class="fl" style="animation-delay:' + (-i * 0.4) + 's" d="M' + (x - step * 0.32) + " " + y + "h" + step * 0.64 + "L" + x + " " + (y + 34) + 'z" fill="' + cols[i % 5] + '" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+  }
+  return s + "</svg>";
+}
+$("win").innerHTML = WINDOW;
+
+/* ---------- körök ---------- */
+const BASIC = ["gyumolcs", "jatek", "ruha", "konyv"];
+function plan(age, r) {
+  if (age !== "nagy") {
+    const fixed = [[["gyumolcs", "jatek"], 4], [["ruha", "jatek"], 4], [["gyumolcs", "ruha"], 5], [["konyv", "jatek"], 5]];
+    if (r < fixed.length) return { bins: fixed[r][0], n: fixed[r][1], tricky: false };
+    return { bins: KIT.shuffle(BASIC.slice()).slice(0, 2), n: 5, tricky: false };
+  }
+  if (r === 0) return { bins: ["gyumolcs", "jatek", "ruha"], n: 7, tricky: false };
+  if (r === 1) return { bins: KIT.shuffle(BASIC.slice()).slice(0, 3), n: 8, tricky: false };
+  if (r === 2) return { bins: ["gyumolcs", "zoldseg", "jatek", "ruha"], n: 8, tricky: true };
+  if (r === 3) return { bins: ["gyumolcs", "zoldseg", KIT.pick(["konyv", "ruha"]), "szerszam"], n: 9, tricky: true };
+  const all = Object.keys(CATS), b = KIT.shuffle(all.slice()).slice(0, 4);
+  return { bins: b, n: 9, tricky: true };
+}
+function chooseItems(p) {
+  const pools = {}; p.bins.forEach((k) => { pools[k] = KIT.shuffle(ITEMS[k].filter((x) => p.tricky || !x[2]).slice()); });
+  // trükkös körben a trükkös tárgyak előre kerülnek (de nem mind)
+  if (p.tricky) p.bins.forEach((k) => { pools[k].sort((a, b) => (b[2] ? 1 : 0) - (a[2] ? 1 : 0)); });
+  const out = []; let guard = 0;
+  // minden tárolóba kerüljön legalább kettő (ha elég a tárgy), aztán körbe
+  while (out.length < p.n && guard++ < 100) {
+    for (const k of KIT.shuffle(p.bins.slice())) {
+      if (out.length >= p.n) break;
+      const x = pools[k].shift(); if (x) out.push({ id: x[0], name: x[1], k, tricky: !!x[2] });
+    }
+  }
+  return KIT.shuffle(out);
+}
+
+/* ---------- állapot ---------- */
+let round = 0, gen = 0, cur = null, placed = 0, sel = null, finished = false;
+const floor = $("floor"), binsEl = $("bins");
+
+function sizeUp() {
+  if (!cur) return;
+  const W = innerWidth, H = innerHeight, land = W > H * 1.1, kicsi = KIT.age() !== "nagy";
+  document.documentElement.classList.toggle("land", land);
+  const L = land ? 100 : 12, T = land ? 10 : 96, B = land ? 8 : 12;
+  const w = W - 2 * L, h = H - T - B;
+  // tárolók: egy sorban; álló, keskeny képernyőn 4 tároló 2×2-ben
+  const nb = cur.bins.length, rows = !land && nb >= 4 && w < 600 ? 2 : 1, per = Math.ceil(nb / rows);
+  let gap = Math.max(10, Math.min(28, w * 0.03));
+  let bw = Math.min((w - gap * (per - 1)) / per, Math.max(130, Math.min(W, H) * (kicsi ? 0.42 : 0.34)), land ? 240 : 280);
+  const maxBH = h * (land ? 0.36 : 0.38);
+  if (rows * bw * 150 / 160 + (rows - 1) * gap > maxBH) bw = (maxBH - (rows - 1) * gap) / rows * 160 / 150;
+  bw = Math.floor(bw); const bh = Math.floor(bw * 150 / 160), binsH = rows * bh + (rows - 1) * gap;
+  const binsTop = T + h - binsH;
+  [...binsEl.children].forEach((b, i) => {
+    const r = Math.floor(i / per), inRow = r < rows - 1 ? per : nb - per * (rows - 1), c = i - r * per;
+    const g2 = Math.min(gap * 3, (w - inRow * bw) / (inRow + 1));
+    const x0 = L + (w - inRow * bw - (inRow - 1) * g2) / 2;
+    Object.assign(b.style, { left: Math.round(x0 + c * (bw + g2)) + "px", top: Math.round(binsTop + r * (bh + gap)) + "px", width: bw + "px", height: bh + "px" });
+  });
+  // tárgyak: rács, amelyben a lehető legnagyobbak; minden tárgy a saját cellájában (így nem fedik egymást)
+  const n = cur.items.length, capS = Math.min(Math.min(W, H) * (kicsi ? 0.32 : 0.26), kicsi ? 190 : 160);
+  let top = T + (land ? 0 : 4), regH = binsTop - 10 - top;
+  let best = null;
+  for (let cols = 1; cols <= n; cols++) {
+    const rr = Math.ceil(n / cols), cw = w / cols, ch = regH / rr, s = Math.min(capS, Math.min(cw, ch) * 0.84);
+    const sq = Math.abs(Math.log(cw / ch));
+    // azonos méretnél a kevesebb sor (több fal látszik), aztán a négyzetesebb cella nyer
+    if (!best || s > best.s + 1 || (s > best.s - 1 && (rr < best.rows || (rr === best.rows && sq < best.sq)))) best = { cols, rows: rr, s, sq };
+  }
+  const s = Math.floor(best.s);
+  // ha bőven van hely, a tárgyak lejjebb, a szőnyegre kerülnek, és fent több látszik a falból
+  const need = best.rows * s * 1.15, extra = regH - need;
+  if (extra > 0) { const sh = Math.min(extra * 0.8, H * 0.22); top += sh; regH -= sh; }
+  const cw = w / best.cols, ch = regH / best.rows;
+  document.documentElement.style.setProperty("--s", s + "px");
+  const cells = [...Array(best.cols * best.rows).keys()].sort((a, b) => cur.perm[a] - cur.perm[b]);
+  floor.querySelectorAll(".item").forEach((el, i) => {
+    const it = cur.items[i], c = cells[i], cx = c % best.cols, cy = Math.floor(c / best.cols);
+    el.style.left = Math.round(L + cx * cw + (cw - s) * it.jx) + "px";
+    el.style.top = Math.round(top + cy * ch + (ch - s) * it.jy) + "px";
+  });
+  // fal és padló: a felső tárgysor alja már a padlón áll
+  const fy = Math.round(Math.max(land ? 40 : 110, top + Math.min(ch, s * 1.2) * 0.45));
+  $("room").style.setProperty("--fy", fy + "px");
+  const ww = Math.min((fy - 22) * 1.2, 276, W - 2 * 96), wh = ww / 1.2, showWin = wh >= 90;
+  const win = $("win"); win.hidden = !showWin;
+  if (showWin) Object.assign(win.style, { width: ww + "px", height: wh + "px", left: (W - ww) / 2 + "px", top: Math.max(6, fy - wh - 4) + "px" });
+  const fl = $("flags"); fl.hidden = showWin;
+  if (!showWin) { const fw = W - 2 * 96; Object.assign(fl.style, { left: "96px", width: fw + "px", top: "4px", height: Math.max(24, Math.min(46, fy - 8)) + "px" }); if (fl.dataset.w !== String(fw)) { fl.dataset.w = fw; fl.innerHTML = flagsSVG(fw); } }
+  // szőnyeg a tárgyak alatt, napfény a padlón
+  const rg = $("rug"), rw = Math.min(w + 40, best.cols * cw + 20), rh = Math.min(binsTop - fy + 10, best.rows * ch + 30);
+  Object.assign(rg.style, { width: rw + "px", height: rh + "px", left: (W - rw) / 2 + "px", top: Math.max(fy - 4, (fy + binsTop) / 2 - rh / 2) + "px" });
+  const su = $("sun"), sw = Math.min(W, H) * 0.9;
+  Object.assign(su.style, { width: sw + "px", height: sw * 0.55 + "px", left: (W - sw) / 2 + "px", top: fy - sw * 0.12 + "px" });
+}
+addEventListener("resize", sizeUp);
+
+function newRound() {
+  gen++; const g = gen;
+  const p = plan(KIT.age(), round);
+  cur = { bins: KIT.shuffle(p.bins.slice()), items: chooseItems(p), perm: KIT.shuffle([...Array(64).keys()]) };
+  cur.items.forEach((it) => { it.jx = 0.15 + Math.random() * 0.7; it.jy = 0.1 + Math.random() * 0.8; it.r = Math.round((Math.random() - 0.5) * 24); it.miss = 0; });
+  placed = 0; sel = null; finished = false; $("next").hidden = true;
+  document.querySelectorAll(".fly,.kit-float,.spark").forEach((e) => e.remove());
+  $("room").classList.remove("shine");
+  binsEl.innerHTML = ""; floor.innerHTML = "";
+  cur.bins.forEach((k, i) => {
+    const b = KIT.el("div", "bin", binSVG(k, "back") + '<div class="in"></div>' + binSVG(k, "front"));
+    b.dataset.k = k; b.setAttribute("role", "button"); b.setAttribute("aria-label", CATS[k].bin); b.style.setProperty("--bd", (i * 1.3).toFixed(1) + "s");
+    b._n = 0; b.addEventListener("click", () => tapBin(b)); binsEl.appendChild(b);
+  });
+  cur.items.forEach((it) => {
+    const el = KIT.el("div", "item", '<div class="rot">' + art(it.id) + "</div>");
+    el.dataset.k = it.k; el.dataset.n = it.id; el.style.setProperty("--r", it.r + "deg"); el.setAttribute("role", "img"); el.setAttribute("aria-label", lc(it.name).replace(/^az? /, ""));
+    it.el = el; floor.appendChild(el);
+    KIT.drag(el, {
+      snap: 30,
+      targets: () => [...binsEl.querySelectorAll(".bin")],
+      accept: (t) => { const ok = g === gen && t.dataset.k === it.k; if (ok) el.dataset.lock = "1"; return ok; },
+      onPick: () => { KIT.sfx.pick(); it.wasSel = sel === it; if (sel && sel !== it) select(null); binsEl.classList.add("pick"); },
+      onTap: () => { binsEl.classList.remove("pick"); tapItem(it); },
+      onDrop: (t) => { binsEl.classList.remove("pick"); if (g !== gen) return; const r = el.getBoundingClientRect(), tr = t.getBoundingClientRect(); put(it, t, { left: tr.left + tr.width / 2 - r.width / 2, top: tr.top + tr.height / 2 - r.height / 2, width: r.width, height: r.height }); },
+      onMiss: (t) => { binsEl.classList.remove("pick"); if (t) wrong(it, t); else KIT.sfx.back(); },
+    });
+  });
+  sizeUp();
+}
+
+/* koppintós mód: tárgy, aztán tároló */
+function select(it) {
+  if (sel) sel.el.classList.remove("sel");
+  sel = it; if (it) it.el.classList.add("sel");
+  binsEl.querySelectorAll(".bin").forEach((b) => b.classList.toggle("pick", !!it));
+}
+function tapItem(it) {
+  if (finished || it.el.dataset.lock === "1") return;
+  if (it.wasSel) { it.wasSel = false; select(null); KIT.sfx.back(); return; }
+  select(it); KIT.say(lc(it.name).replace(/^az? /, ""));
+}
+function tapBin(b) {
+  if (finished) { KIT.squish(b); return; }
+  const it = sel;
+  if (!it) { KIT.squish(b); KIT.sfx.tap(); KIT.say("Ez a " + CATS[b.dataset.k].bin + "."); return; }
+  if (b.dataset.k !== it.k) { wrong(it, b, true); return; }
+  select(null); it.el.dataset.lock = "1";
+  put(it, b, it.el.querySelector(".rot").getBoundingClientRect());
+}
+
+/* jó tároló: a tárgy belerepül és belecsúszik, a tároló megugrik és mosolyog */
+function put(it, b, from) {
+  const g = gen, el = it.el, k = b.dataset.k, B = BINS[k];
+  if (sel === it) select(null);
+  el.classList.add("gone"); placed++;
+  const br = b.getBoundingClientRect(), miniW = br.width * (B.mini || 34) / 100;
+  const n = b._n++, spread = B.spread || [16, 50, 33, 24, 42];
+  const leftPct = spread[n % spread.length], rot = k === "konyv" ? (n % 2 ? -6 : 4) : Math.round((Math.random() - 0.5) * 36);
+  const bottomPct = (1 - B.open) * 100 - B.depth;
+  const to = { left: br.left + br.width * leftPct / 100, top: br.bottom - br.height * bottomPct / 100 - miniW };
+  const fly = KIT.el("div", "fly", art(it.id));
+  Object.assign(fly.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.width + "px", transformOrigin: "0 0" });
+  document.body.appendChild(fly);
+  const dx = to.left - from.left, dy = to.top - from.top, sc = miniW / from.width, dur = KIT.reduced ? 1 : 420;
+  const land = () => {
+    fly.remove(); if (g !== gen) return;
+    const m = KIT.el("div", "mini drop", art(it.id));
+    Object.assign(m.style, { left: leftPct + "%", bottom: bottomPct + "%", width: (B.mini || 34) + "%" }); m.style.setProperty("--r", rot + "deg");
+    b.querySelector(".in").appendChild(m);
+    KIT.squish(b); KIT.sfx.snap(placed); KIT.say(okSay(it));
+    b.classList.remove("no"); b.classList.add("happy"); clearTimeout(b._t);
+    b._t = setTimeout(() => { if (g === gen && !finished) b.classList.remove("happy"); }, 1300);
+    if (placed === cur.items.length) finish(g);
+  };
+  try {
+    const an = fly.animate([
+      { transform: "translate(0,0) scale(1)" },
+      { transform: "translate(" + dx * 0.55 + "px," + (dy * 0.55 - 40) + "px) scale(" + (1 + sc) / 2 + ") rotate(" + rot / 2 + "deg)", offset: 0.55 },
+      { transform: "translate(" + dx + "px," + dy + "px) scale(" + sc + ") rotate(" + rot + "deg)" },
+    ], { duration: dur, easing: "ease-in-out", fill: "forwards" });
+    an.onfinish = land;
+  } catch (_) { land(); }
+}
+
+/* rossz tároló: lágy visszarugózás, „hmm”, rávezető mondat; kicsiknél a jó tároló azonnal felragyog */
+function wrong(it, b, tapMode) {
+  KIT.sfx.hmm(); it.miss++;
+  b.classList.remove("happy"); b.classList.add("no"); KIT.wiggle(b);
+  const g = gen; clearTimeout(b._t); b._t = setTimeout(() => { if (g === gen) b.classList.remove("no"); }, 1100);
+  KIT.say(hintSay(it));
+  if (tapMode && !KIT.reduced) {
+    // a tárgy egy kicsit a tároló felé indul, aztán visszarugózik a helyére
+    const r = it.el.getBoundingClientRect(), tr = b.getBoundingClientRect();
+    const dx = (tr.left + tr.width / 2 - r.left - r.width / 2) * 0.22, dy = (tr.top + tr.height / 2 - r.top - r.height / 2) * 0.22;
+    try { it.el.animate([{ transform: "none" }, { transform: "translate(" + dx + "px," + dy + "px)", offset: 0.35 }, { transform: "none" }], { duration: 600, easing: "cubic-bezier(.25,1.45,.45,1)" }); } catch (_) {}
+  }
+  if (KIT.age() !== "nagy" || it.miss >= 2) hint(it, 2600);
+}
+function hint(it, ms) {
+  const ok = binsEl.querySelector('.bin[data-k="' + it.k + '"]'); if (!ok) return;
+  ok.classList.add("kit-hint"); clearTimeout(ok._h); ok._h = setTimeout(() => ok.classList.remove("kit-hint"), ms);
+}
+
+function finish(g) {
+  finished = true; select(null);
+  setTimeout(() => {
+    if (g !== gen) return;
+    $("room").classList.add("shine");
+    binsEl.querySelectorAll(".bin").forEach((b) => { clearTimeout(b._t); b.classList.remove("no"); b.classList.add("happy"); KIT.squish(b); });
+    // csillogás a szobában
+    const W = innerWidth, fy = parseFloat(getComputedStyle($("room")).getPropertyValue("--fy")) || 150;
+    for (let i = 0; i < 7; i++) {
+      const sp = KIT.el("div", "spark", '<svg viewBox="0 0 30 30"><path d="M15 1Q17 13 29 15Q17 17 15 29Q13 17 1 15Q13 13 15 1z" fill="#fff6c8" stroke="#e9bf63" stroke-width="2" stroke-linejoin="round"/></svg>');
+      sp.style.left = (W * (0.1 + 0.8 * Math.random())) + "px"; sp.style.top = (Math.max(30, fy * 0.3) + Math.random() * fy * 1.6) + "px"; sp.style.animationDelay = (i * 0.25) + "s";
+      $("room").appendChild(sp);
+    }
+    KIT.sfx.win(); KIT.celebrate(null, null, ["csillag", "sziv", "sziv_sarga", "csillag", "sziv_kek"]);
+    KIT.say(KIT.pick(["Rend van! Ragyog a szoba!", "Ügyes vagy! Minden a helyére került.", "Hurrá! Tiszta a szoba, mindenki mosolyog!"]));
+  }, 650);
+  setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1900);
+}
+
+// tétlenségnél: egy tárgy megmozdul és megkérdezi, hová kerül; kicsiknél a tárolója is felragyog
+KIT.onIdle(() => {
+  if (!cur || finished || !$("start").hidden) return;
+  const left = cur.items.filter((x) => x.el.dataset.lock !== "1"); if (!left.length) return;
+  const it = sel || KIT.pick(left);
+  KIT.wiggle(it.el); KIT.say("Hová kerül " + lc(it.name) + "?");
+  if (KIT.age() !== "nagy") hint(it, 3000);
+}, 11000);
+
+$("next").addEventListener("click", () => { round++; newRound(); KIT.say(KIT.pick(["Megint rendetlenség lett! Rakjunk rendet!", "Újabb kupac! Mi hová kerül?"])); });
+$("play").addEventListener("click", () => {
+  $("start").hidden = true; newRound();
+  KIT.say(KIT.age() === "nagy" ? "Rakjunk rendet! Minden tárgyat a helyére: a gyümölcsöt a kosárba, a játékot a ládába. Húzd vagy koppints!" : "Rakjunk rendet! Húzd a tárgyat a helyére! Koppinthatsz is: előbb a tárgyra, aztán a tárolóra.");
+});
+// kezdőkép: alma, nyíl, kosár (benne egy körte)
+(function demo() {
+  $("demo").innerHTML = '<span class="it" style="display:block">' + art("alma") + '</span><span class="ar" style="display:block">' + art("nyil") + "</span>" +
+    '<svg viewBox="0 0 160 150">' + BINS.gyumolcs.back() + '<g transform="translate(66 18) scale(.46) rotate(12 50 50)"><g fill="none" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">' + RAJZ.korte + "</g></g>" +
+    '<g transform="translate(34 22) scale(.4) rotate(-14 50 50)"><g fill="none" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">' + RAJZ.banan + "</g></g>" +
+    BINS.gyumolcs.front("demoClip").replace('class="m1"', 'class="m1" style="display:none"').replace('class="m2"', 'class="m2" style="display:inline"') + "</svg>";
+})();
+KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>

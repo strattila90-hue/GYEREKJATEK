@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Álmos macik</title>
+<meta name="description" content="Álmos macik: esti színpárosítás 2–7 éveseknek. Vidd a pizsamás macit az ugyanolyan színű ágyba, és kapcsold le a lámpát! Pontozás nélkül.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#6f6cae">
+<style>
+/* Álmos macik – esti gyerekszoba: lila-kék fal, ablakban a hold, meleg lámpafény, puha szőnyeg.
+   Fent a pizsamás macik, lent az ágyak; a macit az ugyanolyan takarójú ágyba kell húzni (vagy koppintani: maci, aztán ágy).
+   Ha mindenki alszik, a lámpa lekapcsol. Nincs pont, nincs időzítő; a rossz ágyból a maci fejrázással visszarugózik. */
+html body{background:#6f6cae}
+#room{position:fixed;inset:0;overflow:hidden}
+#wall{position:absolute;inset:0;background:
+  radial-gradient(rgba(255,255,255,.10) 1.4px,transparent 1.8px) 0 0/34px 34px,
+  radial-gradient(rgba(255,255,255,.06) 1.2px,transparent 1.6px) 17px 17px/34px 34px,
+  linear-gradient(180deg,#5f5ca3 0%,#7471b8 55%,#8a86c6 100%)}
+#floor{position:absolute;left:0;right:0;bottom:0;top:var(--ft,70%);border-top:6px solid #5a3f36;
+  background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(60,35,25,.22) 118px 121px),
+  linear-gradient(180deg,#a8775a,#94654b)}
+#floor::before{content:"";position:absolute;left:0;right:0;top:-18px;height:12px;background:#e9dcc9;border-top:3px solid rgba(74,59,47,.45);border-bottom:3px solid rgba(74,59,47,.45)}
+#rug{position:absolute;left:50%;top:var(--rt,40%);width:var(--rw,80%);height:var(--rh,40%);transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(closest-side,#f6c9c4 0 58%,#fbe6c8 58% 66%,#e9a9a3 66% 80%,#fbe6c8 80% 88%,#d98f8a 88% 100%);
+  border:4px solid rgba(74,59,47,.55);box-shadow:0 6px 0 rgba(60,35,25,.25)}
+#glow{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(255,221,150,.55),rgba(255,206,130,.22) 55%,rgba(255,206,130,0));transition:opacity 1.6s ease}
+#lamp,#win,.wstar{position:absolute;pointer-events:none}
+#lamp svg,#win svg,.wstar svg{display:block;width:100%;height:100%;overflow:visible}
+#lamp .bulb{transition:fill 1s ease}
+.wstar{opacity:.35;transition:opacity 1.6s ease;width:0;height:0}
+#win .mglow{opacity:.35;transition:opacity 1.6s ease}
+#beam{position:absolute;pointer-events:none;opacity:0;transition:opacity 2s ease;background:linear-gradient(180deg,rgba(220,230,255,.35),rgba(220,230,255,0));clip-path:polygon(28% 0,72% 0,100% 100%,0 100%)}
+#dark{position:absolute;inset:0;pointer-events:none;background:rgba(16,14,46,.58);opacity:0;transition:opacity 1.8s ease;z-index:5}
+.night #dark{opacity:1}
+.night #glow{opacity:0}
+.night #lamp .bulb{fill:#b8ad8c}
+.night #win{z-index:6}
+.night #win .mglow{opacity:1}
+.night .wstar{opacity:1;z-index:6;animation:tw 2.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+.night #beam{opacity:1;z-index:6}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.55}}
+
+#bears,#beds{position:absolute;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g,10px)}
+#bears{align-content:start}
+#beds{align-content:end}
+.bear{position:relative;width:var(--bw);height:calc(var(--bw) * 1.3);touch-action:none;outline:none}
+.bear svg{display:block;width:100%;height:100%;overflow:visible;touch-action:none}
+.bear .fig{transform-origin:50px 124px;animation:sway 3.4s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) scale(1.01,.99)}}
+.bear .head{transform-origin:50px 60px}
+.bear.no .head{animation:shake .6s ease}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-13deg)}45%{transform:rotate(12deg)}70%{transform:rotate(-7deg)}88%{transform:rotate(4deg)}}
+.blink{transform-origin:50px 35px;animation:blink 5s infinite;animation-delay:var(--b,0s)}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.bear::before{content:"";position:absolute;left:4%;right:4%;bottom:-2%;height:22%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,150,.9),rgba(255,226,150,0));opacity:0;transition:opacity .2s ease}
+.bear.sel::before{opacity:1}
+.bear.sel svg{transform:translateY(-8px) scale(1.06);transition:transform .2s ease}
+.bear.gone{visibility:hidden;opacity:0}
+.bear:focus-visible{outline:4px solid #ffe08a;outline-offset:2px;border-radius:20px}
+.bear.kit-hint{animation:none}
+.bear.kit-hint svg{animation:kit-breathe 1.2s ease-in-out infinite}
+
+.bed{position:relative;width:var(--dw);height:calc(var(--dw) * .9333);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none}
+.bed>svg{display:block;width:100%;height:100%;overflow:visible}
+.bed::after{content:"";position:absolute;inset:-4px;border-radius:22px;border:4px dashed rgba(255,232,160,.95);opacity:0;transition:opacity .2s ease;pointer-events:none}
+#beds.pick .bed:not(.full)::after{opacity:1}
+.bed:focus-visible{outline:4px solid #ffe08a;outline-offset:3px;border-radius:20px}
+.bed.kit-hint::after{opacity:1;border-style:solid;box-shadow:0 0 22px 6px rgba(255,226,150,.7)}
+.bed .blk{transition:transform .9s cubic-bezier(.3,1.2,.5,1);transform:translateY(9px)}
+.bed.full .blk{transform:none}
+.bed .slp,.bed .paw{opacity:0;transition:opacity .3s ease}
+.bed.full .slp,.bed.full .paw{opacity:1}
+.ec,.my{display:none}
+.bed.yawn .my{display:inline}
+.bed.yawn .mo{display:none}
+.bed.sleep .ec{display:inline}
+.bed.sleep .eo,.bed.sleep .my{display:none}
+.bed.sleep .mo{display:inline}
+.bed.sleep .slp>g{animation:breathe 3.2s ease-in-out infinite;transform-origin:60px 50px}
+@keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(1.4px)}}
+.bed.no svg{animation:bump .5s ease}
+@keyframes bump{0%,100%{transform:none}30%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
+.zz{position:absolute;right:-4%;top:-40%;width:42%;height:52%;pointer-events:none;opacity:0;transition:opacity .4s ease}
+.zz svg{width:100%;height:100%;overflow:visible}
+.bed.sleep .zz{opacity:1}
+.zz svg>g>g{animation:zz 3s ease-in-out infinite;opacity:0}
+.zz svg>g>g:nth-child(2){animation-delay:1s}.zz svg>g>g:nth-child(3){animation-delay:2s}
+@keyframes zz{0%{opacity:0;transform:translate(0,10px)}20%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translate(3px,-6px)}}
+
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(58,54,118,.86)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px;padding:22px 26px;background:var(--paper);border:4px solid var(--ink);border-radius:36px;box-shadow:0 8px 0 var(--ink);max-width:calc(100vw - 40px);box-sizing:border-box}
+#start h1{margin:0;font-size:clamp(36px,9vw,60px);font-weight:900;color:var(--ink)}
+#start .demo{display:flex;gap:10px;align-items:flex-end;height:150px}
+#start .demo svg{height:100%;width:auto;overflow:visible}
+#start .demo .arr{height:40%;align-self:center}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){.bear .fig,.blink,.bed.sleep .slp>g,.night .wstar{animation:none!important}.bear.no .head,.bed.no svg{animation:none}.zz svg>g>g{animation:none;opacity:1}.bed .blk{transition:none}}
+</style>
+</head>
+<body>
+<main id="room" aria-label="Álmos macik: vidd a macit az ugyanolyan színű ágyba!">
+  <div id="wall" aria-hidden="true"></div>
+  <div id="floor" aria-hidden="true"><div id="rug"></div></div>
+  <div id="glow" aria-hidden="true"></div>
+  <div id="beam" aria-hidden="true"></div>
+  <div id="win" aria-hidden="true"></div>
+  <div id="lamp" aria-hidden="true"></div>
+  <section id="beds" aria-label="Ágyak"></section>
+  <section id="bears" aria-label="Macik"></section>
+  <div id="dark" aria-hidden="true"></div>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start" role="region" aria-label="Kezdés">
+  <div class="card">
+    <h1>Álmos macik</h1>
+    <div class="demo" id="demo" aria-hidden="true"></div>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../rajz.js"></script>
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$, INK = "#4a3b2f";
+const FUR = "#c08a5c", MUZ = "#f0d6b2", EAR = "#e9a48f", CREAM = "#fff6e2", WOOD = "#d29a68", WOOD_L = "#e6b98a", WOOD_D = "#a8724a";
+
+/* ---------- színek és minták ---------- */
+// c: takaró/pizsama, l: párna/világos árnyalat, p: a minta (pötty, csík) színe
+const COLORS = {
+  piros:   { n: "piros",        c: "#e25a50", l: "#f6b3ab", p: "#fff3e8" },
+  kek:     { n: "kék",          c: "#4d8ad6", l: "#b3d0f2", p: "#f4f8ff" },
+  sarga:   { n: "sárga",        c: "#f3c63c", l: "#fae59c", p: "#c9860e" },
+  zold:    { n: "zöld",         c: "#5daa57", l: "#bde0b6", p: "#f3fbef" },
+  lila:    { n: "lila",         c: "#9a69cc", l: "#d8c3ef", p: "#fbf5ff" },
+  narancs: { n: "narancssárga", c: "#f0883a", l: "#fac89c", p: "#fff4e6" },
+};
+const PAT = { sima: "", pottyos: "pöttyös", csikos: "csíkos" };
+const key = (o) => o.c + "-" + o.p;
+let uid = 0;
+
+// mintás kitöltés (pöttyök vagy függőleges csíkok) a megadott alakzatra
+function patDef(id, o, s) {
+  const C = COLORS[o.c]; s = s || 1;
+  if (o.p === "pottyos") return '<pattern id="' + id + '" patternUnits="userSpaceOnUse" width="' + 12 * s + '" height="' + 12 * s + '"><circle cx="' + 3 * s + '" cy="' + 3 * s + '" r="' + 2.4 * s + '" fill="' + C.p + '"/><circle cx="' + 9 * s + '" cy="' + 9 * s + '" r="' + 2.4 * s + '" fill="' + C.p + '"/></pattern>';
+  if (o.p === "csikos") return '<pattern id="' + id + '" patternUnits="userSpaceOnUse" width="' + 10 * s + '" height="10"><rect width="' + 4 * s + '" height="10" fill="' + C.p + '"/></pattern>';
+  return "";
+}
+const fillPat = (d, id, o, extra) => o.p === "sima" ? "" : '<path d="' + d + '" fill="url(#' + id + ')"' + (extra || "") + "/>";
+
+/* ---------- rajzok ---------- */
+// macifej hálósapkával (a maci saját koordinátáiban: középpont 50,38)
+function headSVG(o, id) {
+  const C = COLORS[o.c];
+  const cap = "M29 24C30 6 50 -2 66 4C78 8 86 18 88 30C80 22 74 19 68 22Z";
+  return '<path d="M15 20a11 11 0 1 1 22 0a11 11 0 1 1 -22 0Z" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3.2"/><circle cx="26" cy="20" r="5.5" fill="' + EAR + '"/>' +
+    '<circle cx="74" cy="20" r="11" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3.2"/><circle cx="74" cy="20" r="5.5" fill="' + EAR + '"/>' +
+    '<circle cx="50" cy="39" r="24" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3.5"/>' +
+    '<ellipse cx="50" cy="48" rx="11.5" ry="8.5" fill="' + MUZ + '"/>' +
+    '<ellipse cx="34.5" cy="46" rx="4.5" ry="3" fill="#ef8f86" opacity=".6"/><ellipse cx="65.5" cy="46" rx="4.5" ry="3" fill="#ef8f86" opacity=".6"/>' +
+    '<g class="eo"><g class="blink"><circle cx="41" cy="36" r="5.6" fill="#fff" stroke="' + INK + '" stroke-width="2"/><circle cx="59" cy="36" r="5.6" fill="#fff" stroke="' + INK + '" stroke-width="2"/>' +
+    '<circle cx="41.6" cy="37" r="3.6" fill="' + INK + '"/><circle cx="59.6" cy="37" r="3.6" fill="' + INK + '"/><circle cx="43" cy="35.4" r="1.4" fill="#fff"/><circle cx="61" cy="35.4" r="1.4" fill="#fff"/></g></g>' +
+    '<g class="ec" fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"><path d="M35.5 37q5.5 4.5 11 0M53.5 37q5.5 4.5 11 0"/></g>' +
+    '<ellipse cx="50" cy="44.5" rx="4.6" ry="3.3" fill="' + INK + '"/>' +
+    '<path class="mo" d="M45.5 50.5q4.5 4 9 0" fill="none" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"/>' +
+    '<ellipse class="my" cx="50" cy="52" rx="4" ry="5" fill="#8a4040" stroke="' + INK + '" stroke-width="2"/>' +
+    // hálósapka: lelógó csúcs bojttal, krémszínű perem
+    '<path d="' + cap + '" fill="' + C.c + '"/>' + fillPat(cap, id, o) + '<path d="' + cap + '" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M28 26Q48 12 70 22" fill="none" stroke="' + INK + '" stroke-width="10" stroke-linecap="round"/><path d="M28 26Q48 12 70 22" fill="none" stroke="' + CREAM + '" stroke-width="5" stroke-linecap="round"/>' +
+    '<circle cx="89" cy="32" r="6.5" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="2.6"/>';
+}
+
+// álló, pizsamás maci (100×130)
+function bearSVG(o) {
+  const C = COLORS[o.c], id = "bp" + (uid++);
+  const body = "M31 68Q31 57 43 56H57Q69 57 69 68L74 111Q74 117 68 117H54L50 104L46 117H32Q26 117 26 111Z";
+  const armL = "M35 64Q22 74 21 90", armR = "M65 64Q78 74 79 90";
+  return '<svg viewBox="0 0 100 130" aria-hidden="true"><defs>' + patDef(id, o) + '</defs>' +
+    '<ellipse cx="50" cy="124" rx="30" ry="4.5" fill="rgba(30,22,60,.28)"/>' +
+    '<g class="fig">' +
+    '<ellipse cx="38" cy="119" rx="10.5" ry="6.5" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3"/><ellipse cx="62" cy="119" rx="10.5" ry="6.5" fill="' + FUR + '" stroke="' + INK + '" stroke-width="3"/>' +
+    '<path d="' + armL + " " + armR + '" fill="none" stroke="' + INK + '" stroke-width="15" stroke-linecap="round"/>' +
+    '<path d="' + armL + " " + armR + '" fill="none" stroke="' + C.c + '" stroke-width="9" stroke-linecap="round"/>' +
+    (o.p === "sima" ? "" : '<path d="' + armL + " " + armR + '" fill="none" stroke="url(#' + id + ')" stroke-width="9" stroke-linecap="round"/>') +
+    '<circle cx="21" cy="92" r="6.5" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8"/><circle cx="79" cy="92" r="6.5" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.8"/>' +
+    '<path d="' + body + '" fill="' + C.c + '"/>' + fillPat(body, id, o) +
+    '<path d="' + body + '" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+    '<path d="M40 57L50 67L60 57" fill="' + CREAM + '" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+    '<g fill="' + CREAM + '" stroke="' + INK + '" stroke-width="1.6"><circle cx="50" cy="76" r="2.4"/><circle cx="50" cy="86" r="2.4"/><circle cx="50" cy="96" r="2.4"/></g>' +
+    '<g class="head">' + headSVG(o, id) + "</g></g></svg>";
+}
+
+// ágy (120×112) takaróval, párnával, és a benne alvó (eleinte rejtett) macifejjel
+function bedSVG(o, sleeper) {
+  const C = COLORS[o.c], id = "dp" + (uid++), hid = "hp" + (uid++);
+  const blanket = "M4 56Q4 50 11 50H109Q116 50 116 56V100H4Z", pillow = "M45 30h30a11 11 0 0 1 0 22h-30a11 11 0 0 1 0-22Z";
+  return '<svg viewBox="0 0 120 112" aria-hidden="true"><defs>' + patDef(id, o) + patDef(hid, o) +
+    '<clipPath id="' + id + 'c"><rect x="0" y="0" width="120" height="92"/></clipPath></defs>' +
+    '<ellipse cx="60" cy="106" rx="56" ry="5.5" fill="rgba(40,22,30,.25)"/>' +
+    '<rect x="10" y="84" width="12" height="20" rx="4" fill="' + WOOD_D + '" stroke="' + INK + '" stroke-width="3"/><rect x="98" y="84" width="12" height="20" rx="4" fill="' + WOOD_D + '" stroke="' + INK + '" stroke-width="3"/>' +
+    '<path d="M10 70V26Q10 8 30 8H90Q110 8 110 26V70Z" fill="' + WOOD + '" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
+    '<path d="M19 62V29Q19 17 32 17H88Q101 17 101 29V62Z" fill="' + WOOD_L + '"/>' +
+    // kis csillag a fejtámlán a takaró színében
+    '<path d="M60 11.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z" fill="' + C.c + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
+    '<rect x="6" y="40" width="108" height="50" rx="12" fill="#fbf6ec" stroke="' + INK + '" stroke-width="3"/>' +
+    '<path d="' + pillow + '" fill="' + C.l + '"/>' + fillPat(pillow, id, o, ' opacity=".7"') + '<path d="' + pillow + '" fill="none" stroke="' + INK + '" stroke-width="3"/>' +
+    '<g class="slp"><g><g transform="translate(60 39) rotate(-8) scale(.74) translate(-50 -39)">' + (sleeper ? headSVG(sleeper, hid) : "") + "</g></g></g>" +
+    '<g clip-path="url(#' + id + 'c)"><g class="blk">' +
+    '<path d="' + blanket + '" fill="' + C.c + '"/>' + fillPat(blanket, id, o) +
+    '<path d="M4 56Q4 50 11 50H109Q116 50 116 56V61H4Z" fill="' + C.l + '"/>' + (o.p === "sima" ? "" : '<path d="M4 56Q4 50 11 50H109Q116 50 116 56V61H4Z" fill="url(#' + id + ')" opacity=".55"/>') +
+    '<path d="M4 61H116" stroke="' + INK + '" stroke-width="2.5"/>' +
+    '<path d="' + blanket + '" fill="none" stroke="' + INK + '" stroke-width="3"/></g></g>' +
+    '<g class="paw"><ellipse cx="47" cy="55" rx="6" ry="4.6" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.6"/><ellipse cx="73" cy="55" rx="6" ry="4.6" fill="' + FUR + '" stroke="' + INK + '" stroke-width="2.6"/></g>' +
+    '<rect x="2" y="87" width="116" height="10" rx="5" fill="' + WOOD + '" stroke="' + INK + '" stroke-width="3.5"/></svg>';
+}
+
+// „Zzz” rajzolt betűkkel
+const zPath = (x, y, s) => '<path d="M' + x + " " + y + "h" + 12 * s + "l" + -12 * s + " " + 14 * s + "h" + 12 * s + '"/>';
+const ZZ = '<svg viewBox="0 0 60 60"><g stroke-linecap="round" stroke-linejoin="round" fill="none">' +
+  [[2, 36, 1.3], [24, 20, 1], [42, 6, 0.75]].map((z) => '<g><g stroke="' + INK + '" stroke-width="6">' + zPath(z[0], z[1], z[2]) + '</g><g stroke="#fff3c4" stroke-width="2.6">' + zPath(z[0], z[1], z[2]) + "</g></g>").join("") + "</g></svg>";
+
+// ablak éjszakai éggel, alvó holddal, csillagokkal, függönnyel (140×124)
+const star4 = (x, y, r) => '<path d="M' + x + " " + (y - r) + "Q" + x + " " + y + " " + (x + r) + " " + y + "Q" + x + " " + y + " " + x + " " + (y + r) + "Q" + x + " " + y + " " + (x - r) + " " + y + "Q" + x + " " + y + " " + x + " " + (y - r) + 'Z" fill="#fff2b8"/>';
+const WIN = '<svg viewBox="0 0 140 124"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232a66"/><stop offset="1" stop-color="#46509a"/></linearGradient>' +
+  '<radialGradient id="mg"><stop offset="0" stop-color="#fff3c0" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c0" stop-opacity="0"/></radialGradient></defs>' +
+  '<rect x="18" y="8" width="104" height="96" rx="10" fill="#f3ead9" stroke="' + INK + '" stroke-width="3.5"/>' +
+  '<rect x="26" y="16" width="88" height="80" rx="5" fill="url(#sky)" stroke="' + INK + '" stroke-width="3"/>' +
+  '<circle class="mglow" cx="84" cy="42" r="28" fill="url(#mg)"/>' +
+  '<path d="M90 24a19 19 0 1 0 6 33a15 15 0 1 1 -6 -33Z" fill="#fde79a" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+  '<path d="M77 42q3 2.5 6 0" fill="none" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/><ellipse cx="78" cy="48" rx="2.6" ry="1.7" fill="#f2a495" opacity=".8"/>' +
+  star4(40, 30, 5) + star4(54, 60, 4) + star4(38, 78, 3.5) + star4(104, 78, 4) + star4(64, 24, 3) +
+  '<path d="M70 16V96M26 56H114" stroke="#f3ead9" stroke-width="5"/><path d="M70 16V96M26 56H114" stroke="' + INK + '" stroke-width="1.5" opacity=".35"/>' +
+  '<rect x="12" y="100" width="116" height="10" rx="5" fill="#f3ead9" stroke="' + INK + '" stroke-width="3"/>' +
+  // függöny két oldalt
+  '<path d="M6 2H38Q30 50 40 106Q22 112 6 106Z" fill="#e7a7b6" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/><path d="M16 8Q12 56 18 104M27 8Q22 56 30 106" stroke="#c97f93" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+  '<path d="M134 2H102Q110 50 100 106Q118 112 134 106Z" fill="#e7a7b6" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/><path d="M124 8Q128 56 122 104M113 8Q118 56 110 106" stroke="#c97f93" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+  '<rect x="0" y="-4" width="140" height="8" rx="4" fill="' + WOOD_D + '" stroke="' + INK + '" stroke-width="3"/></svg>';
+// függőlámpa (60×100): zsinór, ernyő, izzó
+const LAMP = '<svg viewBox="0 0 60 100"><path d="M30 -400V46" stroke="' + INK + '" stroke-width="3"/>' +
+  '<ellipse class="bulb" cx="30" cy="78" rx="10" ry="9" fill="#fff4c4" stroke="' + INK + '" stroke-width="2.5"/>' +
+  '<path d="M18 44Q30 36 42 44L56 76Q30 86 4 76Z" fill="#f6cf7a" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
+  '<path d="M8 72Q30 80 52 72" fill="none" stroke="#e2a94c" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="42" r="4" fill="' + WOOD_D + '" stroke="' + INK + '" stroke-width="2.5"/></svg>';
+const WSTAR = '<svg viewBox="0 0 20 20"><path d="M10 1.5l2.5 5.3 5.8.7-4.3 4 1.1 5.8L10 14.5l-5.1 2.8 1.1-5.8-4.3-4 5.8-.7Z" fill="#fff0a8" stroke="#d9b54a" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+
+/* ---------- szövegek ---------- */
+const desc = (o, pat) => COLORS[o.c].n + (pat && o.p !== "sima" ? ", " + PAT[o.p] : "");
+function diffSay(bear, bed) {
+  const B = COLORS[bear.c].n, D = COLORS[bed.c].n;
+  if (bear.c !== bed.c) return "Ez a takaró " + D + ". A maci pizsamája " + B + ".";
+  if (bed.p === "sima") return "Ez a takaró sima. A maci pizsamája " + PAT[bear.p] + ".";
+  if (bear.p === "sima") return "Ez a takaró " + PAT[bed.p] + ". A maci pizsamája sima.";
+  return "Ez a takaró " + PAT[bed.p] + ". A maci pizsamája " + PAT[bear.p] + ".";
+}
+
+/* ---------- körök: kicsiknél 2–3 egyszínű, nagyoknál 4–5, később a minta is számít ---------- */
+function makeSet() {
+  const nagy = KIT.age() === "nagy";
+  const n = nagy ? (round < 1 ? 4 : 5) : (round < 1 ? 2 : 3);
+  const pairs = nagy ? (round < 2 ? 0 : round < 3 ? 1 : 2) : 0;
+  const cols = KIT.shuffle(Object.keys(COLORS).slice());
+  const out = [];
+  // mintapárok: ugyanaz a szín, egyik pöttyös, másik csíkos
+  for (let i = 0; i < pairs; i++) { const c = cols.shift(); out.push({ c, p: "pottyos" }, { c, p: "csikos" }); }
+  while (out.length < n) out.push({ c: cols.shift(), p: nagy && round >= 1 ? KIT.pick(Object.keys(PAT)) : "sima" });
+  return { items: out.slice(0, n), pat: pairs > 0 || out.some((x) => x.p !== "sima") };
+}
+
+/* ---------- játékmenet ---------- */
+let round = 0, cur = null, gen = 0, sel = null, busy = false, asleep = 0, misses = 0;
+
+// a lehető legnagyobb elemméret: annyi oszlop, amennyi a legjobban kitölti a helyet
+function fit(n, w, h, asp, cap, gap) {
+  let best = { s: 0, cols: 1 };
+  // kiegyensúlyozott sorok (pl. 5 = 3 + 2, nem 4 + 1)
+  for (let r = 1; r <= n; r++) {
+    const cols = Math.ceil(n / r), rows = Math.ceil(n / cols), s = Math.min((w - (cols - 1) * gap) / cols, ((h - (rows - 1) * gap) / rows) / asp, cap);
+    if (s > best.s + 0.5) best = { s, cols, rows };
+  }
+  best.s = Math.floor(best.s); return best;
+}
+
+function sizeUp() {
+  const W = innerWidth, H = innerHeight, land = W > H * 1.1; document.documentElement.classList.toggle("land", land);
+  const pl = land ? 100 : 12, pr = land ? 100 : 12, pt = land ? 12 : 100, pb = land ? 10 : 14, gap = W < 500 || H < 500 ? 8 : 14;
+  const aw = W - pl - pr, ah = H - pt - pb, n = cur ? cur.items.length : 3;
+  const m = Math.min(W, H);
+  const fb = fit(n, aw, ah * (land ? 0.4 : 0.38), 1.3, Math.max(130, m * 0.34), gap);
+  const fd = fit(n, aw, ah * (land ? 0.55 : 0.46), 0.9333, Math.max(150, m * 0.4), gap);
+  const bearsH = fb.rows * fb.s * 1.3 + (fb.rows - 1) * gap, bedsH = fd.rows * Math.round(fd.s * 0.9333) + (fd.rows - 1) * gap;
+  const bears = $("bears"), beds = $("beds");
+  const bw = fb.cols * fb.s + (fb.cols - 1) * gap, dw = fd.cols * fd.s + (fd.cols - 1) * gap;
+  Object.assign(bears.style, { left: Math.round((W - bw) / 2) + "px", width: bw + "px", top: pt + "px", height: Math.ceil(bearsH) + "px" });
+  Object.assign(beds.style, { left: Math.round((W - dw) / 2) + "px", width: dw + "px", top: (H - pb - bedsH) + "px", height: bedsH + "px" });
+  bears.style.setProperty("--bw", fb.s + "px"); beds.style.setProperty("--dw", fd.s + "px");
+  bears.style.setProperty("--g", gap + "px"); beds.style.setProperty("--g", gap + "px");
+  // padló az első ágysor közepénél, szőnyeg az ágyak alatt
+  const bedsTop = H - pb - bedsH, ft = bedsTop + fd.s * 0.9333 * 0.5;
+  const room = $("room").style; room.setProperty("--ft", Math.round(ft) + "px");
+  const fh = H - ft; room.setProperty("--rt", Math.round(fh * 0.25) + "px"); room.setProperty("--rh", Math.round(Math.max(40, fh * 0.7)) + "px");
+  room.setProperty("--rw", Math.round(Math.min(W * 0.9, fd.cols * (fd.s + gap) + 60)) + "px");
+  // ablak: ha a macik és az ágyak között van hely, oda; különben a macik mögé, középre
+  const bearsBot = pt + bearsH, gapH = bedsTop - bearsBot - 24;
+  let wh, wy;
+  if (gapH >= 90) { wh = Math.min(gapH, 280, W * 0.55 / 1.13); wy = bearsBot + (bedsTop - bearsBot - wh) / 2; }
+  else { wh = Math.min(Math.max(90, bedsTop - pt - 30), 220); wy = Math.max(10, (bedsTop - wh) / 2 - 10); }
+  const ww = wh * 140 / 124, wx = W / 2 - ww / 2;
+  Object.assign($("win").style, { left: wx + "px", top: wy + "px", width: ww + "px", height: wh + "px" });
+  Object.assign($("beam").style, { left: (wx + ww * 0.1) + "px", top: (wy + wh * 0.85) + "px", width: (ww * 0.8) + "px", height: Math.max(0, H - wy - wh * 0.85) + "px" });
+  // lámpa: álló képernyőn fent középen, fekvőn a bal oldali sávban, a házikó gomb alatt
+  const lw = Math.max(46, Math.min(80, (land ? H : W) * 0.12)), lh = lw * 100 / 60;
+  const lx = land ? pl / 2 - lw / 2 : W / 2 - lw / 2, ly = land ? Math.min(110, H * 0.3) : Math.max(0, pt - lh - 4);
+  Object.assign($("lamp").style, { left: lx + "px", top: ly + "px", width: lw + "px", height: lh + "px" });
+  // a „következő” gomb a (körvégére kiürült) maci-sáv közepére kerül, hogy ne takarja az ablakot
+  const nx = $("next").style; nx.left = (land ? W * 0.76 : W / 2) + "px"; nx.top = Math.max(land ? 82 : 170, pt + bearsH / 2) + "px";
+  const gr = Math.max(W, H) * 0.5;
+  Object.assign($("glow").style, { left: (lx + lw / 2 - gr) + "px", top: (ly + lh * 0.75 - gr) + "px", width: gr * 2 + "px", height: gr * 2 + "px" });
+  // falmatrica-csillagok (éjjel világítanak)
+  document.querySelectorAll(".wstar").forEach((s, i) => {
+    const P = [[0.08, 0.3], [0.9, 0.34], [0.2, 0.55], [0.8, 0.6], [0.05, 0.72], [0.95, 0.78], [0.33, 0.26], [0.66, 0.24]][i];
+    const y = P[1] * ft * 0.98, sz = Math.max(16, Math.min(30, W * 0.04));
+    Object.assign(s.style, { left: (P[0] * (W - sz)) + "px", top: Math.max(pt * 0.8, y) + "px", width: sz + "px", height: sz + "px" });
+  });
+}
+addEventListener("resize", sizeUp);
+
+function select(b) {
+  if (sel) sel.classList.remove("sel"); sel = b; if (b) b.classList.add("sel");
+  $("beds").classList.toggle("pick", !!b);
+}
+function hintBed(k, ms) {
+  const d = $("beds").querySelector('.bed[data-k="' + k + '"]:not(.full)'); if (!d) return;
+  d.classList.add("kit-hint"); clearTimeout(d._h); d._h = setTimeout(() => d.classList.remove("kit-hint"), ms);
+}
+
+function newRound() {
+  const s = makeSet(); gen++; busy = false; asleep = 0; misses = 0; sel = null;
+  cur = { items: s.items, pat: s.pat };
+  document.body.classList.remove("night"); $("next").hidden = true;
+  document.querySelectorAll(".kit-float").forEach((e) => e.remove());
+  const bears = $("bears"), beds = $("beds"); bears.innerHTML = ""; beds.innerHTML = ""; beds.classList.remove("pick");
+  KIT.shuffle(cur.items.slice()).forEach((o) => {
+    const d = KIT.el("div", "bed", bedSVG(o, o) + '<div class="zz">' + ZZ + "</div>");
+    d.dataset.k = key(o); d.setAttribute("role", "button"); d.tabIndex = 0;
+    d.setAttribute("aria-label", desc(o, true) + " takarós ágy");
+    d.addEventListener("click", () => tapBed(d, o));
+    d.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tapBed(d, o); } });
+    beds.appendChild(d);
+  });
+  KIT.shuffle(cur.items.slice()).forEach((o, i) => {
+    const b = KIT.el("div", "bear", bearSVG(o));
+    b.dataset.k = key(o); b.setAttribute("role", "button"); b.tabIndex = 0;
+    b.setAttribute("aria-label", desc(o, true) + " pizsamás maci");
+    b.style.setProperty("--d", (-i * 0.7) + "s"); b.style.setProperty("--b", (i * 1.3) + "s");
+    bears.appendChild(b);
+    KIT.drag(b, {
+      snap: 40,
+      targets: () => [...beds.querySelectorAll(".bed:not(.full)")],
+      accept: (t) => t.dataset.k === b.dataset.k,
+      onPick: () => { KIT.sfx.pick(); if (sel && sel !== b) select(null); KIT.say(desc(o, cur.pat) + " pizsama"); },
+      onTap: () => {
+        if (sel === b) { select(null); KIT.sfx.back(); return; }
+        select(b); KIT.squish(b.querySelector("svg"));
+        if (KIT.age() !== "nagy" && misses >= 1) hintBed(b.dataset.k, 2600);
+      },
+      onDrop: (t) => { select(null); toBed(b, t, o); },
+      onMiss: (t) => { if (t) wrong(b, t, o); else KIT.sfx.back(); },
+    });
+    b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (sel === b) select(null); else { select(b); KIT.say(desc(o, cur.pat) + " pizsama"); } } });
+  });
+  sizeUp();
+}
+
+function tapBed(d, bo) {
+  if (busy) return;
+  if (d.classList.contains("full")) { KIT.squish(d); KIT.note(KIT.PENTA[2], 0, 0.8, 0.08); return; }
+  if (!sel) { KIT.squish(d); KIT.sfx.tap(); KIT.say(desc(bo, cur.pat) + " ágy"); return; }
+  const b = sel, o = cur.items.find((x) => key(x) === b.dataset.k);
+  if (d.dataset.k !== b.dataset.k) { wrong(b, d, o); return; }
+  // koppintós mód: a maci átsétál az ágyhoz
+  select(null); busy = true; b.dataset.lock = "1";
+  const r1 = b.getBoundingClientRect(), r2 = d.getBoundingClientRect(), g = gen;
+  b.style.transition = KIT.reduced ? "none" : "transform .5s cubic-bezier(.3,1.2,.5,1)";
+  b.style.transform = "translate(" + (r2.left + r2.width / 2 - r1.left - r1.width / 2) + "px," + (r2.top + r2.height * 0.35 - r1.top - r1.height / 2) + "px) scale(.8)";
+  b.style.zIndex = "40";
+  setTimeout(() => { if (g !== gen) return; busy = false; b.style.transition = "none"; b.style.transform = ""; b.style.zIndex = ""; toBed(b, d, o); }, KIT.reduced ? 0 : 520);
+}
+
+// nem az ő ágya: fejrázás, kérdő hang, rávezető mondat, kicsiknél azonnal felragyog a jó ágy
+function wrong(b, d, o) {
+  misses++; KIT.sfx.hmm();
+  b.classList.remove("no"); void b.offsetWidth; b.classList.add("no");
+  d.classList.remove("no"); void d.offsetWidth; d.classList.add("no");
+  clearTimeout(b._n); b._n = setTimeout(() => { b.classList.remove("no"); d.classList.remove("no"); }, 700);
+  const bo = cur.items.find((x) => key(x) === d.dataset.k);
+  KIT.say(diffSay(o, bo));
+  if (KIT.age() !== "nagy" || misses >= 2) hintBed(b.dataset.k, 2800);
+}
+
+const LULL = [[5, 4, 2], [4, 2, 0], [6, 5, 3], [3, 2, 0], [5, 3, 1]];
+function toBed(b, d, o) {
+  if (d.classList.contains("full")) return;
+  b.dataset.lock = "1"; b.classList.add("gone"); b.classList.remove("sel", "kit-hint");
+  d.classList.remove("kit-hint", "no"); d.classList.add("full"); d.setAttribute("aria-label", desc(o, true) + " takarós ágy, benne alszik a maci");
+  const g = gen, i = asleep++;
+  LULL[i % LULL.length].forEach((k, j) => KIT.note(KIT.PENTA[k], j * 0.34, 1.2, 0.11));
+  KIT.say(KIT.pick(["Igen! ", "Ügyes! ", "Pont jó! "]) + (cur.pat && o.p !== "sima" ? desc(o, true) + " takaró, " + desc(o, true) + " pizsama." : COLORS[o.c].n + " takaró, " + COLORS[o.c].n + " pizsama."));
+  const r = d.getBoundingClientRect();
+  KIT.celebrate(r.left + r.width / 2, r.top, ["csillag", "sziv"]);
+  setTimeout(() => { if (g === gen) d.classList.add("yawn"); }, 700);
+  setTimeout(() => { if (g === gen) { d.classList.remove("yawn"); d.classList.add("sleep"); } }, 1900);
+  if (asleep === cur.items.length) finish();
+}
+
+function finish() {
+  const g = gen;
+  setTimeout(() => {
+    if (g !== gen) return;
+    document.body.classList.add("night"); KIT.sfx.win(); KIT.say("Jó éjt, macik!");
+    KIT.celebrate(innerWidth / 2, innerHeight * 0.45, ["csillag", "hold", "sziv_sarga", "csillag"]);
+  }, 2400);
+  setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 3800);
+}
+
+// tétlenségnél: egy ébren lévő maci integet, kicsiknél az ágya is felragyog
+KIT.onIdle(() => {
+  if (!cur || busy || !$("start").hidden || !$("next").hidden) return;
+  const b = sel || $("bears").querySelector(".bear:not(.gone)"); if (!b) return;
+  const o = cur.items.find((x) => key(x) === b.dataset.k);
+  KIT.wiggle(b.querySelector("svg"));
+  KIT.say("Melyik ágyba bújik a " + desc(o, cur.pat) + " pizsamás maci?");
+  if (KIT.age() !== "nagy") hintBed(b.dataset.k, 3000);
+}, 11000);
+
+$("next").addEventListener("click", () => { round++; newRound(); KIT.say("Itt az újabb álmos macik!"); });
+$("play").addEventListener("click", () => {
+  $("start").hidden = true; round = 0; newRound();
+  KIT.say(KIT.age() === "nagy" ? "Lefekvés ideje! Vidd mindegyik macit az ugyanolyan takarós ágyba! Figyeld a mintát is!" : "Lefekvés ideje! Vidd a macit az ugyanolyan színű ágyba!");
+});
+// háttér: ablak, lámpa, falmatrica-csillagok
+$("win").innerHTML = WIN; $("lamp").innerHTML = LAMP;
+for (let i = 0; i < 8; i++) { const s = KIT.el("div", "wstar", WSTAR); s.setAttribute("aria-hidden", "true"); s.style.setProperty("--d", (i * 0.37) + "s"); $("room").insertBefore(s, $("beds")); }
+// kezdőkép: piros pizsamás maci, nyíl, piros ágy
+(function demo() {
+  const o = { c: "piros", p: "pottyos" };
+  $("demo").innerHTML = bearSVG(o) + '<svg class="arr" viewBox="0 0 40 30"><path d="M4 15H30M22 6l10 9-10 9" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>' + '<div style="height:80%;align-self:flex-end">' + bedSVG(o, null) + "</div>";
+})();
+sizeUp();
+KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>

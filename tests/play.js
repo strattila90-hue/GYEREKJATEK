@@ -208,4 +208,6 @@ module.exports = async function play(browser, report) {
     await p.waitForTimeout(4500); if (await p.evaluate(() => !!tn)) log.push('a tornádó nem oszlik fel');
     R('Feed&Seed: 3× minden faj, kerítés, vihar, tornádó feloszlása', log.length === 0, log.join('; '), p); await p.context().close();
   }
+  // Az öt új játék (Álmos macik, Rendrakás, Gyűrűpiramis, Kirakó, Kütyütábla): saját végigjátszásuk a tests/uj/ mappában, 4 kijelzőméreten
+  for (const g of ['macik', 'rendrakas', 'piramis', 'kirako', 'kutyutabla']) await require('./uj/' + g)(browser, R, { BASE, phone, center, drag });
 };

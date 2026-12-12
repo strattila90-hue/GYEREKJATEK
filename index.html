@@ -82,6 +82,10 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .art-tukor span.r { transform: scaleY(-1); opacity: .5; filter: saturate(.75) blur(.5px); align-items: flex-end; }
 .art-par .pc { display: grid; place-items: center; width: 20%; aspect-ratio: 5 / 6; border-radius: 14px; border: 3px solid var(--ink); background: var(--card); font-size: .75em; }
 .art-par .pc.b { background: #b9cfae; }
+/* saját rajzolású csempeképek (csempek.js); a menüben állóképek: nincs figyelemelvonó mozgás */
+.tile .art.cs { display: block; padding: 0; gap: 0; background: #f3e9d6; overflow: hidden; }
+.tile .art.cs svg { display: block; width: 100%; height: 100%; }
+.tile .art.cs * { animation: none !important; }
 .tile .body { padding: 16px 20px 20px; display: flex; align-items: center; gap: 14px; }
 .tile h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 1.9rem; line-height: 1; }
 .tile p { margin: 4px 0 0; font-size: .95rem; line-height: 1.4; color: #6b5a4a; }
@@ -95,6 +99,10 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .age { background: #f3e2bb; }
 .t-brekike .age, .t-kigyo .age, .t-par .age { background: #d9e8cf; }
 .t-tukor .age { background: #d6e6f1; }
+.t-macik .age { background: #ddd6ef; }
+.t-rendrakas .age, .t-kirako .age { background: #f6dfc4; }
+.t-piramis .age { background: #d9e8cf; }
+.t-kutyu .age { background: #f3e2bb; }
 .art-cica { background: repeating-linear-gradient(90deg, #f8df93 0 22px, #f4d47c 22px 44px); align-items: flex-end; padding-top: 4%; box-sizing: border-box; }
 .art-cica svg { height: 86%; width: auto; }
 .art-cica .q { font-weight: 900; color: #d98a6c; align-self: center; font-size: .9em; }
@@ -156,8 +164,63 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
   </header>
 
   <section class="games" aria-label="Játékok">
+    <a class="tile t-macik" href="macik/">
+      <div class="art cs" data-cs="macik" aria-hidden="true"></div>
+      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Álmos macik</h2>
+          <p>Vidd a pizsamás macit az ugyanolyan színű ágyba, és kapcsold le a lámpát!</p>
+        </div>
+        <span class="age">2–5 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-rendrakas" href="rendrakas/">
+      <div class="art cs" data-cs="rendrakas" aria-hidden="true"></div>
+      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Rendrakás</h2>
+          <p>Gyümölcs a kosárba, játék a ládába, ruha a fiókba. Mi hová való?</p>
+        </div>
+        <span class="age">3–7 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-piramis" href="piramis/">
+      <div class="art cs" data-cs="piramis" aria-hidden="true"></div>
+      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Gyűrűpiramis</h2>
+          <p>Fűzd fel a gyűrűket a legnagyobbtól a legkisebbig!</p>
+        </div>
+        <span class="age">2–6 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-kirako" href="kirako/">
+      <div class="art cs" data-cs="kirako" aria-hidden="true"></div>
+      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Kirakó</h2>
+          <p>Rakd össze a vidám képeket: tanya, tengerpart, erdő, űr, vonat, kert.</p>
+        </div>
+        <span class="age">3–7 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-kutyu" href="kutyutabla/">
+      <div class="art cs" data-cs="kutyutabla" aria-hidden="true"></div>
+      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Kütyütábla</h2>
+          <p>Kapcsolók, csengő, tekerő, cipzár és kis ajtók. Mit csinál ez?</p>
+        </div>
+        <span class="age">1–4 év<small>&nbsp;</small></span>
+      </div>
+    </a>
     <a class="tile t-cica" href="cica/">
-      <div class="art art-cica" aria-hidden="true"><svg viewBox="0 0 200 300"><path d="M126 226C170 236 186 186 166 160" fill="none" stroke="#4a3b2f" stroke-width="20" stroke-linecap="round"/><path d="M126 226C170 236 186 186 166 160" fill="none" stroke="#a6a9b0" stroke-width="13" stroke-linecap="round"/><path d="M126 226C170 236 186 186 166 160" fill="none" stroke="#6c6f78" stroke-width="13" stroke-dasharray="6 11"/><rect x="76" y="226" width="20" height="48" rx="8" fill="#a6a9b0" stroke="#4a3b2f" stroke-width="3.5"/><rect x="104" y="226" width="20" height="48" rx="8" fill="#a6a9b0" stroke="#4a3b2f" stroke-width="3.5"/><path d="M66 160Q62 140 82 134L118 134Q138 140 134 160L140 234Q100 246 60 234Z" fill="#a6a9b0" stroke="#4a3b2f" stroke-width="3.5"/><path d="M62 172h20M118 172h20M60 212h20M120 212h20" stroke="#6c6f78" stroke-width="7" stroke-linecap="round"/><ellipse cx="100" cy="194" rx="20" ry="27" fill="#dcdee3"/><path d="M54 70L56 22L92 42Z" fill="#a6a9b0" stroke="#4a3b2f" stroke-width="3.5" stroke-linejoin="round"/><path d="M146 70L144 22L108 42Z" fill="#a6a9b0" stroke="#4a3b2f" stroke-width="3.5" stroke-linejoin="round"/><circle cx="100" cy="88" r="53" fill="#a6a9b0" stroke="#4a3b2f" stroke-width="3.5"/><path d="M78 136Q100 150 122 136" fill="none" stroke="#e0574f" stroke-width="8" stroke-linecap="round"/><ellipse cx="100" cy="98" rx="37" ry="34" fill="#f3cba8" stroke="#4a3b2f" stroke-width="3"/><path d="M64 92Q66 62 100 64Q134 62 136 92Q124 78 110 82Q100 72 88 80Q76 76 64 92Z" fill="#d9553f" stroke="#4a3b2f" stroke-width="2.5"/><circle cx="86" cy="100" r="9" fill="#fff" stroke="#4a3b2f" stroke-width="2.5"/><circle cx="114" cy="100" r="9" fill="#fff" stroke="#4a3b2f" stroke-width="2.5"/><circle cx="87" cy="101" r="5" fill="#4a3b2f"/><circle cx="115" cy="101" r="5" fill="#4a3b2f"/><path d="M96 108h8l-4 5z" fill="#4a3b2f"/><path d="M92 118q4 5 8 0q4 5 8 0" fill="none" stroke="#4a3b2f" stroke-width="2.5" stroke-linecap="round"/></svg><span class="q">?</span><svg viewBox="0 0 120 114" style="height:52%"><path d="M18 44L24 4L54 26Z" fill="#a6a9b0" stroke="#4a3b2f" stroke-width="3.5" stroke-linejoin="round"/><path d="M102 44L96 4L66 26Z" fill="#a6a9b0" stroke="#4a3b2f" stroke-width="3.5" stroke-linejoin="round"/><path d="M28 90Q60 112 92 90" fill="none" stroke="#e0574f" stroke-width="8" stroke-linecap="round"/><ellipse cx="60" cy="58" rx="46" ry="38" fill="#a6a9b0" stroke="#4a3b2f" stroke-width="3.5"/><path d="M47 25q3 9 0 16M60 22v19M73 25q-3 9 0 16" stroke="#6c6f78" stroke-width="5.5" stroke-linecap="round" fill="none"/><ellipse cx="60" cy="76" rx="17" ry="12" fill="#dcdee3"/><path d="M33 58q8-9 16 0M71 58q8-9 16 0" fill="none" stroke="#4a3b2f" stroke-width="4" stroke-linecap="round"/><path d="M55 70h10l-5 6z" fill="#e48a8a"/></svg></div>
+      <div class="art cs" data-cs="cica" aria-hidden="true"></div>
       <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
@@ -168,8 +231,8 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-hernyo" href="hernyo/">
-      <div class="art art-hernyo" aria-hidden="true"><span><x-rz data-rz="hernyo"></x-rz></span><span style="font-size:.5em"><x-rz data-rz="nyil"></x-rz></span><span class="fl"><x-rz data-rz="pillango"></x-rz></span><span class="fl" style="font-size:.45em"><x-rz data-rz="virag"></x-rz></span></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="hernyo" aria-hidden="true"></div>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Hernyókert</h2>
@@ -179,8 +242,8 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-feed" href="feed-seed/">
-      <div class="art art-feed" aria-hidden="true"><span><x-rz data-rz="csemete"></x-rz></span><span style="font-size:.75em"><x-rz data-rz="csepp"></x-rz></span><span><x-rz data-rz="fa"></x-rz></span></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="feed-seed" aria-hidden="true"></div>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Feed&amp;Seed</h2>
@@ -190,8 +253,8 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-tukor" href="tukorto/">
-      <div class="art art-tukor" aria-hidden="true"><span><x-rz data-rz="vitorlas"></x-rz><small style="font-size:.6em"><x-rz data-rz="fa"></x-rz></small></span><span class="r"><x-rz data-rz="vitorlas"></x-rz><small style="font-size:.6em"><x-rz data-rz="fa"></x-rz></small></span></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="tukorto" aria-hidden="true"></div>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Tükörtó</h2>
@@ -201,8 +264,8 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-arnyek" href="arnyek/">
-      <div class="art art-arnyek" aria-hidden="true"><span class="shade"><x-rz data-rz="zsiraf"></x-rz></span><span><x-rz data-rz="zsiraf"></x-rz></span><span class="shade"><x-rz data-rz="teknos"></x-rz></span></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="arnyek" aria-hidden="true"></div>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Árnyékkereső</h2>
@@ -212,8 +275,8 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-szamolo" href="szamolo/">
-      <div class="art art-szamolo" aria-hidden="true"><span><x-rz data-rz="mokus"></x-rz></span><span style="font-size:.7em"><x-rz data-rz="makk"></x-rz><x-rz data-rz="makk"></x-rz><x-rz data-rz="makk"></x-rz></span></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="szamolo" aria-hidden="true"></div>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Számoló Mókus</h2>
@@ -223,8 +286,8 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-minta" href="minta/">
-      <div class="art art-minta" aria-hidden="true"><span class="bead" style="background:#d98a6c"></span><span class="bead" style="background:#7fa7c9"></span><span class="bead" style="background:#d98a6c"></span><span class="bead" style="background:#7fa7c9"></span><span class="bead q"></span></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="minta" aria-hidden="true"></div>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Mintasor</h2>
@@ -234,8 +297,8 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-par" href="parkereso/">
-      <div class="art art-par" aria-hidden="true"><span class="pc"><x-rz data-rz="roka"></x-rz></span><span class="pc b"></span><span class="pc b"></span><span class="pc"><x-rz data-rz="roka"></x-rz></span></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="parkereso" aria-hidden="true"></div>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Párkereső</h2>
@@ -245,7 +308,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-brekike" href="brekike/">
-      <canvas id="cvBrekike" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="brekike" aria-hidden="true"></div><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Brekike</h2>
@@ -255,7 +318,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-ejt" href="jo-ejt/">
-      <img class="thumb" src="jo-ejt/img/csempe.jpg" alt="" loading="lazy"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="jo-ejt" aria-hidden="true"></div><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Jó éjt, állatok!</h2>
@@ -265,7 +328,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-konyha" href="konyha/">
-      <canvas id="cvKonyha" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="konyha" aria-hidden="true"></div><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Főzőcske</h2>
@@ -275,7 +338,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-kigyo" href="kigyo/">
-      <canvas id="cvKigyo" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="kigyo" aria-hidden="true"></div><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Tekergő</h2>
@@ -285,7 +348,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-dal" href="dalos-kert/">
-      <canvas id="cvDal" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="dalos-kert" aria-hidden="true"></div><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Dalos Kert</h2>
@@ -295,7 +358,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-beka" href="ugri-beka/">
-      <canvas id="cvBeka" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="ugri-beka" aria-hidden="true"></div><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Ugri Béka</h2>
@@ -305,7 +368,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-baba" href="grimasz-baba/">
-      <canvas id="cvBaba" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="grimasz-baba" aria-hidden="true"></div><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Grimasz Baba</h2>
@@ -315,7 +378,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
       </div>
     </a>
     <a class="tile t-forma" href="szin-forma/">
-      <canvas id="cvForma" aria-hidden="true"></canvas><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="art cs" data-cs="szin-forma" aria-hidden="true"></div><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Színes formák</h2>
@@ -373,6 +436,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
 </main>
 
 <script src="rajz.js"></script>
+<script src="csempek.js"></script>
 <script>
 (() => {
   const URL_ = "https://strattila90-hue.github.io/GYEREKJATEK/";
@@ -443,186 +507,8 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
   addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; $("install").hidden = false; });
   $("install").addEventListener("click", async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch {} deferred = null; $("install").hidden = true; });
 
-  // Csempe-illusztrációk
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function setup(cv) {
-    const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
-    cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
-    const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); return [c, r.width, r.height];
-  }
-  function beka(t) {
-    const [c, w, h] = setup($("cvBeka"));
-    c.fillStyle = "#a9d3e3"; c.fillRect(0, 0, w, h);
-    c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 3;
-    for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(w * (0.15 + i * 0.2), h * (0.2 + (i % 2) * 0.55), 22, 6, 0, 0, Math.PI * 2); c.stroke(); }
-    const pads = [[0.22, 0.72], [0.78, 0.68]];
-    for (const [px, py] of pads) {
-      c.fillStyle = "#6cc24a"; c.strokeStyle = "#1d3a2a"; c.lineWidth = 4;
-      c.beginPath(); c.ellipse(w * px, h * py, w * 0.15, h * 0.12, 0, 0.25, Math.PI * 2 - 0.25); c.lineTo(w * px, h * py); c.closePath(); c.fill(); c.stroke();
-    }
-    const k = (Math.sin(t / 700) + 1) / 2, x = w * (0.22 + 0.56 * k), y = h * 0.62 - Math.sin(k * Math.PI) * h * 0.35;
-    const s = Math.min(w, h) * 0.13;
-    c.save(); c.translate(x, y);
-    c.fillStyle = "#86dc5c"; c.strokeStyle = "#1d3a2a"; c.lineWidth = 4;
-    c.beginPath(); c.ellipse(0, 0, s * 1.2, s * 0.9, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-    for (const sx of [-1, 1]) {
-      c.fillStyle = "#86dc5c"; c.beginPath(); c.arc(sx * s * 0.55, -s * 0.75, s * 0.42, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.fillStyle = "#fff"; c.beginPath(); c.arc(sx * s * 0.55, -s * 0.78, s * 0.26, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#1d3a2a"; c.beginPath(); c.arc(sx * s * 0.55, -s * 0.75, s * 0.13, 0, Math.PI * 2); c.fill();
-    }
-    c.beginPath(); c.arc(0, s * 0.05, s * 0.55, 0.2, Math.PI - 0.2); c.stroke();
-    c.restore();
-  }
-  function baba(t) {
-    const [c, w, h] = setup($("cvBaba"));
-    const INK = "#0b0b0c", Y = "#ffd21f", RED = "#e8202a";
-    c.fillStyle = "#9fb6d9"; c.fillRect(0, 0, w, h);
-    const R = h * 0.3, cx = w / 2, cy = h * 0.42 + Math.sin(t / 500) * 3;
-    c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = INK;
-    // csíkos rugdalózó
-    c.save(); c.translate(cx, cy);
-    c.beginPath(); c.moveTo(-R * 0.38, R * 0.86); c.bezierCurveTo(-R * 0.95, R * 0.95, -R * 1.08, R * 1.6, -R * 1.12, R * 3); c.lineTo(R * 1.12, R * 3);
-    c.bezierCurveTo(R * 1.08, R * 1.6, R * 0.95, R * 0.95, R * 0.38, R * 0.86); c.closePath(); c.fillStyle = Y; c.fill();
-    c.save(); c.clip(); c.fillStyle = RED; for (let y = R * 1.18; y < R * 3; y += R * 0.42) c.fillRect(-R * 1.3, y, R * 2.6, R * 0.2); c.restore();
-    c.lineWidth = R * 0.06; c.stroke();
-    // integető kar és kéz
-    const a = 0.2 + Math.sin(t / 220) * 0.45, hx = R * 1.15, hy = -R * 0.05, sx = R * 0.6, sy = R * 1.12;
-    const wx = hx - Math.sin(a) * R * 0.26, wy = hy + Math.cos(a) * R * 0.26;
-    c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo((sx + wx) / 2 + R * 0.32, Math.max(sy, wy) + R * 0.08, wx, wy);
-    c.lineWidth = R * 0.28; c.strokeStyle = INK; c.stroke(); c.lineWidth = R * 0.19; c.strokeStyle = Y; c.stroke();
-    c.save(); c.translate(hx, hy); c.rotate(a);
-    const sz = R * 0.5, pw = sz * 0.42, ph = sz * 0.4;
-    const hand = (g) => { c.beginPath(); c.ellipse(0, 0, pw + g, ph + g, 0, 0, Math.PI * 2); c.fill();
-      for (let f = 0; f < 4; f++) { c.save(); c.translate(-pw * 0.62 + f * pw * 0.41, -ph * 0.5); c.rotate((f - 1.5) * 0.3); c.beginPath(); c.ellipse(0, -sz * 0.2, sz * 0.07 + g, sz * 0.2 + g, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
-      c.save(); c.translate(-pw * 0.8, ph * 0.1); c.rotate(-1.3); c.beginPath(); c.ellipse(0, -sz * 0.13, sz * 0.08 + g, sz * 0.18 + g, 0, 0, Math.PI * 2); c.fill(); c.restore(); };
-    c.fillStyle = INK; hand(sz * 0.05); c.fillStyle = Y; hand(0); c.restore();
-    // fej, fülek, hajtincs
-    c.lineWidth = R * 0.05;
-    for (const s of [-1, 1]) { c.beginPath(); c.arc(s * R * 0.97, R * 0.04, R * 0.21, 0, Math.PI * 2); c.fillStyle = Y; c.fill(); c.stroke(); }
-    c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.lineWidth = R * 0.07; c.beginPath(); c.moveTo(-R * 0.04, -R * 0.97); c.bezierCurveTo(-R * 0.1, -R * 1.27, R * 0.27, -R * 1.32, R * 0.21, -R * 1.1); c.bezierCurveTo(R * 0.17, -R * 0.98, R * 0.03, -R * 1.05, R * 0.09, -R * 1.16); c.stroke();
-    // arc
-    const blink = (t % 3200) < 140;
-    for (const s of [-1, 1]) {
-      if (blink) { c.lineWidth = R * 0.07; c.beginPath(); c.moveTo(s * R * 0.36 - R * 0.14, -R * 0.15); c.lineTo(s * R * 0.36 + R * 0.14, -R * 0.15); c.stroke(); }
-      else { c.fillStyle = INK; c.beginPath(); c.ellipse(s * R * 0.36, -R * 0.16, R * 0.14, R * 0.19, 0, 0, Math.PI * 2); c.fill();
-        c.fillStyle = Y; c.beginPath(); c.arc(s * R * 0.36 + R * 0.05, -R * 0.22, R * 0.05, 0, Math.PI * 2); c.fill(); }
-      c.fillStyle = "#f07a3a"; c.beginPath(); c.arc(s * R * 0.64, R * 0.22, R * 0.12, 0, Math.PI * 2); c.fill();
-    }
-    c.lineWidth = R * 0.045; c.beginPath(); c.arc(0, R * 0.1, R * 0.07, Math.PI * 0.15, Math.PI * 0.85); c.stroke();
-    c.fillStyle = INK; c.beginPath(); c.moveTo(-R * 0.5, R * 0.3); c.quadraticCurveTo(0, R * 0.36, R * 0.5, R * 0.3); c.quadraticCurveTo(0, R * 0.9, -R * 0.5, R * 0.3); c.fill();
-    c.fillStyle = RED; c.beginPath(); c.ellipse(0, R * 0.56, R * 0.18, R * 0.08, 0, 0, Math.PI * 2); c.fill();
-    c.restore();
-  }
-  function forma(t) {
-    const [c, w, h] = setup($("cvForma")), INK = "#2b2118";
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#fff3d6"); g.addColorStop(1, "#ffe2a4"); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.fillStyle = "#e9c283"; c.strokeStyle = INK; c.lineWidth = 4; const bx = w * 0.08, by = h * 0.14, bw = w * 0.84, bh = h * 0.42;
-    c.beginPath(); c.roundRect ? c.roundRect(bx, by, bw, bh, 18) : c.rect(bx, by, bw, bh); c.fill(); c.stroke();
-    const shp = (id, x, y, s) => { c.beginPath();
-      if (id === 0) c.arc(x, y, s, 0, Math.PI * 2);
-      else if (id === 1) { for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.5 : s * 1.1; c.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); } c.closePath(); }
-      else { c.moveTo(x, y - s * 1.05); c.lineTo(x + s * 1.05, y + s * 0.8); c.lineTo(x - s * 1.05, y + s * 0.8); c.closePath(); } };
-    const S = Math.min(w, h) * 0.1, cols = ["#ef3b3b", "#ffcf26", "#2f7be8"];
-    for (let i = 0; i < 3; i++) { shp(i, bx + bw * (0.2 + i * 0.3), by + bh * 0.5, S * 1.05); c.fillStyle = "#4a2e12"; c.fill(); c.stroke(); }
-    const k = (t / 1400) % 1, e = k < 0.5 ? k * 2 : 1;
-    for (let i = 0; i < 3; i++) {
-      const hx = bx + bw * (0.2 + i * 0.3), hy = by + bh * 0.5, px = bx + bw * (0.8 - i * 0.3), py = h * 0.78;
-      const moving = i === Math.floor(t / 1400) % 3, x = moving ? px + (hx - px) * e : px, y = moving ? py + (hy - py) * e - Math.sin(e * Math.PI) * h * 0.12 : py;
-      shp(i, x, y, S); c.fillStyle = cols[i]; c.fill(); c.lineWidth = 3.5; c.stroke();
-      c.fillStyle = INK; c.beginPath(); c.arc(x - S * 0.28, y - S * 0.05 + (i === 2 ? S * 0.2 : 0), S * 0.12, 0, Math.PI * 2); c.arc(x + S * 0.28, y - S * 0.05 + (i === 2 ? S * 0.2 : 0), S * 0.12, 0, Math.PI * 2); c.fill();
-    }
-  }
-  function brekike(t) {
-    const [c, w, h] = setup($("cvBrekike")), INK = "#24331f";
-    c.fillStyle = "#cdf2ab"; c.fillRect(0, 0, w, h); c.fillStyle = "#d9a066"; c.fillRect(0, h * 0.72, w, h * 0.28);
-    c.lineJoin = "round"; c.lineCap = "round"; c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(0, h * 0.72); c.lineTo(w, h * 0.72); c.stroke();
-    // gömb akvárium ebihallal
-    const bx = w * 0.27, by = h * 0.5, R = Math.min(w, h) * 0.3;
-    c.save(); c.beginPath(); c.arc(bx, by, R, 0, Math.PI * 2); c.clip();
-    c.fillStyle = "#6cc6ea"; c.fillRect(bx - R, by - R * 0.45, R * 2, R * 2);
-    const tx = bx + Math.sin(t / 900) * R * 0.3, ty = by + R * 0.15, dir = Math.cos(t / 900) > 0 ? -1 : 1, s = R * 0.3;
-    c.save(); c.translate(tx, ty); c.scale(dir, 1);
-    c.fillStyle = "#9fb08a"; c.beginPath(); c.moveTo(s * 0.5, -s * 0.4);
-    for (let i = 0; i <= 10; i++) { const u = i / 10; c.lineTo(s * 0.5 + u * s * 1.4, Math.sin(t / 110 - u * 4) * u * s * 0.2 - (1 - u) * s * 0.4); }
-    for (let i = 10; i >= 0; i--) { const u = i / 10; c.lineTo(s * 0.5 + u * s * 1.4, Math.sin(t / 110 - u * 4) * u * s * 0.2 + (1 - u) * s * 0.4); }
-    c.closePath(); c.fill(); c.lineWidth = 2.5; c.stroke();
-    c.fillStyle = "#55673a"; c.beginPath(); c.ellipse(0, 0, s * 0.62, s * 0.54, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-    for (const sx of [-1, 1]) { c.fillStyle = "#fff"; c.beginPath(); c.arc(sx * s * 0.26, -s * 0.18, s * 0.17, 0, Math.PI * 2); c.fill(); c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(sx * s * 0.26, -s * 0.16, s * 0.08, 0, Math.PI * 2); c.fill(); }
-    c.restore(); c.restore();
-    c.lineWidth = 4; c.beginPath(); c.arc(bx, by, R, 0, Math.PI * 2); c.stroke();
-    c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 5; c.beginPath(); c.arc(bx, by, R * 0.82, Math.PI * 1.1, Math.PI * 1.35); c.stroke(); c.strokeStyle = INK;
-    // béka koronával a levélen
-    const fx = w * 0.68, fs = Math.min(w, h) * 0.2, fy = h * 0.66 - Math.abs(Math.sin(t / 500)) * h * 0.05;
-    c.fillStyle = "#6cc24a"; c.lineWidth = 3.5; c.beginPath(); c.ellipse(fx, h * 0.8, fs * 1.4, fs * 0.32, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.save(); c.translate(fx, fy); c.fillStyle = "#7ccf4a";
-    for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * fs * 0.62, fs * 0.45, fs * 0.36, fs * 0.28, sx * 0.5, 0, Math.PI * 2); c.fill(); c.stroke(); }
-    c.beginPath(); c.ellipse(0, fs * 0.25, fs * 0.66, fs * 0.6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.beginPath(); c.ellipse(0, -fs * 0.18, fs * 0.78, fs * 0.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.fillStyle = "#eaf7bf"; c.beginPath(); c.ellipse(0, fs * 0.38, fs * 0.4, fs * 0.36, 0, 0, Math.PI * 2); c.fill();
-    for (const sx of [-1, 1]) { c.fillStyle = "#7ccf4a"; c.beginPath(); c.arc(sx * fs * 0.38, -fs * 0.58, fs * 0.27, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.fillStyle = "#fff"; c.beginPath(); c.arc(sx * fs * 0.38, -fs * 0.58, fs * 0.18, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.fillStyle = INK; c.beginPath(); c.arc(sx * fs * 0.38, -fs * 0.56, fs * 0.09, 0, Math.PI * 2); c.fill(); }
-    c.lineWidth = 3; c.beginPath(); c.moveTo(-fs * 0.42, -fs * 0.1); c.quadraticCurveTo(0, fs * 0.15, fs * 0.42, -fs * 0.1); c.stroke();
-    c.fillStyle = "#ffcf26"; c.lineWidth = 3; c.beginPath(); const k = fs * 0.36, ky = -fs * 0.86;
-    c.moveTo(-k, ky); c.lineTo(-k * 1.1, ky - k * 0.8); c.lineTo(-k * 0.5, ky - k * 0.35); c.lineTo(0, ky - k); c.lineTo(k * 0.5, ky - k * 0.35); c.lineTo(k * 1.1, ky - k * 0.8); c.lineTo(k, ky); c.closePath(); c.fill(); c.stroke();
-    c.restore();
-  }
-  function kigyo(t) {
-    const [c, w, h] = setup($("cvKigyo")), INK = "#24331f";
-    c.fillStyle = "#bdf08f"; c.fillRect(0, 0, w, h);
-    c.fillStyle = "#d8f7b6"; for (let y = 10; y < h; y += 28) for (let x = ((y / 28) % 2) * 14; x < w; x += 28) { c.beginPath(); c.arc(x, y, 3, 0, Math.PI * 2); c.fill(); }
-    const cols = ["#e8363a", "#ff9a1f", "#ffd23a", "#8bd14a", "#4a6fe0", "#9a5ad8", "#ff5fa0"], s = Math.min(w, h) * 0.06, n = 14;
-    const P = (i) => ({ x: w * 0.1 + i * s * 1.25, y: h * 0.58 + Math.sin(t / 260 - i * 0.55) * h * 0.12 });
-    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) { const p = P(i); c.beginPath(); c.arc(p.x, p.y, pass ? s : s + 3, 0, Math.PI * 2); c.fillStyle = pass ? (i > n - 3 ? "#7ccf4a" : cols[Math.floor(i / 3) % cols.length]) : INK; c.fill(); }
-    const hd = P(n), r = s * 1.8; c.beginPath(); c.ellipse(hd.x, hd.y, r * 1.1, r * 0.9, 0, 0, Math.PI * 2); c.fillStyle = "#86dc5c"; c.fill(); c.lineWidth = 3.5; c.strokeStyle = INK; c.stroke();
-    for (const sy of [-1, 1]) { c.beginPath(); c.arc(hd.x + r * 0.2, hd.y + sy * r * 0.45, r * 0.32, 0, Math.PI * 2); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 2.5; c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(hd.x + r * 0.32, hd.y + sy * r * 0.45, r * 0.15, 0, Math.PI * 2); c.fill(); }
-    c.beginPath(); c.arc(hd.x + r * 0.5, hd.y, r * 0.38, -0.7, 0.7); c.lineWidth = 2.5; c.stroke();
-    // alma
-    const ax = w * 0.86, ay = h * 0.3 + Math.sin(t / 400) * 4, ar = s * 1.6;
-    c.beginPath(); c.arc(ax, ay, ar, 0, Math.PI * 2); c.fillStyle = "#e8363a"; c.fill(); c.lineWidth = 3; c.stroke();
-    c.fillStyle = "rgba(255,255,255,.6)"; c.beginPath(); c.ellipse(ax - ar * 0.35, ay - ar * 0.3, ar * 0.15, ar * 0.25, -0.5, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.moveTo(ax, ay - ar); c.lineTo(ax + 3, ay - ar * 1.45); c.strokeStyle = "#6b4a2a"; c.lineWidth = 3; c.stroke(); c.strokeStyle = INK;
-    c.beginPath(); c.ellipse(ax + ar * 0.35, ay - ar * 1.2, ar * 0.35, ar * 0.16, -0.4, 0, Math.PI * 2); c.fillStyle = "#5fbf3a"; c.fill(); c.lineWidth = 2.5; c.stroke();
-  }
-  function dal(t) {
-    const [c, w, h] = setup($("cvDal")), INK = "#22304a";
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#7fd0ff"); g.addColorStop(1, "#d6f1ff"); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.fillStyle = "#86cc5e"; c.fillRect(0, h * 0.84, w, h * 0.16);
-    const cols = ["#9a5ad8", "#e8363a", "#ff9a1f", "#ffd23a", "#7ccf4a", "#3fc1c9", "#4a6fe0", "#ff5fa0"], n = 8, gw = w / (n + 0.5), act = Math.floor(t / 380) % n;
-    for (let i = 0; i < n; i++) {
-      const x = gw * (i + 0.75), b = i === act ? Math.max(0, 1 - ((t % 380) / 380)) : 0, y = h * (0.62 - i * 0.04) - b * 8, r = Math.min(gw * 0.42, h * 0.13);
-      c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(x, h * 0.86); c.lineTo(x, y); c.stroke(); c.strokeStyle = "#5fbf3a"; c.lineWidth = 3; c.stroke();
-      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; c.beginPath(); c.ellipse(x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.7, r * 0.42, r * 0.28, a, 0, Math.PI * 2); c.fillStyle = cols[i]; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); }
-      c.beginPath(); c.arc(x, y, r * 0.5, 0, Math.PI * 2); c.fillStyle = "#fff3b0"; c.fill(); c.stroke();
-      c.fillStyle = INK; if (b > 0) { c.beginPath(); c.ellipse(x, y + r * 0.15, r * 0.14, r * 0.18, 0, 0, Math.PI * 2); c.fill(); } else { c.beginPath(); c.arc(x, y + r * 0.05, r * 0.18, 0.3, Math.PI - 0.3); c.lineWidth = 2; c.stroke(); }
-      if (b > 0) { const ny = y - r * 1.4 - (1 - b) * 20; c.globalAlpha = b; c.fillStyle = cols[i]; c.beginPath(); c.ellipse(x + 6, ny, 6, 4.5, -0.4, 0, Math.PI * 2); c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(x + 11, ny); c.lineTo(x + 11, ny - 16); c.stroke(); c.globalAlpha = 1; }
-    }
-  }
-  function konyha(t) {
-    const [c, w, h] = setup($("cvKonyha")), INK = "#2b2118", cy = h * 0.66;
-    c.fillStyle = "#fff1dc"; c.fillRect(0, 0, w, h); c.fillStyle = "#e9f6ff"; c.fillRect(0, cy - h * 0.25, w, h * 0.25);
-    c.fillStyle = "#f2e6d6"; c.fillRect(0, cy, w, h * 0.06); c.fillStyle = "#c7b8ff"; c.fillRect(0, cy + h * 0.06, w, h); c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(0, cy); c.lineTo(w, cy); c.stroke();
-    // lábas a lángon, gőz
-    const px = w * 0.32, pw = Math.min(w, h) * 0.42, ph = pw * 0.55, py = cy - h * 0.05;
-    for (let k = 0; k < 7; k++) { const x = px - pw * 0.35 + k * pw * 0.12, fl = 1 + Math.sin(t / 70 + k) * 0.3; c.fillStyle = "rgba(70,140,255,.9)"; c.beginPath(); c.moveTo(x - 4, py + 4); c.quadraticCurveTo(x, py - 10 * fl, x + 4, py + 4); c.fill(); }
-    c.fillStyle = "#c9cfd6"; c.beginPath(); c.rect(px - pw / 2, py - ph, pw, ph); c.fill(); c.stroke();
-    c.beginPath(); c.ellipse(px, py - ph, pw / 2, ph * 0.22, 0, 0, Math.PI * 2); c.fillStyle = "#f2c14e"; c.fill(); c.stroke();
-    for (let k = 0; k < 4; k++) { const a = (t / 900 + k / 4) % 1; c.globalAlpha = (1 - a) * 0.7; c.fillStyle = "#fff"; c.beginPath(); c.arc(px + Math.sin(k * 2 + t / 400) * pw * 0.2, py - ph - a * h * 0.4, 6 + a * 14, 0, Math.PI * 2); c.fill(); } c.globalAlpha = 1;
-    // bögre
-    const mx = w * 0.7, mw = Math.min(w, h) * 0.24, my = cy;
-    c.beginPath(); c.arc(mx + mw * 0.45, my - mw * 0.5, mw * 0.25, -1.3, 1.3); c.lineWidth = 6; c.stroke(); c.lineWidth = 3;
-    c.fillStyle = "#ff8fa3"; c.beginPath(); c.rect(mx - mw / 2, my - mw, mw, mw); c.fill(); c.stroke(); c.beginPath(); c.ellipse(mx, my - mw, mw / 2, mw * 0.14, 0, 0, Math.PI * 2); c.fillStyle = "#5b3418"; c.fill(); c.stroke();
-    // csepp a kávégépből
-    const dy = ((t / 6) % (h * 0.25)); c.fillStyle = "#5b3418"; c.beginPath(); c.arc(mx, my - mw - h * 0.3 + dy, 4, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "#9aa3ad"; c.fillRect(mx - mw * 0.5, my - mw - h * 0.34, mw, h * 0.05); c.strokeRect(mx - mw * 0.5, my - mw - h * 0.34, mw, h * 0.05);
-  }
-  // A csempék képei állók: egyszer rajzoljuk ki őket (és átméretezéskor). Nincs folyamatos mozgás a menüben,
-  // ami elvonná a figyelmet (és merítené az akkumulátort).
-  function draw() { brekike(1200); beka(900); baba(400); forma(500); kigyo(600); dal(200); konyha(1000); }
-  requestAnimationFrame(draw);
-  let rz = 0; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(draw, 150); });
-  void reduced;
+  // Csempeképek: saját rajzok a csempek.js-ből
+  document.querySelectorAll("[data-cs]").forEach((e) => { e.innerHTML = (window.CSEMPE && window.CSEMPE[e.dataset.cs]) || ""; });
 })();
 </script>
 <script src="update.js"></script>
