@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Cicajelmez</title>
+<meta name="description" content="Cicajelmez: a gyerek cicának öltözött. Melyik cica ruháját vette fel? Logikai párosítás színnel, mintával és nyakörvvel 2–7 éveseknek, pontozás nélkül.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f7dc8c">
+<style>
+/* Meleg, napsárga szoba: bal oldalt (álló képernyőn fent) a cicának öltözött gyerek és a cicakosár,
+   jobbra (lent) a polc, amelynek rekeszeiből cicák kukucskálnak ki. */
+html body{background:repeating-linear-gradient(90deg,#f8df93 0 46px,#f4d47c 46px 92px)}
+#room{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;
+  padding:calc(env(safe-area-inset-top,0px) + 96px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(14px,env(safe-area-inset-left,0px))}
+#room::after{content:"";position:fixed;left:0;right:0;bottom:0;height:22%;background:linear-gradient(180deg,#eab95e,#e2ab4f);border-top:4px solid rgba(74,59,47,.25);z-index:-1}
+html.land #room{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
+#kidArea,#shelfArea{display:grid;place-items:center;min-width:0;min-height:0}
+#kidArea{flex:0 0 auto}
+#shelfArea{flex:1 1 auto}
+.kidwrap{position:relative;display:flex;align-items:flex-end}
+#kid{display:block;cursor:pointer;touch-action:manipulation;transform-origin:50% 100%}
+#kid .eyes-happy{display:none}
+#kid.happy .eyes-open{display:none}
+#kid.happy .eyes-happy{display:inline}
+#kid .blink{transform-origin:100px 98px;animation:blink 4.5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.basket{position:relative;flex:none;display:grid;place-items:end center}
+.basket svg{display:block;width:100%;height:auto}
+.basket .pal{position:absolute;left:8%;right:8%;bottom:30%;opacity:0;transform:translateY(20px) scale(.7);transition:opacity .25s ease,transform .45s cubic-bezier(.3,1.5,.5,1)}
+.basket .pal.on{opacity:1;transform:none}
+.basket .pal svg{width:100%}
+#shelf{display:grid;gap:10px;padding:14px;background:#fff4d6;border:4px solid var(--ink);border-radius:30px;box-shadow:0 7px 0 rgba(74,59,47,.85);position:relative}
+#shelf::after{content:"";position:absolute;left:18px;right:18px;bottom:-22px;height:18px;background:linear-gradient(90deg,var(--ink) 0 18px,transparent 18px calc(100% - 18px),var(--ink) calc(100% - 18px));border-radius:0 0 8px 8px;z-index:-1}
+.cub{appearance:none;border:0;margin:0;padding:0;width:var(--cw);height:calc(var(--cw) * .82);border-radius:20px;background:#f0c35e;
+  box-shadow:inset 0 8px 0 rgba(74,59,47,.18),inset 0 0 0 3px rgba(74,59,47,.35);position:relative;overflow:hidden;cursor:pointer;touch-action:manipulation;display:block}
+.cub:focus-visible{outline:4px solid var(--sky-d);outline-offset:3px}
+.cub .cat{position:absolute;left:9%;right:9%;bottom:-2%;transform-origin:50% 100%;transition:transform .3s ease}
+.cub .cat svg{display:block;width:100%;height:auto}
+.cub .cat .open{display:none}
+.cub.look .cat .open{display:inline}
+.cub.look .cat .shut{display:none}
+.cub.gone .cat{transform:translateY(105%)}
+.cub.fill{cursor:default;background:#efc25c}
+.cub.fill .yarn{position:absolute;left:28%;right:28%;bottom:8%}
+.cub.no .cat{animation:nope .55s ease}
+@keyframes nope{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg)}45%{transform:rotate(8deg)}70%{transform:rotate(-5deg)}}
+.cub.kit-hint{animation:none}
+.cub.kit-hint .cat{animation:kit-breathe 1.2s ease-in-out infinite}
+.fly{position:fixed;z-index:45;pointer-events:none}
+.fly svg{display:block;width:100%;height:auto}
+.bubble{position:absolute;left:72%;top:6%;transform:translateY(-50%);z-index:3;background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:4px 12px;font:900 22px var(--font);white-space:nowrap;opacity:0;transition:opacity .2s ease;pointer-events:none}
+.bubble.on{opacity:1}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(251,246,236,.93)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900;color:var(--ink)}
+#start .demo{display:flex;gap:14px;align-items:flex-end;height:150px}
+#start .demo svg{height:100%;width:auto}
+#start .demo .q{font:900 64px var(--font);color:var(--terra);align-self:center}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){#kid .blink{animation:none}.cub.no .cat{animation:none}}
+</style>
+</head>
+<body>
+<main id="room" aria-label="Cicajelmez: melyik cica ruháját vette fel a gyerek?">
+  <section id="kidArea" aria-label="A cicának öltözött gyerek">
+    <div class="kidwrap" id="kidwrap">
+      <div id="kidBox" style="position:relative"><div class="bubble" id="bubble">Miaú!</div></div>
+      <div class="basket" id="basket" aria-hidden="true"><div class="pal" id="pal"></div></div>
+    </div>
+  </section>
+  <section id="shelfArea" aria-label="Cicapolc">
+    <div id="shelf"></div>
+  </section>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start" role="region" aria-label="Kezdés">
+  <div class="card">
+    <h1>Cicajelmez</h1>
+    <div class="demo" id="demo" aria-hidden="true"></div>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../rajz.js"></script>
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$, INK = "#4a3b2f";
+
+/* ---------- a cicák tulajdonságai ---------- */
+// bunda színe: kitöltés, minta (csík/folt) színe, pofa, fül belseje
+const COLORS = {
+  fekete: { n: "fekete", fill: "#3d3734", mark: "#7a6e66", spot: "#f7f2e9", muz: "#5e5550", ear: "#9a7a74" },
+  szurke: { n: "szürke", fill: "#a6a9b0", mark: "#6c6f78", spot: "#6c6f78", muz: "#dcdee3", ear: "#e8b4b0" },
+  voros:  { n: "vörös",  fill: "#ec9747", mark: "#bd6227", spot: "#bd6227", muz: "#f9d6ad", ear: "#f3b9a6" },
+  barna:  { n: "barna",  fill: "#8f5d45", mark: "#573626", spot: "#573626", muz: "#cfa287", ear: "#d99a8e" },
+  feher:  { n: "fehér",  fill: "#f8f3ea", mark: "#c4b39b", spot: "#d8a15e", muz: "#ffffff", ear: "#f1b9b4" },
+};
+const PATTERNS = { sima: "sima", csikos: "csíkos", foltos: "foltos" };
+const COLLARS = { piros: ["piros", "#e0574f"], kek: ["kék", "#5b8fd1"], sarga: ["sárga", "#f1c232"], zold: ["zöld", "#63ad62"] };
+const HAIR = ["#d9553f", "#6b4026", "#e3b84f", "#2f2723", "#b9733a"], SKIN = ["#f3cba8", "#e0ac84", "#b47a55"];
+const key = (c) => c.c + "-" + c.p + "-" + c.k;
+let uid = 0;
+
+// cicafej (nyakörvvel); a csukott (bújós) és a nyitott szem is benne van, CSS vált
+function catSVG(c, open) {
+  const C = COLORS[c.c], id = "ct" + (uid++), col = COLLARS[c.k][1];
+  let pat = "";
+  if (c.p === "csikos") pat = '<g stroke="' + C.mark + '" stroke-width="5.5" stroke-linecap="round" fill="none"><path d="M47 25q3 9 0 16M60 22v19M73 25q-3 9 0 16"/><path d="M14 56h15M15 67h12M106 56H91M105 67H93"/></g>';
+  if (c.p === "foltos") pat = '<g fill="' + C.spot + '"><ellipse cx="35" cy="38" rx="14" ry="11"/><ellipse cx="88" cy="70" rx="12" ry="10"/><circle cx="84" cy="34" r="6"/></g>';
+  const eyesShut = '<g class="shut" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"><path d="M33 58q8-9 16 0M71 58q8-9 16 0"/></g>';
+  const eyesOpen = '<g class="open"><circle cx="41" cy="56" r="9" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/><circle cx="79" cy="56" r="9" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/>' +
+    '<circle cx="42" cy="57" r="5" fill="' + INK + '"/><circle cx="80" cy="57" r="5" fill="' + INK + '"/><circle cx="44" cy="54" r="1.8" fill="#fff"/><circle cx="82" cy="54" r="1.8" fill="#fff"/></g>';
+  return '<svg viewBox="0 0 120 114" role="img" aria-hidden="true"><defs><clipPath id="' + id + '"><ellipse cx="60" cy="58" rx="46" ry="38"/></clipPath></defs>' +
+    '<path d="M18 44L24 4L54 26Z" fill="' + C.fill + '" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/><path d="M102 44L96 4L66 26Z" fill="' + C.fill + '" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
+    '<path d="M25 34L28 14L43 26Z" fill="' + C.ear + '"/><path d="M95 34L92 14L77 26Z" fill="' + C.ear + '"/>' +
+    '<path d="M28 90Q60 112 92 90" fill="none" stroke="' + INK + '" stroke-width="14" stroke-linecap="round"/><path d="M28 90Q60 112 92 90" fill="none" stroke="' + col + '" stroke-width="8" stroke-linecap="round"/>' +
+    '<ellipse cx="60" cy="58" rx="46" ry="38" fill="' + C.fill + '"/><g clip-path="url(#' + id + ')">' + pat + '</g>' +
+    '<ellipse cx="60" cy="58" rx="46" ry="38" fill="none" stroke="' + INK + '" stroke-width="3.5"/>' +
+    '<ellipse cx="60" cy="76" rx="17" ry="12" fill="' + C.muz + '"/>' +
+    (open ? eyesOpen.replace('class="open"', "") : eyesShut + eyesOpen) +
+    '<path d="M55 70h10l-5 6z" fill="#e48a8a" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
+    '<path d="M52 80q4 5 8 0q4 5 8 0" fill="none" stroke="' + INK + '" stroke-width="2.5" stroke-linecap="round"/>' +
+    '<g stroke="' + INK + '" stroke-width="2" stroke-linecap="round" opacity=".7"><path d="M40 75l-16-3M40 80l-16 3M80 75l16-3M80 80l16 3"/></g>' +
+    '<circle cx="60" cy="104" r="6.5" fill="#e9edf2" stroke="' + INK + '" stroke-width="2.5"/><path d="M57 106h6" stroke="' + INK + '" stroke-width="2"/></svg>';
+}
+
+// a cicajelmezes gyerek: kapucni fülekkel, mintás overall, farok, nyakörv, festett bajusz
+function kidSVG(c, look) {
+  const C = COLORS[c.c], col = COLLARS[c.k][1], id = "kd" + (uid++);
+  let pb = "", ph = "", pt = "";
+  if (c.p === "csikos") {
+    pb = '<g stroke="' + C.mark + '" stroke-width="7" stroke-linecap="round" fill="none"><path d="M60 172h22M60 192h20M58 212h22M118 172h22M120 192h20M120 212h22"/></g>';
+    ph = '<g stroke="' + C.mark + '" stroke-width="6" stroke-linecap="round" fill="none"><path d="M86 38q2 9 0 15M100 35v18M114 38q-2 9 0 15"/><path d="M50 92h12M50 104h10M150 92h-12M150 104h-10"/></g>';
+    pt = '<path d="M126 226C170 236 186 186 166 160" fill="none" stroke="' + C.mark + '" stroke-width="13" stroke-dasharray="6 11"/>';
+  }
+  if (c.p === "foltos") {
+    pb = '<g fill="' + C.spot + '"><ellipse cx="72" cy="178" rx="13" ry="11"/><ellipse cx="128" cy="210" rx="12" ry="14"/><circle cx="126" cy="164" r="7"/><circle cx="70" cy="218" r="8"/></g>';
+    ph = '<g fill="' + C.spot + '"><ellipse cx="62" cy="62" rx="15" ry="12"/><circle cx="140" cy="100" r="8"/></g>';
+    pt = '<path d="M126 226C170 236 186 186 166 160" fill="none" stroke="' + C.spot + '" stroke-width="13" stroke-dasharray="12 20" stroke-dashoffset="8"/>';
+  }
+  const body = "M66 160Q62 140 82 134L118 134Q138 140 134 160L140 234Q100 246 60 234Z";
+  return '<svg id="kid" viewBox="0 0 200 300" role="button" aria-label="A cicának öltözött gyerek" data-k="' + key(c) + '">' +
+    '<defs><clipPath id="' + id + 'b"><path d="' + body + '"/></clipPath><clipPath id="' + id + 'h"><circle cx="100" cy="88" r="53"/></clipPath></defs>' +
+    '<ellipse cx="100" cy="284" rx="62" ry="9" fill="rgba(74,59,47,.18)"/>' +
+    // farok
+    '<path d="M126 226C170 236 186 186 166 160" fill="none" stroke="' + INK + '" stroke-width="20" stroke-linecap="round"/>' +
+    '<path d="M126 226C170 236 186 186 166 160" fill="none" stroke="' + C.fill + '" stroke-width="13" stroke-linecap="round"/>' + pt +
+    // lábak, cipők
+    '<rect x="76" y="226" width="20" height="48" rx="8" fill="' + C.fill + '" stroke="' + INK + '" stroke-width="3.5"/><rect x="104" y="226" width="20" height="48" rx="8" fill="' + C.fill + '" stroke="' + INK + '" stroke-width="3.5"/>' +
+    '<ellipse cx="84" cy="278" rx="15" ry="8" fill="' + INK + '"/><ellipse cx="116" cy="278" rx="15" ry="8" fill="' + INK + '"/>' +
+    // karok
+    '<path d="M72 146Q52 172 58 202M128 146Q148 172 142 202" fill="none" stroke="' + INK + '" stroke-width="20" stroke-linecap="round"/>' +
+    '<path d="M72 146Q52 172 58 202M128 146Q148 172 142 202" fill="none" stroke="' + C.fill + '" stroke-width="13" stroke-linecap="round"/>' +
+    '<circle cx="58" cy="206" r="9" fill="' + C.muz + '" stroke="' + INK + '" stroke-width="3"/><circle cx="142" cy="206" r="9" fill="' + C.muz + '" stroke="' + INK + '" stroke-width="3"/>' +
+    // test (overall) mintával és világos pocakkal
+    '<path d="' + body + '" fill="' + C.fill + '"/><g clip-path="url(#' + id + 'b)">' + pb + '</g>' +
+    '<ellipse cx="100" cy="194" rx="20" ry="27" fill="' + C.muz + '"/>' +
+    '<path d="' + body + '" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
+    // kapucni fülekkel
+    '<path d="M54 70L56 22L92 42Z" fill="' + C.fill + '" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/><path d="M146 70L144 22L108 42Z" fill="' + C.fill + '" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
+    '<path d="M62 56L63 32L82 44Z" fill="' + C.ear + '"/><path d="M138 56L137 32L118 44Z" fill="' + C.ear + '"/>' +
+    '<circle cx="100" cy="88" r="53" fill="' + C.fill + '"/><g clip-path="url(#' + id + 'h)">' + ph + '</g><circle cx="100" cy="88" r="53" fill="none" stroke="' + INK + '" stroke-width="3.5"/>' +
+    // nyakörv csengővel
+    '<path d="M78 136Q100 150 122 136" fill="none" stroke="' + INK + '" stroke-width="13" stroke-linecap="round"/><path d="M78 136Q100 150 122 136" fill="none" stroke="' + col + '" stroke-width="7" stroke-linecap="round"/>' +
+    '<circle cx="100" cy="150" r="7" fill="#e9edf2" stroke="' + INK + '" stroke-width="2.5"/>' +
+    // arc
+    '<ellipse cx="100" cy="98" rx="37" ry="34" fill="' + look.skin + '" stroke="' + INK + '" stroke-width="3"/>' +
+    '<path d="M64 92Q66 62 100 64Q134 62 136 92Q124 78 110 82Q100 72 88 80Q76 76 64 92Z" fill="' + look.hair + '" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+    '<g class="eyes-open"><g class="blink"><circle cx="86" cy="100" r="9" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/><circle cx="114" cy="100" r="9" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/>' +
+    '<circle cx="87" cy="101" r="5" fill="' + INK + '"/><circle cx="115" cy="101" r="5" fill="' + INK + '"/><circle cx="89" cy="98" r="1.8" fill="#fff"/><circle cx="117" cy="98" r="1.8" fill="#fff"/></g></g>' +
+    '<g class="eyes-happy" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"><path d="M78 102q8-9 16 0M106 102q8-9 16 0"/></g>' +
+    '<ellipse cx="76" cy="113" rx="6" ry="4" fill="#ef9a8f" opacity=".7"/><ellipse cx="124" cy="113" rx="6" ry="4" fill="#ef9a8f" opacity=".7"/>' +
+    '<path d="M96 108h8l-4 5z" fill="' + INK + '"/>' +
+    '<g stroke="' + INK + '" stroke-width="2" stroke-linecap="round" opacity=".75"><path d="M82 112l-14-3M82 117l-14 2M118 112l14-3M118 117l14 2"/></g>' +
+    '<path d="M92 118q4 5 8 0q4 5 8 0" fill="none" stroke="' + INK + '" stroke-width="2.5" stroke-linecap="round"/></svg>';
+}
+const BASKET = '<svg viewBox="0 0 120 70"><ellipse cx="60" cy="40" rx="56" ry="22" fill="#e7cfa0" stroke="' + INK + '" stroke-width="3.5"/>' +
+  '<ellipse cx="60" cy="34" rx="44" ry="13" fill="#f3b3a8" stroke="' + INK + '" stroke-width="3"/>' +
+  '<path d="M4 40Q8 66 60 66Q112 66 116 40" fill="#d1a36a" stroke="' + INK + '" stroke-width="3.5"/>' +
+  '<path d="M20 48v12M36 52v13M52 54v12M68 54v12M84 52v13M100 48v12" stroke="#a87b45" stroke-width="3" stroke-linecap="round"/></svg>';
+const YARN = '<svg viewBox="0 0 60 50"><path d="M48 40q10 4 10 -6" fill="none" stroke="#c76a8d" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="26" r="21" fill="#e896b4" stroke="' + INK + '" stroke-width="3"/>' +
+  '<path d="M14 16q16 6 30 24M12 28q18 2 28 16M22 8q14 12 24 28" fill="none" stroke="#c76a8d" stroke-width="2.5" stroke-linecap="round"/></svg>';
+
+/* ---------- szövegek ---------- */
+function desc(c, A) {
+  let s = COLORS[c.c].n + (A.includes("p") && c.p !== "sima" ? ", " + PATTERNS[c.p] : "") + " cica";
+  if (A.includes("k")) s += ", " + COLLARS[c.k][0] + " nyakörvvel";
+  return s;
+}
+// rossz cicánál megmondjuk, miben más (nem „rossz”, hanem rávezetés)
+function diffSay(w, t) {
+  if (w.c !== t.c) return "Ez a cica " + COLORS[w.c].n + ". Az én ruhám " + COLORS[t.c].n + ".";
+  if (w.p !== t.p) {
+    if (w.p === "sima") return "Ennek a cicának nincs mintája. Az én ruhám " + PATTERNS[t.p] + ".";
+    if (t.p === "sima") return "Ez a cica " + PATTERNS[w.p] + ". Az én ruhámon nincs minta.";
+    return "Ez a cica " + PATTERNS[w.p] + ". Az én ruhám " + PATTERNS[t.p] + ".";
+  }
+  return "Ennek a cicának " + COLLARS[w.k][0] + " a nyakörve. Az enyém " + COLLARS[t.k][0] + ".";
+}
+
+/* ---------- szintek: kicsiknél csak a szín, nagyoknál szín + minta, majd nyakörv is ---------- */
+const LEVELS = {
+  kicsi: [[3, "c"], [3, "c"], [4, "c"], [3, "cp"], [4, "cp"]],
+  nagy: [[4, "cp"], [4, "cp"], [4, "cpk"], [5, "cpk"], [6, "cpk"]],
+};
+const VALS = { c: Object.keys(COLORS), p: Object.keys(PATTERNS), k: Object.keys(COLLARS) };
+function makeCats(n, A) {
+  A = A.split("");
+  const base = { c: "szurke", p: "sima", k: KIT.pick(VALS.k) };
+  const t = Object.assign({}, base); A.forEach((a) => { t[a] = KIT.pick(VALS[a]); });
+  const out = [t], seen = new Set([key(t)]);
+  const add = (c) => { const k = key(c); if (seen.has(k) || out.length >= n) return false; seen.add(k); out.push(c); return true; };
+  // minden vizsgált tulajdonsághoz legyen egy cica, amely CSAK abban más: így mindet meg kell nézni
+  KIT.shuffle(A.slice()).forEach((a) => {
+    const c = Object.assign({}, t); c[a] = KIT.pick(VALS[a].filter((v) => v !== t[a])); add(c);
+  });
+  for (let g = 0; out.length < n && g < 500; g++) {
+    const c = Object.assign({}, t);
+    if (Math.random() < 0.6) { const a = KIT.pick(A); c[a] = KIT.pick(VALS[a].filter((v) => v !== t[a])); }
+    else A.forEach((a) => { c[a] = KIT.pick(VALS[a]); });
+    add(c);
+  }
+  return { target: t, cats: KIT.shuffle(out), A };
+}
+
+/* ---------- hang: nyávogás ---------- */
+function meow(pitch) {
+  const a = KIT.audio(); if (!a || (window.GYJ_mute && GYJ_mute())) return;
+  const t = a.currentTime, p = pitch || 1, o = a.createOscillator(), f = a.createBiquadFilter(), lp = a.createBiquadFilter(), g = a.createGain();
+  o.type = "sawtooth"; f.type = "bandpass"; f.Q.value = 2.5; lp.type = "lowpass"; lp.frequency.value = 2600;
+  o.frequency.setValueAtTime(430 * p, t); o.frequency.linearRampToValueAtTime(720 * p, t + 0.2); o.frequency.linearRampToValueAtTime(400 * p, t + 0.62);
+  f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(1700, t + 0.2); f.frequency.linearRampToValueAtTime(800, t + 0.62);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
+  o.connect(f); f.connect(lp); lp.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.72);
+}
+
+/* ---------- játékmenet ---------- */
+let round = 0, cur = null, gen = 0, busy = false, misses = 0, look = null;
+
+function sizeUp() {
+  if (!cur) return;
+  const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
+  const side = land ? 200 : 28, top = land ? 30 : 112;
+  const W = innerWidth - side, H = innerHeight - top, gap = 14;
+  // gyerek + kosár terület
+  const kW = land ? W * 0.38 : W, kH = land ? H : H * 0.42;
+  const kw = Math.floor(Math.max(60, Math.min(kW / 1.62, kH / 1.5, 260)));
+  $("kidArea").style.width = land ? Math.floor(kW) + "px" : ""; $("kidArea").style.height = land ? "" : Math.floor(kH) + "px";
+  const kid = $("kid"); kid.style.width = kw + "px"; kid.style.height = Math.floor(kw * 1.5) + "px";
+  $("basket").style.width = Math.floor(kw * 0.62) + "px";
+  // polc: annyi oszlop, hogy a rekeszek a lehető legnagyobbak legyenek
+  const sW = (land ? W - kW - gap : W) - 36, sH = (land ? H : H - kH - gap) - 36 - 22;
+  const n = cur.cats.length; let best = { cw: 0, cols: 1 };
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols), cw = Math.min((sW - (cols - 1) * 10) / cols, (sH - (rows - 1) * 10) / rows / 0.82);
+    if (cw > best.cw + 0.5) best = { cw, cols };
+  }
+  const cap = Math.max(170, Math.min(innerWidth, innerHeight) * 0.32);
+  const shelf = $("shelf"); shelf.style.gridTemplateColumns = "repeat(" + best.cols + ", auto)";
+  shelf.style.setProperty("--cw", Math.floor(Math.max(64, Math.min(cap, best.cw))) + "px");
+  const rows = Math.ceil(n / best.cols), fill = best.cols * rows - n;
+  shelf.querySelectorAll(".fill").forEach((f) => f.remove());
+  for (let i = 0; i < fill; i++) { const f = KIT.el("div", "cub fill", '<div class="yarn">' + YARN + "</div>"); f.setAttribute("aria-hidden", "true"); shelf.appendChild(f); }
+}
+addEventListener("resize", sizeUp);
+
+function newRound() {
+  const age = KIT.age(), L = LEVELS[age][Math.min(round, LEVELS[age].length - 1)];
+  // ugyanaz a jelmez ne jöjjön kétszer egymás után
+  let c, tries = 0; do { c = makeCats(L[0], L[1]); } while (cur && key(c.target) === key(cur.target) && ++tries < 20);
+  cur = c; gen++; busy = false; misses = 0; $("next").hidden = true;
+  if (!look || Math.random() < 0.35) look = { hair: KIT.pick(HAIR), skin: KIT.pick(SKIN) };
+  const box = $("kidBox"); box.querySelectorAll("svg").forEach((s) => s.remove()); box.insertAdjacentHTML("beforeend", kidSVG(cur.target, look));
+  $("kid").addEventListener("click", tapKid);
+  $("pal").classList.remove("on"); $("pal").innerHTML = "";
+  const shelf = $("shelf"); shelf.innerHTML = "";
+  cur.cats.forEach((cat, i) => {
+    const b = KIT.el("button", "cub", '<div class="cat">' + catSVG(cat) + "</div>"); b.type = "button";
+    b.dataset.k = key(cat); b.setAttribute("aria-label", desc(cat, cur.A)); b.setAttribute("data-kit-nosnd", "");
+    b.addEventListener("click", () => tapCat(b, cat)); shelf.appendChild(b);
+  });
+  sizeUp();
+}
+
+function tapKid() {
+  if (!cur) return; const k = $("kid"); KIT.squish(k); meow(1.25);
+  KIT.say(cur.A.length === 1 ? COLORS[cur.target.c].n + " cica vagyok!" : desc(cur.target, cur.A).replace(/ cica/, " cica vagyok") + "!");
+}
+
+function tapCat(b, cat) {
+  if (busy || b.classList.contains("gone")) return;
+  const t = cur.target;
+  if (key(cat) !== key(t)) {
+    misses++; KIT.sfx.hmm(); meow(0.9);
+    b.classList.add("look"); b.classList.remove("no"); void b.offsetWidth; b.classList.add("no");
+    const g = gen; setTimeout(() => { if (g === gen) b.classList.remove("look", "no"); }, 1500);
+    KIT.say(diffSay(cat, t));
+    // kicsiknél rögtön, nagyoknál a második tévedés után megmutatjuk a jót
+    if (KIT.age() !== "nagy" || misses >= 2) hint(2600);
+    return;
+  }
+  busy = true; const g = gen;
+  b.classList.add("look"); KIT.squish(b); meow(1.1); KIT.sfx.snap(1);
+  const kid = $("kid"); kid.classList.add("happy");
+  KIT.say("Igen! " + desc(t, cur.A).replace(/^./, (m) => m.toUpperCase()) + "! Miaú!");
+  // a cica kiugrik a polcról, és befekszik a kosárba a gyerek mellé
+  const from = b.querySelector(".cat").getBoundingClientRect(), pal = $("pal");
+  pal.innerHTML = catSVG(t, true);
+  // a kosárbeli hely (a .pal még rejtett és kicsinyített, ezért a kosárból számoljuk)
+  const br = $("basket").getBoundingClientRect(), tw = br.width * 0.84;
+  const to = { left: br.left + br.width * 0.08, top: br.bottom - br.height * 0.3 - tw * 0.95, width: tw };
+  const fly = KIT.el("div", "fly", catSVG(t, true));
+  fly.style.left = from.left + "px"; fly.style.top = from.top + "px"; fly.style.width = from.width + "px"; fly.style.transformOrigin = "0 0";
+  document.body.appendChild(fly);
+  setTimeout(() => { if (g === gen) b.classList.add("gone"); }, 60);
+  const dx = to.left - from.left, dy = to.top - from.top, s = to.width / from.width, dur = KIT.reduced ? 1 : 750;
+  const land = () => {
+    fly.remove(); if (g !== gen) return;
+    pal.classList.add("on"); KIT.squish(kid); KIT.sfx.win(); KIT.celebrate(to.left + to.width / 2, to.top, ["sziv", "csillag", "sziv_sarga", "csillag"]);
+    const bub = $("bubble"); bub.classList.add("on"); setTimeout(() => bub.classList.remove("on"), 1400);
+    setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1100);
+  };
+  try {
+    const an = fly.animate([
+      { transform: "translate(0,0) scale(1)" },
+      { transform: "translate(" + dx / 2 + "px," + (Math.min(0, dy) / 2 - 110) + "px) scale(" + (1 + s) / 2 * 1.1 + ") rotate(-12deg)", offset: 0.5 },
+      { transform: "translate(" + dx + "px," + dy + "px) scale(" + s + ")" },
+    ], { duration: dur, easing: "ease-in-out", fill: "forwards" });
+    an.onfinish = land;
+  } catch (_) { land(); }
+}
+
+function hint(ms) {
+  const ok = $("shelf").querySelector('.cub[data-k="' + key(cur.target) + '"]'); if (!ok) return;
+  ok.classList.add("kit-hint"); setTimeout(() => ok.classList.remove("kit-hint"), ms);
+}
+// tétlenségnél: a gyerek elmondja, milyen cica, kicsiknél a jó cica is felragyog
+KIT.onIdle(() => {
+  if (!cur || busy || !$("start").hidden) return;
+  KIT.wiggle($("kid")); tapKid();
+  if (KIT.age() !== "nagy") hint(3000);
+}, 12000);
+
+$("next").addEventListener("click", () => { $("kid").classList.remove("happy"); round++; newRound(); KIT.say("Most milyen cica vagyok?"); });
+$("play").addEventListener("click", () => {
+  $("start").hidden = true; newRound(); meow(1.2);
+  KIT.say(KIT.age() === "nagy" ? "Cicának öltöztem! Melyik cica ruháját vettem fel? Nézd meg a színét, a mintáját és a nyakörvét is!" : "Cicának öltöztem! Melyik cica ruháját vettem fel? Koppints rá!");
+});
+$("basket").insertAdjacentHTML("afterbegin", BASKET);
+// kezdőkép: a jelmezes gyerek, egy kérdőjel és egy cica
+(function demo() {
+  const c = { c: "szurke", p: "csikos", k: "piros" }, l = { hair: HAIR[0], skin: SKIN[0] };
+  $("demo").innerHTML = kidSVG(c, l).replace('id="kid"', "") + '<span class="q">?</span>' + '<div style="height:60%">' + catSVG(c, true) + "</div>";
+})();
+KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>
