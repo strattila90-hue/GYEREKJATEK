@@ -24,16 +24,17 @@ html.land #room{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px)
 #shelfArea{flex:1 1 auto}
 .kidwrap{position:relative;display:flex;align-items:flex-end}
 #kid{display:block;cursor:pointer;touch-action:manipulation;transform-origin:50% 100%}
-#kid .eyes-happy{display:none}
-#kid.happy .eyes-open{display:none}
-#kid.happy .eyes-happy{display:inline}
-#kid .blink{transform-origin:100px 98px;animation:blink 4.5s infinite}
+.eyes-happy{display:none}
+.happy .eyes-open{display:none}
+.happy .eyes-happy{display:inline}
+svg .blink{transform-origin:100px 98px;animation:blink 4.5s infinite}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
-.basket{position:relative;flex:none;display:grid;place-items:end center}
+.basket{position:relative;flex:none;width:0;display:grid;place-items:end center}
 .basket svg{display:block;width:100%;height:auto}
 .basket .pal{position:absolute;left:8%;right:8%;bottom:30%;opacity:0;transform:translateY(20px) scale(.7);transition:opacity .25s ease,transform .45s cubic-bezier(.3,1.5,.5,1)}
 .basket .pal.on{opacity:1;transform:none}
 .basket .pal svg{width:100%}
+#shelf:empty{display:none}
 #shelf{display:grid;gap:10px;padding:14px;background:#fff4d6;border:4px solid var(--ink);border-radius:30px;box-shadow:0 7px 0 rgba(74,59,47,.85);position:relative}
 #shelf::after{content:"";position:absolute;left:18px;right:18px;bottom:-22px;height:18px;background:linear-gradient(90deg,var(--ink) 0 18px,transparent 18px calc(100% - 18px),var(--ink) calc(100% - 18px));border-radius:0 0 8px 8px;z-index:-1}
 .cub{appearance:none;border:0;margin:0;padding:0;width:var(--cw);height:calc(var(--cw) * .82);border-radius:20px;background:#f0c35e;
@@ -65,7 +66,7 @@ html.land #room{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px)
 #start .demo .q{font:900 64px var(--font);color:var(--terra);align-self:center}
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
-@media (prefers-reduced-motion:reduce){#kid .blink{animation:none}.cub.no .cat{animation:none}}
+@media (prefers-reduced-motion:reduce){svg .blink{animation:none}.cub.no .cat{animation:none}}
 </style>
 </head>
 <body>
@@ -282,6 +283,7 @@ function newRound() {
   const age = KIT.age(), L = LEVELS[age][Math.min(round, LEVELS[age].length - 1)];
   // ugyanaz a jelmez ne jöjjön kétszer egymás után
   let c, tries = 0; do { c = makeCats(L[0], L[1]); } while (cur && key(c.target) === key(cur.target) && ++tries < 20);
+  document.querySelectorAll(".fly").forEach((e) => e.remove());
   cur = c; gen++; busy = false; misses = 0; $("next").hidden = true;
   if (!look || Math.random() < 0.35) look = { hair: KIT.pick(HAIR), skin: KIT.pick(SKIN) };
   const box = $("kidBox"); box.querySelectorAll("svg").forEach((s) => s.remove()); box.insertAdjacentHTML("beforeend", kidSVG(cur.target, look));
@@ -307,7 +309,7 @@ function tapCat(b, cat) {
   if (key(cat) !== key(t)) {
     misses++; KIT.sfx.hmm(); meow(0.9);
     b.classList.add("look"); b.classList.remove("no"); void b.offsetWidth; b.classList.add("no");
-    const g = gen; setTimeout(() => { if (g === gen) b.classList.remove("look", "no"); }, 1500);
+    clearTimeout(b._t); const g = gen; b._t = setTimeout(() => { if (g === gen) b.classList.remove("look", "no"); }, 1500);
     KIT.say(diffSay(cat, t));
     // kicsiknél rögtön, nagyoknál a második tévedés után megmutatjuk a jót
     if (KIT.age() !== "nagy" || misses >= 2) hint(2600);
