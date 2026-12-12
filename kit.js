@@ -134,6 +134,8 @@
     "@media (prefers-reduced-motion:reduce){.kit-squish,.kit-wiggle,.kit-hint{animation:none}.kit-float{animation-duration:1.2s}}",
     // alacsony (fekvő) képernyőn a kezdőlap is férjen ki
     "@media (max-height:430px){#start h1{font-size:34px!important}#start .demo{font-size:44px!important}#start .card,#start .c{gap:10px!important;padding:8px!important}#play{width:112px!important;height:112px!important}#play svg{width:58px!important;height:58px!important}}",
+    // nagyon alacsony telefonon (pl. iPhone SE fekvőn) kisebb gomb és minta, és görgethető, ha mégsem férne el
+    "@media (max-height:400px){#start{overflow-y:auto!important}#start h1{font-size:30px!important}#start .demo{height:100px!important}#start .card,#start .c{gap:8px!important}#play{width:88px!important;height:88px!important}#play svg{width:46px!important;height:46px!important}}",
     "@media (min-width:768px) and (min-height:600px){.kit-btn{min-width:84px;min-height:84px}.kit-round{width:84px;height:84px}.kit-round svg{width:44px;height:44px}}",
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);

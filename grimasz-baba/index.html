@@ -215,7 +215,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
       <div class="why">
         <div>
           <h3>Fekete, fehér, aztán piros</h3>
-          <p>Az újszülött körülbelül 20–30 cm-re lát élesen, és eleinte főleg az erős világos–sötét kontrasztot érzékeli. 3 hónaptól lágy háttér és finom árnyékolás is kerül a képbe, de a figura mindig erősen elüt a háttértől. A pirosat 2–3 hónaposan kezdi megkülönböztetni, a teljes színlátás 4–6 hónapra alakul ki. Ezért 0–3 hónaposan csak fekete-fehér az arc, később jön a piros, 6 hónaptól a sárga és a kék.</p>
+          <p>Az újszülött körülbelül 20–30 cm-re lát élesen, és eleinte főleg az erős világos–sötét kontrasztot érzékeli. 3 hónaptól lágy háttér és finom árnyékolás is kerül a képbe, de a figura mindig erősen elüt a háttértől. A pirosat 2–3 hónaposan kezdi megkülönböztetni, a teljes színlátás 4–6 hónapra alakul ki. Ezért 0–3 hónaposan csak sötét háttér, világos arc és fekete vonalak vannak, később jön a piros, 6 hónaptól a sárga és a kék. Az arc mindig meleg bőrszínű, hogy barátságos maradjon.</p>
           <cite>American Academy of Ophthalmology; AAP HealthyChildren.org</cite>
         </div>
         <div>
@@ -289,13 +289,14 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   /* ================= Életkori profilok ================= */
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const PAL = {
-    bw: { bg: "#0b0b0c", face: "#fbfbf7", ink: "#0b0b0c", red: "#0b0b0c", ring: "#fbfbf7" },
-    wb: { bg: "#fbfbf7", face: "#0b0b0c", ink: "#fbfbf7", red: "#fbfbf7", ring: "#0b0b0c" },
-    bwr: { bg: "#0b0b0c", face: "#fbfbf7", ink: "#0b0b0c", red: "#e8202a", ring: "#fbfbf7" },
-    wbr: { bg: "#fbfbf7", face: "#0b0b0c", ink: "#fbfbf7", red: "#e8202a", ring: "#0b0b0c" },
-    rwb: { bg: "#e8202a", face: "#fbfbf7", ink: "#0b0b0c", red: "#0b0b0c", ring: "#0b0b0c" },
-    yb: { bg: "#1b3fd1", face: "#ffd21f", ink: "#0b0b0c", red: "#e8202a", ring: "#ffd21f" },
-    by: { bg: "#ffd21f", face: "#0b0b0c", ink: "#ffd21f", red: "#e8202a", ring: "#1b3fd1" },
+    // az arc mindig meleg bőrszínű, a ruha fehér: így erős marad a kontraszt, de nem kísérteties (nincs fehér vagy fekete „negatív” arc)
+    bw: { bg: "#0b0b0c", face: "#ffe4cc", cloth: "#fbfbf7", ink: "#0b0b0c", red: "#0b0b0c", ring: "#fbfbf7" },
+    wb: { bg: "#fbfbf7", face: "#ffe4cc", cloth: "#fbfbf7", ink: "#0b0b0c", red: "#0b0b0c", ring: "#0b0b0c" },
+    bwr: { bg: "#1a2647", face: "#ffe4cc", cloth: "#fbfbf7", ink: "#0b0b0c", red: "#e8202a", ring: "#fbfbf7" },
+    wbr: { bg: "#fbfbf7", face: "#ffe4cc", cloth: "#fbfbf7", ink: "#0b0b0c", red: "#e8202a", ring: "#0b0b0c" },
+    rwb: { bg: "#e8202a", face: "#ffe4cc", cloth: "#fbfbf7", ink: "#0b0b0c", red: "#1b3fd1", ring: "#0b0b0c" },
+    yb: { bg: "#1b3fd1", face: "#ffe4cc", cloth: "#ffd21f", ink: "#0b0b0c", red: "#e8202a", ring: "#ffd21f" },
+    by: { bg: "#ffd21f", face: "#ffe4cc", cloth: "#fbfbf7", ink: "#0b0b0c", red: "#e8202a", ring: "#1b3fd1" },
   };
   const AGES = [
     { speed: 0.55, pals: ["bw", "wb"], faces: ["mosoly", "meglepett", "nyelv", "csucsor"], words: false, react: 0.6 },
@@ -309,18 +310,18 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
   const BASE = { eL: 1, eR: 1, brow: 0.2, mw: 0.45, mo: 0.15, cu: 0.6, ro: 0, to: 0, pf: 0, tilt: 0, xg: 0, sq: 0 };
   const FACES = {
     mosoly:    { eL: 1, eR: 1, brow: 0.25, mw: 0.55, mo: 0.3, cu: 1, sq: 0.35 },
-    meglepett: { eL: 1.3, eR: 1.3, brow: 1, mw: 0.22, mo: 1, cu: 0, ro: 1 },
+    meglepett: { eL: 1.12, eR: 1.12, brow: 0.8, mw: 0.2, mo: 0.6, cu: 0.2, ro: 1 },
     nyelv:     { eL: 0.85, eR: 0.85, brow: 0.3, mw: 0.45, mo: 0.55, cu: 0.5, to: 1, tilt: 0.08 },
     kacsintas: { eL: 1, eR: 0.04, brow: 0.4, mw: 0.5, mo: 0.08, cu: 1, tilt: -0.1, sq: 0.4 },
     pufi:      { eL: 0.55, eR: 0.55, brow: -0.2, mw: 0.12, mo: 0, cu: 0, ro: 1, pf: 1 },
     kacagas:   { eL: 0.08, eR: 0.08, brow: 0.6, mw: 0.62, mo: 0.95, cu: 1 },
     csucsor:   { eL: 1, eR: 1, brow: 0.5, mw: 0.1, mo: 0.35, cu: 0, ro: 1 },
     kancsi:    { eL: 1.1, eR: 1.1, brow: 0.7, mw: 0.35, mo: 0.4, cu: 0.3, to: 0.6, xg: 1 },
-    kukucs:    { eL: 1.2, eR: 1.2, brow: 0.8, mw: 0.6, mo: 0.6, cu: 1 },
+    kukucs:    { eL: 1.1, eR: 1.1, brow: 0.7, mw: 0.6, mo: 0.55, cu: 1 },
     alvas:     { eL: 0, eR: 0, brow: 0.1, mw: 0.25, mo: 0, cu: 0.5, tilt: 0.12 },
     integetes: { eL: 1, eR: 1, brow: 0.5, mw: 0.55, mo: 0.35, cu: 1, tilt: -0.06, sq: 0.3 },
     tapsolas:  { eL: 1.1, eR: 1.1, brow: 0.6, mw: 0.55, mo: 0.45, cu: 1, sq: 0.3 },
-    ekkora:    { eL: 1.25, eR: 1.25, brow: 1, mw: 0.5, mo: 0.75, cu: 1 },
+    ekkora:    { eL: 1.12, eR: 1.12, brow: 0.8, mw: 0.5, mo: 0.6, cu: 1 },
     csiki:     { eL: 0.9, eR: 0.9, brow: 0.7, mw: 0.55, mo: 0.55, cu: 1, sq: 0.55, tilt: 0.05 },
     babazas:   { eL: 1.1, eR: 1.1, brow: 0.5, mw: 0.35, mo: 0.1, cu: 0.6 },
   };
@@ -551,7 +552,7 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     ctx.lineTo(R * 1.12, R * 3.4);
     ctx.bezierCurveTo(R * 1.08, R * 1.6, R * 0.95, R * 0.95, R * 0.38, R * 0.86);
     ctx.closePath();
-    ctx.fillStyle = P.face; ctx.fill();
+    ctx.fillStyle = P.cloth || P.face; ctx.fill();
     ctx.save(); ctx.clip(); ctx.fillStyle = accent;
     for (let y = R * 1.18; y < R * 3.4; y += R * 0.42) ctx.fillRect(-R * 1.3, y, R * 2.6, R * 0.2);
     if (ageIdx >= 1) {
@@ -565,9 +566,9 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     ctx.beginPath(); ctx.ellipse(0, R * 0.93, R * 0.44, R * 0.15, 0, 0, Math.PI * 2); ctx.fillStyle = accent; ctx.fill(); ctx.stroke();
     // gombok és szívecskés zseb
     ctx.lineWidth = R * 0.03;
-    for (const by of [1.3, 1.62]) { ctx.beginPath(); ctx.arc(0, R * by, R * 0.055, 0, Math.PI * 2); ctx.fillStyle = P.face; ctx.fill(); ctx.stroke(); }
+    for (const by of [1.3, 1.62]) { ctx.beginPath(); ctx.arc(0, R * by, R * 0.055, 0, Math.PI * 2); ctx.fillStyle = P.cloth || P.face; ctx.fill(); ctx.stroke(); }
     ctx.beginPath(); ctx.moveTo(R * 0.24, R * 1.86); ctx.lineTo(R * 0.68, R * 1.86); ctx.lineTo(R * 0.66, R * 2.16); ctx.quadraticCurveTo(R * 0.46, R * 2.26, R * 0.26, R * 2.16); ctx.closePath();
-    ctx.fillStyle = P.face; ctx.fill(); ctx.lineWidth = R * 0.035; ctx.stroke();
+    ctx.fillStyle = P.cloth || P.face; ctx.fill(); ctx.lineWidth = R * 0.035; ctx.stroke();
     const hx = R * 0.46, hy = R * 1.99, hs = R * 0.07;
     ctx.beginPath(); ctx.moveTo(hx, hy + hs * 0.9); ctx.bezierCurveTo(hx - hs * 1.4, hy - hs * 0.1, hx - hs * 0.7, hy - hs * 1.2, hx, hy - hs * 0.4);
     ctx.bezierCurveTo(hx + hs * 0.7, hy - hs * 1.2, hx + hs * 1.4, hy - hs * 0.1, hx, hy + hs * 0.9); ctx.fillStyle = accent === P.ink ? P.ink : accent; ctx.fill();
@@ -681,15 +682,15 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     for (let i = 0; i <= N; i++) { const t = i / N, an = Math.PI + Math.PI * t; pts.push([lerp(q(-mw, 0, mw, t), Math.cos(an) * rx, c.ro), lerp(q(corner, topY, corner, t), ecy + Math.sin(an) * ry, c.ro)]); }
     for (let i = 1; i < N; i++) { const t = i / N, an = Math.PI * t; pts.push([lerp(q(mw, 0, -mw, t), Math.cos(an) * rx, c.ro), lerp(q(corner, botY, corner, t), ecy + Math.sin(an) * ry, c.ro)]); }
     const mouthPath = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
-    mouthPath(); ctx.fillStyle = ageIdx >= 2 ? "#4a1018" : P.ink; ctx.fill(); ctx.lineWidth = R * 0.07; ctx.strokeStyle = P.ink; ctx.stroke();
-    const inner = P.red !== P.ink ? P.red : P.face;
+    mouthPath(); ctx.fillStyle = ageIdx >= 1 ? "#8e2a36" : P.ink; ctx.fill(); ctx.lineWidth = R * 0.07; ctx.strokeStyle = P.ink; ctx.stroke();
+    const inner = P.red !== P.ink ? "#f0707a" : P.face;
     if (c.mo > 0.25) {
       ctx.save(); mouthPath(); ctx.clip();
       const bottomY = lerp(q(corner, botY, corner, 0.5), ecy + ry, c.ro);
       ctx.fillStyle = inner; ctx.beginPath(); ctx.ellipse(0, bottomY, mw * 0.5 + R * 0.03, R * (0.08 + 0.08 * c.mo), 0, 0, Math.PI * 2); ctx.fill();
       if (ageIdx >= 2 && c.ro < 0.6) { // két kis fog
         const topMid = lerp(q(corner, topY, corner, 0.5), ecy - ry, c.ro);
-        ctx.fillStyle = P.face; ctx.fillRect(-R * 0.1, topMid - R * 0.03, R * 0.085, R * 0.09); ctx.fillRect(R * 0.015, topMid - R * 0.03, R * 0.085, R * 0.09);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(-R * 0.1, topMid - R * 0.03, R * 0.085, R * 0.09); ctx.fillRect(R * 0.015, topMid - R * 0.03, R * 0.085, R * 0.09);
       }
       ctx.restore();
     }
@@ -1042,12 +1043,12 @@ summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; f
     }
     if (a && a.type === "fly" && a.ix != null && ITEMS[a.item].move === "fly") drawItem(a.item, a.ix, a.iy, R * 0.5, bob, P, a.dir);
     for (const b of bubbles) {
-      ctx.lineWidth = Math.max(2, R * 0.025); ctx.strokeStyle = P.face;
+      ctx.lineWidth = Math.max(2, R * 0.025); ctx.strokeStyle = P.ring;
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.65, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
     }
     for (const p of pops) {
-      ctx.strokeStyle = P.face; ctx.lineWidth = Math.max(2, R * 0.02); ctx.globalAlpha = 1 - p.t / 0.4;
+      ctx.strokeStyle = P.ring; ctx.lineWidth = Math.max(2, R * 0.02); ctx.globalAlpha = 1 - p.t / 0.4;
       for (let i = 0; i < 6; i++) { const an = i * Math.PI / 3, r0 = p.r * (0.6 + p.t * 3), r1 = r0 + p.r * 0.4; ctx.beginPath(); ctx.moveTo(p.x + Math.cos(an) * r0, p.y + Math.sin(an) * r0); ctx.lineTo(p.x + Math.cos(an) * r1, p.y + Math.sin(an) * r1); ctx.stroke(); }
       ctx.globalAlpha = 1;
     }
