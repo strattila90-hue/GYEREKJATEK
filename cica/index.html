@@ -17,7 +17,7 @@
 html body{background:repeating-linear-gradient(90deg,#f8df93 0 46px,#f4d47c 46px 92px)}
 #room{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;
   padding:calc(env(safe-area-inset-top,0px) + 96px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(14px,env(safe-area-inset-left,0px))}
-#room::after{content:"";position:fixed;left:0;right:0;bottom:0;height:22%;background:linear-gradient(180deg,#eab95e,#e2ab4f);border-top:4px solid rgba(74,59,47,.25);z-index:-1}
+#room::after{content:"";position:fixed;left:0;right:0;bottom:0;height:22%;background:repeating-linear-gradient(180deg,transparent 0 30px,rgba(150,98,40,.18) 30px 33px),repeating-linear-gradient(90deg,transparent 0 160px,rgba(150,98,40,.12) 160px 163px),linear-gradient(180deg,#eab95e,#e2ab4f);border-top:4px solid rgba(74,59,47,.25);z-index:-1}
 html.land #room{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
 #kidArea,#shelfArea{display:grid;place-items:center;min-width:0;min-height:0}
 #kidArea{flex:0 0 auto}
@@ -33,19 +33,26 @@ svg .blink{transform-origin:100px 98px;animation:blink 4.5s infinite}
 .basket svg{display:block;width:100%;height:auto}
 .basket .pal{position:absolute;left:8%;right:8%;bottom:30%;opacity:0;transform:translateY(20px) scale(.7);transition:opacity .25s ease,transform .45s cubic-bezier(.3,1.5,.5,1)}
 .basket .pal.on{opacity:1;transform:none}
-.basket .pal svg{width:100%}
+.basket .pal svg{width:100%;position:relative}
+.basket .pal .tail{position:absolute;width:42%;right:-30%;bottom:-20%;transform-origin:10% 90%;animation:swish 2.2s ease-in-out infinite}
+@keyframes swish{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
 #shelf:empty{display:none}
 #shelf{display:grid;gap:10px;padding:14px;background:#fff4d6;border:4px solid var(--ink);border-radius:30px;box-shadow:0 7px 0 rgba(74,59,47,.85);position:relative}
 #shelf::after{content:"";position:absolute;left:18px;right:18px;bottom:-22px;height:18px;background:linear-gradient(90deg,var(--ink) 0 18px,transparent 18px calc(100% - 18px),var(--ink) calc(100% - 18px));border-radius:0 0 8px 8px;z-index:-1}
 .cub{appearance:none;border:0;margin:0;padding:0;width:var(--cw);height:calc(var(--cw) * .82);border-radius:20px;background:#f0c35e;
   box-shadow:inset 0 8px 0 rgba(74,59,47,.18),inset 0 0 0 3px rgba(74,59,47,.35);position:relative;overflow:hidden;cursor:pointer;touch-action:manipulation;display:block}
 .cub:focus-visible{outline:4px solid var(--sky-d);outline-offset:3px}
-.cub .cat{position:absolute;left:9%;right:9%;bottom:-2%;transform-origin:50% 100%;transition:transform .3s ease}
+.cub .cat{position:absolute;left:9%;right:9%;bottom:-2%;transform-origin:50% 100%;transition:transform .3s ease;animation:peek .5s cubic-bezier(.3,1.4,.5,1) backwards,snooze 3.6s ease-in-out .6s infinite;animation-delay:var(--d,0s),calc(var(--d,0s) + .6s)}
+@keyframes peek{from{transform:translateY(100%)}}
+@keyframes snooze{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,.975)}}
+.cub.look .cat,.cub.gone .cat{animation:none}
 .cub .cat svg{display:block;width:100%;height:auto}
 .cub .cat .open{display:none}
 .cub.look .cat .open{display:inline}
 .cub.look .cat .shut{display:none}
 .cub.gone .cat{transform:translateY(105%)}
+.cub .paws{position:absolute;left:30%;right:30%;bottom:14%;opacity:0;transition:opacity .4s ease .5s}
+.cub.gone .paws{opacity:.55}
 .cub.fill{cursor:default;background:#efc25c}
 .cub.fill .yarn{position:absolute;left:28%;right:28%;bottom:8%}
 .cub.no .cat{animation:nope .55s ease}
@@ -66,7 +73,7 @@ svg .blink{transform-origin:100px 98px;animation:blink 4.5s infinite}
 #start .demo .q{font:900 64px var(--font);color:var(--terra);align-self:center}
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
-@media (prefers-reduced-motion:reduce){svg .blink{animation:none}.cub.no .cat{animation:none}}
+@media (prefers-reduced-motion:reduce){svg .blink{animation:none}.cub .cat,.basket .pal .tail{animation:none!important}.cub.no .cat{animation:none}}
 </style>
 </head>
 <body>
@@ -104,7 +111,7 @@ const $ = KIT.$, INK = "#4a3b2f";
 /* ---------- a cicák tulajdonságai ---------- */
 // bunda színe: kitöltés, minta (csík/folt) színe, pofa, fül belseje
 const COLORS = {
-  fekete: { n: "fekete", fill: "#3d3734", mark: "#7a6e66", spot: "#f7f2e9", muz: "#5e5550", ear: "#9a7a74" },
+  fekete: { n: "fekete", fill: "#3d3734", mark: "#8d8077", spot: "#f7f2e9", muz: "#6a605a", ear: "#9a7a74", line: "#f4ebe0" },
   szurke: { n: "szürke", fill: "#a6a9b0", mark: "#6c6f78", spot: "#6c6f78", muz: "#dcdee3", ear: "#e8b4b0" },
   voros:  { n: "vörös",  fill: "#ec9747", mark: "#bd6227", spot: "#bd6227", muz: "#f9d6ad", ear: "#f3b9a6" },
   barna:  { n: "barna",  fill: "#8f5d45", mark: "#573626", spot: "#573626", muz: "#cfa287", ear: "#d99a8e" },
@@ -118,11 +125,11 @@ let uid = 0;
 
 // cicafej (nyakörvvel); a csukott (bújós) és a nyitott szem is benne van, CSS vált
 function catSVG(c, open) {
-  const C = COLORS[c.c], id = "ct" + (uid++), col = COLLARS[c.k][1];
+  const C = COLORS[c.c], id = "ct" + (uid++), col = COLLARS[c.k][1], LN = C.line || INK;
   let pat = "";
   if (c.p === "csikos") pat = '<g stroke="' + C.mark + '" stroke-width="5.5" stroke-linecap="round" fill="none"><path d="M47 25q3 9 0 16M60 22v19M73 25q-3 9 0 16"/><path d="M14 56h15M15 67h12M106 56H91M105 67H93"/></g>';
   if (c.p === "foltos") pat = '<g fill="' + C.spot + '"><ellipse cx="35" cy="38" rx="14" ry="11"/><ellipse cx="88" cy="70" rx="12" ry="10"/><circle cx="84" cy="34" r="6"/></g>';
-  const eyesShut = '<g class="shut" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"><path d="M33 58q8-9 16 0M71 58q8-9 16 0"/></g>';
+  const eyesShut = '<g class="shut" fill="none" stroke="' + LN + '" stroke-width="4" stroke-linecap="round"><path d="M33 58q8-9 16 0M71 58q8-9 16 0"/></g>';
   const eyesOpen = '<g class="open"><circle cx="41" cy="56" r="9" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/><circle cx="79" cy="56" r="9" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/>' +
     '<circle cx="42" cy="57" r="5" fill="' + INK + '"/><circle cx="80" cy="57" r="5" fill="' + INK + '"/><circle cx="44" cy="54" r="1.8" fill="#fff"/><circle cx="82" cy="54" r="1.8" fill="#fff"/></g>';
   return '<svg viewBox="0 0 120 114" role="img" aria-hidden="true"><defs><clipPath id="' + id + '"><ellipse cx="60" cy="58" rx="46" ry="38"/></clipPath></defs>' +
@@ -134,8 +141,8 @@ function catSVG(c, open) {
     '<ellipse cx="60" cy="76" rx="17" ry="12" fill="' + C.muz + '"/>' +
     (open ? eyesOpen.replace('class="open"', "") : eyesShut + eyesOpen) +
     '<path d="M55 70h10l-5 6z" fill="#e48a8a" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
-    '<path d="M52 80q4 5 8 0q4 5 8 0" fill="none" stroke="' + INK + '" stroke-width="2.5" stroke-linecap="round"/>' +
-    '<g stroke="' + INK + '" stroke-width="2" stroke-linecap="round" opacity=".7"><path d="M40 75l-16-3M40 80l-16 3M80 75l16-3M80 80l16 3"/></g>' +
+    '<path d="M52 80q4 5 8 0q4 5 8 0" fill="none" stroke="' + LN + '" stroke-width="2.5" stroke-linecap="round"/>' +
+    '<g stroke="' + LN + '" stroke-width="2" stroke-linecap="round" opacity=".75"><path d="M40 75l-16-3M40 80l-16 3M80 75l16-3M80 80l16 3"/></g>' +
     '<circle cx="60" cy="104" r="6.5" fill="#e9edf2" stroke="' + INK + '" stroke-width="2.5"/><path d="M57 106h6" stroke="' + INK + '" stroke-width="2"/></svg>';
 }
 
@@ -189,6 +196,16 @@ function kidSVG(c, look) {
     '<g stroke="' + INK + '" stroke-width="2" stroke-linecap="round" opacity=".75"><path d="M82 112l-14-3M82 117l-14 2M118 112l14-3M118 117l14 2"/></g>' +
     '<path d="M92 118q4 5 8 0q4 5 8 0" fill="none" stroke="' + INK + '" stroke-width="2.5" stroke-linecap="round"/></svg>';
 }
+// a kosárból kilógó, lassan csóváló farok (a cica színével és mintájával)
+function tailSVG(c) {
+  const C = COLORS[c.c], d = "M8 52C30 56 44 40 40 14";
+  const over = c.p === "csikos" ? '<path d="' + d + '" fill="none" stroke="' + C.mark + '" stroke-width="10" stroke-dasharray="5 8"/>'
+    : c.p === "foltos" ? '<path d="' + d + '" fill="none" stroke="' + C.spot + '" stroke-width="10" stroke-dasharray="9 30" stroke-dashoffset="-20"/>' : "";
+  return '<svg class="tail" viewBox="0 0 54 62" aria-hidden="true"><path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="15" stroke-linecap="round"/>' +
+    '<path d="' + d + '" fill="none" stroke="' + C.fill + '" stroke-width="10" stroke-linecap="round"/>' + over + '</svg>';
+}
+const PAWS = '<svg viewBox="0 0 60 40" aria-hidden="true"><g fill="#c98f3a"><ellipse cx="16" cy="26" rx="7" ry="6"/><circle cx="9" cy="16" r="3"/><circle cx="16" cy="13" r="3"/><circle cx="23" cy="16" r="3"/>' +
+  '<ellipse cx="44" cy="18" rx="7" ry="6"/><circle cx="37" cy="8" r="3"/><circle cx="44" cy="5" r="3"/><circle cx="51" cy="8" r="3"/></g></svg>';
 const BASKET = '<svg viewBox="0 0 120 70"><ellipse cx="60" cy="40" rx="56" ry="22" fill="#e7cfa0" stroke="' + INK + '" stroke-width="3.5"/>' +
   '<ellipse cx="60" cy="34" rx="44" ry="13" fill="#f3b3a8" stroke="' + INK + '" stroke-width="3"/>' +
   '<path d="M4 40Q8 66 60 66Q112 66 116 40" fill="#d1a36a" stroke="' + INK + '" stroke-width="3.5"/>' +
@@ -259,7 +276,7 @@ function sizeUp() {
   const W = innerWidth - side, H = innerHeight - top, gap = 14;
   // gyerek + kosár terület
   const kW = land ? W * 0.38 : W, kH = land ? H : H * 0.42;
-  const kw = Math.floor(Math.max(60, Math.min(kW / 1.62, kH / 1.5, 260)));
+  const kw = Math.floor(Math.max(60, Math.min(kW / 1.62, kH / 1.5, 340)));
   $("kidArea").style.width = land ? Math.floor(kW) + "px" : ""; $("kidArea").style.height = land ? "" : Math.floor(kH) + "px";
   const kid = $("kid"); kid.style.width = kw + "px"; kid.style.height = Math.floor(kw * 1.5) + "px";
   $("basket").style.width = Math.floor(kw * 0.62) + "px";
@@ -283,7 +300,7 @@ function newRound() {
   const age = KIT.age(), L = LEVELS[age][Math.min(round, LEVELS[age].length - 1)];
   // ugyanaz a jelmez ne jöjjön kétszer egymás után
   let c, tries = 0; do { c = makeCats(L[0], L[1]); } while (cur && key(c.target) === key(cur.target) && ++tries < 20);
-  document.querySelectorAll(".fly").forEach((e) => e.remove());
+  document.querySelectorAll(".fly,.kit-float").forEach((e) => e.remove());
   cur = c; gen++; busy = false; misses = 0; $("next").hidden = true;
   if (!look || Math.random() < 0.35) look = { hair: KIT.pick(HAIR), skin: KIT.pick(SKIN) };
   const box = $("kidBox"); box.querySelectorAll("svg").forEach((s) => s.remove()); box.insertAdjacentHTML("beforeend", kidSVG(cur.target, look));
@@ -291,7 +308,8 @@ function newRound() {
   $("pal").classList.remove("on"); $("pal").innerHTML = "";
   const shelf = $("shelf"); shelf.innerHTML = "";
   cur.cats.forEach((cat, i) => {
-    const b = KIT.el("button", "cub", '<div class="cat">' + catSVG(cat) + "</div>"); b.type = "button";
+    const b = KIT.el("button", "cub", '<div class="paws">' + PAWS + '</div><div class="cat">' + catSVG(cat) + "</div>"); b.type = "button";
+    b.style.setProperty("--d", (i * 0.09).toFixed(2) + "s");
     b.dataset.k = key(cat); b.setAttribute("aria-label", desc(cat, cur.A)); b.setAttribute("data-kit-nosnd", "");
     b.addEventListener("click", () => tapCat(b, cat)); shelf.appendChild(b);
   });
@@ -321,7 +339,7 @@ function tapCat(b, cat) {
   KIT.say("Igen! " + desc(t, cur.A).replace(/^./, (m) => m.toUpperCase()) + "! Miaú!");
   // a cica kiugrik a polcról, és befekszik a kosárba a gyerek mellé
   const from = b.querySelector(".cat").getBoundingClientRect(), pal = $("pal");
-  pal.innerHTML = catSVG(t, true);
+  pal.innerHTML = tailSVG(t) + catSVG(t, true);
   // a kosárbeli hely (a .pal még rejtett és kicsinyített, ezért a kosárból számoljuk)
   const br = $("basket").getBoundingClientRect(), tw = br.width * 0.84;
   const to = { left: br.left + br.width * 0.08, top: br.bottom - br.height * 0.3 - tw * 0.95, width: tw };
