@@ -59,7 +59,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 @media (min-width: 680px) { .games { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1100px) { main { max-width: 1240px; } .games { grid-template-columns: 1fr 1fr 1fr; } }
 @media (min-width: 900px) and (orientation: landscape) { main { max-width: 1240px; } .games { grid-template-columns: 1fr 1fr 1fr; } } /* fekvő tablet: teljes szélesség */
-@media (min-width: 900px) and (max-width: 1360px) and (orientation: landscape), (min-width: 1100px) and (max-width: 1360px) { .games .tile h2 { font-size: clamp(1.2rem, 2.05vw, 1.6rem); } .tile .body .age { min-width: 60px; padding: 6px 7px; font-size: .9rem; } .games .tile .body { padding: 14px 14px 18px 16px; gap: 10px; } .games .tile .body > div { min-width: 0; } }
+@media (min-width: 900px) and (max-width: 1360px) and (orientation: landscape), (min-width: 1100px) and (max-width: 1360px) { .games .tile h2 { font-size: clamp(1.2rem, 2.05vw, 1.6rem); } .games .tile .body > div { min-width: 0; } }
 .tile {
   position: relative; display: flex; flex-direction: column; text-decoration: none; color: var(--ink);
   background: var(--card); border: 4px solid var(--ink); border-radius: 32px; overflow: hidden;
@@ -150,7 +150,83 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .btn.primary { background: var(--sun); color: var(--ink); }
 .btn:focus-visible, .tile:focus-visible, #openParents:focus-visible { outline: 4px solid #6f9cbc; outline-offset: 3px; }
 footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: center; }
+/* ===== Prémium kezdőlap (2026.12): nagyobb gombok, kitöltött rács, válogatás, „Folytasd”, esti ajánló ===== */
+main { padding-top: calc(env(safe-area-inset-top, 0px) + 18px); gap: 18px; }
+@media (max-width: 679px) { main { padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); } }
+@media (max-width: 1099px) and (orientation: portrait) { main { max-width: none; } }
+.hello { margin: 0 0 2px; font: 800 1.05rem var(--font-display); color: #b0703f; letter-spacing: .02em; }
+header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0 rgba(74,59,47,.85), 0 10px 18px -8px rgba(74,59,47,.5); }
+/* válogatás: fent ragadó, ikonos csíkok (olvasás nélkül is érthető) */
+.cats { position: sticky; top: 0; z-index: 20; display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  margin: 0 calc(-1 * max(10px, env(safe-area-inset-left, 0px))); padding: calc(env(safe-area-inset-top, 0px) + 8px) max(10px, env(safe-area-inset-left, 0px)) 12px;
+  background: linear-gradient(180deg, rgba(251,246,236,.98) 78%, rgba(251,246,236,0)); scroll-snap-type: x proximity; }
+@media (min-width: 680px) { .cats { margin-inline: -16px; padding-inline: 16px; } }
+.cats::-webkit-scrollbar { display: none; }
+.cat { appearance: none; flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 60px; padding: 6px 18px 6px 7px; scroll-snap-align: start;
+  border: 3px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink); font: 800 1.05rem var(--font-display); cursor: pointer;
+  box-shadow: 0 4px 0 var(--ink); transition: transform .1s ease, box-shadow .1s ease, background-color .15s; }
+.cat .ic { width: 42px; height: 42px; border-radius: 50%; background: #f6ecd8; display: grid; place-items: center; flex: none; }
+.cat .ic svg { width: 32px; height: 32px; display: block; }
+.cat[aria-pressed="true"] { background: linear-gradient(180deg, #f7d98a, #eebf55); }
+.cat[aria-pressed="true"] .ic { background: #fff7e2; }
+.cat:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+/* esti ajánló */
+.evening { appearance: none; display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; cursor: pointer; padding: 14px 18px; min-height: 84px;
+  border: 3px solid var(--ink); border-radius: 26px; color: #fff8e8; font: inherit; box-shadow: 0 5px 0 var(--ink);
+  background: radial-gradient(circle at 88% 30%, rgba(255,240,190,.35) 0 14%, transparent 15%), linear-gradient(120deg, #3c3462, #5b4f8c 60%, #7a69a8); }
+.evening svg { width: 60px; height: 60px; flex: none; }
+.evening b { display: block; font: 900 1.35rem var(--font-display); }
+.evening .et { display: block; }
+.evening .et span { font-size: .95rem; opacity: .9; }
+.evening:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+/* Folytasd: legutóbb játszott játékok */
+.recent h2, .rowtitle { margin: 0 0 10px; font: 900 1.35rem var(--font-display); color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.recent h2 svg { width: 28px; height: 28px; }
+.rlist { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 10px; margin: 0 -2px; }
+.rlist::-webkit-scrollbar { display: none; }
+.rec { flex: none; width: 150px; text-decoration: none; color: var(--ink); font: 800 .98rem var(--font-display); text-align: center; }
+.rec .ra { display: block; width: 100%; aspect-ratio: 16 / 10; border: 3px solid var(--ink); border-radius: 20px; overflow: hidden; background: #f3e9d6; box-shadow: 0 4px 0 var(--ink); margin-bottom: 7px; }
+.rec .ra svg { display: block; width: 100%; height: 100%; }
+.rec .ra * { animation: none !important; }
+.rec:active .ra { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+@media (min-width: 680px) { .rec { width: 180px; } }
+/* csempék: nagyobb, fényes Játék gomb a kép és a szöveg határán; korosztály a kép sarkában */
+.games { gap: 16px; }
+@media (min-width: 680px) { .games { gap: 20px; } }
+.tile { container-type: inline-size; border-width: 3.5px; border-radius: 30px; box-shadow: 0 6px 0 var(--ink), 0 18px 28px -14px rgba(74,59,47,.55); }
+.tile:active { transform: translateY(5px) scale(.99); box-shadow: 0 1px 0 var(--ink), 0 8px 14px -10px rgba(74,59,47,.4); }
+.tile .art { border-bottom-width: 3.5px; }
+.tile { --go: clamp(78px, 27cqw, 116px); }
+.go { width: var(--go); height: var(--go); right: 16px; top: calc(62.5cqw - var(--go) * .5); z-index: 2;
+  background: radial-gradient(circle at 34% 28%, #c6e6b4 0 18%, #93c482 46%, #6c9f5f 100%); border: 4px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink), inset 0 -7px 0 rgba(40,70,30,.18), inset 0 5px 0 rgba(255,255,255,.35); }
+.go svg { width: 44%; height: 44%; margin-left: 9%; }
+.tile .body { padding: 14px calc(var(--go) + 24px) 18px 20px; min-height: calc(var(--go) * .5 + 58px); }
+.tile h2 { font-size: clamp(1.55rem, 7.2cqw, 2.1rem); }
+.tile p { font-size: clamp(.92rem, 3.9cqw, 1.02rem); }
+.tile .age { position: absolute; left: 12px; top: 12px; z-index: 2; margin: 0; min-width: 0; padding: 5px 12px; border-radius: 999px; border-width: 3px;
+  font-size: 1rem; box-shadow: 0 3px 0 var(--ink); display: flex; align-items: baseline; gap: 4px; }
+.tile .age small { display: inline; font-size: .78rem; }
+.new { left: auto; right: 12px; top: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; padding: 4px 13px 4px 8px; font-size: 1rem;
+  background: linear-gradient(180deg, #ffe9a6, #f2c350); box-shadow: 0 3px 0 var(--ink); }
+.new svg { width: 18px; height: 18px; }
+/* az utolsó sor kitöltése: a magában maradt csempe széles lesz (kép balra, szöveg jobbra) */
+.tile.wide { flex-direction: row; }
+.tile.wide .art { width: 56%; flex: none; border-bottom: 0; border-right: 3.5px solid var(--ink); }
+.tile.wide.w3 .art { width: 40%; }
+.tile.wide .body { flex: 1; align-self: center; padding: 18px calc(var(--go) + 30px) 18px 24px; min-height: 0; }
+.tile.wide .go { top: auto; bottom: 18px; right: 18px; }
+.tile.wide h2 { font-size: clamp(1.7rem, 4.4cqw, 2.4rem); }
+/* fekvő telefon: három oszlop, a leírás elmarad, hogy a képek kitöltsék a kijelzőt */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 700px) {
+  main { max-width: none; } .games { grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .tile p { display: none; } .tile .body { padding-top: 12px; padding-bottom: 14px; min-height: calc(var(--go) * .5 + 34px); }
+  .tile { --go: clamp(70px, 24cqw, 96px); } .tile h2 { font-size: clamp(1.3rem, 7cqw, 1.7rem); }
+}
+#openParents { min-height: 72px; padding: 10px 28px; font-size: 1.25rem; box-shadow: 0 5px 0 var(--ink); }
+#openParents svg { width: 34px; height: 34px; }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cat, .evening { transition: none; } }
 </style>
 </head>
 <body>
@@ -158,15 +234,30 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
   <header>
     <img src="icon-192.png" alt="">
     <div>
+      <p class="hello" id="hello">Szia!</p>
       <h1>Gyerekjáték</h1>
       <p class="sub">Nyugodt játékok 2–7 éveseknek</p>
     </div>
   </header>
 
+  <button class="evening" id="evening" type="button" hidden><svg viewBox="0 0 40 40" width="60" height="60" aria-hidden="true"><path d="M27 29.5A13 13 0 0 1 17.5 6a13.5 13.5 0 1 0 16 16.8 13 13 0 0 1-6.5 6.7z" fill="#f8d65c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 6l1.2 2.8L34 10l-2.8 1.2L30 14l-1.2-2.8L26 10l2.8-1.2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2" stroke-linejoin="round"/></svg><span class="et"><b>Esti nyugi</b><span>Lassú, altatós játékok lefekvés előtt</span></span></button>
+  <section class="recent" id="recent" aria-labelledby="recentT" hidden>
+    <h2 id="recentT"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#fff4dc" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 11v9l6 4" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>Folytasd</h2>
+    <div class="rlist" id="rlist"></div>
+  </section>
+  <nav class="cats" id="cats" aria-label="Válogatás">
+    <button class="cat" type="button" data-cat="mind" aria-pressed="true"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="13" height="13" rx="4" fill="#ef8f7d" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="22" y="5" width="13" height="13" rx="4" fill="#f4c84f" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="5" y="22" width="13" height="13" rx="4" fill="#8fc0e6" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="22" y="22" width="13" height="13" rx="4" fill="#93c482" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span>Mind</button>
+    <button class="cat" type="button" data-cat="gondol" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4a11 11 0 0 0-6.5 19.9c1.4 1 2 2.4 2 3.9V29h9v-1.2c0-1.5.6-2.9 2-3.9A11 11 0 0 0 20 4z" fill="#f8d65c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M15.5 33h9M17 37h6" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M16.5 15.5a4.5 4.5 0 0 1 4-4" fill="none" stroke="#fff8dc" stroke-width="3" stroke-linecap="round"/></svg></span>Gondolkodós</button>
+    <button class="cat" type="button" data-cat="szam" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="#ef8f7d" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="21" y="5" width="14" height="14" rx="3" fill="#8fc0e6" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 22l9 14H11z" fill="#f4c84f" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span>Számok, formák</button>
+    <button class="cat" type="button" data-cat="zene" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 28V9l17-4v18" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 13l17-4" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="10.5" cy="29" rx="6" ry="4.8" fill="#a98bd6" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="27.5" cy="24" rx="6" ry="4.8" fill="#a98bd6" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span>Zene, mozgás</button>
+    <button class="cat" type="button" data-cat="jatszo" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 19L20 6l14 13" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 16v18h20V16" fill="#f6dfb8" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 30s-6-3.6-6-7.6a3.2 3.2 0 0 1 6-1.6 3.2 3.2 0 0 1 6 1.6c0 4-6 7.6-6 7.6z" fill="#ef8f7d" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>Játszóház</button>
+    <button class="cat" type="button" data-cat="pici" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M21 22l11 12" fill="none" stroke="#4a3b2f" stroke-width="5" stroke-linecap="round"/><path d="M21 22l11 12" fill="none" stroke="#f4c84f" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="15" r="10.5" fill="#f3a7b5" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="11.5" cy="12.5" r="2.4" fill="#fffdf7"/><circle cx="18" cy="18" r="2" fill="#fffdf7"/><circle cx="17.5" cy="10.5" r="1.6" fill="#fffdf7"/></svg></span>Picinyeknek</button>
+    <button class="cat" type="button" data-cat="esti" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M27 29.5A13 13 0 0 1 17.5 6a13.5 13.5 0 1 0 16 16.8 13 13 0 0 1-6.5 6.7z" fill="#f8d65c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 6l1.2 2.8L34 10l-2.8 1.2L30 14l-1.2-2.8L26 10l2.8-1.2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2" stroke-linejoin="round"/></svg></span>Esti nyugi</button>
+  </nav>
   <section class="games" aria-label="Játékok">
     <a class="tile t-macik" href="macik/">
       <div class="art cs" data-cs="macik" aria-hidden="true"></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Álmos macik</h2>
@@ -177,7 +268,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     </a>
     <a class="tile t-rendrakas" href="rendrakas/">
       <div class="art cs" data-cs="rendrakas" aria-hidden="true"></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Rendrakás</h2>
@@ -188,7 +279,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     </a>
     <a class="tile t-piramis" href="piramis/">
       <div class="art cs" data-cs="piramis" aria-hidden="true"></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Gyűrűpiramis</h2>
@@ -199,7 +290,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     </a>
     <a class="tile t-kirako" href="kirako/">
       <div class="art cs" data-cs="kirako" aria-hidden="true"></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Kirakó</h2>
@@ -210,7 +301,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     </a>
     <a class="tile t-kutyu" href="kutyutabla/">
       <div class="art cs" data-cs="kutyutabla" aria-hidden="true"></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Kütyütábla</h2>
@@ -221,7 +312,7 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
     </a>
     <a class="tile t-cica" href="cica/">
       <div class="art cs" data-cs="cica" aria-hidden="true"></div>
-      <span class="new">Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Cicajelmez</h2>
@@ -509,6 +600,64 @@ footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: c
 
   // Csempeképek: saját rajzok a csempek.js-ből
   document.querySelectorAll("[data-cs]").forEach((e) => { e.innerHTML = (window.CSEMPE && window.CSEMPE[e.dataset.cs]) || ""; });
+
+  // ---- Okos főmenü ----
+  const ls = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
+  const grid = document.querySelector(".games"), tiles = [...grid.querySelectorAll(".tile")];
+  const key = (t) => t.querySelector("[data-cs]").dataset.cs;
+  // Válogatás: minden játék egy vagy több csoportban (a sorrend nem változik, hogy a gyerek megtalálja a megszokott helyén)
+  const CATS = {
+    gondol: ["macik", "rendrakas", "kirako", "cica", "hernyo", "tukorto", "arnyek", "minta", "parkereso", "ugri-beka"],
+    szam: ["piramis", "szamolo", "szin-forma", "minta", "arnyek", "kirako"],
+    zene: ["dalos-kert", "minta", "ugri-beka", "kigyo", "grimasz-baba"],
+    jatszo: ["brekike", "konyha", "feed-seed", "kutyutabla", "kigyo", "grimasz-baba"],
+    pici: ["grimasz-baba", "kutyutabla", "dalos-kert", "piramis", "szin-forma", "jo-ejt", "macik"],
+    esti: ["jo-ejt", "macik", "tukorto", "feed-seed", "dalos-kert"],
+  };
+  // Az utolsó sorban magában maradt csempe kitölti a sort (nincs üres lyuk a rács végén)
+  function fit() {
+    const vis = tiles.filter((t) => !t.hidden);
+    tiles.forEach((t) => { t.classList.remove("wide", "w3"); t.style.gridColumn = ""; });
+    const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length, rem = vis.length % cols;
+    if (cols > 1 && rem) { const last = vis[vis.length - 1], span = cols - rem + 1; last.classList.add("wide"); if (span >= 3) last.classList.add("w3"); last.style.gridColumn = "span " + span; }
+  }
+  function pick(cat, scroll) {
+    document.querySelectorAll(".cat").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === cat)));
+    tiles.forEach((t) => { t.hidden = cat !== "mind" && !(CATS[cat] || []).includes(key(t)); });
+    try { sessionStorage.setItem("gyj_cat", cat); } catch (_) {}
+    fit();
+    if (scroll) { const y = grid.getBoundingClientRect().top + scrollY - $("cats").offsetHeight - 8; if (scrollY > y) scrollTo({ top: y, behavior: "smooth" }); }
+  }
+  $("cats").addEventListener("click", (e) => { const b = e.target.closest(".cat"); if (b) pick(b.dataset.cat, true); });
+  let cat0 = "mind"; try { cat0 = sessionStorage.getItem("gyj_cat") || "mind"; } catch (_) {}
+  pick(CATS[cat0] ? cat0 : "mind", false);
+  let rz = 0; addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(fit); });
+  // Napszak szerinti köszönés; este az altatós játékok ajánlása
+  const h = new Date().getHours();
+  $("hello").textContent = h < 5 ? "Jó éjszakát!" : h < 10 ? "Jó reggelt!" : h < 18 ? "Szép napot!" : "Jó estét!";
+  if (h >= 19 || h < 5) { $("evening").hidden = false; $("evening").addEventListener("click", () => pick("esti", true)); }
+  // „Új” címke: csak addig, amíg a játékot egyszer meg nem nyitották
+  const seen = ls.get("gyj_seen", []);
+  tiles.forEach((t) => { if (seen.includes(key(t))) t.querySelector(".new")?.remove(); });
+  // Folytasd: a legutóbb játszott játékok (a kép a csempéről, saját azonosítókkal)
+  const recent = ls.get("gyj_recent", []).filter((k) => tiles.some((t) => key(t) === k)).slice(0, 6);
+  if (recent.length) {
+    $("recent").hidden = false;
+    $("rlist").innerHTML = recent.map((k) => {
+      const t = tiles.find((x) => key(x) === k), name = t.querySelector("h2").textContent;
+      const svg = ((window.CSEMPE && window.CSEMPE[k]) || "").replace(/(["#])cs-/g, "$1rcs-");
+      return '<a class="rec" href="' + t.getAttribute("href") + '" data-k="' + k + '"><span class="ra" aria-hidden="true">' + svg + "</span>" + name + "</a>";
+    }).join("");
+  }
+  // Megnyitáskor: legutóbbiak, látott, és a görgetési hely (visszatéréskor ugyanott folytatódik)
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a.tile, a.rec"); if (!a) return;
+    const k = a.dataset.k || key(a);
+    ls.set("gyj_recent", [k, ...ls.get("gyj_recent", []).filter((x) => x !== k)].slice(0, 6));
+    if (!seen.includes(k)) ls.set("gyj_seen", [...seen, k]);
+    try { sessionStorage.setItem("gyj_scroll", String(Math.round(scrollY))); } catch (_) {}
+  });
+  try { const y = +sessionStorage.getItem("gyj_scroll"); if (y > 0) { history.scrollRestoration = "manual"; requestAnimationFrame(() => scrollTo(0, y)); } } catch (_) {}
 })();
 </script>
 <script src="update.js"></script>
