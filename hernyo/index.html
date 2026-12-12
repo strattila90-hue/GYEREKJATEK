@@ -22,6 +22,7 @@ html,body{background:#e4f2d6}
   background:var(--paper);border:4px solid var(--ink);border-radius:999px;box-shadow:0 5px 0 var(--ink);padding:3px 16px 4px 10px;
   font:900 20px var(--font);white-space:nowrap;pointer-events:none;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:4px}
 #lvc{display:block;width:40px;height:40px;transition:opacity .25s}
+body:has(#start:not([hidden])) #lvl{visibility:hidden} /* a kezdőképernyőn még nincs szintszám: üres „kert” felirat helyett nem látszik */
 #lvl .k{line-height:1}
 #lvp{grid-column:1 / span 2;height:8px;border-radius:99px;background:rgba(74,59,47,.13);overflow:hidden;margin:1px 2px 3px}
 #lvp u{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7cc85a,#ffd23f);transition:width .35s ease}
