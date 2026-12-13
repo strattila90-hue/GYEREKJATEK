@@ -26,9 +26,11 @@ function serve() {
 }
 
 // Telefonszerű környezet a megadott korosztállyal; külső hálózat tiltva (offline-first ellenőrzés)
-async function phone(browser, { age = 'kicsi', w = 412, h = 915, dpr = 1 } = {}) {
+async function phone(browser, { age = 'kicsi', w = 412, h = 915, dpr = 1, lang = 'hu' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true });
   await ctx.addInitScript(a => { try { localStorage.setItem('gyj_kor', a); } catch (e) { } }, age);
+  // nyelv: alapból magyar (így nem jön fel az első indítás nyelvválasztója); lang: null = nincs elmentve
+  if (lang) await ctx.addInitScript(l => { try { localStorage.setItem('gyj_lang', l); } catch (e) { } }, lang);
   await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort());
   const page = await ctx.newPage(); const errs = [];
   page.on('pageerror', e => errs.push('ERR ' + e.message));

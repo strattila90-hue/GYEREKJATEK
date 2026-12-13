@@ -2,6 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
+<script src="nyelv.js"></script>
 <title>Gyerekjáték</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Nyugodt, reklámmentes játékok 2–7 éveseknek: Brekike, Jó éjt, állatok!, Főzőcske, Tekergő, Dalos Kert, Ugri Béka, Grimasz Baba, Színes formák, Árnyékkereső, Számoló Mókus, Mintasor, Párkereső.">
@@ -50,6 +51,11 @@ main {
   display: flex; flex-direction: column; gap: 28px;
 }
 header { display: flex; align-items: center; gap: 14px; }
+#langBtn { margin-left: auto; align-self: flex-start; flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; min-width: 52px; padding: 6px 14px 6px 8px; border: 3px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink); font: 900 1rem var(--font-display); box-shadow: 0 4px 0 var(--ink); cursor: pointer; }
+header > div { min-width: 0; flex: 1 1 auto; }
+#langBtn .fl svg { width: 34px; height: auto; display: block; border-radius: 6px; border: 2px solid var(--ink); }
+#langBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+#langBtn:focus-visible { outline: 4px solid #6f9cbc; outline-offset: 3px; }
 header img { width: 58px; height: 58px; border-radius: 16px; flex: none; }
 h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(2.4rem, 9vw, 3.4rem); line-height: .95; color: var(--ink); text-wrap: balance; }
 .sub { margin: 4px 0 0; color: var(--muted); font-size: 1rem; }
@@ -134,6 +140,8 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .agePick button { appearance: none; min-height: 60px; min-width: 120px; border: 3px solid var(--ink); border-radius: 18px; background: var(--card); color: var(--ink); font: 800 1.05rem var(--font-display); cursor: pointer; line-height: 1.15; }
 .agePick button small { display: block; font-weight: 600; font-size: .8rem; color: var(--muted); }
 .agePick button[aria-pressed="true"] { background: var(--leaf); }
+.langPick button { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px; }
+.langPick .fl svg { width: 38px; height: auto; display: block; border-radius: 6px; border: 2px solid var(--ink); }
 .parents p { margin: 0 0 10px; line-height: 1.5; color: var(--muted); max-width: 52ch; }
 .parents p b { color: var(--ink); }
 .qrbox { display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -262,6 +270,9 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 #openParents svg { width: 34px; height: 34px; }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .cat, .evening { transition: none; } }
+/* keskeny telefon: a nyelvgomb csak zászló, a cím kisebb, hogy semmi ne lógjon egymásra */
+@media (max-width: 430px) { #langTx { display: none; } #langBtn { padding: 6px 8px; } header h1 { font-size: clamp(1.75rem, 9.2vw, 2.4rem); } }
+@media (max-width: 350px) { header { gap: 10px; } header img { width: 48px; height: 48px; } }
 </style>
 </head>
 <body>
@@ -273,6 +284,7 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
       <h1>Gyerekjáték</h1>
       <p class="sub">Nyugodt játékok 2–7 éveseknek</p>
     </div>
+    <button type="button" id="langBtn" aria-label="Nyelv: magyar. Szülőknek: tartsd nyomva 3 másodpercig"><span class="fl" id="langFl"></span><span id="langTx" data-gyj-keep>HU</span></button>
   </header>
 
   <a class="albumc" id="albumc" href="album/" aria-label="Matricaalbum">
@@ -388,7 +400,7 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
       <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
-          <h2>Feed&amp;Seed</h2>
+          <h2>Magból erdő</h2>
           <p>Ültess egy magot, öntözd, és nézd, ahogy fa, majd egész erdő nő belőle.</p>
         </div>
         <span class="age">4 év<small>felett</small></span>
@@ -547,6 +559,11 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
       <p class="qrcap" id="qrCap"></p>
     </div>
     <div>
+      <h3><span data-gyj-keep>Nyelv · Language</span></h3>
+      <div class="agePick langPick" id="langPick">
+        <button type="button" data-v="hu" lang="hu"><span class="fl" data-gyj-keep></span><span data-gyj-keep>Magyar</span></button>
+        <button type="button" data-v="en" lang="en"><span class="fl" data-gyj-keep></span><span data-gyj-keep>English</span></button>
+      </div>
       <h3>Összefoglaló</h3>
       <div class="sum" id="sum"></div>
       <h3>Korosztály</h3>
@@ -624,8 +641,8 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
     let h = '<div class="kpi"><div><b>' + mins(today[0]) + "</b><span>ma játszott</span></div><div><b>" + today[1] + "</b><span>kör ma</span></div><div><b>" + mins(week[0]) +
       "</b><span>az elmúlt 7 napban</span></div><div><b>" + Object.keys(a.have).length + " / " + M.all.length + "</b><span>matrica" + (todayStk ? ", ma " + todayStk + " új" : "") + (fullPages ? ", " + fullPages + " teljes oldal" : "") + "</span></div></div>";
     h += '<div class="chart" role="img" aria-label="Napi játékidő az elmúlt 7 napban">' + days.map((x, i) => { const t = tot(x.k)[0], pct = Math.round((t / max) * 100);
-      return '<div class="bar' + (i === 6 ? " today" : "") + '" tabindex="0" title="' + x.d.toLocaleDateString("hu-HU", { month: "short", day: "numeric" }) + ": " + mins(t) + '" style="--h:' + pct + '%"><i style="height:' + pct + '%"></i><em>' + mins(t) + "</em></div>"; }).join("") + "</div>";
-    h += '<div class="days">' + days.map((x, i) => "<span>" + (i === 6 ? "ma" : DN[x.d.getDay()]) + "</span>").join("") + "</div>";
+      return '<div class="bar' + (i === 6 ? " today" : "") + '" tabindex="0" title="' + x.d.toLocaleDateString(window.GYJ_lang && GYJ_lang() === "en" ? "en-GB" : "hu-HU", { month: "short", day: "numeric" }) + ": " + mins(t) + '" style="--h:' + pct + '%"><i style="height:' + pct + '%"></i><em>' + mins(t) + "</em></div>"; }).join("") + "</div>";
+    h += '<div class="days">' + days.map((x, i) => "<span>" + (i === 6 ? "ma" : window.GYJ_lang && GYJ_lang() === "en" ? x.d.toLocaleDateString("en-GB", { weekday: "short" }) : DN[x.d.getDay()]) + "</span>").join("") + "</div>";
     // játékonként (7 nap)
     const per = {}; days.forEach((x) => Object.entries(st.d[x.k] || {}).forEach(([g, v]) => { const e = per[g] || (per[g] = [0, 0]); e[0] += v[0] || 0; e[1] += v[1] || 0; }));
     const rows = Object.entries(per).filter((e) => e[1][0] >= 30 || e[1][1]).sort((x, y) => y[1][0] - x[1][0]);
@@ -644,6 +661,14 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   const openP = () => { summary(); $("parents").hidden = false; $("openParents").parentNode.hidden = true; $("parents").scrollIntoView({ behavior: "smooth", block: "start" }); };
   $("openParents").addEventListener("click", () => { if (window.GYJ_parent) window.GYJ_parent(openP, "Szülőknek", "Tartsd nyomva a sárga gombot 3 másodpercig."); else openP(); });
   // Korosztály (közös minden új játékban)
+  // nyelv: fejlécgomb (szülői kapu mögött), szülői rész, és első indításkor egyszer a nagy választó
+  const L = (window.GYJ_lang && GYJ_lang()) || "hu";
+  if (window.GYJ_flag) { $("langFl").innerHTML = GYJ_flag(L); document.querySelectorAll("#langPick button").forEach((b) => { b.querySelector(".fl").innerHTML = GYJ_flag(b.dataset.v); b.setAttribute("aria-pressed", String(b.dataset.v === L)); }); }
+  $("langTx").textContent = L === "en" ? "EN" : "HU";
+  $("langBtn").setAttribute("aria-label", L === "en" ? "Language: English. Parents: press and hold for 3 seconds" : "Nyelv: magyar. Szülőknek: tartsd nyomva 3 másodpercig");
+  $("langBtn").addEventListener("click", () => { const go = () => window.GYJ_langPicker && GYJ_langPicker(); if (window.GYJ_parent) GYJ_parent(go, "Nyelv · Language", "Csak szülőknek: tartsd nyomva a sárga gombot 3 másodpercig."); else go(); });
+  $("langPick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !window.GYJ_setLang) return; if (b.dataset.v !== L) GYJ_setLang(b.dataset.v); });
+  if (window.GYJ_langStored && !GYJ_langStored() && window.GYJ_langPicker) setTimeout(() => GYJ_langPicker({ first: true }), 350);
   const ageMark = () => { const a = (window.GYJ_age && window.GYJ_age()) || "kicsi"; $("agePick").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === a))); };
   const narrMark = () => { const v = window.GYJ_voiceAll && window.GYJ_voiceAll() ? "all" : "need"; $("narrPick").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v))); };
   $("narrPick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !window.GYJ_setVoiceAll) return; window.GYJ_setVoiceAll(b.dataset.v === "all"); narrMark(); });
