@@ -40,6 +40,10 @@ Játékok a legkisebbeknek, egy helyen. Telepíthető webapp: QR-kóddal bárki 
 
 **Alkalmazkodó nehézség** (Árnyékkereső, Számoló Mókus, Mintasor, Párkereső): a játék észrevétlenül a gyerekhez igazodik. Két egymás utáni hibátlan, segítség nélküli kör után egy szinttel nehezebb jön, egy sok tévesztéses kör után egy szinttel könnyebb. Nincs kijelzett szint, pont vagy kudarc. A szint korosztályonként külön mentődik (`gyj_ad_<játék>_<kor>`), a közös `KIT.adapt()` kezeli.
 
+**Matricaalbum** (`album/`): minden ügyes kör után egy új matrica kerül az albumba (96 rajzolt matrica, 8 témaoldal: erdő, tanya, vadon és víz, gyümölcs, kert, járművek, az ég, kincsek). Naponta legfeljebb 6 új matrica jár, és legalább 45 másodpercenként egy, így sokáig tart a gyűjtés. Az új matrica egy kis felugró kártyán jelenik meg, az esti játéknál (Jó éjt, állatok!) csendben kerül az albumba. Az albumban a matricát megérintve kimondja a nevét; a kezdőlapon a legutóbbi három matrica látszik. A közös készletre épülő játékoknál a „Tovább” gomb megjelenése jelzi a kör végét, a régi játékok maguk hívják a `window.GYJ_win()` függvényt (`matrica.js`).
+
+**Szülői összefoglaló** (a kezdőlap Szülőknek részében, 3 mp nyomva tartás után): mai és heti játékidő (csak a látható és használt idő számít, 90 mp tétlenség után nem), körök, napi oszlopdiagram az elmúlt 7 napról, játékonkénti idő és körszám, az alkalmazkodó játékok aktuális nehézségi szintje, matricák száma. Minden adat csak a készüléken tárolódik (`gyj_stat`, `gyj_matrica`), és törölhető.
+
 - **Android alkalmazás (APK):** https://github.com/strattila90-hue/GYEREKJATEK/releases/download/apk/gyerekjatek.apk (az `android/` mappából a GitHub Actions építi, `.github/workflows/apk.yml`)
 - `qr-plakat.png`: nyomtatható QR-kód a platform címével (az összes játékkal)
 - `qr-letoltes.png`: nyomtatható QR-kód az Android alkalmazás (APK) letöltéséhez

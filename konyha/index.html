@@ -2104,7 +2104,7 @@ function serve(it, st) {
   const as = ST.asztal; const used = as.items.map((o) => o.x); const slots = [0.18, 0.82, 0.3, 0.7, 0.12, 0.88].map((f) => W * f); const x = slots.find((sx) => !used.some((u) => Math.abs(u - sx) < s * 1.2)) || W * rnd(0.15, 0.85);
   size(out); out.zone = null; out.held = false; out.x = x; out.y = as.cy - out.h / 2; out.vx = 0; out.vy = 0; out.a = 0; out.tilt = 0; as.items.push(out);
   if (it.k === "pizza") ST.pizza.served = 1;
-  S.hotel(); say(pick(["Tálalva! Nézd meg az asztalnál!", "Kész! Maci már várja az asztalnál!"])); callNav("asztal"); return true;
+  S.hotel(); say(pick(["Tálalva! Nézd meg az asztalnál!", "Kész! Maci már várja az asztalnál!"])); callNav("asztal"); window.GYJ_win && window.GYJ_win(); return true;
 }
 
 /* ═══════════════════════ Állomások közös logikája ═══════════════════════ */

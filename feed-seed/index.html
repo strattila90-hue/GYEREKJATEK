@@ -224,7 +224,7 @@ function waterTipOff(){const h=$('hint');h.classList.add('hide');h.textContent='
 let tt;function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),Math.max(2800,s.length*55))}
 function sparkle(x,y,n,c){for(let i=0;i<n;i++)parts.push({k:'z',x:x+(Math.random()-.5)*30,y:y-Math.random()*40,vx:(Math.random()-.5)*20,vy:-10-Math.random()*20,l:1.2,c})}
 function gain(a){if(!S.pl)return;a*=(.3+.7*S.hp/100)*gmul();S.trees.forEach(t=>{if(t.g<1)t.g=Math.min(1,t.g+a*.0035)});S.xp+=a;if(Math.random()<.4)sparkle(CX,GY-8,1,'#b6ff6b');
- while(S.xp>=need(S.lvl)&&S.lvl<MAXL){S.xp-=need(S.lvl);S.lvl++;coin(10+S.lvl*2);mkEnts();toast('Szint '+S.lvl+' – '+(MSG[S.lvl]||'az élővilág gazdagodik'));sparkle(CX,GY-20,24,'#d4ff7a');save()}
+ while(S.xp>=need(S.lvl)&&S.lvl<MAXL){S.xp-=need(S.lvl);S.lvl++;window.GYJ_win && window.GYJ_win();coin(10+S.lvl*2);mkEnts();toast('Szint '+S.lvl+' – '+(MSG[S.lvl]||'az élővilág gazdagodik'));sparkle(CX,GY-20,24,'#d4ff7a');save()}
  if(S.lvl>=MAXL)S.xp=Math.min(S.xp,need(MAXL))}
 function blob(cx,cy,r,o,pal){pal=pal||LEAF;cx|=0;cy|=0;r|=0;for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){if(x*x+y*y>r*r)continue;
  const l=cl((-x*.5-y)/r*.5+.5+(hs((x+cx)*7.3+(y+cy)*13.1+o)-.5)*.55+(((x+y)&1)?.04:-.04),0,.999);px(cx+x,cy+y,(r>2&&y>0&&x*x+y*y>(r-1.5)*(r-1.5))?pal[0]:pal[l*4|0])}}

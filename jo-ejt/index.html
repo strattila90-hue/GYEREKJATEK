@@ -1161,7 +1161,7 @@ function ending() {
   at(t0, () => { slides.forEach((x) => x.classList.remove("on")); slides[3].classList.add("on"); });
   [...box.querySelectorAll(".wl")].forEach((w, i) => at(t0 + 2500 + i * 1300, () => { w.classList.add("out"); sfx("spark"); }));
   at(t0 + 2500 + LIGHTS.length * 1300, () => { box.classList.add("sleep"); fadeMusic(30); });
-  at(t0 + 5000 + LIGHTS.length * 1300, () => $("final").classList.add("on"));
+  at(t0 + 5000 + LIGHTS.length * 1300, () => { $("final").classList.add("on"); window.GYJ_win && window.GYJ_win({ quiet: true }); }); // esti játék: a matrica csendben kerül az albumba
   at(t0 + 9000 + LIGHTS.length * 1300, () => { $("again").classList.add("on"); keepScreen(false); });
   at(t0 + 40000 + LIGHTS.length * 1300, () => { musicSleep(); end.classList.add("dim"); });
 }
