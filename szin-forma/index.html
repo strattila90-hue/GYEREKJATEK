@@ -12,8 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gyerekjáték">
 <meta name="theme-color" content="#ffe9b8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 /* Layout: teljes képernyős játszószoba-vászon: fent a fa formaválogató tábla, lent a szőnyegen a formák. Egyetlen, szándékosan világos, meleg kinézet. */
 :root{
@@ -22,7 +21,7 @@
   --card:#fffaf0;
   --sun:#ffcf26;
   --red:#ef3b3b;
-  --font-display:"Baloo 2","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  --font-display:"Nunito","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
   color-scheme:light;
 }
 [hidden]{display:none!important}
@@ -72,6 +71,13 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
   #startScreen h1{width:auto;font-size:clamp(32px,min(10vh,4.4vw),84px)}
   #startScreen .play{width:clamp(92px,24vh,164px);height:clamp(92px,24vh,164px)}
 }
+
+/* egységes elrendezés: a házikó gomb mindig a bal felső sarokban, a többi gomb jobbra fent (mint a többi játékban) */
+#topbar [data-gyj-home]{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 10px)}
+#hud{left:calc(env(safe-area-inset-left,0px) + 96px)}
+/* egységes Játék gomb: ugyanaz a fényes zöld, mint a többi játékban */
+#startScreen .play{background:radial-gradient(circle at 34% 28%,#c6e6b4 0 18%,#93c482 46%,#6c9f5f 100%)!important;border-color:#4a3b2f}
+#startScreen .play svg path{fill:#fffdf7;stroke:#4a3b2f}
 </style>
 </head>
 <body>
@@ -86,7 +92,7 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
   <a class="btn round" href="../" aria-label="Vissza a játékokhoz" data-gyj-home>
     <svg viewBox="0 0 24 24" fill="none" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
   </a>
-  <button class="btn round" id="sndBtn" aria-label="Hang be/ki">
+  <button class="btn round gyj-tool" id="sndBtn" aria-label="Hang be/ki">
     <svg id="sndOn" viewBox="0 0 24 24" fill="none" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#2b2118"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
     <svg id="sndOff" viewBox="0 0 24 24" fill="none" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round" hidden><path d="M4 9v6h4l5 4V5L8 9z" fill="#2b2118"/><path d="M16 9l5 6M21 9l-5 6" stroke="#ef3b3b"/></svg>
   </button>
@@ -344,7 +350,7 @@ function draw(){
   if(celebrate >= 0){
     const k = Math.min(1, celebrate / 0.4), s = 1 + Math.sin(celebrate * 6) * 0.04;
     ctx.save(); ctx.translate(W / 2, boardRect.y + boardRect.h / 2); ctx.scale(k * s, k * s);
-    ctx.font = "800 " + Math.round(Math.min(W, H) * 0.12) + "px 'Baloo 2', 'Trebuchet MS', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "800 " + Math.round(Math.min(W, H) * 0.12) + "px 'Nunito', 'Trebuchet MS', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.strokeText("Ügyes vagy!", 0, 0); ctx.fillStyle = "#ffcf26"; ctx.fillText("Ügyes vagy!", 0, 0); ctx.restore();
   }
   drawConfetti();

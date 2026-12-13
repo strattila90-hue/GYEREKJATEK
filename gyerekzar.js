@@ -33,7 +33,21 @@
   // eszköz szerinti méret: telefon fekvőn kisebb, tableten nagyobb házikó
   nat += "html.gyj-phone.gyj-landscape [data-gyj-home]{width:64px!important;height:64px!important;min-width:64px}" +
     "html.gyj-tablet [data-gyj-home]{width:84px!important;height:84px!important}";
+  // egységes kerek eszközgombok (hang, zene, album, szülő, mód) minden játékban: krémszínű, vastag körvonal, fényes lenyomódás;
+  // a méret a házikó gombhoz igazodik (a játék a --gyj-tool változóval kisebbre veheti, ha szűk a hely)
+  nat += ".gyj-tool{width:var(--gyj-tool,72px)!important;height:var(--gyj-tool,72px)!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%!important;" +
+    "background:radial-gradient(circle at 35% 28%,#ffffff 0 22%,#fffdf7 50%,#f3ead8 100%)!important;border:4px solid #4a3b2f!important;box-shadow:0 5px 0 #4a3b2f,inset 0 -5px 0 rgba(74,59,47,.08)!important;" +
+    "display:grid!important;place-items:center!important;color:#4a3b2f!important;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease}" +
+    ".gyj-tool:active{transform:translateY(4px)!important;box-shadow:0 1px 0 #4a3b2f!important}" +
+    ".gyj-tool>svg:not(.holdring){width:52%!important;height:52%!important}" +
+    ".gyj-tool.on,.gyj-tool[aria-pressed=true]{background:radial-gradient(circle at 35% 28%,#fff6d6 0 20%,#f7d98a 55%,#eebf55 100%)!important}" +
+    "html.gyj-phone.gyj-landscape .gyj-tool{width:min(var(--gyj-tool,72px),60px)!important;height:min(var(--gyj-tool,72px),60px)!important}" +
+    "@media (max-width:370px){.gyj-tool{width:min(var(--gyj-tool,72px),62px)!important;height:min(var(--gyj-tool,72px),62px)!important}}" +
+    "html.gyj-tablet .gyj-tool{width:calc(var(--gyj-tool,72px) + 8px)!important;height:calc(var(--gyj-tool,72px) + 8px)!important}";
   var st = document.createElement("style"); st.id = "gyjNative"; st.textContent = nat; document.head.appendChild(st);
+  // saját tárolású betű (fonts/fonts.css) minden oldalon: nem kér semmit külső szervertől, offline is megvan
+  if (!document.querySelector('link[href*="fonts.css"]')) { var fl = document.createElement("link"); fl.rel = "stylesheet"; fl.href = base + "fonts/fonts.css"; document.head.appendChild(fl); }
+
 
   /* ---------- Eszköz és tájolás felismerése ----------
      A <html> elem osztályt kap: gyj-phone / gyj-tablet és gyj-portrait / gyj-landscape, valamint window.GYJ_device.
@@ -115,7 +129,7 @@
 
   /* ---------- 2) Szülői kapu ---------- */
   var css = "#gyjGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;" +
-    "background:rgba(60,45,30,.45);font-family:'Baloo 2','Arial Rounded MT Bold',system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}" +
+    "background:rgba(60,45,30,.45);font-family:'Nunito','Arial Rounded MT Bold',system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}" +
     "#gyjGate .box{background:#fbf6ec;color:#4a3b2f;border:4px solid #4a3b2f;border-radius:32px;box-shadow:0 8px 0 #4a3b2f;padding:18px 22px 20px;max-width:360px;width:100%;text-align:center}" +
     "#gyjGate h2{margin:0 0 4px;font-size:24px;line-height:1.1}#gyjGate p{margin:0 0 14px;font:600 15px/1.35 system-ui,sans-serif;color:#6b5a4a}" +
     "#gyjGate .hold{position:relative;width:112px;height:112px;margin:0 auto 12px;border-radius:50%;border:5px solid #4a3b2f;background:#f2cf7e;display:grid;place-items:center;cursor:pointer;touch-action:none}" +
@@ -123,7 +137,7 @@
     "#gyjGate .hold svg.r circle{fill:none;stroke:#7fa77a;stroke-width:7;stroke-linecap:round;stroke-dasharray:314;stroke-dashoffset:314}" +
     "#gyjGate .hold.on svg.r circle{transition:stroke-dashoffset " + HOLD / 1000 + "s linear;stroke-dashoffset:0}" +
     "#gyjGate .hold svg.i{width:48px;height:48px}" +
-    "#gyjGate .no{appearance:none;border:3px solid #4a3b2f;background:#fff;color:#4a3b2f;border-radius:999px;padding:10px 22px 8px;min-height:52px;font:800 17px 'Baloo 2',system-ui,sans-serif;cursor:pointer}";
+    "#gyjGate .no{appearance:none;border:3px solid #4a3b2f;background:#fff;color:#4a3b2f;border-radius:999px;padding:10px 22px 8px;min-height:52px;font:800 17px 'Nunito',system-ui,sans-serif;cursor:pointer}";
   function addCss() { if (document.getElementById("gyjCss")) return; var s = document.createElement("style"); s.id = "gyjCss"; s.textContent = css; document.head.appendChild(s); }
 
   function close() { if (el) { el.remove(); el = null; } }

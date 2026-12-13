@@ -12,8 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gyerekjáték">
 <meta name="theme-color" content="#a8e07a">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 /* Tekergő: a régi telefonos kígyós játék gyerekeknek újragondolva.
    Kicsiknek: az ujjad után kúszik, nem lehet veszíteni, a gyümölcsök színe a testén csíkként marad.
@@ -21,7 +20,7 @@
    Régi telefon: a klasszikus, kockás, zöld kijelzős változat a nagyobbaknak és a szülőknek. */
 :root{
   --ink:#24331f; --card:#fffaf0; --sun:#ffcf26; --leaf:#7ccf4a; --grass:#a8e07a;
-  --font:"Baloo 2","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  --font:"Nunito","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
   color-scheme:light;
 }
 [hidden]{display:none!important}
@@ -87,7 +86,7 @@ h1{margin:0;font-size:clamp(46px,12vw,66px);line-height:.95;color:#5fcf4f;-webki
 <a class="btn round" id="home" href="../" aria-label="Vissza a játékokhoz" data-gyj-home>
   <svg viewBox="0 0 48 48" fill="none" stroke="#24331f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 23 24 8l17 15"/><path d="M12 20v19h24V20" fill="#fff6d8"/><path d="M20 39V29h8v10" fill="#ff9a3c"/></svg>
 </a>
-<button class="btn round" id="snd" type="button" aria-label="Hang be vagy ki">
+<button class="btn round gyj-tool" id="snd" type="button" aria-label="Hang be vagy ki">
   <svg viewBox="0 0 24 24" fill="none" stroke="#24331f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#24331f"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9l5 6M21 9l-5 6" stroke="#ef3b3b"/></svg>
 </button>
 <div id="hud" hidden><canvas id="hudIc" width="80" height="80"></canvas><span id="hudN">0</span><span class="of" id="hudOf"></span></div>
