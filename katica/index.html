@@ -15,6 +15,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rb svg{width:56%;height:56%}
 #pauseB{top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px)}
 #sndB{top:calc(env(safe-area-inset-top,0px) + 88px);right:calc(env(safe-area-inset-right,0px) + 12px);width:54px;height:54px}
+#musB{top:calc(env(safe-area-inset-top,0px) + 154px);right:calc(env(safe-area-inset-right,0px) + 12px);width:54px;height:54px}
+.rb[aria-pressed="false"]{background:radial-gradient(circle at 35% 30%,#f4efe4,#d9d0bf 70%)}
 .ov{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:calc(env(safe-area-inset-top,0px) + 90px) 18px calc(env(safe-area-inset-bottom,0px) + 24px);background:radial-gradient(ellipse at 50% 40%,#2f4a22d9,#16230fee);overflow:auto}
 .ov[hidden]{display:none}
 .ov h1{margin:0;font-weight:900;font-size:clamp(30px,8.5vw,58px);line-height:1.05;text-align:center;color:#fff3c8;text-shadow:0 3px 0 #7a1d12,0 6px 0 #3b120b,0 10px 22px #0008;letter-spacing:.5px}
@@ -31,12 +33,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sm svg{width:30px;height:30px}
 .sm:active,.sg:active{transform:translateY(3px)}
 @media (orientation:landscape) and (max-height:520px){.ov{flex-direction:row;flex-wrap:wrap;gap:14px 26px;padding-top:calc(env(safe-area-inset-top,0px) + 16px)}.ov h1{flex-basis:100%;font-size:34px}.big{width:120px;height:120px;min-width:0;min-height:0}#stages{max-width:420px}.sg{width:60px;height:60px;border-radius:18px}}
-@media (min-width:700px) and (min-height:600px){.rb{width:78px;height:78px}#sndB{width:64px;height:64px;top:calc(env(safe-area-inset-top,0px) + 102px)}.sg{width:88px;height:88px}}
+@media (min-width:700px) and (min-height:600px){.rb{width:78px;height:78px}#sndB{width:64px;height:64px;top:calc(env(safe-area-inset-top,0px) + 102px)}#musB{width:64px;height:64px;top:calc(env(safe-area-inset-top,0px) + 180px)}.sg{width:88px;height:88px}}
 </style></head><body>
 <main id="app">
 <canvas id="cv" role="img" aria-label="A katica útja felülnézetből"></canvas>
 <button class="rb" id="pauseB" aria-label="Szünet" hidden><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="2" fill="#3b2a1c"/><rect x="14" y="4" width="5" height="16" rx="2" fill="#3b2a1c"/></svg></button>
 <button class="rb" id="sndB" aria-label="Hang ki/be" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#3b2a1c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#3b2a1c"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
+<button class="rb" id="musB" aria-label="Zene ki/be" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#3b2a1c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17V5.5l10-2V15" /><circle cx="6.5" cy="17.2" r="2.6" fill="#3b2a1c"/><circle cx="16.5" cy="15.2" r="2.6" fill="#3b2a1c"/><path class="x" d="M3.5 3.5l17 17" stroke="#b4402a" stroke-width="2.6"/></svg></button>
 <section class="ov" id="start" aria-label="Kezdés">
   <h1>Baktat a kis katica</h1>
   <button class="big" id="play" aria-label="Indulás"><i style="width:18%;height:18%;left:18%;top:30%"></i><i style="width:14%;height:14%;right:16%;top:24%"></i><i style="width:15%;height:15%;right:22%;bottom:16%"></i><svg viewBox="0 0 24 24"><path d="M6 3.5l14 8.5-14 8.5z" fill="#fff6dc" stroke="#3b120b" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
@@ -119,27 +122,130 @@ function makeNoise() {
   noiseCv = c;
 }
 
-/* ---------------- hangok ---------------- */
-let AC = null, sndOn = store("katica-hang") !== "off", buzz = null;
-function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} } if (AC && AC.state === "suspended") AC.resume(); return AC; }
-function tone(f, t0, d, v, type, f2) { if (!sndOn || !ac()) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + t0; o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.05); }
-function noiseB(t0, d, v, fq, type) { if (!sndOn || !ac()) return; const n = AC.sampleRate * d, b = AC.createBuffer(1, n, AC.sampleRate), da = b.getChannelData(0); for (let i = 0; i < n; i++) da[i] = (R() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(); s.buffer = b; const f = AC.createBiquadFilter(); f.type = type || "bandpass"; f.frequency.value = fq; const g = AC.createGain(); g.gain.value = v; s.connect(f).connect(g).connect(AC.destination); s.start(AC.currentTime + t0); }
+/* ---------------- hangok ----------------
+   Buszok: effektek, természet (háttér-alap + események), zene; közös, enyhe kompresszor.
+   Minden hang szintetizált; a háttérzaj helyszínenként más (szél, lomb, patak, távoli forgalom). */
+let AC = null, sndOn = store("katica-hang") !== "off", musOn = store("katica-zene") !== "off", buzz = null;
+let master = null, sfxBus = null, natBus = null, ambBus = null, musBus = null;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} } if (AC && AC.state === "suspended" && AC.resume) AC.resume(); return AC; }
+function buses() {
+  if (master || !ac()) return;
+  master = AC.createGain(); const comp = AC.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3; master.connect(comp).connect(AC.destination);
+  sfxBus = AC.createGain(); sfxBus.gain.value = 0.85; sfxBus.connect(master);
+  natBus = AC.createGain(); natBus.gain.value = 2.6; natBus.connect(master);
+  ambBus = AC.createGain(); ambBus.gain.value = 1; ambBus.connect(master);
+  musBus = AC.createGain(); musBus.gain.value = 0; musBus.connect(master);
+}
+// egy hang: f → f2 csúszással, lágy felfutással, opcionális aluláteresztő és térbeli helyzet
+function vo(f, t0, d, v, o) {
+  if (!ac()) return; buses(); o = o || {}; if (o.bus !== musBus && !sndOn) return;
+  const t = AC.currentTime + t0, os = AC.createOscillator(), g = AC.createGain(); os.type = o.type || "sine"; os.frequency.setValueAtTime(f, t);
+  if (o.f2) os.frequency.exponentialRampToValueAtTime(o.f2, t + d * (o.sl || 1));
+  let node = os; if (o.lp) { const fl = AC.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = o.lp; node.connect(fl); node = fl; }
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (o.a || 0.012)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); node.connect(g);
+  let out = g; if (o.pan && AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = o.pan; g.connect(p); out = p; }
+  out.connect(o.bus || sfxBus); os.start(t); os.stop(t + d + 0.05);
+}
+function tone(f, t0, d, v, type, f2) { vo(f, t0, d, v, { type, f2 }); }
+let noiseBuf = null;
+function getNoise() { if (noiseBuf) return noiseBuf; const n = AC.sampleRate * 2, b = AC.createBuffer(1, n, AC.sampleRate), da = b.getChannelData(0); for (let i = 0; i < n; i++) da[i] = R() * 2 - 1; return (noiseBuf = b); }
+function noiseB(t0, d, v, fq, type, o) {
+  if (!sndOn || !ac()) return; buses(); o = o || {}; const t = AC.currentTime + t0, s = AC.createBufferSource(); s.buffer = getNoise(); s.loop = true;
+  const f = AC.createBiquadFilter(); f.type = type || "bandpass"; f.frequency.value = fq; if (o.q) f.Q.value = o.q; const g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (o.a || 0.008)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  let out = g; s.connect(f).connect(g); if (o.pan && AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = o.pan; g.connect(p); out = p; }
+  out.connect(o.bus || sfxBus); s.start(t, R() * 1.5); s.stop(t + d + 0.05);
+}
 const SFX = {
-  boing() { tone(520, 0, 0.32, 0.16, "triangle", 170); tone(780, 0.05, 0.22, 0.06, "sine", 300); },
-  pop() { tone(660, 0, 0.12, 0.12, "sine", 990); },
-  whee() { tone(900, 0, 0.6, 0.08, "sine", 260); },
-  land() { noiseB(0, 0.12, 0.25, 500, "lowpass"); tone(220, 0, 0.12, 0.08, "sine", 120); },
-  wings() { noiseB(0, 0.5, 0.12, 900); tone(300, 0, 0.5, 0.04, "sawtooth", 420); },
-  stage() { [0, 4, 7, 12].forEach((k, i) => tone(523 * Math.pow(2, k / 12), i * 0.12, 0.45, 0.1, "triangle")); },
-  fan() { [0, 4, 7, 12, 16, 19, 24].forEach((k, i) => tone(392 * Math.pow(2, k / 12), i * 0.11, 0.6, 0.1, "triangle")); },
-  chirp() { const f = rnd(2400, 3600); tone(f, 0, 0.09, 0.025, "sine", f * 1.3); tone(f * 1.1, 0.12, 0.08, 0.02, "sine", f * 0.9); },
-  croak() { tone(110, 0, 0.18, 0.05, "sawtooth", 90); tone(115, 0.22, 0.16, 0.04, "sawtooth", 95); },
-  car() { noiseB(0, 1.1, 0.1, 260, "lowpass"); },
+  boing() { vo(440, 0, 0.36, 0.11, { type: "triangle", f2: 150, lp: 1800 }); vo(660, 0.04, 0.22, 0.04, { f2: 260 }); },
+  pop() { vo(620, 0, 0.12, 0.09, { f2: 930 }); },
+  whee() { vo(820, 0, 0.62, 0.06, { f2: 250, type: "triangle", lp: 2200 }); },
+  land() { noiseB(0, 0.14, 0.16, 420, "lowpass"); vo(200, 0, 0.14, 0.06, { f2: 110 }); },
+  wings() { noiseB(0, 0.45, 0.07, 1100, "bandpass", { a: 0.12 }); vo(240, 0, 0.45, 0.025, { type: "triangle", f2: 330, lp: 900 }); },
+  stage() { [0, 4, 7, 12].forEach((k, i) => vo(523 * Math.pow(2, k / 12), i * 0.13, 0.6, 0.07, { type: "triangle", lp: 3000 })); },
+  fan() { [0, 4, 7, 12, 16, 19, 24].forEach((k, i) => vo(392 * Math.pow(2, k / 12), i * 0.12, 0.8, 0.07, { type: "triangle", lp: 3200 })); },
+  car() { const pn = R() < 0.5 ? -0.7 : 0.7; noiseB(0, 1.4, 0.07, 230, "lowpass", { a: 0.5, pan: pn }); vo(95, 0, 1.4, 0.03, { type: "sawtooth", f2: 70, lp: 300, a: 0.5, pan: pn }); },
 };
+// természet hangjai (távolinak szólnak: halkak, oldalra helyezve)
+const NAT = {
+  tit() { const p = rnd(-0.8, 0.8), n = 2 + ((R() * 3) | 0), hi = rnd(4800, 5600); for (let i = 0; i < n; i++) { vo(hi, i * 0.32, 0.08, 0.018, { f2: hi * 0.95, pan: p, bus: natBus }); vo(hi * 0.74, i * 0.32 + 0.11, 0.12, 0.016, { f2: hi * 0.7, pan: p, bus: natBus }); } },
+  robin() { const p = rnd(-0.8, 0.8); let t = 0; for (let i = 0; i < 7 + ((R() * 5) | 0); i++) { const f = rnd(2600, 5200), d = rnd(0.05, 0.13); vo(f, t, d, 0.014, { f2: f * rnd(0.8, 1.25), pan: p, bus: natBus }); t += d + rnd(0.02, 0.07); } },
+  cuckoo() { const p = rnd(-0.6, 0.6); for (let r = 0; r < 2; r++) { vo(690, r * 1.1, 0.26, 0.015, { a: 0.04, lp: 1400, pan: p, bus: natBus }); vo(560, r * 1.1 + 0.36, 0.34, 0.014, { a: 0.04, lp: 1200, pan: p, bus: natBus }); } },
+  woodpecker() { const p = rnd(-0.8, 0.8); for (let i = 0; i < 14; i++) noiseB(i * 0.055, 0.03, 0.05 * (1 - i / 18), 1500, "bandpass", { pan: p, bus: natBus, q: 2 }); },
+  lark() { const p = rnd(-0.5, 0.5); for (let i = 0; i < 22; i++) { const f = i % 2 ? rnd(3000, 3600) : rnd(4000, 4800); vo(f, i * 0.075, 0.06, 0.011, { f2: f * 1.1, pan: p, bus: natBus }); } },
+  cricket() { const p = rnd(-0.9, 0.9); for (let s = 0; s < 2; s++) for (let i = 0; i < 4; i++) vo(4700, s * 0.6 + i * 0.065, 0.04, 0.008, { a: 0.005, pan: p, bus: natBus }); },
+  frog() { const p = rnd(-0.8, 0.8), f = rnd(150, 210); for (let i = 0; i < 9; i++) vo(f, i * 0.034, 0.03, 0.035 * (i < 7 ? 1 : 0.5), { type: "sawtooth", lp: 650, a: 0.004, pan: p, bus: natBus }); },
+  gurgle() { const p = rnd(-0.7, 0.7); for (let i = 0; i < 2 + ((R() * 3) | 0); i++) { const f = rnd(320, 820); vo(f, i * rnd(0.06, 0.14), rnd(0.04, 0.08), 0.018, { f2: f * 1.7, pan: p, bus: natBus }); } },
+  sparrow() { const p = rnd(-0.8, 0.8); for (let i = 0; i < 3 + ((R() * 3) | 0); i++) { const f = rnd(3200, 4000); vo(f, i * rnd(0.12, 0.2), 0.06, 0.014, { f2: f * 0.78, pan: p, bus: natBus }); } },
+  bell() { const p = rnd(-0.4, 0.4); for (let r = 0; r < 3; r++) [[1, 0.009, 3], [2, 0.0036, 2], [2.4, 0.0027, 1.6], [3, 0.0018, 1.2], [4.2, 0.0014, 0.8]].forEach((q) => vo(330 * q[0], r * 1.7, q[2], q[1], { a: 0.004, lp: 2400, pan: p, bus: natBus })); },
+  bee() { const p = R() < 0.5 ? -1 : 1; if (!ac()) return; vo(225, 0, 1.6, 0.012, { type: "sawtooth", f2: 195, lp: 900, a: 0.6, pan: p * 0.5, bus: natBus }); },
+};
+const NATK = {
+  kert: [["tit", 2], ["robin", 2], ["bee", 1], ["cricket", 0.5]], erdo: [["robin", 2.5], ["tit", 1.5], ["cuckoo", 1], ["woodpecker", 1]],
+  mezo: [["lark", 2], ["cricket", 2], ["tit", 0.6]], napraf: [["bee", 2.2], ["cricket", 1.6], ["lark", 0.8]], ret: [["cricket", 2], ["robin", 1.2], ["lark", 1], ["bee", 1]],
+  gyumi: [["tit", 1.6], ["robin", 1.6], ["bee", 1.4], ["cuckoo", 0.5]], patak: [["gurgle", 4], ["robin", 0.8], ["tit", 0.5]], ut: [["sparrow", 1], ["lark", 0.6]],
+  falu: [["sparrow", 2.4], ["tit", 1], ["bell", 0.35]], szolo: [["cricket", 2], ["tit", 1], ["lark", 0.8]], mocsar: [["frog", 3], ["cricket", 1.4], ["gurgle", 0.6]],
+};
+// háttér-alap: egy hurkolt zaj, több szűrő-ág (szél lökésekkel, lomb, patak, távoli forgalom, repülési suhogás)
+let amb = null, ambK = null, ambLive = false;
+const AMB = { kert: { wind: 0.03, leaves: 0.012 }, erdo: { wind: 0.025, leaves: 0.026 }, mezo: { wind: 0.042, leaves: 0.008 }, napraf: { wind: 0.038, leaves: 0.012 }, ret: { wind: 0.036, leaves: 0.01 },
+  gyumi: { wind: 0.03, leaves: 0.018 }, patak: { wind: 0.02, brook: 0.1, leaves: 0.006 }, ut: { wind: 0.032, hum: 0.065 }, falu: { wind: 0.028, leaves: 0.008, hum: 0.02 }, szolo: { wind: 0.038, leaves: 0.012 }, mocsar: { wind: 0.025, brook: 0.025, leaves: 0.006 } };
+function ambStart() {
+  buses(); if (amb || !AC) return;
+  const n = AC.sampleRate * 4, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0); let b0 = 0;
+  for (let i = 0; i < n; i++) { const w = R() * 2 - 1; b0 = 0.97 * b0 + 0.03 * w; d[i] = b0 * 3 + w * 0.25; }
+  const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+  const mk = (type, f, q, extra) => { const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q || 0.7; const gg = AC.createGain(); gg.gain.value = 0; let n0 = src.connect(fl); if (extra) n0 = n0.connect(extra); n0.connect(gg).connect(ambBus); return gg; };
+  const gust = AC.createGain(); gust.gain.value = 1; const lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 0.55; lfo.connect(lg).connect(gust.gain);
+  const lf2 = AC.createOscillator(), lg2 = AC.createGain(); lf2.frequency.value = 0.19; lg2.gain.value = 0.2; lf2.connect(lg2).connect(gust.gain);
+  amb = { src, wind: mk("lowpass", 480, 0.6, gust), leaves: mk("bandpass", 2600, 0.5), brook: mk("bandpass", 1150, 1.2), hum: mk("lowpass", 120, 0.8), rush: mk("bandpass", 650, 0.6) };
+  src.start(); lfo.start(); lf2.start();
+}
+function setAmb(k, on) {
+  if (on != null) ambLive = on; if (k) ambK = k; if (!ac()) return; ambStart(); if (!amb) return; const p = (ambLive && sndOn && AMB[ambK]) || {}, now = AC.currentTime;
+  for (const ch of ["wind", "leaves", "brook", "hum"]) amb[ch].gain.setTargetAtTime(p[ch] || 0, now, 1.2);
+  if (!ambLive || !sndOn) amb.rush.gain.setTargetAtTime(0, now, 0.3);
+}
+/* ---- zene: lágy kirándulós dallam (saját szerzemény), pengetős kísérettel, basszussal, furulyával vagy csengővel ---- */
+const MEL_A = [[74, 2], [71, 1], [74, 1], [79, 2], [78, 1], [76, 1], [76, 2], [72, 1], [76, 1], [79, 4], [74, 1], [76, 1], [74, 1], [71, 1], [67, 2], [71, 2], [69, 3], [71, 1], [69, 2], [0, 2],
+  [74, 2], [71, 1], [74, 1], [79, 2], [81, 1], [79, 1], [76, 2], [79, 1], [76, 1], [72, 2], [76, 2], [74, 1], [72, 1], [71, 1], [72, 1], [69, 2], [66, 2], [67, 6], [0, 2]];
+const MEL_B = [[71, 2], [76, 1], [79, 1], [83, 2], [79, 2], [81, 2], [79, 1], [76, 1], [72, 4], [74, 2], [79, 1], [74, 1], [71, 2], [74, 2], [69, 1], [71, 1], [72, 1], [74, 1], [78, 4],
+  [79, 2], [78, 1], [76, 1], [71, 2], [76, 2], [72, 2], [76, 1], [79, 1], [81, 2], [79, 2], [78, 1], [76, 1], [74, 1], [72, 1], [71, 2], [69, 2], [67, 6], [0, 2]];
+const melMap = (m) => { const mp = new Map(); let s = 0; for (const [n, d] of m) { if (n) mp.set(s, { n, d }); s += d; } return mp; };
+const MA = melMap(MEL_A), MB = melMap(MEL_B);
+const CHD = { G: [55, 62, 71, 67], C: [48, 55, 64, 60], D: [50, 57, 66, 62], Em: [52, 59, 67, 64] };
+const PROG = { A: ["G", "C", "G", "D", "G", "C", "D", "G"], B: ["Em", "C", "G", "D", "Em", "C", "D", "G"] };
+// 8 ütemes részek: dallam furulyán, csengőn, vagy csak kíséret (hogy órákig se legyen fárasztó)
+const FORM = [["A", "fl"], ["B", "fl"], ["A", "-"], ["B", "bell"], ["A", "-"], ["A", "fl"], ["B", "-"], ["A", "bell"], ["B", "fl"], ["A", "-"], ["B", "-"]];
+const EIGHTH = 60 / 92 / 2, midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+let musPlaying = false, musTimer = 0, musNext = 0, musStep = 0;
+function pluck(f, t, v) { const o1 = AC.createOscillator(), o2 = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain(); o1.type = "triangle"; o1.frequency.value = f; o2.frequency.value = f * 2; o2.detune.value = 4;
+  const g2 = AC.createGain(); g2.gain.value = 0.22; fl.type = "lowpass"; fl.frequency.setValueAtTime(3200, t); fl.frequency.exponentialRampToValueAtTime(650, t + 0.45);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+  o1.connect(fl); o2.connect(g2).connect(fl); fl.connect(g).connect(musBus); o1.start(t); o2.start(t); o1.stop(t + 1.35); o2.stop(t + 1.35); }
+function bassN(f, t, v) { vo(f, t - AC.currentTime, 1.0, v, { bus: musBus, a: 0.01, lp: 500 }); }
+function flute(f, t, d, v) { const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), g2 = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+  o.frequency.value = f; o2.frequency.value = f * 2; g2.gain.value = 0.12; lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.007, t + Math.min(0.35, d)); lfo.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.07); g.gain.setValueAtTime(v, t + Math.max(0.08, d - 0.04)); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.16);
+  o.connect(g); o2.connect(g2).connect(g); g.connect(musBus); [o, o2, lfo].forEach((x) => { x.start(t); x.stop(t + d + 0.2); }); }
+function bellN(f, t, v) { [[1, 1, 1.5], [2.76, 0.22, 0.5], [5.4, 0.07, 0.2]].forEach((q) => vo(f * q[0], t - AC.currentTime, q[2], v * q[1], { bus: musBus, a: 0.003 })); }
+function schedStep(step, t) {
+  const sec = FORM[Math.floor(step / 64) % FORM.length], inSec = step % 64, bar = Math.floor(inSec / 8), e = inSec % 8, ch = CHD[PROG[sec[0]][bar]];
+  const pat = [0, 1, 2, 1, 3, 1, 2, 1]; pluck(midi(ch[pat[e]]), t, e === 0 ? 0.05 : e % 2 ? 0.028 : 0.038);
+  if (e === 0) bassN(midi(ch[0] - 12), t, 0.07); if (e === 4) bassN(midi(ch[1] - 12), t, 0.05);
+  if (sec[1] !== "-") { const ev = (sec[0] === "A" ? MA : MB).get(inSec); if (ev) { if (sec[1] === "fl") flute(midi(ev.n), t, ev.d * EIGHTH, 0.032); else bellN(midi(ev.n + 12), t, 0.022); } }
+}
+function musTick() { if (!musPlaying || !AC) return; if (musNext < AC.currentTime) musNext = AC.currentTime + 0.05; while (musNext < AC.currentTime + 0.35) { schedStep(musStep, musNext); musNext += EIGHTH * (musStep % 2 ? 0.94 : 1.06); musStep++; } }
+function musicOn(on) {
+  on = on && musOn; if (!ac()) return; buses();
+  if (on && !musPlaying) { musPlaying = true; musNext = AC.currentTime + 0.12; musBus.gain.cancelScheduledValues(AC.currentTime); musBus.gain.setTargetAtTime(0.9, AC.currentTime, 0.8); clearInterval(musTimer); musTimer = setInterval(musTick, 60); musTick(); }
+  else if (!on && musPlaying) { musPlaying = false; clearInterval(musTimer); musBus.gain.cancelScheduledValues(AC.currentTime); musBus.gain.setTargetAtTime(0, AC.currentTime, 0.25); }
+}
+// szárnyzúgás repülés közben: hangmagassága és ereje a sebességgel nő, lebegve halkabb
 function buzzOn(on) {
-  if (!sndOn || !ac()) on = false;
-  if (on && !buzz) { const o = AC.createOscillator(), l = AC.createOscillator(), lg = AC.createGain(), f = AC.createBiquadFilter(), g = AC.createGain(); o.type = "sawtooth"; o.frequency.value = 190; l.frequency.value = 23; lg.gain.value = 30; l.connect(lg).connect(o.frequency); f.type = "lowpass"; f.frequency.value = 700; g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(0.012, AC.currentTime + 0.4); o.connect(f).connect(g).connect(AC.destination); o.start(); l.start(); buzz = { o, l, g }; }
-  else if (!on && buzz) { const b = buzz; buzz = null; try { b.g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 0.3); b.o.stop(AC.currentTime + 0.35); b.l.stop(AC.currentTime + 0.35); } catch (_) {} }
+  if (!sndOn || !ac()) on = false; buses();
+  if (on && !buzz) { const o = AC.createOscillator(), l = AC.createOscillator(), lg = AC.createGain(), f = AC.createBiquadFilter(), g = AC.createGain(); o.type = "sawtooth"; o.frequency.value = 170; l.frequency.value = 23; lg.gain.value = 22; l.connect(lg).connect(o.frequency); f.type = "lowpass"; f.frequency.value = 520; f.Q.value = 0.5; g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(0.009, AC.currentTime + 0.4); o.connect(f).connect(g).connect(sfxBus); o.start(); l.start(); buzz = { o, l, g }; }
+  else if (!on && buzz) { const b = buzz; buzz = null; try { b.g.gain.cancelScheduledValues(AC.currentTime); b.g.gain.setTargetAtTime(0.0001, AC.currentTime, 0.08); b.o.stop(AC.currentTime + 0.4); b.l.stop(AC.currentTime + 0.4); } catch (_) {} }
 }
 
 /* =====================================================================
@@ -228,32 +334,43 @@ function dewDrop(g, r) {
 /* =====================================================================
    A KATICA
    ===================================================================== */
-const LEGA = [[-1.1, -1.35, -0.75], [-1.35, -0.3, 0.05], [-1.3, 0.75, 0.75]]; // [x, y, alap szög a vízszinteshez]
+// Lábak (rövidek, mint a valódi katicán: felülről csak a lábszár és a lábfej lóg ki a test alól)
+const LEGA = [[-1.05, -1.25, -0.8], [-1.3, -0.2, 0.02], [-1.25, 0.85, 0.72]]; // [x, y, alap szög a vízszinteshez]
 function bugLegs(g, ph, tuck, flail) {
-  g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#141010";
+  g.lineCap = "round"; g.lineJoin = "round"; const seg = (a, b, c, d) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); };
   for (let side = -1; side <= 1; side += 2) for (let i = 0; i < 3; i++) {
-    const L = LEGA[i], grp = (i + (side > 0 ? 1 : 0)) % 2, sw = flail ? Math.sin(ph * 2.3 + i * 1.7 + side) * 0.7 : Math.sin(ph + grp * Math.PI) * 0.38;
-    const base = L[2] + sw * (1 - tuck), ay = L[1];
-    const fl = lerp(1.35, 0.6, tuck), tl = lerp(1.45, 0.6, tuck), knee = 0.55 * (i === 0 ? -1 : i === 2 ? 1 : 0.2);
-    const a1 = base, kx = side * (Math.abs(L[0]) + Math.cos(a1) * fl), ky = ay + Math.sin(a1) * fl;
-    const a2 = a1 + knee + (flail ? Math.sin(ph * 3 + i) * 0.5 : 0), fx = kx + side * Math.cos(a2) * tl, fy = ky + Math.sin(a2) * tl;
-    g.lineWidth = 0.34; g.beginPath(); g.moveTo(side * Math.abs(L[0]) * 0.8, ay); g.lineTo(kx, ky); g.stroke();
-    g.lineWidth = 0.24; g.beginPath(); g.moveTo(kx, ky); g.lineTo(fx, fy); g.stroke();
+    const L = LEGA[i], grp = (i + (side > 0 ? 1 : 0)) % 2, sw = flail ? Math.sin(ph * 2.3 + i * 1.7 + side) * 0.7 : Math.sin(ph + grp * Math.PI) * 0.34;
+    const lift = flail ? 0 : Math.max(0, Math.sin(ph + grp * Math.PI + 1.2)) * 0.14, ext = flail ? 1.3 : 1;
+    const base = L[2] + sw * (1 - tuck), ay = L[1], fl = lerp(1.6, 0.9, tuck) * ext, tl = lerp(0.85, 0.4, tuck) * ext * (1 - lift), ts = lerp(0.45, 0.18, tuck) * ext;
+    const knee = 0.5 * (i === 0 ? -1 : i === 2 ? 1 : 0.15), x0 = side * Math.abs(L[0]) * 0.8;
+    const kx = x0 + side * Math.cos(base) * fl, ky = ay + Math.sin(base) * fl;
+    const a2 = base + knee + (flail ? Math.sin(ph * 3 + i) * 0.5 : 0), fx = kx + side * Math.cos(a2) * tl, fy = ky + Math.sin(a2) * tl;
+    const a3 = a2 + knee * 0.6, tx = fx + side * Math.cos(a3) * ts, ty = fy + Math.sin(a3) * ts;
+    g.strokeStyle = "#1a1310"; g.lineWidth = 0.34; seg(x0, ay, kx, ky); g.lineWidth = 0.2; seg(kx, ky, fx, fy);
+    g.strokeStyle = "#2c1f17"; g.lineWidth = 0.12; seg(fx, fy, tx, ty); g.lineWidth = 0.05;
+    seg(tx, ty, tx + side * Math.cos(a3 - 0.5) * 0.14, ty + Math.sin(a3 - 0.5) * 0.14); seg(tx, ty, tx + side * Math.cos(a3 + 0.5) * 0.14, ty + Math.sin(a3 + 0.5) * 0.14);
   }
 }
+// fedőszárny (sgn=1 jobb, -1 bal). Nyitáskor kifelé fordul és felemelkedik (ezért keskenyebbnek látszik).
 function elytron(g, open, sgn) {
-  // jobb fedőszárny (sgn=1), bal: tükrözve
-  g.save(); g.scale(sgn, 1); g.translate(0.15, -1.45); g.rotate(open * 0.75); g.translate(-0.15, 1.45);
-  g.beginPath(); g.moveTo(0, -1.45); g.ellipse(0, 1.05, 2.85, 2.6, 0, -Math.PI / 2, Math.PI / 2); g.closePath();
-  g.fillStyle = rgrad(g, 0.95, -0.35, 0.1, 0.9, 0.9, 3.4, [[0, "#ff7a55"], [0.35, "#ea3a22"], [0.8, "#c01d12"], [1, "#7a0f08"]]); g.fill();
-  g.fillStyle = "#120c0a";
-  for (const s of [[1.55, -0.55, 0.46], [1.05, 1.05, 0.66], [1.62, 2.15, 0.44]]) { ell(g, s[0], s[1], s[2], s[2] * 0.92); g.fill(); }
-  ell(g, 0, -1.25, 0.55, 0.55); g.fill(); // a közös (pajzsocska melletti) pötty fele
-  g.fillStyle = "rgba(255,255,255,.55)"; ell(g, 0.95, -0.55, 0.55, 0.26, 0.5); g.fill();
-  g.fillStyle = "rgba(255,255,255,.18)"; ell(g, 2.1, 1.2, 0.25, 1.1, 0.1); g.fill();
-  g.strokeStyle = "rgba(60,5,0,.6)"; g.lineWidth = 0.1; g.beginPath(); g.moveTo(0, -1.4); g.lineTo(0, 3.6); g.stroke();
+  g.save(); g.scale(sgn, 1); g.translate(0.15, -1.45); g.rotate(open * 0.62); g.scale(1 - open * 0.3, 1 - open * 0.05); g.translate(-0.15, 1.45);
+  const path = () => { g.beginPath(); g.moveTo(0, -1.9); g.ellipse(0, 0.85, 2.85, 2.8, 0, -Math.PI / 2, Math.PI / 2); g.closePath(); };
+  path(); g.fillStyle = rgrad(g, 1.0, -0.25, 0.1, 0.8, 1.0, 3.5, [[0, "#ff6d40"], [0.35, "#e8381f"], [0.78, "#c41e12"], [1, "#7c1009"]]); g.fill();
+  g.save(); path(); g.clip();
+  g.strokeStyle = "rgba(95,12,4,.4)"; g.lineWidth = 0.34; g.beginPath(); g.ellipse(0, 0.85, 2.85, 2.8, 0, -Math.PI / 2, Math.PI / 2); g.stroke(); // lapos szegély
+  // hét pötty: szárnyanként elöl, középen (a legnagyobb) és hátul, plusz a varratnál közös pötty fele
+  g.fillStyle = "#140d0b"; for (const q of [[1.38, -0.25, 0.42], [1.3, 1.1, 0.6], [1.4, 2.4, 0.44]]) { ell(g, q[0], q[1], q[2], q[2] * 0.93); g.fill(); }
+  ell(g, 0, -0.95, 0.48, 0.46); g.fill();
+  g.restore();
+  g.fillStyle = "rgba(255,255,255,.5)"; ell(g, 0.92, -0.48, 0.6, 0.24, 0.45); g.fill();
+  g.fillStyle = "rgba(255,255,255,.16)"; ell(g, 2.05, 1.3, 0.22, 1.05, 0.12); g.fill();
+  g.fillStyle = "rgba(255,235,225,.1)"; ell(g, 0.8, 2.75, 0.62, 0.28, -0.3); g.fill();
+  g.strokeStyle = "rgba(50,4,0,.7)"; g.lineWidth = 0.09; g.beginPath(); g.moveTo(0, -1.85); g.lineTo(0, 3.64); g.stroke();
   g.restore();
 }
+// előtor: elöl homorú (ott ül a fej), hátul domború; a két első sarkában fehér folt
+function pronotumPath(g) { g.beginPath(); g.moveTo(-1.88, -1.2); g.bezierCurveTo(-1.98, -1.75, -1.82, -2.25, -1.32, -2.5); g.quadraticCurveTo(-1.05, -2.62, -0.8, -2.56); g.quadraticCurveTo(0, -2.32, 0.8, -2.56);
+  g.quadraticCurveTo(1.05, -2.62, 1.32, -2.5); g.bezierCurveTo(1.82, -2.25, 1.98, -1.75, 1.88, -1.2); g.quadraticCurveTo(0.95, -0.9, 0, -0.9); g.quadraticCurveTo(-0.95, -0.9, -1.88, -1.2); g.closePath(); }
 function hindWing(g, sgn, ang, a) {
   g.save(); g.scale(sgn, 1); g.translate(0.5, -0.9); g.rotate(ang);
   g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(1.6, -1.4, 5.6, -0.9, 6.2, 0.4); g.bezierCurveTo(5.4, 1.8, 1.8, 1.4, 0, 0.3); g.closePath();
@@ -267,15 +384,19 @@ function drawBugTop(g, st) {
   // potroh (nyitott szárnynál látszik)
   if (st.open > 0.02) { ell(g, 0, 1.1, 2.2, 2.5); g.fillStyle = "#1b1512"; g.fill(); g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 0.08; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(0, 1.6 + i * 0.5, 1.9 - i * 0.3, 0.5, 0, 0, Math.PI); g.stroke(); } }
   elytron(g, st.open, 1); elytron(g, st.open, -1);
-  // előtor: fekete, elöl két fehér folt
-  ell(g, 0, -1.78, 2.05, 1.05); g.fillStyle = rgrad(g, -0.6, -2.2, 0.1, 0, -1.8, 2.2, [[0, "#3a3532"], [1, "#0e0b0a"]]); g.fill();
-  g.fillStyle = "#f4efe2"; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 1.35, -2.0, 0.62, 0.48, s * 0.35, 0, TAU); g.fill(); }
-  g.fillStyle = "rgba(255,255,255,.35)"; ell(g, -0.6, -2.25, 0.5, 0.18, -0.2); g.fill();
-  // fej, csápok
-  ell(g, 0, -2.8, 0.88, 0.55); g.fillStyle = "#0f0c0b"; g.fill();
-  g.fillStyle = "#efe9da"; ell(g, -0.42, -2.95, 0.17, 0.12); g.fill(); ell(g, 0.42, -2.95, 0.17, 0.12); g.fill();
-  g.strokeStyle = "#151111"; g.lineWidth = 0.13; g.lineCap = "round"; const aw = Math.sin(st.t * 3) * 0.12;
-  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 0.35, -3.2); g.quadraticCurveTo(s * 0.7, -3.7, s * (1.05 + aw), -3.85); g.stroke(); }
+  // fej (nagyrészt az előtor alá húzva), szemek, homlokfoltok, rövid bunkós csápok
+  const aw = Math.sin(st.t * 3) * 0.06;
+  g.strokeStyle = "#1a1310"; g.lineCap = "round"; g.lineWidth = 0.09;
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 0.42, -2.95); g.quadraticCurveTo(s * 0.62, -3.2, s * (0.8 + aw), -3.3); g.stroke(); g.fillStyle = "#1a1310"; ell(g, s * (0.84 + aw), -3.33, 0.11, 0.075, s * 0.5); g.fill(); }
+  ell(g, 0, -2.6, 0.8, 0.52); g.fillStyle = "#120d0b"; g.fill();
+  g.fillStyle = "#3a2c26"; ell(g, 0, -3.08, 0.24, 0.09); g.fill();
+  for (const s of [-1, 1]) { g.fillStyle = "#2a201d"; ell(g, s * 0.56, -2.76, 0.2, 0.16, s * 0.3); g.fill(); g.fillStyle = "rgba(255,255,255,.35)"; ell(g, s * 0.52, -2.82, 0.06, 0.04); g.fill(); g.fillStyle = "#efe8d8"; ell(g, s * 0.24, -2.86, 0.13, 0.09, s * 0.3); g.fill(); }
+  pronotumPath(g); g.fillStyle = rgrad(g, -0.7, -2.2, 0.1, 0, -1.6, 2.4, [[0, "#3b3532"], [1, "#0d0a09"]]); g.fill();
+  g.save(); pronotumPath(g); g.clip(); g.fillStyle = "#f2ede0";
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 0.86, -2.8); g.lineTo(s * 2.2, -2.8); g.lineTo(s * 2.2, -1.45); g.quadraticCurveTo(s * 1.62, -1.42, s * 1.4, -1.72); g.quadraticCurveTo(s * 1.08, -2.05, s * 0.86, -2.8); g.fill(); }
+  g.restore();
+  g.fillStyle = "rgba(255,255,255,.32)"; ell(g, -0.65, -2.1, 0.55, 0.14, -0.15); g.fill();
+  g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 0.1; g.beginPath(); g.moveTo(-1.88, -1.2); g.quadraticCurveTo(-0.95, -0.9, 0, -0.9); g.quadraticCurveTo(0.95, -0.9, 1.88, -1.2); g.stroke();
 }
 function drawBugBelly(g, st) {
   ell(g, 0, 0.4, 2.85, 3.5); g.fillStyle = rgrad(g, 0, 0.4, 1.5, 0, 0.4, 3.5, [[0, "#b52016"], [1, "#e9452b"]]); g.fill();
@@ -685,8 +806,9 @@ function startAt(si, at) {
   startStage = si; stI = si; dist = at != null ? cl(at, ST0[si], ST0[si] + ST[si].len - 200) : ST0[si]; Gmm = 0; flying = ST[si].mode === "fly"; parNow = ST[si].par; roadStart = si === UT ? -500 : null; saveT = 0;
   chunks.length = 0; ITEMS.clear(); lastChunkTop = null; chunkIdx = 0; obs = []; fx = []; cars = []; hitRecent = 0; haze = flying ? 0.6 : 0; ended = false; landT = 0;
   spawnY = dist + 140; bug = newBug(); bannerT = 2.6;
-  ensureChunks(true); running = true; paused = false; buzzOn(flying);
-  $("start").hidden = true; $("pause").hidden = true; $("end").hidden = true; $("pauseB").hidden = false; $("sndB").hidden = false;
+  ensureChunks(true); running = true; paused = false; buzzOn(flying); idleT = 0; everGo = false; hintT = 0; hintA = 0;
+  musicOn(true); setAmb(ST[si].k, true);
+  $("start").hidden = true; $("pause").hidden = true; $("end").hidden = true; $("pauseB").hidden = false; $("sndB").hidden = false; $("musB").hidden = false;
 }
 function ensureChunks(sync) {
   const gs = S * parNow, need = Gmm + BSY / gs + (H * 1.0) / gs;
@@ -733,24 +855,30 @@ function spawnMover(t, y, d, kicsi) {
 /* =====================================================================
    FRISSÍTÉS
    ===================================================================== */
-let ptr = null, keys = { l: 0, r: 0 }, saveT = 0;
+let ptr = null, keys = { l: 0, r: 0, u: 0 }, saveT = 0, idleT = 0, everGo = false, hintT = 0, hintA = 0, sndT = 0;
+// Irányítás: amíg a gyerek nyomja a képernyőt, a katica halad (repül), és az ujja felé fordul; elengedve megáll (repülve egy helyben lebeg).
 // a haladás helyszínen belül is mentődik (pár másodpercenként), így a hosszú út több részletben is végigjátszható
 function savePos() { if (!running || ended || !bug) return; store("katica-pos", JSON.stringify({ s: stI, d: Math.round(dist) })); }
 function update(dt) {
   tm += dt; const b = bug, s = ST[stI]; saveT += dt; if (saveT > 4) { saveT = 0; savePos(); }
   // irányítás
+  const go = !!ptr || !!(keys.u || keys.l || keys.r);
   if (ptr) b.tx = (ptr.x - W / 2) / S; if (keys.l || keys.r) b.tx = b.x + (keys.r - keys.l) * 14;
   const half = W / S / 2 - 4; b.tx = cl(b.tx, -half, half);
-  let v = curV(); const busy = b.st === "flip" || b.st === "fall" || b.st === "takeoff" || b.st === "land" || ended;
+  let v = go ? curV() : 0; const busy = b.st === "flip" || b.st === "fall" || b.st === "takeoff" || b.st === "land" || ended;
   if (busy) v = 0;
-  b.vf = lerp(b.vf || v, v, Math.min(1, dt * 3)); const vf = b.vf;
+  const vf0 = b.vf || 0; b.vf = lerp(vf0, v, Math.min(1, dt * (v > vf0 ? 2.6 : 4.2))); if (b.vf < 0.05 && v === 0) b.vf = 0; const vf = b.vf;
+  b.sf = cl(vf / Math.max(1, curV()), 0, 1);
+  // segítő animáció: az út elején, amíg még nem nyomta, és ha sokáig áll
+  if (go) { idleT = 0; everGo = true; } else if (!busy) idleT += dt;
+  const wantHint = !ended && !busy && !go && (everGo ? idleT > 6 : idleT > 0.5); hintA = lerp(hintA, wantHint ? 1 : 0, Math.min(1, dt * (wantHint ? 3 : 7))); if (hintA > 0.01) hintT += dt; else hintT = 0;
   if (!busy) { const lat = (flying ? 1.9 : 1.7) * Math.max(14, vf), dx = b.tx - b.x; const want = cl(dx * 4, -lat, lat); b.vx = lerp(b.vx, want, Math.min(1, dt * 8)); b.x += b.vx * dt; }
   else b.vx *= 0.9;
   b.ang = lerp(b.ang, cl(Math.atan2(b.vx, Math.max(6, vf)), -0.85, 0.85), Math.min(1, dt * 7));
   b.ph += dt * (vf * 0.9 + Math.abs(b.vx) * 0.5); b.t += dt; if (b.inv > 0) b.inv -= dt;
   // előrehaladás
   dist += vf * dt;
-  if (s.mode === "walk" && !flying) Gmm += vf * dt; else Gmm += ((s.gpx / 8) / parNow) * dt * (vf / Math.max(1, curV() || 1));
+  if (s.mode === "walk" && !flying) Gmm += vf * dt; else Gmm += ((s.gpx / 8) / parNow) * dt * b.sf;
   // repülési magasság (parallaxis) követi a helyszínt
   const tp = flying ? ST[Math.max(FLY0, stI)].par : 1; if (Math.abs(parNow - tp) > 1e-4) { const k = Math.min(1, dt * 0.9); parNow = Math.exp(lerp(Math.log(parNow), Math.log(tp), k)); haze = Math.max(haze, cl(Math.abs(Math.log(parNow / tp)) * 1.4, 0, 0.85)); }
   haze = Math.max(0, haze - dt * 0.35);
@@ -781,7 +909,10 @@ function update(dt) {
   const rm = flying && stI === UT ? roadMid(Gmm) : null; if (rm != null && Math.abs(rm - Gmm) < 9000) { if (R() < dt * 0.35 && cars.length < 2) { const lane = R() < 0.5 ? 0 : 1; cars.push({ lane, x: lane === 0 ? -9000 : 9000, v: (lane === 0 ? 1 : -1) * rnd(9000, 13000), col: pick(["#c62828", "#1e4f9c", "#e8e4dc", "#2b2b2b", "#2f7d4a", "#d9a21a"]) }); SFX.car(); } }
   cars.forEach((c) => { c.x += c.v * dt; if (Math.abs(c.x) < 3000 && !c.gust) { c.gust = 1; const r2 = roadMid(Gmm); if (b.st === "fly" && r2 != null && Math.abs(r2 - Gmm) < 4200) b.vx += Math.sign(c.v) * 22; } }); cars = cars.filter((c) => Math.abs(c.x) < 12000);
   // hangulat
-  ambT -= dt; if (ambT < 0) { ambT = rnd(4, 9); const k = ST[stI].k; if (k === "mocsar") SFX.croak(); else if (k !== "ut") SFX.chirp(); }
+  ambT -= dt; if (ambT < 0) { const k = ST[stI].k, L = NATK[k]; ambT = k === "patak" ? rnd(1.5, 3.5) : rnd(3.5, 8); if (L && sndOn) NAT[wpick(L)](); }
+  sndT -= dt; if (sndT < 0 && AC && sndOn) { sndT = 0.2; const now = AC.currentTime, sf = b.sf || 0;
+    if (buzz) { buzz.o.frequency.setTargetAtTime(150 + 60 * sf, now, 0.15); buzz.g.gain.setTargetAtTime(0.006 + 0.006 * sf, now, 0.15); }
+    if (amb) amb.rush.gain.setTargetAtTime(flying && b.st === "fly" ? 0.012 + 0.05 * sf : 0, now, 0.3); }
   birdT -= dt; if (birdT < 0 && flying) { birdT = rnd(14, 26); fx.push({ k: "bird", t: 0, x: rnd(-0.3, 0.3) * W, dir: R() < 0.5 ? 1 : -1 }); }
   fx.forEach((f) => (f.t += dt)); fx = fx.filter((f) => f.t < (f.k === "bird" ? 3 : f.k === "star" ? 1.8 : 1.2));
   if (bannerT > 0) bannerT -= dt;
@@ -805,7 +936,7 @@ function hit(o, cx) {
   dist -= flying ? 6 : 3;
 }
 function takeoff() { const b = bug; b.st = "takeoff"; b.flipT = 0; SFX.wings(); }
-function stageDone(ns) { SFX.stage(); bannerT = 3; const best = +store("katica-cp") || 0; if (ns > best) store("katica-cp", String(ns)); try { window.GYJ_win && GYJ_win({ game: "katica", quiet: ns < FLY0 }); } catch (_) {} }
+function stageDone(ns) { SFX.stage(); bannerT = 3; setAmb(ST[ns].k); const best = +store("katica-cp") || 0; if (ns > best) store("katica-cp", String(ns)); try { window.GYJ_win && GYJ_win({ game: "katica", quiet: ns < FLY0 }); } catch (_) {} }
 function finish() { ended = true; SFX.fan(); buzzOn(false); store("katica-cp", "0"); store("katica-pos", ""); store("katica-done", "1"); try { window.GYJ_win && GYJ_win({ game: "katica" }); } catch (_) {} }
 
 /* =====================================================================
@@ -837,7 +968,7 @@ function draw() {
   // katica
   if (bug) drawBugAt(g);
   fx.forEach((f) => { if (f.k !== "star" || f.t < 0) return; const b = bug, sx = W / 2 + b.x * S, sy = BSY - 6 * S, a = f.a + f.t * 4, r = S * (4 + f.t * 3); g.save(); g.translate(sx + Math.cos(a) * r, sy + Math.sin(a) * r * 0.5); g.rotate(f.t * 6); g.globalAlpha = cl(1.6 - f.t, 0, 1); star(g, S * 1.3, "#ffe36a"); g.restore(); });
-  drawHud(g);
+  drawHud(g); drawHint(g);
 }
 const OX = { twig: 0.62, web: 1.05, sunfl: 1.15, cattail: 2.6, cone: 1.05 };
 const O_EXT = (o) => o.k === "st" ? o.r * (OX[o.t] || 1.25) + 3 : MOVERS[o.t].r * 1.4 + (o.t === "worm" ? o.L * 0.6 : 0);
@@ -872,12 +1003,44 @@ function drawBugAt(g) {
     const k = t < 0.35 ? t / 0.35 : t < 1.5 ? 1 : 1 - (t - 1.5) / 0.4; sxs = Math.cos(k * Math.PI); belly = sxs < 0; scl *= 1 + Math.sin(cl(t / 0.35, 0, 1) * Math.PI) * 0.25; rot += Math.sin(t * 7) * 0.15 * (t > 0.35 && t < 1.5 ? 1 : 0); }
   else if (b.st === "fall") { rot += b.spin; scl *= lerp(1.14, 0.62, ease(cl(b.flipT / 1.1, 0, 1))); belly = Math.sin(b.spin * 1.3) < 0; sxs = Math.cos(b.spin * 1.3); b.alt = 1 - b.flipT / 1.1; }
   else if (b.st === "land") { const t = b.flipT; scl *= t < 1.6 ? 0.62 : lerp(0.62, 1.14, ease((t - 1.6) / 0.6)); const k = t < 1.3 ? 1 : cl(1 - (t - 1.3) / 0.3, 0, 1); sxs = Math.cos(k * Math.PI); belly = sxs < 0; b.alt = t < 1.6 ? 0 : ease((t - 1.6) / 0.6); b.open = t > 1.6 ? 1 : 0; b.wing = t > 1.7 ? 1 : 0; }
+  // lebegés: ha repülés közben elengedi, a katica egy helyben lebeg (finoman ring)
+  if (flying && b.st === "fly" && !ended) { const hv = 1 - (b.sf || 0); sx += Math.sin(tm * 1.3) * 0.35 * S * hv; sy += Math.sin(tm * 2.1) * 0.25 * S * hv; scl *= 1 + Math.sin(tm * 2.6) * 0.015 * hv; }
   // villogás sérthetetlenség alatt
   if (b.inv > 0 && Math.sin(tm * 30) > 0.3) g.globalAlpha = 0.55;
   g.rotate(rot); g.scale(S * scl * Math.max(0.08, Math.abs(sxs)), S * scl);
   if (!b.alt || b.alt < 0.3) softShadow(g, 3.2, 3.8, 0.6, 0.8, 0.5);
   if (belly) drawBugBelly(g, b); else drawBugTop(g, { ph: b.ph, open: b.open, wing: b.wing, tuck: b.alt, t: tm });
   g.restore(); g.globalAlpha = 1;
+}
+/* ---- segítő animáció (csak jelképekkel): nyomva tartott ujj → a katica halad; felemelt ujj → megáll ---- */
+function rrect(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+function drawHand(g, x, y, s) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.rotate(-0.22); g.fillStyle = "#ffe0c2"; g.strokeStyle = "#3b2a1c"; g.lineWidth = 0.9; g.lineJoin = "round";
+  g.beginPath(); g.moveTo(-1.6, 9); g.lineTo(-1.6, 1.4); g.arc(0, 1.4, 1.6, Math.PI, 0); g.lineTo(1.6, 7.2);
+  g.arc(2.9, 7.4, 1.3, Math.PI, 0); g.arc(5.4, 8.1, 1.25, Math.PI, 0); g.arc(7.6, 9.1, 1.1, Math.PI * 1.1, 0.1);
+  g.lineTo(8.4, 13); g.quadraticCurveTo(8, 17, 3.5, 17.4); g.lineTo(0.5, 17.4); g.quadraticCurveTo(-3, 17, -3.2, 13.5); g.lineTo(-5.2, 10.2); g.quadraticCurveTo(-6, 8.6, -4.6, 8.2); g.lineTo(-1.6, 10.8);
+  g.closePath(); g.fill(); g.stroke(); g.fillStyle = "rgba(255,255,255,.65)"; ell(g, 0, 1.6, 0.9, 1.1); g.fill(); g.restore();
+}
+function drawHint(g) {
+  if (hintA < 0.02 || !running) return;
+  const land = W > H * 1.2, u = Math.min(W, H) / 78, cx = land ? Math.max(u * 32, W * 0.27) : W / 2, cy = land ? H * 0.55 : H * 0.42, hw = u * 30, hh = u * 23, t = hintT % 3.6, press = t < 2, k = press ? ease(Math.min(1, t / 1.8)) : 1;
+  g.save(); g.globalAlpha = hintA;
+  g.fillStyle = "rgba(255,250,232,.9)"; g.strokeStyle = "rgba(59,42,28,.85)"; g.lineWidth = u * 0.9; rrect(g, cx - hw, cy - hh, hw * 2, hh * 2, u * 6); g.fill(); g.stroke();
+  // pálya: pöttyözött út felfelé, nyílheggyel
+  const tx = cx - hw * 0.4, y0 = cy + hh * 0.66, y1 = cy - hh * 0.6;
+  g.fillStyle = "rgba(59,42,28,.32)"; for (let i = 0; i < 7; i++) { ell(g, tx, lerp(y0, y1, i / 7), u * 0.9, u * 0.9); g.fill(); }
+  g.beginPath(); g.moveTo(tx, y1 - u * 4); g.lineTo(tx - u * 3.2, y1 + u * 0.4); g.lineTo(tx + u * 3.2, y1 + u * 0.4); g.closePath(); g.fill();
+  // mini katica: nyomásra elindul felfelé, elengedve megáll
+  const by = lerp(y0 - u * 2, y1 + u * 8, k); g.save(); g.translate(tx, by); g.scale(u * 1.45, u * 1.45);
+  drawBugTop(g, { ph: press ? hintT * 11 : 1, open: flying ? 1 : 0, wing: flying ? 1 : 0, tuck: flying ? 1 : 0, t: tm }); g.restore();
+  if (press) { g.strokeStyle = "rgba(59,42,28,.45)"; g.lineWidth = u * 0.7; g.lineCap = "round"; for (const dx of [-1, 0, 1]) { const L = u * (3 + 1.5 * Math.sin(hintT * 18 + dx * 2)); g.beginPath(); g.moveTo(tx + dx * u * 2.2, by + u * 6); g.lineTo(tx + dx * u * 2.2, by + u * 6 + L); g.stroke(); } }
+  else { g.fillStyle = "rgba(59,42,28,.8)"; const px = tx + u * 9.5; rrect(g, px - u * 2.6, by - u * 3, u * 1.9, u * 6, u * 0.8); g.fill(); rrect(g, px + u * 0.7, by - u * 3, u * 1.9, u * 6, u * 0.8); g.fill(); }
+  // kéz: nyomáskor az ujjhegy a képernyőn (hullámzó körök), elengedve felemelkedik
+  const hx = cx + hw * 0.45, py = cy + hh * 0.05, lift = press ? 0 : u * 8 * ease(Math.min(1, (t - 2) / 0.35)), hy = py - lift;
+  if (press) { for (let i = 0; i < 2; i++) { const q = (hintT * 1.5 + i * 0.5) % 1; g.strokeStyle = "rgba(226,86,58," + ((1 - q) * 0.8).toFixed(2) + ")"; g.lineWidth = u * 0.8; ell(g, hx, py, u * (2 + q * 8), u * (2 + q * 8)); g.stroke(); } g.fillStyle = "rgba(226,86,58,.85)"; ell(g, hx, py, u * 1.7, u * 1.7); g.fill(); }
+  else { g.fillStyle = "rgba(59,42,28,.18)"; ell(g, hx, py, u * 1.7, u * 1.2); g.fill(); }
+  drawHand(g, hx, hy, u * 1.05);
+  g.restore();
 }
 /* ---- HUD: haladás-sáv ikonokkal, helyszín-felirat ikonnal ---- */
 const ICO = {}; let hudR = null;
@@ -937,18 +1100,20 @@ cv.addEventListener("pointerdown", (e) => { ac(); ptr = { x: e.clientX, id: e.po
 cv.addEventListener("pointermove", (e) => { if (ptr && e.pointerId === ptr.id) ptr.x = e.clientX; });
 const up = (e) => { if (ptr && e.pointerId === ptr.id) ptr = null; };
 cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") keys.l = 1; if (e.key === "ArrowRight") keys.r = 1; if (e.key === " " || e.key === "Escape") { if (running) togglePause(); } });
-addEventListener("keyup", (e) => { if (e.key === "ArrowLeft") keys.l = 0; if (e.key === "ArrowRight") keys.r = 0; });
-function togglePause(force) { paused = force != null ? force : !paused; if (paused) savePos(); $("pause").hidden = !paused; buzzOn(!paused && flying && bug && bug.st === "fly"); }
+addEventListener("keydown", (e) => { ac(); if (e.key === "ArrowLeft") keys.l = 1; if (e.key === "ArrowRight") keys.r = 1; if (e.key === "ArrowUp" || e.key === " ") { keys.u = 1; e.preventDefault(); } if (e.key === "Escape" || e.key === "p") { if (running) togglePause(); } });
+addEventListener("keyup", (e) => { if (e.key === "ArrowLeft") keys.l = 0; if (e.key === "ArrowRight") keys.r = 0; if (e.key === "ArrowUp" || e.key === " ") keys.u = 0; });
+function togglePause(force) { paused = force != null ? force : !paused; if (paused) savePos(); $("pause").hidden = !paused; buzzOn(!paused && flying && bug && bug.st === "fly"); musicOn(!paused); setAmb(null, !paused); if (!paused) { ptr = null; keys.u = keys.l = keys.r = 0; } }
 $("pauseB").onclick = () => { ac(); togglePause(); };
 $("resume").onclick = () => togglePause(false);
-$("toMenu").onclick = () => { savePos(); running = false; paused = true; buzzOn(false); $("pause").hidden = true; $("pauseB").hidden = true; $("sndB").hidden = true; idleInit = false; showStart(); };
+$("toMenu").onclick = () => { savePos(); running = false; paused = true; buzzOn(false); musicOn(false); setAmb(null, false); $("pause").hidden = true; $("pauseB").hidden = true; $("sndB").hidden = true; $("musB").hidden = true; idleInit = false; showStart(); };
 $("again").onclick = () => { ac(); startAt(0); };
 function savedPos() { try { const p = JSON.parse(store("katica-pos") || "null"); return p && typeof p.s === "number" ? p : null; } catch (_) { return null; } }
 $("play").onclick = () => { ac(); const cp = cl(+store("katica-cp") || 0, 0, ST.length - 1), p = savedPos(); startAt(cp, p && p.s === cp ? p.d - 60 : null); };
 $("fromStart").onclick = () => { ac(); store("katica-cp", "0"); store("katica-pos", ""); startAt(0); };
 function renderSnd() { const s = $("sndB"); s.querySelector(".w").style.display = sndOn ? "" : "none"; s.querySelector(".x").style.display = sndOn ? "none" : ""; s.setAttribute("aria-pressed", String(sndOn)); }
-$("sndB").onclick = () => { sndOn = !sndOn; store("katica-hang", sndOn ? "on" : "off"); renderSnd(); buzzOn(sndOn && flying && running && !paused); if (sndOn) SFX.pop(); };
+$("sndB").onclick = () => { sndOn = !sndOn; store("katica-hang", sndOn ? "on" : "off"); renderSnd(); buzzOn(sndOn && flying && running && !paused && bug && bug.st === "fly"); setAmb(null); if (sndOn) SFX.pop(); };
+function renderMus() { const m = $("musB"); m.querySelector(".x").style.display = musOn ? "none" : ""; m.setAttribute("aria-pressed", String(musOn)); }
+$("musB").onclick = () => { ac(); musOn = !musOn; store("katica-zene", musOn ? "on" : "off"); renderMus(); musicOn(running && !paused); };
 function showStart() {
   const cp = +store("katica-cp") || 0, st = $("stages"); st.innerHTML = "";
   ST.forEach((s, i) => { const b = document.createElement("button"); b.className = "sg" + (i === cp ? " cur" : ""); b.disabled = i > cp; b.setAttribute("aria-label", s.n); b.title = s.n; b.innerHTML = '<svg viewBox="0 0 24 24">' + SVGI[s.k] + "</svg>"; b.onclick = () => { ac(); startAt(i); }; st.appendChild(b); });
@@ -958,8 +1123,8 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && run
 addEventListener("pagehide", savePos);
 addEventListener("resize", () => { const was = running; resize(); if (was) ensureChunks(true); else idleInit = false; });
 // tesztekhez
-window.KT = { get s() { return { dist, stI, flying, st: bug && bug.st, bx: bug && bug.x, hw: W / S / 2, obs: obs.length, chunks: chunks.length, ended, TOTAL, FLY0, ST0 }; }, jump(d) { dist = d; spawnY = d + 140; obs = []; }, startAt, hitNow() { const o = obs[0] || { k: "st", x: bug.x, vx: 0 }; hit(o, bug.x + 1); } };
+window.KT = { get s() { return { dist, stI, flying, st: bug && bug.st, bx: bug && bug.x, hw: W / S / 2, obs: obs.length, chunks: chunks.length, ended, TOTAL, FLY0, ST0, hint: hintA, vf: bug && (bug.vf || 0), mus: musPlaying }; }, go(on) { keys.u = on ? 1 : 0; }, jump(d) { dist = d; spawnY = d + 140; obs = []; }, startAt, hitNow() { const o = obs[0] || { k: "st", x: bug.x, vx: 0 }; hit(o, bug.x + 1); } };
 
-resize(); renderSnd(); showStart(); requestAnimationFrame(frame);
+resize(); renderSnd(); renderMus(); showStart(); requestAnimationFrame(frame);
 </script>
 </body></html>
