@@ -6,7 +6,7 @@
 <title>Baktat a kis katica</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#24361c;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Nunito",system-ui,sans-serif;color:#fffbea}
+html,body{margin:0;height:100%;overflow:hidden;background:#24361c;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:"Nunito",system-ui,sans-serif;color:#fffbea}
 main{position:fixed;inset:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #gyjHome{position:fixed;z-index:30;top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(env(safe-area-inset-left,0px) + 8px);text-decoration:none}
@@ -99,10 +99,10 @@ const FLY0 = ST.findIndex((s) => s.mode === "fly"), UT = ST.findIndex((s) => s.k
 const stageAt = (d) => { for (let i = ST.length - 1; i >= 0; i--) if (d >= ST0[i]) return i; return 0; };
 
 /* ---------------- méretek ---------------- */
-let W = 0, H = 0, DPR = 1, S = 6.5, BSY = 600; // S: képpont / mm a katica magasságában
+let W = 0, H = 0, DPR = 1, S = 6.5, BSY = 600, dprCap = 2; // S: képpont / mm a katica magasságában
 function resize() {
   W = innerWidth; H = innerHeight;
-  DPR = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (W * H)));
+  DPR = Math.min(devicePixelRatio || 1, dprCap, Math.sqrt(3.2e6 / (W * H)));
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   const bl = cl(Math.min(W, H) * 0.135, 48, 92); S = bl / 7;
   BSY = H * (H > W ? 0.73 : 0.7);
@@ -360,7 +360,7 @@ function elytron(g, open, sgn) {
   g.strokeStyle = "rgba(95,12,4,.4)"; g.lineWidth = 0.34; g.beginPath(); g.ellipse(0, 0.85, 2.85, 2.8, 0, -Math.PI / 2, Math.PI / 2); g.stroke(); // lapos szegély
   // hét pötty: szárnyanként elöl, középen (a legnagyobb) és hátul, plusz a varratnál közös pötty fele
   g.fillStyle = "#140d0b"; for (const q of [[1.38, -0.25, 0.42], [1.3, 1.1, 0.6], [1.4, 2.4, 0.44]]) { ell(g, q[0], q[1], q[2], q[2] * 0.93); g.fill(); }
-  ell(g, 0, -0.95, 0.48, 0.46); g.fill();
+  ell(g, 0, -0.6, 0.5, 0.47); g.fill(); // a varrat közös pöttye a nyakpajzs mögött, jól látható
   g.restore();
   g.fillStyle = "rgba(255,255,255,.5)"; ell(g, 0.92, -0.48, 0.6, 0.24, 0.45); g.fill();
   g.fillStyle = "rgba(255,255,255,.16)"; ell(g, 2.05, 1.3, 0.22, 1.05, 0.12); g.fill();
@@ -824,13 +824,13 @@ function spawnRows() {
   const ahead = dist + BSY / S + 40;
   while (spawnY < ahead) {
     const si = stageAt(spawnY), s = ST[si], into = spawnY - ST0[si], left = s.len - into, d = diff(), kicsi = age() !== "nagy";
-    const spacing = lerp(64, 24, d) * (kicsi ? 1.35 : 1) * (s.mode === "fly" ? 1.15 : 1);
+    const spacing = lerp(64, 24, d) * (kicsi ? 1.35 : 1) * (s.mode === "fly" ? 1.15 : 1.3);
     if (into > 70 && left > (si === FLY0 - 1 ? 150 : 90) && spawnY < TOTAL - 120) spawnRow(spawnY, si, d, kicsi);
     spawnY += spacing * rnd(0.8, 1.2);
   }
 }
 function spawnRow(y, si, d, kicsi) {
-  const sp = SPAWN[ST[si].k], half = W / S / 2 - 3, bw = 7, gapW = bw * lerp(3.4, 2.1, d) * (kicsi ? 1.3 : 1), maxShift = half * 0.8;
+  const sp = SPAWN[ST[si].k], half = W / S / 2 - 3, bw = 7, gapW = bw * lerp(3.4, 2.1, d) * (kicsi ? 1.3 : 1) * (si < FLY0 ? 1.15 : 1), maxShift = half * 0.8;
   gapX = cl(gapX + rnd(-maxShift, maxShift) * lerp(0.4, 0.9, d), -half + gapW / 2, half - gapW / 2);
   const nSt = sp.st.length ? (R() < lerp(0.75, 0.95, d) ? 1 : 0) + (d > 0.35 && R() < d ? 1 : 0) + (d > 0.7 && R() < d - 0.3 ? 1 : 0) : 0;
   for (let i = 0; i < nSt; i++) { const t = wpick(sp.st), T = STATIC[t]; for (let tries = 0; tries < 8; tries++) {
@@ -839,7 +839,7 @@ function spawnRow(y, si, d, kicsi) {
       if (ext[1] > gapX - gapW / 2 && ext[0] < gapX + gapW / 2) continue;
       if (obs.some((q) => Math.hypot(q.x - o.x, q.y - o.y) < q.r + o.r + 2)) continue;
       obs.push(o); break; } }
-  if (sp.mv.length && R() < lerp(0.18, 0.62, d) * (kicsi ? 0.7 : 1)) spawnMover(wpick(sp.mv), y + rnd(10, 24), d, kicsi);
+  if (sp.mv.length && R() < lerp(0.18, 0.62, d) * (kicsi ? 0.7 : 1) * (si < FLY0 ? 0.75 : 1)) spawnMover(wpick(sp.mv), y + rnd(10, 24), d, kicsi);
 }
 function spawnMover(t, y, d, kicsi) {
   const M = MOVERS[t], dir = R() < 0.5 ? 1 : -1, sp = M.v * lerp(0.75, 1.25, d) * (kicsi ? 0.72 : 1) * rnd(0.85, 1.15), half = W / S / 2;
@@ -1006,7 +1006,7 @@ function drawBugAt(g) {
   // lebegés: ha repülés közben elengedi, a katica egy helyben lebeg (finoman ring)
   if (flying && b.st === "fly" && !ended) { const hv = 1 - (b.sf || 0); sx += Math.sin(tm * 1.3) * 0.35 * S * hv; sy += Math.sin(tm * 2.1) * 0.25 * S * hv; scl *= 1 + Math.sin(tm * 2.6) * 0.015 * hv; }
   // villogás sérthetetlenség alatt
-  if (b.inv > 0 && Math.sin(tm * 30) > 0.3) g.globalAlpha = 0.55;
+  if (b.inv > 0) g.globalAlpha = 0.72 + 0.23 * Math.cos(tm * 15); // lágy pulzálás, 2,4 Hz (a villogási határ alatt)
   g.rotate(rot); g.scale(S * scl * Math.max(0.08, Math.abs(sxs)), S * scl);
   if (!b.alt || b.alt < 0.3) softShadow(g, 3.2, 3.8, 0.6, 0.8, 0.5);
   if (belly) drawBugBelly(g, b); else drawBugTop(g, { ph: b.ph, open: b.open, wing: b.wing, tuck: b.alt, t: tm });
@@ -1080,11 +1080,16 @@ function drawHud(g) {
    ===================================================================== */
 let last = 0;
 function frame(n) {
-  const dt = Math.min(0.05, (n - last) / 1000 || 0.016); last = n;
-  if (running && !paused) update(dt);
+  const raw = (n - last) / 1000 || 0.016, dt = Math.min(0.05, raw); last = n;
+  if (running && !paused) { update(dt); perf(raw); }
   if (running) draw(); else drawIdle(dt);
   requestAnimationFrame(frame);
 }
+// lassú eszközön (tartósan 25 ms fölötti képkocka) kisebb belső felbontásra vált: a mozgás folyamatos marad
+let pfT = 0, pfN = 0, pfS = 0;
+function perf(raw) { if (raw > 0.25 || dprCap <= 1.2) return; pfT += raw; pfN++; pfS += raw;
+  if (pfT < 2.5) return; const avg = pfS / pfN; pfT = pfN = pfS = 0;
+  if (avg > 0.025 && DPR > 1.2) { dprCap = DPR > 1.6 ? 1.5 : 1.2; resize(); } }
 // a kezdőképernyő mögött: a katica sétál a fűben
 let idleInit = false;
 function drawIdle(dt) {
@@ -1100,6 +1105,7 @@ cv.addEventListener("pointerdown", (e) => { ac(); ptr = { x: e.clientX, id: e.po
 cv.addEventListener("pointermove", (e) => { if (ptr && e.pointerId === ptr.id) ptr.x = e.clientX; });
 const up = (e) => { if (ptr && e.pointerId === ptr.id) ptr = null; };
 cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+addEventListener("contextmenu", (e) => e.preventDefault()); // hosszú nyomásra ne nyíljon menü
 addEventListener("keydown", (e) => { ac(); if (e.key === "ArrowLeft") keys.l = 1; if (e.key === "ArrowRight") keys.r = 1; if (e.key === "ArrowUp" || e.key === " ") { keys.u = 1; e.preventDefault(); } if (e.key === "Escape" || e.key === "p") { if (running) togglePause(); } });
 addEventListener("keyup", (e) => { if (e.key === "ArrowLeft") keys.l = 0; if (e.key === "ArrowRight") keys.r = 0; if (e.key === "ArrowUp" || e.key === " ") keys.u = 0; });
 function togglePause(force) { paused = force != null ? force : !paused; if (paused) savePos(); $("pause").hidden = !paused; buzzOn(!paused && flying && bug && bug.st === "fly"); musicOn(!paused); setAmb(null, !paused); if (!paused) { ptr = null; keys.u = keys.l = keys.r = 0; } }
