@@ -173,7 +173,7 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 /* esti ajánló */
 .evening { appearance: none; display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; cursor: pointer; padding: 14px 18px; min-height: 84px;
   border: 3px solid var(--ink); border-radius: 26px; color: #fff8e8; font: inherit; box-shadow: 0 5px 0 var(--ink);
-  background: radial-gradient(circle at 88% 30%, rgba(255,240,190,.35) 0 14%, transparent 15%), linear-gradient(120deg, #3c3462, #5b4f8c 60%, #7a69a8); }
+  background: radial-gradient(circle at calc(100% - 46px) 38%, rgba(255,240,190,.32) 0 30px, rgba(255,240,190,0) 31px), radial-gradient(circle at calc(100% - 120px) 70%, rgba(255,250,230,.7) 0 2.5px, transparent 3.5px), radial-gradient(circle at calc(100% - 92px) 22%, rgba(255,250,230,.7) 0 2px, transparent 3px), linear-gradient(120deg, #3c3462, #5b4f8c 60%, #7a69a8); }
 .evening svg { width: 60px; height: 60px; flex: none; }
 .evening b { display: block; font: 900 1.35rem var(--font-display); }
 .evening .et { display: block; }
@@ -214,14 +214,21 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 .tile.wide { flex-direction: row; }
 .tile.wide .art { width: 56%; flex: none; border-bottom: 0; border-right: 3.5px solid var(--ink); }
 .tile.wide.w3 .art { width: 40%; }
-.tile.wide .body { flex: 1; align-self: center; padding: 18px calc(var(--go) + 30px) 18px 24px; min-height: 0; }
-.tile.wide .go { top: auto; bottom: 18px; right: 18px; }
+.tile.wide { --go: clamp(84px, 15cqw, 116px); }
+.tile.wide .body { flex: 1; align-self: center; padding: 18px 24px 18px calc(var(--go) * .5 + 26px); min-height: 0; }
+.tile.wide .go { top: 50%; right: auto; left: calc(56% - var(--go) * .5); transform: translateY(-50%); }
+.tile.wide.w3 .go { left: calc(40% - var(--go) * .5); }
 .tile.wide h2 { font-size: clamp(1.7rem, 4.4cqw, 2.4rem); }
 /* fekvő telefon: három oszlop, a leírás elmarad, hogy a képek kitöltsék a kijelzőt */
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 700px) {
   main { max-width: none; } .games { grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
   .tile p { display: none; } .tile .body { padding-top: 12px; padding-bottom: 14px; min-height: calc(var(--go) * .5 + 34px); }
   .tile { --go: clamp(70px, 24cqw, 96px); } .tile h2 { font-size: clamp(1.3rem, 7cqw, 1.7rem); }
+  main { gap: 12px; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); }
+  header img { width: 46px; height: 46px; border-radius: 14px; } h1 { font-size: 2.1rem; } .sub { display: none; } .hello { font-size: .9rem; margin: 0; }
+  .evening { min-height: 60px; padding: 8px 16px; } .evening svg { width: 42px; height: 42px; } .evening b { font-size: 1.1rem; display: inline; margin-right: 10px; }
+  .cat { min-height: 52px; } .cat .ic { width: 36px; height: 36px; } .cat .ic svg { width: 28px; height: 28px; }
+  .rec { width: 140px; }
 }
 #openParents { min-height: 72px; padding: 10px 28px; font-size: 1.25rem; box-shadow: 0 5px 0 var(--ink); }
 #openParents svg { width: 34px; height: 34px; }
