@@ -66,6 +66,18 @@ h1{margin:0;font-size:clamp(46px,12vw,66px);line-height:.95;color:#5fcf4f;-webki
 @media (min-width:768px) and (min-height:600px){ .round{width:72px;height:72px} .round svg{width:36px;height:36px} #hud{font-size:34px;padding:6px 22px 6px 10px} #hud canvas{width:54px;height:54px}
   #say{font-size:28px;top:calc(env(safe-area-inset-top,0px) + 104px);padding:8px 24px} .panel{max-width:760px;padding:30px} h1{font-size:84px} .mode{font-size:26px} .mode small{font-size:16px} .mode canvas{max-width:170px} .small{font-size:17px}
   #pad{grid-template-columns:repeat(3,84px);grid-template-rows:repeat(3,84px)} #pad button{width:84px;height:84px;font-size:38px} .big{font-size:30px;padding:12px 34px} }
+
+/* ===== Teljes képernyős menü: keret nélkül kitölti a kijelzőt, nagyobb cím és módválasztó gombok ===== */
+#menu.overlay:not([hidden]){background:linear-gradient(170deg,#fbfff0,#dcf3c2)!important;padding-top:calc(env(safe-area-inset-top,0px) + 96px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
+#menu .panel{background:transparent;border:0;box-shadow:none;padding:0;max-width:min(920px,100%);gap:clamp(14px,2.6vh,26px)}
+#menu h1{font-size:clamp(58px,15vw,110px)}
+#menu .modes{gap:clamp(12px,2vw,22px)}
+#menu .mode{font-size:clamp(20px,2.6vw,26px);padding:14px 10px 16px;border-radius:30px;box-shadow:0 6px 0 var(--ink)}
+#menu .mode canvas{max-width:200px}
+#menu .mode small{font-size:clamp(14px,1.7vw,17px)}
+#menu .small{font-size:clamp(15px,1.9vw,18px);max-width:60ch}
+@media (max-width:460px){ #menu .mode{padding:12px 16px;font-size:21px} #menu .mode canvas{width:92px} #menu .mode small{font-size:15px} }
+@media (max-height:540px){ #menu.overlay:not([hidden]){padding-top:14px;padding-left:calc(env(safe-area-inset-left,0px) + 100px);padding-right:calc(env(safe-area-inset-right,0px) + 100px)} #menu h1{font-size:46px} #menu .mode canvas{max-width:110px} }
 </style>
 </head>
 <body>

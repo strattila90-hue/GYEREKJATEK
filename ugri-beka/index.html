@@ -136,6 +136,21 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
 /* a nagy házikó gomb ne lógjon rá a panelekre: álló képernyőn felül, fekvőn oldalt hagyunk neki helyet */
 @media (orientation:portrait){ .overlay{padding-top:calc(env(safe-area-inset-top,0px) + 96px)!important} }
 @media (orientation:landscape){ .overlay{padding-left:calc(env(safe-area-inset-left,0px) + 100px)!important;padding-right:calc(env(safe-area-inset-right,0px) + 100px)!important} }
+
+/* ===== Teljes képernyős kezdőlap: keret nélkül kitölti a kijelzőt, nagyobb cím, béka és gombok ===== */
+#startScreen.overlay:not([hidden]){background:linear-gradient(170deg,#f6fbef,#cfe8d8)!important;padding-top:calc(env(safe-area-inset-top,0px) + 74px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+#startScreen .panel{background:transparent;border:0;box-shadow:none;max-width:min(700px,100%);gap:clamp(12px,2.2vh,24px)}
+#startScreen h1{font-size:clamp(50px,min(14vw,9vh),104px)}
+#startScreen #startFrog{width:clamp(130px,min(38vw,20vh),250px);height:auto;aspect-ratio:360/300}
+#startScreen .play{width:clamp(120px,min(34vw,17vh),176px);height:clamp(120px,min(34vw,17vh),176px);box-shadow:0 7px 0 var(--ink),inset 0 -9px 0 rgba(0,50,20,.18),inset 0 6px 0 rgba(255,255,255,.3)}
+#startScreen .play svg{width:50%;height:50%}
+#startScreen .small{font-size:clamp(16px,4.2vw,20px)}
+@media (min-width:421px) and (min-height:521px){
+  #startScreen .pick{gap:12px} #startScreen .pick button{max-width:84px;border-radius:22px}
+  #startScreen .lv button{width:54px;height:54px;font-size:28px} #startScreen .lvbadge{height:54px;min-width:96px;font-size:26px}
+  #startScreen .mode button{font-size:20px;padding:12px 22px}
+}
+@media (max-height:520px){ #startScreen.overlay:not([hidden]){padding-top:12px;padding-left:calc(env(safe-area-inset-left,0px) + 90px);padding-right:calc(env(safe-area-inset-right,0px) + 90px)} #startScreen .panel{max-width:none} #startScreen h1{font-size:44px} #startScreen .play{width:104px;height:104px} }
 </style>
 </head>
 <body>

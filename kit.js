@@ -137,6 +137,29 @@
     // nagyon alacsony telefonon (pl. iPhone SE fekvőn) kisebb gomb és minta, és görgethető, ha mégsem férne el
     "@media (max-height:400px){#start{overflow-y:auto!important}#start h1{font-size:30px!important}#start .demo{height:100px!important}#start .card,#start .c{gap:8px!important}#play{width:88px!important;height:88px!important}#play svg{width:46px!important;height:46px!important}}",
     "@media (min-width:768px) and (min-height:600px){.kit-btn{min-width:84px;min-height:84px}.kit-round{width:84px;height:84px}.kit-round svg{width:44px;height:44px}}",
+    // teljes képernyős kezdőlap: nagy, saját rajzolt kép a játékról (a kezdőlap csempéje), nagy cím és nagy Játék gomb;
+    // álló kijelzőn egymás alatt, fekvőn kép balra, a többi jobbra. A kép állókép (nincs figyelemelvonó mozgás).
+    "#start.kit-full:not([hidden]){display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(14px,2.6vh,28px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;background:linear-gradient(170deg,var(--kit-s1,#fbf6ec),var(--kit-s2,#f1e7d6))!important;padding:calc(env(safe-area-inset-top,0px) + 98px) max(18px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 26px) max(18px,env(safe-area-inset-left,0px))}",
+    "#start.kit-full>:first-child{margin-top:auto}#start.kit-full>:last-child{margin-bottom:auto}",
+    ".kit-hero{flex:none;width:clamp(230px,calc((100dvh - 480px) * 1.6),min(100%,620px));aspect-ratio:16/10;border:4px solid var(--ink);border-radius:34px;overflow:hidden;background:#f3e9d6;box-shadow:0 8px 0 var(--ink),0 24px 36px -18px rgba(60,45,30,.55)}",
+    ".kit-hero svg{display:block;width:100%;height:100%}.kit-hero *{animation:none!important}",
+    "#start.kit-full .card,#start.kit-full .c{flex:none;width:min(100%,620px);max-width:none!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:clamp(12px,2.2vh,22px)!important}",
+    "#start.kit-full h1{font-size:clamp(46px,11.5vw,88px)!important;line-height:1!important;letter-spacing:-.01em}",
+    "#start.kit-full p{font-size:clamp(18px,4.6vw,23px)!important;max-width:520px!important;line-height:1.35}",
+    "#start.kit-full #play{width:clamp(124px,34vw,168px)!important;height:clamp(124px,34vw,168px)!important;border-width:5px!important;background:radial-gradient(circle at 34% 28%,#c6e6b4 0 18%,#93c482 46%,#6c9f5f 100%)!important;box-shadow:0 7px 0 var(--ink),inset 0 -9px 0 rgba(40,70,30,.18),inset 0 6px 0 rgba(255,255,255,.35)!important}",
+    "#start.kit-full #play svg{width:48%!important;height:48%!important;margin-left:9%}",
+    "#start.kit-full #play:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ink)!important}",
+    "#start.kit-dark h1,#start.kit-dark p,#start.kit-dark .cont{color:#fff7e6!important}",
+    "@media (orientation:landscape) and (min-aspect-ratio:5/4){#start.kit-full:not([hidden]){flex-direction:row;justify-content:center;gap:calc((100vw - 208px) * .04);padding:calc(env(safe-area-inset-top,0px) + 14px) max(104px,calc(env(safe-area-inset-right,0px) + 96px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(104px,calc(env(safe-area-inset-left,0px) + 96px))}",
+    "#start.kit-full>:first-child,#start.kit-full>:last-child{margin:0}",
+    ".kit-hero{width:min(calc((100vw - 208px) * .56),calc((100dvh - 44px) * 1.6),680px)}",
+    "#start.kit-full .card,#start.kit-full .c{width:min(calc((100vw - 208px) * .4),560px)}",
+    "#start.kit-full h1{font-size:clamp(32px,min(10vh,4.6vw),80px)!important}",
+    "#start.kit-full #play{width:clamp(92px,24vh,164px)!important;height:clamp(92px,24vh,164px)!important}}",
+    "#start.kit-full .demo{max-width:100%}#start.kit-full .demo svg{max-width:100%}",
+    // alacsonyabb álló telefonon (pl. 360×640) minden elfér görgetés nélkül
+    "@media (orientation:portrait) and (max-height:760px){#start.kit-full:not([hidden]){padding-top:calc(env(safe-area-inset-top,0px) + 92px);gap:12px}.kit-hero{width:clamp(190px,calc((100dvh - 430px) * 1.6),min(100%,620px))}#start.kit-full h1{font-size:clamp(38px,10.5vw,60px)!important}#start.kit-full p{display:none}#start.kit-full .demo{zoom:.78}#start.kit-full #play{width:112px!important;height:112px!important}#start.kit-full .card,#start.kit-full .c{gap:12px!important}}",
+    "@media (orientation:landscape) and (max-height:440px){#start.kit-full p{display:none}#start.kit-full .card,#start.kit-full .c{gap:10px!important}}",
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   if (!document.querySelector('link[href*="Nunito"]')) {
@@ -171,6 +194,7 @@
       else openSettings();
     });
     top.appendChild(home); top.appendChild(gear); document.body.appendChild(top);
+    fullStart();
     // biztonsági háló: ha egy gombon tiszta koppintás (le+fel, alig mozdulva) történt, de a böngésző
     // nem küldött click-et (pl. húzás után közvetlenül), 350 ms múlva mi adjuk ki – így nem nyel el koppintást
     var pend = null;
@@ -195,6 +219,25 @@
       var b = e.target && e.target.closest && e.target.closest("button,.kit-btn"); if (b && !b.closest("[data-gyj-home]") && !b.closest("#gyjGate") && !b.closest("[data-kit-nosnd]")) KIT.sfx.tap();
     }, true);
   };
+
+  // Teljes képernyős kezdőlap minden kit-es játékhoz: a játék saját csempeképe (csempek.js) kerül a cím fölé,
+  // a háttér a játék színeiből lágy átmenet (sötét játéknál sötét, hogy a játékba lépés ne legyen éles váltás).
+  var START_BG = {
+    arnyek: ["#f4f8fa", "#dfeacf"], cica: ["#fdf3d6", "#f5dfa6"], hernyo: ["#f1f9e8", "#d5ecbf"], kirako: ["#f8eddb", "#ebd3ad"],
+    kutyutabla: ["#f3eef9", "#e2d6ef"], macik: ["#4a4588", "#2f2b5c", 1], minta: ["#f8eff8", "#e9dcef"], parkereso: ["#f1f6ea", "#dbe8cf"],
+    piramis: ["#eef6fc", "#f5e9f1"], rendrakas: ["#fef3e2", "#f6dfc0"], szamolo: ["#fcf1dc", "#f0d9b0"], tukorto: ["#e8f2f9", "#c9deed"],
+  };
+  function fullStart() {
+    var st = document.getElementById("start"); if (!st || st.classList.contains("kit-full")) return;
+    var card = st.querySelector(".card,.c"); if (!card || card.parentNode !== st) return;
+    var key = (location.pathname.match(/([^\/]+)\/(?:index\.html)?$/) || [])[1] || "", th = START_BG[key] || ["#fbf6ec", "#f1e7d6"];
+    st.classList.add("kit-full"); if (th[2]) st.classList.add("kit-dark");
+    st.style.setProperty("--kit-s1", th[0]); st.style.setProperty("--kit-s2", th[1]);
+    var hero = KIT.el("div", "kit-hero"); hero.setAttribute("aria-hidden", "true"); st.insertBefore(hero, card);
+    var put = function () { var c = window.CSEMPE && window.CSEMPE[key]; if (c) hero.innerHTML = c.replace(/(["#])cs-/g, "$1hcs-"); else hero.remove(); };
+    if (window.CSEMPE) put();
+    else { var sc = document.createElement("script"); sc.src = "../csempek.js"; sc.onload = put; sc.onerror = function () { hero.remove(); }; document.head.appendChild(sc); }
+  }
 
   function openSettings() {
     var sh = KIT.el("div", "kit-sheet"); sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", "Szülői beállítások");

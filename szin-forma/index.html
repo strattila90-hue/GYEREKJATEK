@@ -53,6 +53,25 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
 /* a nagy házikó gomb ne lógjon rá a panelekre: álló képernyőn felül, fekvőn oldalt hagyunk neki helyet */
 @media (orientation:portrait){ .overlay{padding-top:calc(env(safe-area-inset-top,0px) + 96px)!important} }
 @media (orientation:landscape){ .overlay{padding-left:calc(env(safe-area-inset-left,0px) + 100px)!important;padding-right:calc(env(safe-area-inset-right,0px) + 100px)!important} }
+
+/* ===== Teljes képernyős kezdőlap: nagy saját kép (a kezdőlap csempéje), nagy cím és Játék gomb; keret nélkül kitölti a kijelzőt ===== */
+#startScreen.overlay:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(14px,2.4vh,26px);background:linear-gradient(170deg,#fff8e6,#ffe3b0)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+#startScreen .hero{flex:none;margin-top:auto;width:clamp(220px,calc((100dvh - 600px) * 1.6),min(100%,520px));aspect-ratio:16/10;border:5px solid var(--ink);border-radius:34px;overflow:hidden;background:#f3e9d6;box-shadow:0 8px 0 var(--ink),0 24px 36px -18px rgba(60,40,10,.5)}
+#startScreen .hero svg{display:block;width:100%;height:100%}#startScreen .hero *{animation:none!important}
+#startScreen .panel{flex:none;margin:0 0 auto;background:transparent;border:0;box-shadow:none;padding:0;max-width:min(620px,100%);gap:clamp(10px,2vh,18px)}
+#startScreen h1{font-size:clamp(50px,min(13vw,7.5vh),96px)}
+@media (orientation:portrait){ #startScreen.overlay:not([hidden]){padding-top:calc(env(safe-area-inset-top,0px) + 106px)!important} #startScreen .pill{display:none} }
+#startScreen .play{width:clamp(128px,34vw,172px);height:clamp(128px,34vw,172px);box-shadow:0 7px 0 var(--ink),inset 0 -9px 0 rgba(0,60,20,.18),inset 0 6px 0 rgba(255,255,255,.3)}
+#startScreen .play svg{width:50%;height:50%}
+#startScreen .small{font-size:clamp(16px,4.4vw,20px)}
+@media (orientation:portrait) and (max-height:760px){ #startScreen .hero{width:clamp(200px,calc((100dvh - 420px) * 1.6),min(100%,620px))} #startScreen #startArt,#startScreen .pill{display:none} #startScreen .play{width:116px;height:116px} }
+@media (orientation:landscape) and (min-aspect-ratio:5/4){
+  #startScreen.overlay:not([hidden]){flex-direction:row;justify-content:center;gap:calc((100vw - 300px) * .04);padding-top:14px;padding-right:calc(env(safe-area-inset-right,0px) + 190px)!important}
+  #startScreen .hero{margin:auto 0;width:min(calc((100vw - 300px) * .55),calc((100dvh - 44px) * 1.6),680px)}
+  #startScreen .panel{margin:auto 0;width:min(calc((100vw - 300px) * .4),520px);flex-direction:column;flex-wrap:nowrap}
+  #startScreen h1{width:auto;font-size:clamp(32px,min(10vh,4.4vw),84px)}
+  #startScreen .play{width:clamp(92px,24vh,164px);height:clamp(92px,24vh,164px)}
+}
 </style>
 </head>
 <body>
@@ -74,6 +93,7 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
 </div>
 
 <div class="overlay" id="startScreen">
+  <div class="hero" id="startHero" aria-hidden="true"></div>
   <div class="panel">
     <h1>Színes formák</h1>
     <canvas id="startArt" width="440" height="240" aria-hidden="true"></canvas>
@@ -86,9 +106,11 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
 </div>
 </main>
 
+<script src="../csempek.js"></script>
 <script>
 (() => {
 "use strict";
+{ const h = document.getElementById("startHero"), c = window.CSEMPE && window.CSEMPE["szin-forma"]; if (c) h.innerHTML = c.replace(/(["#])cs-/g, "$1hcs-"); else h.remove(); }
 const $ = (id) => document.getElementById(id);
 const TAU = Math.PI * 2;
 const INK = "#2b2118";
@@ -336,7 +358,9 @@ function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now; 
   const c = $("startArt").getContext("2d"); let t = 0;
   const items = [["kor", COLORS[0]], ["csillag", COLORS[2]], ["haromszog", COLORS[1]], ["sziv", COLORS[6]]];
   (function anim(){
-    t += 0.016; c.clearRect(0, 0, 440, 240);
+    t += 0.016;
+    if (!c.canvas.offsetWidth) { if (!$("startScreen").hidden) requestAnimationFrame(anim); return; } // elrejtve (kis kijelzőn) nem rajzol
+    c.clearRect(0, 0, 440, 240);
     items.forEach(([id, col], i) => {
       const x = 70 + i * 100, y = 120 + Math.sin(t * 3 + i) * 14, s = 38;
       c.save(); c.translate(x, y); c.rotate(Math.sin(t * 2 + i) * 0.12);
