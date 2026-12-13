@@ -216,9 +216,13 @@ module.exports = async function play(browser, report) {
     let q = await st(); if (!(q.bx > q.hw * 0.3)) log.push('nem megy az ujj felé: ' + q.bx);
     await p.evaluate(() => KT.hitNow()); await p.waitForTimeout(300); q = await st(); if (q.st !== 'flip') log.push('ütközéskor nem borul fel: ' + q.st);
     await p.waitForTimeout(2200); q = await st(); if (q.st !== 'walk') log.push('nem kel fel: ' + q.st);
-    await p.evaluate(() => KT.jump(3485)); await p.waitForTimeout(6500); q = await st(); if (!q.flying || q.stI !== 2) log.push('az erdő végén nem száll fel: ' + JSON.stringify(q));
+    await p.evaluate(() => KT.jump(KT.s.ST0[KT.s.FLY0] - 15)); await p.waitForTimeout(6500); q = await st(); if (!q.flying || q.stI !== q.FLY0) log.push('az erdő végén nem száll fel: ' + JSON.stringify(q));
     await p.evaluate(() => KT.hitNow()); await p.waitForTimeout(400); q = await st(); if (q.st !== 'fall') log.push('repülés közben nem zuhan le: ' + q.st);
     await p.waitForTimeout(3800); q = await st(); if (q.st !== 'fly') log.push('zuhanás után nem repül tovább: ' + q.st);
+    // a hosszú út helyszínen belül is mentődik: kilépés és újra Játék után onnan folytatja
+    await p.evaluate(() => KT.jump(KT.s.ST0[3] + 5000)); await p.waitForTimeout(5200); const d0 = (await st()).dist;
+    await p.tap('#pauseB'); await p.waitForTimeout(300); await p.tap('#toMenu'); await p.waitForTimeout(500); await p.tap('#play'); await p.waitForTimeout(800); q = await st();
+    if (q.stI !== 3 || !q.flying || Math.abs(q.dist - d0) > 250) log.push('nem onnan folytatja, ahol abbahagyta: ' + JSON.stringify({ d0, d: q.dist, stI: q.stI }));
     await p.evaluate(() => KT.jump(KT.s.TOTAL - 160)); await p.waitForTimeout(9000); q = await st();
     if (!q.ended || !(await p.isVisible('#end'))) log.push('nem ér haza: ' + JSON.stringify(q));
     R(`Katica: irányítás, felborulás, felszállás, hazaérés ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();

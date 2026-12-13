@@ -75,17 +75,24 @@ function mix(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return "#" + A.map((
 function shade(h, f) { return f < 0 ? mix(h, "#000000", -f) : mix(h, "#ffffff", f); }
 
 /* ---------------- helyszínek ---------------- */
+// Helyszínek. A hosszak (mm) úgy vannak méretezve, hogy a teljes út kb. 2,5 óra játék legyen
+// (helyszínenként 11–15 perc), a haladás helyszínen belül is mentődik.
 const ST = [
-  { k: "kert", n: "Kert", mode: "walk", len: 1500, v: [17, 21], par: 1, base: ["#3d3020", "#4a3a26"] },
-  { k: "erdo", n: "Erdő", mode: "walk", len: 2000, v: [18, 23], par: 1, base: ["#3a2a1a", "#2e2216"] },
-  { k: "mezo", n: "Mező", mode: "fly", len: 2300, v: [26, 30], par: 0.13, gpx: 64, base: ["#6b5a36", "#5d4e2e"] },
-  { k: "ret", n: "Rét", mode: "fly", len: 2300, v: [27, 31], par: 0.15, gpx: 66, base: ["#4f7a2c", "#456d27"] },
-  { k: "ut", n: "Autóút", mode: "fly", len: 1700, v: [28, 32], par: 0.05, gpx: 74, base: ["#4c4f53", "#45484c"] },
-  { k: "falu", n: "Falu", mode: "fly", len: 2300, v: [29, 33], par: 0.08, gpx: 70, base: ["#6b7a3c", "#5f6e35"] },
-  { k: "mocsar", n: "Mocsár", mode: "fly", len: 2700, v: [30, 35], par: 0.15, gpx: 66, base: ["#2c3d2e", "#263628"] },
+  { k: "kert", n: "Kert", mode: "walk", len: 14800, v: [17, 21], par: 1, base: ["#3d3020", "#4a3a26"] },
+  { k: "erdo", n: "Erdő", mode: "walk", len: 18400, v: [18, 23], par: 1, base: ["#3a2a1a", "#2e2216"] },
+  { k: "mezo", n: "Mező", mode: "fly", len: 21800, v: [26, 30], par: 0.13, gpx: 64, base: ["#6b5a36", "#5d4e2e"] },
+  { k: "napraf", n: "Napraforgó", mode: "fly", len: 22600, v: [27, 31], par: 0.1, gpx: 62, base: ["#5a4428", "#4e3b22"] },
+  { k: "ret", n: "Rét", mode: "fly", len: 20900, v: [27, 31], par: 0.15, gpx: 66, base: ["#4f7a2c", "#456d27"] },
+  { k: "gyumi", n: "Gyümölcsös", mode: "fly", len: 23400, v: [28, 32], par: 0.12, gpx: 64, base: ["#4c7a2e", "#436d29"] },
+  { k: "patak", n: "Patak", mode: "fly", len: 23400, v: [28, 32], par: 0.13, gpx: 64, base: ["#2f5a5a", "#2a5254"] },
+  { k: "ut", n: "Autóút", mode: "fly", len: 19800, v: [28, 32], par: 0.05, gpx: 74, base: ["#4c4f53", "#45484c"] },
+  { k: "falu", n: "Falu", mode: "fly", len: 26000, v: [29, 33], par: 0.08, gpx: 70, base: ["#6b7a3c", "#5f6e35"] },
+  { k: "szolo", n: "Szőlőhegy", mode: "fly", len: 24600, v: [29, 34], par: 0.1, gpx: 66, base: ["#6a5a36", "#5e4f2e"] },
+  { k: "mocsar", n: "Mocsár", mode: "fly", len: 29200, v: [30, 35], par: 0.15, gpx: 66, base: ["#2c3d2e", "#263628"] },
 ];
 const ST0 = []; { let a = 0; ST.forEach((s) => { ST0.push(a); a += s.len; }); }
 const TOTAL = ST0[ST.length - 1] + ST[ST.length - 1].len;
+const FLY0 = ST.findIndex((s) => s.mode === "fly"), UT = ST.findIndex((s) => s.k === "ut");
 const stageAt = (d) => { for (let i = ST.length - 1; i >= 0; i--) if (d >= ST0[i]) return i; return 0; };
 
 /* ---------------- méretek ---------------- */
@@ -198,6 +205,19 @@ function pebble(g, r, rng, col) {
   g.save(); g.clip(); g.fillStyle = "rgba(40,30,20,.18)"; for (let i = 0; i < 26; i++) { ell(g, (rng() - 0.5) * 2 * r, (rng() - 0.5) * 2 * r, r * 0.05, r * 0.04); g.fill(); }
   g.fillStyle = "rgba(255,255,245,.25)"; for (let i = 0; i < 12; i++) { ell(g, (rng() - 0.6) * 1.6 * r, (rng() - 0.6) * 1.6 * r, r * 0.04, r * 0.04); g.fill(); } g.restore();
   ell(g, -r * 0.35, -r * 0.4, r * 0.32, r * 0.18, -0.6); g.fillStyle = "rgba(255,255,250,.28)"; g.fill();
+}
+// szőlőlevél felülről: öt karéj, a nyélnél bevágás
+function grapeLeaf(g, x, y, L, rot, rng) {
+  g.save(); g.translate(x, y); g.rotate(rot); const R0 = L / 2; softShadow(g, R0, R0, 4, 6, 0.3);
+  g.beginPath(); for (let i = 0; i <= 60; i++) { const a = (i / 60) * TAU, lobe = 0.72 + 0.28 * Math.pow(Math.abs(Math.cos(a * 2.5)), 0.6), notch = Math.abs(Math.sin(a / 2)) < 0.12 ? 0.55 : 1, rr = R0 * lobe * notch * (1 + 0.05 * Math.sin(a * 17)); const px = Math.sin(a) * rr, py = -Math.cos(a) * rr; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
+  g.closePath(); g.fillStyle = rgrad(g, 0, -R0 * 0.3, 0, 0, 0, R0, [[0, mix("#86b84e", "#a2c860", rng())], [1, mix("#3f6e24", "#507e2c", rng())]]); g.fill(); g.strokeStyle = "rgba(30,50,15,.45)"; g.lineWidth = 1.4; g.stroke();
+  g.strokeStyle = "rgba(220,240,180,.42)"; g.lineWidth = 1.2; g.beginPath(); for (let k = -2; k <= 2; k++) { const a = k * 0.8; g.moveTo(0, -R0 * 0.3); g.lineTo(-Math.sin(a) * R0 * 0.85, Math.cos(a) * R0 * 0.85); } g.stroke(); g.restore();
+}
+function grapes(g, x, y, L, rot, rng, green) {
+  g.save(); g.translate(x, y); g.rotate(rot); softShadow(g, L * 0.45, L * 0.6, 4, 6, 0.35);
+  const pts = []; for (let i = 0; i < 22; i++) { const t = rng(), w = (1 - t) * L * 0.42 + L * 0.08; pts.push([(rng() - 0.5) * 2 * w, -L * 0.5 + t * L, L * (0.1 + rng() * 0.03)]); } pts.sort((a, b) => a[1] - b[1]);
+  for (const p of pts) { ell(g, p[0], p[1], p[2], p[2]); g.fillStyle = rgrad(g, p[0] - p[2] * 0.35, p[1] - p[2] * 0.35, 0, p[0], p[1], p[2], green ? [[0, "#eef7a8"], [0.6, "#a8c24a"], [1, "#5f7a22"]] : [[0, "#9a7ac8"], [0.55, "#4a2a6e"], [1, "#1e0f30"]]); g.fill(); }
+  g.strokeStyle = "#5a4224"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -L * 0.5); g.lineTo(0, -L * 0.68); g.stroke(); g.restore();
 }
 function dewDrop(g, r) {
   ell(g, 0, 0, r, r * 0.92); g.fillStyle = rgrad(g, r * 0.25, r * 0.3, r * 0.1, 0, 0, r, [[0, "rgba(220,245,255,.65)"], [0.75, "rgba(120,170,150,.45)"], [1, "rgba(40,70,50,.55)"]]); g.fill();
@@ -446,6 +466,10 @@ const SPAWN = {
   erdo: { st: [["twig", 3], ["acorn", 2.4], ["mushroom", 2], ["cone", 1.5], ["pebble", 1]], mv: [["ant", 3], ["beetle", 2], ["spider", 1.6], ["cat", 0.8]] },
   mezo: { st: [["ear", 4], ["poppy", 2], ["cornfl", 1.4]], mv: [["bee", 2], ["bfly", 2], ["fly", 1.2], ["seed", 1.2]] },
   ret: { st: [["daisyH", 3], ["dande", 2], ["clover", 2], ["poppy", 0.8]], mv: [["bee", 2.2], ["bfly", 2.4], ["fly", 1.3], ["seed", 1.6]] },
+  napraf: { st: [["sunfl", 3], ["web", 0.8]], mv: [["bee", 3], ["bfly", 1.2], ["fly", 1.2], ["wasp", 1]] },
+  gyumi: { st: [["web", 1.6], ["daisyH", 1], ["dande", 1.2], ["clover", 0.8]], mv: [["wasp", 2.6], ["bee", 1.6], ["bfly", 1.4], ["fly", 1.6]] },
+  patak: { st: [["cattail", 2.4], ["web", 0.5]], mv: [["dragon", 2.4], ["mosq", 2], ["fly", 1.2], ["bfly", 0.6]] },
+  szolo: { st: [["web", 2.2], ["daisyH", 0.8], ["dande", 0.8]], mv: [["wasp", 3], ["fly", 1.8], ["bee", 1], ["bfly", 1]] },
   ut: { st: [["dande", 1]], mv: [["fly", 2.5], ["wasp", 2], ["seed", 2.2], ["bfly", 0.8]] },
   falu: { st: [["sunfl", 1.4], ["web", 1.6], ["daisyH", 1]], mv: [["wasp", 2.4], ["fly", 2], ["bfly", 1.4], ["bee", 1.2]] },
   mocsar: { st: [["cattail", 4], ["web", 1]], mv: [["dragon", 1.8], ["mosq", 2.6], ["fly", 1.2]] },
@@ -462,27 +486,57 @@ function biomeOfIdx(i) { return ITEMS.get(i) ? ITEMS.get(i).bi : 0; }
 function genItems(idx, bi, m0, len, wmm) {
   const rng = seeded(idx * 7919 + 13), it = [], k = ST[bi].k, area = len * wmm, add = (o) => { o.seed = (rng() * 1e9) | 0; it.push(o); };
   const X = () => (rng() - 0.5) * wmm * 1.08, M = () => m0 + rng() * len;
+  // lassan változó „zóna” (0..1): a hosszú helyszíneken belül is változik a táj (virágos rész, moha, pipacsfolt…)
+  const z = 0.5 + 0.5 * Math.sin(m0 / 2300 + bi * 1.7) * Math.cos(m0 / 5100 + bi);
   if (k === "kert") {
     for (let i = 0; i < Math.min(900, area / 9); i++) add({ t: "blade", x: X(), m: M(), r: 22 });
-    for (let i = 0; i < area / 900; i++) add({ t: "clover", x: X(), m: M(), r: 16 });
-    for (let i = 0; i < area / 2600; i++) add({ t: "daisyF", x: X(), m: M(), r: 12 });
+    for (let i = 0; i < (area / 900) * (1.6 - 1.2 * z); i++) add({ t: "clover", x: X(), m: M(), r: 16 });
+    for (let i = 0; i < (area / 2600) * (0.4 + 2 * z); i++) add({ t: "daisyF", x: X(), m: M(), r: 12 });
     for (let i = 0; i < area / 220; i++) add({ t: "crumb", x: X(), m: M(), r: 2 });
     for (let i = 0; i < area / 1800; i++) add({ t: "dewS", x: X(), m: M(), r: 2.5 });
   } else if (k === "erdo") {
-    for (let i = 0; i < area / 1500; i++) add({ t: "leaf", x: X(), m: M(), r: 58 });
-    for (let i = 0; i < area / 260; i++) add({ t: "needle", x: X(), m: M(), r: 14 });
-    for (let i = 0; i < area / 2500; i++) add({ t: "moss", x: X(), m: M(), r: 22 });
+    for (let i = 0; i < (area / 1500) * (0.5 + z); i++) add({ t: "leaf", x: X(), m: M(), r: 58 });
+    for (let i = 0; i < (area / 260) * (1.6 - z); i++) add({ t: "needle", x: X(), m: M(), r: 14 });
+    for (let i = 0; i < (area / 2500) * (1.7 - 1.2 * z); i++) add({ t: "moss", x: X(), m: M(), r: 22 });
     for (let i = 0; i < area / 260; i++) add({ t: "crumb", x: X(), m: M(), r: 2 });
   } else if (k === "mezo") {
     const rowW = 125; for (let x = -wmm * 0.6; x < wmm * 0.6; x += rowW) for (let m = Math.floor(m0 / 22) * 22; m < m0 + len; m += 22) add({ t: "wheat", x: x + (rng() - 0.5) * 30, m: m + rng() * 12, r: 60 });
-    for (let i = 0; i < area / 60000; i++) add({ t: "poppyG", x: X(), m: M(), r: 30 });
+    for (let i = 0; i < (area / 60000) * (0.2 + 3 * z * z); i++) add({ t: "poppyG", x: X(), m: M(), r: 30 });
   } else if (k === "ret") {
     for (let i = 0; i < Math.min(1600, area / 260); i++) add({ t: "tuft", x: X(), m: M(), r: 40 });
-    for (let i = 0; i < area / 2200; i++) add({ t: "flower", x: X(), m: M(), r: 20, c: rng() });
+    for (let i = 0; i < (area / 2200) * (0.4 + 1.6 * z); i++) add({ t: "flower", x: X(), m: M(), r: 20, c: rng() });
+  } else if (k === "napraf") {
+    // sorokban álló napraforgók felülről: nagy fejek, köztük széles levelek, a sorok között föld
+    for (let x = -wmm * 0.7; x < wmm * 0.7; x += 300) { const rx = Math.round(x / 300) * 300;
+      for (let m = Math.floor(m0 / 230) * 230; m < m0 + len; m += 230) { const mm = m + ((rx / 300) % 2) * 115; if (mm < m0 || mm >= m0 + len) continue;
+        add({ t: "sunLeaf", x: rx + (rng() - 0.5) * 90, m: mm + (rng() - 0.5) * 60, r: 120 }); add({ t: "sunH", x: rx + (rng() - 0.5) * 40, m: mm + (rng() - 0.5) * 30, r: 125 }); } }
+    for (let i = 0; i < area / 1800; i++) add({ t: "clod", x: X(), m: M(), r: 14 });
+    for (let i = 0; i < (area / 26000) * (0.3 + z); i++) add({ t: "tuft", x: X(), m: M(), r: 40 });
+  } else if (k === "gyumi") {
+    // gyümölcsös: fű, lehullott alma és körte, levelek, a fák lombjának foltos árnyéka
+    for (let i = 0; i < Math.min(1500, area / 300); i++) add({ t: "tuft", x: X(), m: M(), r: 40 });
+    for (let i = 0; i < area / 4200; i++) add({ t: "fleaf", x: X(), m: M(), r: 26 });
+    for (let i = 0; i < (area / 40000) * (0.3 + 1.4 * z); i++) add({ t: "fruit", x: X(), m: M(), r: 46, c: rng() });
+    for (let i = 0; i < area / 5000; i++) add({ t: "flower", x: X(), m: M(), r: 20, c: rng() * 0.6 });
+    for (let i = 0; i < (area / 160000) * (0.4 + z); i++) add({ t: "dapple", x: X(), m: M(), r: 260 });
+  } else if (k === "patak") {
+    // patak: a víz alatt kavicsok és hínár, a felszínen sodrás-csíkok, kiálló kövek, kavicszátony
+    for (let i = 0; i < area / 3200; i++) add({ t: "rstone", x: X(), m: M(), r: 34 });
+    if (z > 0.62) add({ t: "bar", x: (rng() - 0.5) * wmm * 0.8, m: M(), r: 330 });
+    for (let i = 0; i < area / 22000; i++) add({ t: "algae", x: X(), m: M(), r: 96 });
+    for (let i = 0; i < (area / 260000) * (0.3 + 1.4 * z); i++) add({ t: "rock", x: X(), m: M(), r: 125 });
+    for (let i = 0; i < area / 2600; i++) add({ t: "ripple", x: X(), m: M(), r: 70 });
+  } else if (k === "szolo") {
+    // szőlősorok: drót, tőkék levelekkel és fürtökkel; a sorok között fű és föld
+    for (let x = -wmm * 0.8; x < wmm * 0.8; x += 640) { const rx = Math.round(x / 640) * 640;
+      add({ t: "wire", x: rx, m: m0 + len / 2, r: len / 2 + 2, len });
+      for (let m = Math.ceil(m0 / 120) * 120; m < m0 + len; m += 120) add({ t: "vine", x: rx + (rng() - 0.5) * 60, m: m + rng() * 40, r: 230, c: rng() }); }
+    for (let i = 0; i < area / 2600; i++) add({ t: "tuft", x: X(), m: M(), r: 40 });
+    for (let i = 0; i < area / 2200; i++) add({ t: "clod", x: X(), m: M(), r: 14 });
   } else if (k === "ut") {
-    add({ t: "road", x: 0, m: m0, r: 0, len, wmm }); for (let i = 0; i < area / 400; i++) add({ t: "grit", x: X(), m: M(), r: 6 });
+    add({ t: "road", x: 0, m: m0 + len - 0.001, m0, r: 0, len, wmm }); // a darab tetejére téve: a rajz a darab tetejétől (iy = 0) indul for (let i = 0; i < area / 400; i++) add({ t: "grit", x: X(), m: M(), r: 6 });
   } else if (k === "falu") {
-    add({ t: "village", x: 0, m: m0, r: 0, len, wmm, v: idx });
+    add({ t: "village", x: 0, m: m0 + len - 0.001, m0, r: 0, len, wmm, v: idx });
   } else if (k === "mocsar") {
     for (let i = 0; i < area / 700; i++) add({ t: "duck", x: X(), m: M(), r: 30 });
     for (let i = 0; i < area / 22000; i++) add({ t: "pad", x: X(), m: M(), r: 120 });
@@ -501,6 +555,35 @@ function drawItem0(g, o, ix, iy, rng) {
     case "daisyF": daisy(g, ix, iy, rnd(7, 10), rng() * TAU, rng); break;
     case "crumb": g.fillStyle = mix("#2a2015", "#6b5a42", rng()); ell(g, ix, iy, rnd(0.3, 1.2), rnd(0.3, 1), rng() * 3); g.fill(); break;
     case "sun": { const r = rnd(15, 40); g.globalCompositeOperation = "soft-light"; g.fillStyle = rgrad(g, ix, iy, 0, ix, iy, r, [[0, "rgba(255,240,190,.55)"], [1, "rgba(255,240,190,0)"]]); g.fillRect(ix - r, iy - r, r * 2, r * 2); break; }
+    case "sunH": { const R0 = rnd(70, 100); g.save(); g.translate(ix, iy); g.rotate(rng() * TAU); softShadow(g, R0 * 1.2, R0 * 1.2, 10, 14, 0.4);
+      for (let L = 0; L < 2; L++) { const n = 26, rr = R0 * (L ? 1.18 : 1.3); for (let i = 0; i < n; i++) { g.save(); g.rotate(((i + L * 0.5) / n) * TAU + rng() * 0.06); ell(g, 0, -rr * 0.78, R0 * 0.12, R0 * 0.36); g.fillStyle = mix(L ? "#f7c21a" : "#e0a010", L ? "#ffd84a" : "#f2b51c", rng()); g.fill(); g.restore(); } }
+      ell(g, 0, 0, R0 * 0.72, R0 * 0.72); g.fillStyle = rgrad(g, -R0 * 0.2, -R0 * 0.2, 0, 0, 0, R0 * 0.72, [[0, "#6a4a1e"], [0.55, "#3e2a12"], [1, "#24170a"]]); g.fill();
+      for (let i = 0; i < 220; i++) { const a = i * 2.39996, r = R0 * 0.68 * Math.sqrt(i / 220); g.fillStyle = i % 3 ? "rgba(120,90,40,.55)" : "rgba(15,10,4,.6)"; ell(g, Math.cos(a) * r, Math.sin(a) * r, R0 * 0.03, R0 * 0.03); g.fill(); }
+      g.restore(); break; }
+    case "sunLeaf": { const L = rnd(90, 140); g.save(); g.translate(ix, iy); g.rotate(rng() * TAU); softShadow(g, L * 0.5, L * 0.4, 6, 8, 0.3);
+      g.beginPath(); g.moveTo(0, L * 0.55); g.bezierCurveTo(L * 0.55, L * 0.3, L * 0.55, -L * 0.45, 0, -L * 0.38); g.bezierCurveTo(-L * 0.55, -L * 0.45, -L * 0.55, L * 0.3, 0, L * 0.55); g.closePath();
+      g.fillStyle = lgrad(g, -L * 0.4, 0, L * 0.4, 0, [[0, mix("#3f6e22", "#4f8a2a", rng())], [0.5, mix("#5e9a34", "#79b043", rng())], [1, "#3a6620"]]); g.fill();
+      g.strokeStyle = "rgba(200,230,150,.45)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, L * 0.5); g.lineTo(0, -L * 0.3); for (let i = 0; i < 4; i++) { const y = L * 0.35 - i * L * 0.17; g.moveTo(0, y); g.quadraticCurveTo(L * 0.18, y - L * 0.06, L * 0.34, y - L * 0.16); g.moveTo(0, y); g.quadraticCurveTo(-L * 0.18, y - L * 0.06, -L * 0.34, y - L * 0.16); } g.stroke(); g.restore(); break; }
+    case "clod": { const r = rnd(3, 9); g.fillStyle = mix("#3a2a16", "#6e5634", rng()); ell(g, ix, iy, r, r * rnd(0.6, 1), rng() * 3); g.fill(); g.fillStyle = "rgba(255,235,200,.12)"; ell(g, ix - r * 0.25, iy - r * 0.3, r * 0.5, r * 0.35); g.fill(); break; }
+    case "dapple": { const r = rnd(160, 250); g.fillStyle = rgrad(g, ix, iy, r * 0.3, ix, iy, r, [[0, "rgba(10,30,5,.28)"], [1, "rgba(10,30,5,0)"]]); g.fillRect(ix - r, iy - r, r * 2, r * 2); break; }
+    case "fleaf": { const L = rnd(30, 48); g.save(); g.translate(ix, iy); g.rotate(rng() * TAU); g.beginPath(); g.moveTo(0, -L / 2); g.quadraticCurveTo(L * 0.32, 0, 0, L / 2); g.quadraticCurveTo(-L * 0.32, 0, 0, -L / 2); g.fillStyle = mix("#7a9a2a", "#d0b040", rng()); g.fill(); g.strokeStyle = "rgba(60,50,10,.4)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, -L / 2); g.lineTo(0, L / 2); g.stroke(); g.restore(); break; }
+    case "fruit": { const ap = o.c < 0.65, r = ap ? rnd(32, 40) : rnd(26, 32); g.save(); g.translate(ix, iy); g.rotate(rng() * TAU); softShadow(g, r, r * 0.9, 5, 7, 0.4);
+      if (ap) { ell(g, 0, 0, r, r * 0.94); const red = rng() < 0.6; g.fillStyle = rgrad(g, -r * 0.35, -r * 0.35, r * 0.1, 0, 0, r, red ? [[0, "#ff8a6a"], [0.5, "#d23a22"], [1, "#7e1a10"]] : [[0, "#eaf59a"], [0.55, "#9cc23a"], [1, "#4f7a1a"]]); g.fill();
+        ell(g, 0, 0, r * 0.16, r * 0.13); g.fillStyle = "rgba(60,30,10,.6)"; g.fill(); g.strokeStyle = "#4a2e14"; g.lineWidth = 2.4; g.lineCap = "round"; g.beginPath(); g.moveTo(0, 0); g.lineTo(r * 0.15, -r * 0.32); g.stroke(); }
+      else { g.beginPath(); g.ellipse(0, r * 0.35, r * 0.95, r * 0.85, 0, 0, TAU); g.moveTo(r * 0.58, -r * 0.55); g.ellipse(0, -r * 0.55, r * 0.58, r * 0.62, 0, 0, TAU); g.fillStyle = rgrad(g, -r * 0.3, -r * 0.2, r * 0.1, 0, 0, r * 1.4, [[0, "#f4ec90"], [0.6, "#c9b63a"], [1, "#7a6a1a"]]); g.fill(); g.strokeStyle = "#4a2e14"; g.lineWidth = 2.2; g.lineCap = "round"; g.beginPath(); g.moveTo(0, -r * 1.1); g.lineTo(r * 0.1, -r * 1.4); g.stroke(); }
+      g.fillStyle = "rgba(255,255,255,.35)"; ell(g, -r * 0.35, -r * 0.3, r * 0.22, r * 0.14, -0.6); g.fill(); g.restore(); break; }
+    case "rstone": { const r = rnd(8, 28); g.save(); g.translate(ix, iy); blob(g, r, 9, 0.35, rng); g.fillStyle = mix("#58706a", "#a29a80", rng()); g.globalAlpha = 0.7; g.fill(); g.restore(); break; }
+    case "bar": { const r = rnd(200, 270); g.save(); g.translate(ix, iy); blob(g, r, 14, 0.35, rng); g.fillStyle = "#8e8670"; g.fill(); g.save(); g.clip(); for (let i = 0; i < 500; i++) { const x = (rng() - 0.5) * 2 * r, y = (rng() - 0.5) * 2 * r, q = rnd(3, 11); g.fillStyle = mix("#6a6252", "#d8d0b8", rng()); ell(g, x, y, q, q * rnd(0.6, 1), rng() * 3); g.fill(); } g.restore();
+      g.strokeStyle = "rgba(230,245,240,.45)"; g.lineWidth = 4; blob(g, r * 1.03, 14, 0.1, rng); g.stroke(); g.restore(); break; }
+    case "algae": { g.globalAlpha = 0.75; for (let i = 0; i < 6; i++) grassBlade(g, ix + (rng() - 0.5) * 20, iy, rnd(50, 90), rnd(3, 5), (rng() < 0.5 ? 0 : Math.PI) + (rng() - 0.5) * 0.4, "#1e3a1a", mix("#4a6a2a", "#7a8a3a", rng()), (rng() - 0.5) * 0.3); break; }
+    case "rock": { const r = rnd(45, 75); g.save(); g.translate(ix, iy); g.strokeStyle = "rgba(235,250,245,.32)"; g.lineWidth = 3; g.lineCap = "round";
+      for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(0, r * 0.25 + k * 10, r * (1.15 + k * 0.18), r * (0.95 + k * 0.12), 0, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
+      softShadow(g, r, r * 0.9, 4, 6, 0.35); blob(g, r, 11, 0.3, rng); g.fillStyle = rgrad(g, -r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.1, [[0, "#b8b4a6"], [0.5, "#7d7a70"], [1, "#45433e"]]); g.fill();
+      g.fillStyle = "rgba(255,255,255,.35)"; ell(g, -r * 0.3, -r * 0.35, r * 0.28, r * 0.12, -0.5); g.fill(); if (rng() < 0.5) { g.fillStyle = "rgba(90,130,40,.6)"; ell(g, r * 0.25, r * 0.1, r * 0.3, r * 0.22, rng()); g.fill(); } g.restore(); break; }
+    case "ripple": { const L = rnd(40, 120); g.strokeStyle = "rgba(210,240,235," + rnd(0.12, 0.3).toFixed(2) + ")"; g.lineWidth = rnd(1.5, 4); g.lineCap = "round"; g.beginPath(); g.moveTo(ix, iy - L / 2); g.bezierCurveTo(ix + rnd(-12, 12), iy - L / 6, ix + rnd(-12, 12), iy + L / 6, ix + rnd(-8, 8), iy + L / 2); g.stroke(); break; }
+    case "wire": { g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(ix + 4, iy - o.len / 2 - 2); g.lineTo(ix + 4, iy + o.len / 2 + 2); g.stroke(); g.strokeStyle = "rgba(205,205,198,.8)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(ix, iy - o.len / 2 - 2); g.lineTo(ix, iy + o.len / 2 + 2); g.stroke(); break; }
+    case "vine": { g.save(); g.translate(ix, iy); const gx = (rng() - 0.5) * 160, gy = (rng() - 0.5) * 60, gL = rnd(70, 100), gr = (rng() - 0.5) * 0.8;
+      const n = 5 + ((rng() * 3) | 0); for (let i = 0; i < n; i++) { const sd = rng() < 0.5 ? -1 : 1, d = rnd(10, 130), lx = sd * d, ly = (rng() - 0.5) * 90; if (o.c < 0.5 && Math.hypot(lx - gx, ly - gy) < 40) continue; grapeLeaf(g, lx, ly, rnd(110, 170), rng() * TAU, rng); } if (o.c < 0.5) grapes(g, gx, gy, gL, gr, rng, o.c < 0.2); g.restore(); break; }
     case "dewS": g.save(); g.translate(ix, iy); dewDrop(g, rnd(0.8, 1.6)); g.restore(); break;
     case "leaf": { const L = rnd(45, 95), c = pick(["#7a4418", "#94561f", "#5e3816", "#a8662a", "#6b3e1a", "#8a5a24", "#b0782e", "#4e3014"]); g.save(); g.shadowColor = "rgba(10,6,2,.45)"; g.shadowBlur = 4 * DPR * S * 0.4; g.shadowOffsetX = 1.2 * DPR * S * 0.4; g.shadowOffsetY = 1.6 * DPR * S * 0.4;
       (rng() < 0.55 ? oakLeaf : beechLeaf)(g, ix, iy, L, rng() * TAU, rng, mix(c, "#2a1a0a", rng() * 0.35)); g.restore(); break; }
@@ -525,21 +608,27 @@ function drawItem0(g, o, ix, iy, rng) {
 }
 function drawRoad(g, o, ix, iy, rng) {
   // az autóutat keresztben repüli át a katica: a sávok vízszintes csíkok
-  const m0 = o.m, len = o.len, wmm = o.wmm, x0 = -wmm * 0.7, x1 = wmm * 0.7, rs = roadStart;
+  const m0 = o.m0, len = o.len, wmm = o.wmm, x0 = -wmm * 0.7, x1 = wmm * 0.7, rs = roadStart;
   if (rs == null) return;
   // a darab tetejétől lefelé haladva: a talaj-mm-hez rendelt sávtérkép
   const band = (a, b, fill) => { const y0 = iy + (len - (b - m0)), y1 = iy + (len - (a - m0)); if (y1 < iy - 5 || y0 > iy + len + 5) return; g.fillStyle = fill; g.fillRect(x0, Math.max(iy - 5, y0), x1 - x0, Math.min(iy + len + 5, y1) - Math.max(iy - 5, y0)); };
   const L = roadLayout();
-  L.forEach((b) => { if (b.k === "verge") band(rs + b.a, rs + b.b, "#55823a"); else if (b.k === "gravel") band(rs + b.a, rs + b.b, "#8b8475"); else if (b.k === "asph") band(rs + b.a, rs + b.b, "#43464a"); });
-  // finom aszfalt-szemcse
-  for (let i = 0; i < 900; i++) { const m = m0 + rng() * len, kk = L.find((b) => m >= rs + b.a && m < rs + b.b); if (!kk || kk.k !== "asph") continue; g.fillStyle = rng() < 0.5 ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.18)"; ell(g, x0 + rng() * (x1 - x0), iy + (len - (m - m0)), rnd(4, 10), rnd(3, 8)); g.fill(); }
-  L.forEach((b) => { if (b.k === "line") band(rs + b.a, rs + b.b, "rgba(240,240,230,.92)"); else if (b.k === "dash") { const y0 = iy + (len - (rs + b.b - m0)), h = b.b - b.a; if (y0 + h < iy - 5 || y0 > iy + len + 5) return; g.fillStyle = "rgba(240,240,230,.9)"; for (let x = -6000; x < 6000; x += 9000) g.fillRect(x, y0, 3000, h); } else if (b.k === "verge") { for (let i = 0; i < 400; i++) { const m = rs + b.a + rng() * (b.b - b.a); if (m < m0 || m > m0 + len) continue; grassBlade(g, x0 + rng() * (x1 - x0), iy + (len - (m - m0)), rnd(60, 140), rnd(10, 18), rng() * TAU, "#3a6a24", "#8ab24a", 0); } } });
+  const k0 = Math.max(0, Math.floor((m0 - rs) / ROADP) - 1), k1 = Math.floor((m0 + len - rs) / ROADP) + 1;
+  for (let kk = k0; kk <= k1; kk++) { const r0 = rs + kk * ROADP; if (r0 > m0 + len + 10 || r0 + ROADP < m0 - 10) continue;
+    L.forEach((b) => { if (b.k === "verge") band(r0 + b.a, r0 + b.b, "#55823a"); else if (b.k === "gravel") band(r0 + b.a, r0 + b.b, "#8b8475"); else if (b.k === "asph") band(r0 + b.a, r0 + b.b, "#43464a"); });
+    // finom aszfalt-szemcse
+    for (let i = 0; i < 900; i++) { const m = m0 + rng() * len, kb = L.find((b) => m >= r0 + b.a && m < r0 + b.b); if (!kb || kb.k !== "asph") continue; g.fillStyle = rng() < 0.5 ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.18)"; ell(g, x0 + rng() * (x1 - x0), iy + (len - (m - m0)), rnd(4, 10), rnd(3, 8)); g.fill(); }
+    L.forEach((b) => { if (b.k === "line") band(r0 + b.a, r0 + b.b, "rgba(240,240,230,.92)"); else if (b.k === "dash") { const y0 = iy + (len - (r0 + b.b - m0)), h = b.b - b.a; if (y0 + h < iy - 5 || y0 > iy + len + 5) return; g.fillStyle = "rgba(240,240,230,.9)"; for (let x = -6000; x < 6000; x += 9000) g.fillRect(x, y0, 3000, h); }
+      else if (b.k === "verge") { const a = Math.max(r0 + b.a, m0 - 150), e = Math.min(r0 + b.b, m0 + len + 150); if (e <= a) return; const n = Math.min(500, ((e - a) / 1200) * 400); for (let i = 0; i < n; i++) { const m = a + rng() * (e - a); grassBlade(g, x0 + rng() * (x1 - x0), iy + (len - (m - m0)), rnd(60, 140), rnd(10, 18), rng() * TAU, "#3a6a24", "#8ab24a", 0); } } }); }
 }
-let roadStart = null; // talaj-mm, ahol az autóút szegélye kezdődik
+let roadStart = null; // talaj-mm, ahol az első autóút szegélye kezdődik
+// a hosszú autóút-szakaszon az utak ismétlődnek (ROADP talaj-mm-enként egy kétsávos út, közte füves rész)
+const ROADP = 17000;
+function roadMid(gm) { if (roadStart == null) return null; const L = roadLayout(), c0 = roadStart + L.asA + 3700, k = Math.max(0, Math.round((gm - c0) / ROADP)); return c0 + k * ROADP; }
 let RL = null;
 function roadLayout() { // mm-ben az út szélétől: fű, kavics, aszfalt (2 sáv, szélső vonalak, szaggatott felező), kavics, fű
   if (RL) return RL; const L = []; let y = 0; const p = (k, h) => { L.push({ k, a: y, b: y + h }); y += h; };
-  p("verge", 1200); p("gravel", 500); const asA = y; p("asph", 7400); p("gravel", 500); p("verge", 40000);
+  p("verge", 1200); p("gravel", 500); const asA = y; p("asph", 7400); p("gravel", 500); p("verge", ROADP - y);
   const ln = (k, at, h) => L.push({ k, a: asA + at, b: asA + at + h }); ln("line", 100, 150); ln("dash", 3625, 150); ln("line", 7150, 150);
   L.asA = asA; return (RL = L);
 }
@@ -564,14 +653,14 @@ function newChunk() {
   let bi = cl(stageAt(Math.max(0, dEst)), 0, ST.length - 1); if (bi < stI) bi = stI;
   if (ST[bi].mode === "fly" && ST[stI].mode === "walk" && !flying) bi = stI; // felszállásig erdő marad
   const sc = S * ST[bi].par, len = CH_LEN(sc), wmm = W / sc;
-  if (bi === 4 && roadStart == null) roadStart = top + 200;
+  if (bi === UT && roadStart == null) roadStart = top + 200;
   const c = document.createElement("canvas"); c.width = Math.ceil(W * DPR); c.height = Math.ceil(len * sc * DPR); const g = c.getContext("2d");
   const ch = { idx, m0: top, len, sc, wmm, bi, cv: c, g, ops: [], done: false };
   ITEMS.set(idx, genItems(idx, bi, top, len, wmm));
   const k = DPR * sc; const T = () => g.setTransform(k, 0, 0, k, (W * DPR) / 2, 0);
   ch.ops.push(() => { T(); const b = ST[bi].base; g.fillStyle = mix(b[0], b[1], 0.5); g.fillRect(-wmm, -1, wmm * 2, len + 2);
     if (!noiseCv) makeNoise(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const pat = g.createPattern(noiseCv, "repeat"); const off = -(((top + len) * sc * DPR) % 256); if (pat.setTransform) pat.setTransform(new DOMMatrix([1, 0, 0, 1, 0, off]));
-      g.globalCompositeOperation = "overlay"; g.globalAlpha = bi === 4 ? 0.5 : 0.55; g.fillStyle = pat; g.fillRect(0, 0, c.width, c.height); g.restore(); });
+      g.globalCompositeOperation = "overlay"; g.globalAlpha = bi === UT ? 0.5 : 0.55; g.fillStyle = pat; g.fillRect(0, 0, c.width, c.height); g.restore(); });
   // elemek: a szomszédos darabok elemei is, amelyek átlógnak (így nincs varrat)
   const lists = [ITEMS.get(idx - 1), ITEMS.get(idx)].filter(Boolean);
   if (!ITEMS.get(idx + 1)) { /* a következőé még nincs: majd az rajzolja át visszafelé */ }
@@ -592,8 +681,8 @@ let bug = null, obs = [], spawnY = 0, fx = [], hitRecent = 0, haze = 0, cars = [
 function curV() { const s = ST[stI], t = cl((dist - ST0[stI]) / s.len, 0, 1); return lerp(s.v[0], s.v[1], t) * (age() === "nagy" ? 1 : 0.84); }
 function diff() { const g = dist / TOTAL, s = ST[stI], t = cl((dist - ST0[stI]) / s.len, 0, 1); return cl(0.12 + g * 0.62 + t * 0.22 - hitRecent * 0.08, 0.05, 1); }
 function newBug() { return { x: 0, tx: 0, vx: 0, ang: 0, ph: 0, st: flying ? "fly" : "walk", t: 0, open: flying ? 1 : 0, wing: flying ? 1 : 0, alt: flying ? 1 : 0, flipT: 0, inv: 0, sx: 1, spin: 0, fall: 0 }; }
-function startAt(si) {
-  startStage = si; stI = si; dist = ST0[si]; Gmm = 0; flying = ST[si].mode === "fly"; parNow = ST[si].par; roadStart = si === 4 ? -500 : si > 4 ? -1e9 : null;
+function startAt(si, at) {
+  startStage = si; stI = si; dist = at != null ? cl(at, ST0[si], ST0[si] + ST[si].len - 200) : ST0[si]; Gmm = 0; flying = ST[si].mode === "fly"; parNow = ST[si].par; roadStart = si === UT ? -500 : null; saveT = 0;
   chunks.length = 0; ITEMS.clear(); lastChunkTop = null; chunkIdx = 0; obs = []; fx = []; cars = []; hitRecent = 0; haze = flying ? 0.6 : 0; ended = false; landT = 0;
   spawnY = dist + 140; bug = newBug(); bannerT = 2.6;
   ensureChunks(true); running = true; paused = false; buzzOn(flying);
@@ -614,7 +703,7 @@ function spawnRows() {
   while (spawnY < ahead) {
     const si = stageAt(spawnY), s = ST[si], into = spawnY - ST0[si], left = s.len - into, d = diff(), kicsi = age() !== "nagy";
     const spacing = lerp(64, 24, d) * (kicsi ? 1.35 : 1) * (s.mode === "fly" ? 1.15 : 1);
-    if (into > 70 && left > (si === 1 ? 150 : 90) && spawnY < TOTAL - 120) spawnRow(spawnY, si, d, kicsi);
+    if (into > 70 && left > (si === FLY0 - 1 ? 150 : 90) && spawnY < TOTAL - 120) spawnRow(spawnY, si, d, kicsi);
     spawnY += spacing * rnd(0.8, 1.2);
   }
 }
@@ -644,9 +733,11 @@ function spawnMover(t, y, d, kicsi) {
 /* =====================================================================
    FRISSÍTÉS
    ===================================================================== */
-let ptr = null, keys = { l: 0, r: 0 };
+let ptr = null, keys = { l: 0, r: 0 }, saveT = 0;
+// a haladás helyszínen belül is mentődik (pár másodpercenként), így a hosszú út több részletben is végigjátszható
+function savePos() { if (!running || ended || !bug) return; store("katica-pos", JSON.stringify({ s: stI, d: Math.round(dist) })); }
 function update(dt) {
-  tm += dt; const b = bug, s = ST[stI];
+  tm += dt; const b = bug, s = ST[stI]; saveT += dt; if (saveT > 4) { saveT = 0; savePos(); }
   // irányítás
   if (ptr) b.tx = (ptr.x - W / 2) / S; if (keys.l || keys.r) b.tx = b.x + (keys.r - keys.l) * 14;
   const half = W / S / 2 - 4; b.tx = cl(b.tx, -half, half);
@@ -661,7 +752,7 @@ function update(dt) {
   dist += vf * dt;
   if (s.mode === "walk" && !flying) Gmm += vf * dt; else Gmm += ((s.gpx / 8) / parNow) * dt * (vf / Math.max(1, curV() || 1));
   // repülési magasság (parallaxis) követi a helyszínt
-  const tp = flying ? ST[Math.max(2, stI)].par : 1; if (Math.abs(parNow - tp) > 1e-4) { const k = Math.min(1, dt * 0.9); parNow = Math.exp(lerp(Math.log(parNow), Math.log(tp), k)); haze = Math.max(haze, cl(Math.abs(Math.log(parNow / tp)) * 1.4, 0, 0.85)); }
+  const tp = flying ? ST[Math.max(FLY0, stI)].par : 1; if (Math.abs(parNow - tp) > 1e-4) { const k = Math.min(1, dt * 0.9); parNow = Math.exp(lerp(Math.log(parNow), Math.log(tp), k)); haze = Math.max(haze, cl(Math.abs(Math.log(parNow / tp)) * 1.4, 0, 0.85)); }
   haze = Math.max(0, haze - dt * 0.35);
   // helyszínváltás
   const ns = stageAt(dist);
@@ -675,7 +766,7 @@ function update(dt) {
   else if (b.st === "fall") { b.flipT += dt; b.spin += dt * 9 * (1 - b.flipT / 1.1); if (b.flipT > 1.1) { b.st = "land"; b.flipT = 0; SFX.land(); buzzOn(false); } }
   else if (b.st === "land") { b.flipT += dt; if (b.flipT > 2.2) { b.st = "fly"; b.inv = 1.6; buzzOn(true); } }
   else if (b.st === "takeoff") { b.flipT += dt; const t = b.flipT; b.open = ease(cl(t / 0.8, 0, 1)); b.wing = ease(cl((t - 0.5) / 0.7, 0, 1)); b.alt = ease(cl((t - 1.1) / 1.4, 0, 1));
-    if (t > 1.1 && !flying) { flying = true; dist = Math.max(dist + 0.02, ST0[2]); stI = stageAt(dist); stageDone(stI); buzzOn(true); haze = 0.95; parNow = ST[stI].par; chunks.length = 0; lastChunkTop = null; ensureChunks(true); } if (t > 2.6) { b.st = "fly"; b.inv = 1; } }
+    if (t > 1.1 && !flying) { flying = true; dist = Math.max(dist + 0.02, ST0[FLY0]); stI = stageAt(dist); stageDone(stI); buzzOn(true); haze = 0.95; parNow = ST[stI].par; chunks.length = 0; lastChunkTop = null; ensureChunks(true); } if (t > 2.6) { b.st = "fly"; b.inv = 1; } }
   else if (b.st === "fly") { b.open = lerp(b.open, 1, dt * 4); b.wing = lerp(b.wing, 1, dt * 4); b.alt = lerp(b.alt, 1, dt * 3); }
   // akadályok
   for (const o of obs) {
@@ -687,8 +778,8 @@ function update(dt) {
   spawnRows();
   hitRecent = Math.max(0, hitRecent - dt * 0.03);
   // autók az úton (talajszinten, alattunk)
-  if (flying && stI === 4) { if (R() < dt * 0.35 && cars.length < 2) { const lane = R() < 0.5 ? 0 : 1; cars.push({ lane, x: lane === 0 ? -9000 : 9000, v: (lane === 0 ? 1 : -1) * rnd(9000, 13000), col: pick(["#c62828", "#1e4f9c", "#e8e4dc", "#2b2b2b", "#2f7d4a", "#d9a21a"]) }); SFX.car(); } }
-  cars.forEach((c) => { c.x += c.v * dt; if (Math.abs(c.x) < 3000 && !c.gust) { c.gust = 1; if (b.st === "fly") b.vx += Math.sign(c.v) * 22; } }); cars = cars.filter((c) => Math.abs(c.x) < 12000);
+  const rm = flying && stI === UT ? roadMid(Gmm) : null; if (rm != null && Math.abs(rm - Gmm) < 9000) { if (R() < dt * 0.35 && cars.length < 2) { const lane = R() < 0.5 ? 0 : 1; cars.push({ lane, x: lane === 0 ? -9000 : 9000, v: (lane === 0 ? 1 : -1) * rnd(9000, 13000), col: pick(["#c62828", "#1e4f9c", "#e8e4dc", "#2b2b2b", "#2f7d4a", "#d9a21a"]) }); SFX.car(); } }
+  cars.forEach((c) => { c.x += c.v * dt; if (Math.abs(c.x) < 3000 && !c.gust) { c.gust = 1; const r2 = roadMid(Gmm); if (b.st === "fly" && r2 != null && Math.abs(r2 - Gmm) < 4200) b.vx += Math.sign(c.v) * 22; } }); cars = cars.filter((c) => Math.abs(c.x) < 12000);
   // hangulat
   ambT -= dt; if (ambT < 0) { ambT = rnd(4, 9); const k = ST[stI].k; if (k === "mocsar") SFX.croak(); else if (k !== "ut") SFX.chirp(); }
   birdT -= dt; if (birdT < 0 && flying) { birdT = rnd(14, 26); fx.push({ k: "bird", t: 0, x: rnd(-0.3, 0.3) * W, dir: R() < 0.5 ? 1 : -1 }); }
@@ -714,8 +805,8 @@ function hit(o, cx) {
   dist -= flying ? 6 : 3;
 }
 function takeoff() { const b = bug; b.st = "takeoff"; b.flipT = 0; SFX.wings(); }
-function stageDone(ns) { SFX.stage(); bannerT = 3; const best = +store("katica-cp") || 0; if (ns > best) store("katica-cp", String(ns)); try { window.GYJ_win && GYJ_win({ game: "katica", quiet: ns < 2 }); } catch (_) {} }
-function finish() { ended = true; SFX.fan(); buzzOn(false); store("katica-cp", "0"); store("katica-done", "1"); try { window.GYJ_win && GYJ_win({ game: "katica" }); } catch (_) {} }
+function stageDone(ns) { SFX.stage(); bannerT = 3; const best = +store("katica-cp") || 0; if (ns > best) store("katica-cp", String(ns)); try { window.GYJ_win && GYJ_win({ game: "katica", quiet: ns < FLY0 }); } catch (_) {} }
+function finish() { ended = true; SFX.fan(); buzzOn(false); store("katica-cp", "0"); store("katica-pos", ""); store("katica-done", "1"); try { window.GYJ_win && GYJ_win({ game: "katica" }); } catch (_) {} }
 
 /* =====================================================================
    RAJZOLÁS
@@ -729,7 +820,7 @@ function draw() {
     const w = W * f; let x0 = W / 2 - w / 2; const n = w >= W - 1 ? 0 : Math.ceil((W / 2) / w + 0.5);
     for (let k = -n; k <= n; k++) g.drawImage(c.cv, x0 + k * w, top, w + 0.5, hgt + 0.6); }
   // autók (a földön)
-  if (cars.length && roadStart != null) { const L = roadLayout(); cars.forEach((c) => { const laneMid = L.asA + 250 + c.lane * 3600 + 1650, y = BSY - (roadStart + laneMid - Gmm) * gs, x = W / 2 + c.x * gs; drawCar(g, x, y, gs, c); }); }
+  if (cars.length && roadStart != null) { const L = roadLayout(), rm = roadMid(Gmm), r0 = rm - L.asA - 3700; cars.forEach((c) => { const laneMid = L.asA + 250 + c.lane * 3600 + 1650, y = BSY - (r0 + laneMid - Gmm) * gs, x = W / 2 + c.x * gs; drawCar(g, x, y, gs, c); }); }
   // a repülő katica árnyéka a földön
   if (bug && bug.alt > 0.01 && bug.st !== "land") { const a = bug.alt * (bug.st === "fall" ? 1 - bug.flipT / 1.1 : 1), sx = W / 2 + bug.x * S + a * 40, sy = BSY + a * 55; g.save(); g.translate(sx, sy); g.scale(1, 1.15); g.fillStyle = rgrad(g, 0, 0, 0, 0, 0, 3.5 * S * (1 - a * 0.4), [[0, "rgba(0,0,0," + (0.35 - a * 0.22) + ")"], [1, "rgba(0,0,0,0)"]]); g.beginPath(); g.arc(0, 0, 3.5 * S, 0, TAU); g.fill(); g.restore(); }
   if (haze > 0.01) { g.fillStyle = "rgba(236,242,246," + haze * 0.85 + ")"; g.fillRect(0, 0, W, H); }
@@ -799,6 +890,10 @@ const SVGI = {
   erdo: '<circle cx="12" cy="12" r="11" fill="#3e6a2c"/><path d="M12 3l5 7h-3l4 6h-5v4h-2v-4H6l4-6H7z" fill="#a8d46a" stroke="#1d3a14" stroke-width=".8" stroke-linejoin="round"/>',
   mezo: '<circle cx="12" cy="12" r="11" fill="#e3c063"/><g fill="#a5741e"><ellipse cx="9" cy="9" rx="1.6" ry="3.6"/><ellipse cx="15" cy="9" rx="1.6" ry="3.6"/><ellipse cx="12" cy="13" rx="1.6" ry="3.6"/></g><path d="M12 16v6" stroke="#7a5a18" stroke-width="1.4"/>',
   ret: '<circle cx="12" cy="12" r="11" fill="#6eb04a"/><circle cx="8" cy="9" r="2.6" fill="#ffd83a"/><circle cx="16" cy="8" r="2.4" fill="#fff"/><circle cx="12" cy="15" r="2.8" fill="#e85a9a"/><circle cx="16" cy="8" r="1" fill="#f2b622"/>',
+  napraf: '<circle cx="12" cy="12" r="11" fill="#5e8a32"/><g fill="#ffc21a"><circle cx="18.40" cy="12.00" r="2.5"/><circle cx="17.18" cy="15.76" r="2.5"/><circle cx="13.98" cy="18.09" r="2.5"/><circle cx="10.02" cy="18.09" r="2.5"/><circle cx="6.82" cy="15.76" r="2.5"/><circle cx="5.60" cy="12.00" r="2.5"/><circle cx="6.82" cy="8.24" r="2.5"/><circle cx="10.02" cy="5.91" r="2.5"/><circle cx="13.98" cy="5.91" r="2.5"/><circle cx="17.18" cy="8.24" r="2.5"/></g><circle cx="12" cy="12" r="4.4" fill="#5a3a14"/><circle cx="11" cy="11" r="1.3" fill="#8a6430"/>',
+  gyumi: '<circle cx="12" cy="12" r="11" fill="#6eae4a"/><path d="M12 8.6c-2.2-1.6-6.4-.8-6.4 3.6 0 3.6 2.6 7 4.6 7 .9 0 1.2-.5 1.8-.5s.9.5 1.8.5c2 0 4.6-3.4 4.6-7 0-4.4-4.2-5.2-6.4-3.6z" fill="#d83a24" stroke="#7e1a10" stroke-width=".7"/><path d="M12 8.8c0-1.6.4-3 1.4-4" stroke="#5a3a14" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M13.2 5.6c1.6-1.4 3.6-1.2 4.4-.6-.8 1.6-2.8 2.2-4.4.6z" fill="#4f8a2a"/><ellipse cx="9.4" cy="11.4" rx="1.4" ry=".8" fill="#fff" opacity=".45"/>',
+  patak: '<circle cx="12" cy="12" r="11" fill="#3f8a92"/><path d="M4 8.5q2-1.6 4 0t4 0 4 0 4 0M4 12.5q2-1.6 4 0t4 0 4 0 4 0M4 16.5q2-1.6 4 0t4 0 4 0 4 0" fill="none" stroke="#e4f6f4" stroke-width="1.4" stroke-linecap="round"/>',
+  szolo: '<circle cx="12" cy="12" r="11" fill="#b6c86a"/><g fill="#5a2e7e" stroke="#2e1440" stroke-width=".5"><circle cx="9" cy="9" r="2"/><circle cx="13" cy="9" r="2"/><circle cx="17" cy="9" r="2"/><circle cx="11" cy="12.4" r="2"/><circle cx="15" cy="12.4" r="2"/><circle cx="13" cy="15.8" r="2"/><circle cx="13" cy="19" r="1.8"/></g><path d="M13 7V4.4M13 5.4c-2-.4-3.6-2-3.6-2" stroke="#5a4224" stroke-width="1.1" fill="none" stroke-linecap="round"/>',
   ut: '<circle cx="12" cy="12" r="11" fill="#55823a"/><rect x="2" y="7" width="20" height="10" fill="#4a4d52"/><path d="M3 12h4M10 12h4M17 12h4" stroke="#fff" stroke-width="1.4"/>',
   falu: '<circle cx="12" cy="12" r="11" fill="#8fc0e0"/><path d="M5 12l7-6 7 6v7H5z" fill="#f2e4c4" stroke="#5a3a1a" stroke-width="1"/><path d="M4 12.5l8-7 8 7" fill="none" stroke="#b4502e" stroke-width="2.4" stroke-linecap="round"/><rect x="10.5" y="14" width="3" height="5" fill="#8a5a2a"/>',
   mocsar: '<circle cx="12" cy="12" r="11" fill="#3f6a6a"/><ellipse cx="8" cy="16" rx="4" ry="2.4" fill="#5fa040"/><path d="M15 21V7" stroke="#6f8a33" stroke-width="1.2"/><rect x="13.6" y="6" width="2.8" height="6" rx="1.4" fill="#6b3d1c"/>',
@@ -810,7 +905,7 @@ function drawHud(g) {
   const w = x1 - x0, h = 14;
   g.save(); g.fillStyle = "rgba(20,28,14,.55)"; g.beginPath(); g.roundRect ? g.roundRect(x0 - 4, y - h / 2 - 4, w + 8, h + 8, 12) : g.rect(x0 - 4, y - h / 2 - 4, w + 8, h + 8); g.fill();
   ST.forEach((s, i) => { const a = x0 + (ST0[i] / TOTAL) * w, bw = (s.len / TOTAL) * w; g.fillStyle = shade(s.base[0], 0.25); g.fillRect(a, y - h / 2, bw - 1.5, h); if (dist > ST0[i]) { g.fillStyle = "rgba(255,240,180,.45)"; g.fillRect(a, y - h / 2, Math.min(bw, ((dist - ST0[i]) / TOTAL) * w), h); } });
-  const isz = Math.min(26, w / ST.length - 4); if (isz > 14) ST.forEach((s, i) => { const a = x0 + ((ST0[i] + s.len / 2) / TOTAL) * w; g.drawImage(stageIcon(s.k, isz), a - isz / 2, y + h / 2 + 4, isz, isz); });
+  const isz = Math.min(26, w / ST.length - 3); if (isz > 11) ST.forEach((s, i) => { const a = x0 + ((ST0[i] + s.len / 2) / TOTAL) * w; g.drawImage(stageIcon(s.k, isz), a - isz / 2, y + h / 2 + 4, isz, isz); });
   const bx = x0 + (dist / TOTAL) * w; g.translate(bx, y); g.scale(1.6, 1.6); drawBugTop(g, { ph: 0, open: 0, wing: 0, tuck: 1, t: tm }); g.restore();
   // helyszín-jelzés: nagy ikon középen, rövid ideig
   if (bannerT > 0 && running) { const a = cl(bannerT, 0, 1) * cl((3 - bannerT) * 3, 0, 1), sz = Math.min(W, H) * 0.22; g.save(); g.globalAlpha = a; g.translate(W / 2, H * 0.32); g.scale(0.9 + a * 0.1, 0.9 + a * 0.1);
@@ -844,13 +939,14 @@ const up = (e) => { if (ptr && e.pointerId === ptr.id) ptr = null; };
 cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") keys.l = 1; if (e.key === "ArrowRight") keys.r = 1; if (e.key === " " || e.key === "Escape") { if (running) togglePause(); } });
 addEventListener("keyup", (e) => { if (e.key === "ArrowLeft") keys.l = 0; if (e.key === "ArrowRight") keys.r = 0; });
-function togglePause(force) { paused = force != null ? force : !paused; $("pause").hidden = !paused; buzzOn(!paused && flying && bug && bug.st === "fly"); }
+function togglePause(force) { paused = force != null ? force : !paused; if (paused) savePos(); $("pause").hidden = !paused; buzzOn(!paused && flying && bug && bug.st === "fly"); }
 $("pauseB").onclick = () => { ac(); togglePause(); };
 $("resume").onclick = () => togglePause(false);
-$("toMenu").onclick = () => { running = false; paused = true; buzzOn(false); $("pause").hidden = true; $("pauseB").hidden = true; $("sndB").hidden = true; idleInit = false; showStart(); };
+$("toMenu").onclick = () => { savePos(); running = false; paused = true; buzzOn(false); $("pause").hidden = true; $("pauseB").hidden = true; $("sndB").hidden = true; idleInit = false; showStart(); };
 $("again").onclick = () => { ac(); startAt(0); };
-$("play").onclick = () => { ac(); const cp = +store("katica-cp") || 0; startAt(cl(cp, 0, ST.length - 1)); };
-$("fromStart").onclick = () => { ac(); store("katica-cp", "0"); startAt(0); };
+function savedPos() { try { const p = JSON.parse(store("katica-pos") || "null"); return p && typeof p.s === "number" ? p : null; } catch (_) { return null; } }
+$("play").onclick = () => { ac(); const cp = cl(+store("katica-cp") || 0, 0, ST.length - 1), p = savedPos(); startAt(cp, p && p.s === cp ? p.d - 60 : null); };
+$("fromStart").onclick = () => { ac(); store("katica-cp", "0"); store("katica-pos", ""); startAt(0); };
 function renderSnd() { const s = $("sndB"); s.querySelector(".w").style.display = sndOn ? "" : "none"; s.querySelector(".x").style.display = sndOn ? "none" : ""; s.setAttribute("aria-pressed", String(sndOn)); }
 $("sndB").onclick = () => { sndOn = !sndOn; store("katica-hang", sndOn ? "on" : "off"); renderSnd(); buzzOn(sndOn && flying && running && !paused); if (sndOn) SFX.pop(); };
 function showStart() {
@@ -859,9 +955,10 @@ function showStart() {
   $("fromStart").hidden = cp === 0; $("start").hidden = false;
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden && running && !paused) togglePause(true); });
+addEventListener("pagehide", savePos);
 addEventListener("resize", () => { const was = running; resize(); if (was) ensureChunks(true); else idleInit = false; });
 // tesztekhez
-window.KT = { get s() { return { dist, stI, flying, st: bug && bug.st, bx: bug && bug.x, hw: W / S / 2, obs: obs.length, chunks: chunks.length, ended, TOTAL }; }, jump(d) { dist = d; spawnY = d + 140; obs = []; }, startAt, hitNow() { const o = obs[0] || { k: "st", x: bug.x, vx: 0 }; hit(o, bug.x + 1); } };
+window.KT = { get s() { return { dist, stI, flying, st: bug && bug.st, bx: bug && bug.x, hw: W / S / 2, obs: obs.length, chunks: chunks.length, ended, TOTAL, FLY0, ST0 }; }, jump(d) { dist = d; spawnY = d + 140; obs = []; }, startAt, hitNow() { const o = obs[0] || { k: "st", x: bug.x, vx: 0 }; hit(o, bug.x + 1); } };
 
 resize(); renderSnd(); showStart(); requestAnimationFrame(frame);
 </script>
