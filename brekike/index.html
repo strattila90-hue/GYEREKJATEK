@@ -79,6 +79,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:#cdeeb0;color:var(--in
 #side{position:fixed;z-index:5;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 78px);display:flex;flex-direction:column;gap:12px}
 #side .peb{width:46px;height:46px}
 .holdring{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);transform:rotate(-90deg);pointer-events:none}
+.bigring{position:fixed;z-index:9000;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(255,248,225,.0) 52%,rgba(255,248,225,.55) 62%,rgba(255,248,225,0) 74%)}
+.bigring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.bigring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.bigring .b{stroke:rgba(60,45,30,.25)}
+.bigring .f{stroke:var(--sun);stroke-dasharray:340;stroke-dashoffset:340;filter:drop-shadow(0 0 2px rgba(60,45,30,.6))}
 .holdring circle{fill:none;stroke:var(--sun);stroke-width:5;stroke-linecap:round;stroke-dasharray:170;stroke-dashoffset:170}
 
 #say{position:fixed;z-index:17;left:50%;top:0;width:max-content;transform:translateX(-50%) scale(.6);opacity:0;transition:opacity .25s,transform .25s;max-width:min(78vw,420px);background:#fff;
@@ -2367,9 +2372,15 @@ $("sndBtn").addEventListener("click", () => { S.set.sound = !S.set.sound; S.set.
 /* ====================== Szülői kapu (nyomva tartás) ====================== */
 function hold(el, ms, cb, tapMsg){
   let raf = 0, t0 = 0, fired = false; const ring = el.querySelector(".holdring circle");
-  const set = (k) => { if(ring) ring.style.strokeDashoffset = String(170 * (1 - k)); };
-  const stop = () => { cancelAnimationFrame(raf); raf = 0; set(0); };
-  el.addEventListener("pointerdown", (e) => { e.preventDefault(); fired = false; t0 = performance.now(); if(ring) ring.parentNode.style.display = "";
+  // nagy, háromszoros töltődő gyűrű a gomb körül: a hüvelykujj mellett is látszik (a képernyőn belül tartva)
+  let big = null;
+  const bigShow = () => { const r = el.getBoundingClientRect(), d = Math.max(170, Math.min(Math.max(r.width, r.height) * 3, innerWidth - 16, innerHeight - 16));
+    const cx = Math.min(Math.max(r.left + r.width / 2, d / 2 + 8), innerWidth - d / 2 - 8), cy = Math.min(Math.max(r.top + r.height / 2, d / 2 + 8), innerHeight - d / 2 - 8);
+    big = document.createElement("div"); big.className = "bigring"; big.style.cssText = `left:${cx - d / 2}px;top:${cy - d / 2}px;width:${d}px;height:${d}px`;
+    big.innerHTML = '<svg viewBox="0 0 120 120"><circle class="b" cx="60" cy="60" r="54"/><circle class="f" cx="60" cy="60" r="54"/></svg>'; document.body.appendChild(big); };
+  const set = (k) => { if(ring) ring.style.strokeDashoffset = String(170 * (1 - k)); if(big) big.querySelector(".f").style.strokeDashoffset = String(340 * (1 - k)); };
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; set(0); if(big){ big.remove(); big = null; } };
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); fired = false; t0 = performance.now(); if(ring) ring.parentNode.style.display = ""; if(big) big.remove(); bigShow();
     const step = () => { const k = (performance.now() - t0) / ms; set(Math.min(1, k)); if(k >= 1){ fired = true; stop(); cb(); } else raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); });
   ["pointerup", "pointerleave", "pointercancel"].forEach((n) => el.addEventListener(n, () => { if(raf && !fired && tapMsg && performance.now() - t0 < 600) talk(tapMsg); stop(); }));
   el.addEventListener("contextmenu", (e) => e.preventDefault());

@@ -140,16 +140,22 @@
   }
 
   /* ---------- 2) Szülői kapu ---------- */
-  var css = "#gyjGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;" +
+  // A sárga gomb háromszoros méretű (336 px), a töltődő gyűrű kívül, vastagon fut körbe, így a hüvelykujj mellett is látszik.
+  var css = "#gyjGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:10px;" +
     "background:rgba(60,45,30,.45);font-family:'Nunito','Arial Rounded MT Bold',system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}" +
-    "#gyjGate .box{background:#fbf6ec;color:#4a3b2f;border:4px solid #4a3b2f;border-radius:32px;box-shadow:0 8px 0 #4a3b2f;padding:18px 22px 20px;max-width:360px;width:100%;text-align:center}" +
-    "#gyjGate h2{margin:0 0 4px;font-size:24px;line-height:1.1}#gyjGate p{margin:0 0 14px;font:600 15px/1.35 system-ui,sans-serif;color:#6b5a4a}" +
-    "#gyjGate .hold{position:relative;width:112px;height:112px;margin:0 auto 12px;border-radius:50%;border:5px solid #4a3b2f;background:#f2cf7e;display:grid;place-items:center;cursor:pointer;touch-action:none}" +
-    "#gyjGate .hold svg.r{position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);transform:rotate(-90deg);pointer-events:none}" +
-    "#gyjGate .hold svg.r circle{fill:none;stroke:#7fa77a;stroke-width:7;stroke-linecap:round;stroke-dasharray:314;stroke-dashoffset:314}" +
-    "#gyjGate .hold.on svg.r circle{transition:stroke-dashoffset " + HOLD / 1000 + "s linear;stroke-dashoffset:0}" +
-    "#gyjGate .hold svg.i{width:48px;height:48px}" +
-    "#gyjGate .no{appearance:none;border:3px solid #4a3b2f;background:#fff;color:#4a3b2f;border-radius:999px;padding:10px 22px 8px;min-height:52px;font:800 17px 'Nunito',system-ui,sans-serif;cursor:pointer}";
+    "#gyjGate .box{background:#fbf6ec;color:#4a3b2f;border:4px solid #4a3b2f;border-radius:32px;box-shadow:0 8px 0 #4a3b2f;padding:16px 14px 18px;max-width:460px;width:100%;max-height:calc(100% - 8px);overflow:hidden;text-align:center;display:flex;flex-direction:column;align-items:center}" +
+    "#gyjGate h2{margin:0 0 4px;font-size:24px;line-height:1.1}#gyjGate p{margin:0 0 6px;font:600 15px/1.35 system-ui,sans-serif;color:#6b5a4a}" +
+    "#gyjGate .hold{--hs:min(336px,calc(100vw - 108px),calc(100vh - 270px));position:relative;flex:none;width:var(--hs);height:var(--hs);min-width:150px;min-height:150px;margin:28px auto 30px;border-radius:50%;border:6px solid #4a3b2f;background:radial-gradient(circle at 38% 32%,#fbe3a4,#f2cf7e 55%,#e6b95c);box-shadow:inset 0 -8px 0 rgba(74,59,47,.12);display:grid;place-items:center;cursor:pointer;touch-action:none}" +
+    "#gyjGate .hold svg.r{position:absolute;inset:-26px;width:calc(100% + 52px);height:calc(100% + 52px);transform:rotate(-90deg);pointer-events:none;overflow:visible}" +
+    "#gyjGate .hold svg.r circle{fill:none;stroke-width:8;stroke-linecap:round}" +
+    "#gyjGate .hold svg.r .bg{stroke:rgba(74,59,47,.16)}" +
+    "#gyjGate .hold svg.r .fg{stroke:#5f9a58;stroke-dasharray:327;stroke-dashoffset:327}" +
+    "#gyjGate .hold.on svg.r .fg{transition:stroke-dashoffset " + HOLD / 1000 + "s linear;stroke-dashoffset:0}" +
+    "#gyjGate .hold svg.i{width:34%;height:34%}" +
+    "#gyjGate .no{appearance:none;border:3px solid #4a3b2f;background:#fff;color:#4a3b2f;border-radius:999px;padding:10px 22px 8px;min-height:52px;font:800 17px 'Nunito',system-ui,sans-serif;cursor:pointer}" +
+    // fekvő telefon: a gomb balra, a szöveg és a Maradok jobbra
+    "@media (orientation:landscape) and (max-height:620px){#gyjGate .box{max-width:min(760px,100%);display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto auto 1fr;column-gap:18px;text-align:left;align-items:center;padding:12px 22px 12px 14px}" +
+    "#gyjGate .hold{--hs:min(336px,calc(100vh - 124px),calc(100vw - 420px));grid-column:1;grid-row:1/5;margin:26px}#gyjGate h2{grid-column:2;grid-row:2}#gyjGate p{grid-column:2;grid-row:3}#gyjGate .no{grid-column:2;grid-row:4;justify-self:start;align-self:start}}";
   function addCss() { if (document.getElementById("gyjCss")) return; var s = document.createElement("style"); s.id = "gyjCss"; s.textContent = css; document.head.appendChild(s); }
 
   function close() { if (el) { el.remove(); el = null; } }
@@ -158,7 +164,7 @@
     addCss(); close();
     el = document.createElement("div"); el.id = "gyjGate"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", title);
     el.innerHTML = '<div class="box"><h2></h2><p></p>' +
-      '<div class="hold" role="button" aria-label="Tartsd nyomva 3 másodpercig"><svg class="r" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/></svg>' +
+      '<div class="hold" role="button" aria-label="Tartsd nyomva 3 másodpercig"><svg class="r" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52"/></svg>' +
       '<svg class="i" viewBox="0 0 48 48" fill="none" stroke="#4a3b2f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="21" width="26" height="20" rx="5"/><path d="M16 21v-5a8 8 0 0 1 16 0v5"/></svg></div>' +
       '<button class="no" type="button">Maradok</button></div>';
     el.querySelector("h2").textContent = title; el.querySelector("p").textContent = text;
