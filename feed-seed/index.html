@@ -146,6 +146,8 @@ body:has(#inv .ch) #hint{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 150
   .wc{font-size:17px}.wc img{width:36px;height:36px}.ch{min-height:72px;font-size:19px;padding:12px 20px}.ch .pxi{width:36px;height:36px}
   #hint,#toast{font-size:22px}.b{width:min(70vw,440px);font-size:22px;padding:20px}
 }
+html.fs-lite canvas{filter:none}
+.pxi{image-rendering:auto}#zl .zr .b .pxi{width:30px;height:30px;vertical-align:-8px}#zl .zr .b{min-height:60px}
 .hide{display:none!important}
 @keyframes bob{50%{transform:translateY(-6px)}}
 @keyframes drift{to{background-position:0 460px,23px 600px}}
@@ -155,7 +157,7 @@ body:has(#inv .ch) #hint{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 150
 <div id="ld"><h1>Feed&amp;Seed</h1><div class="lb"><i></i></div><small>betöltés…</small></div><script>setTimeout(function(){var l=document.getElementById("ld");if(l)l.classList.add("off")},9000)</script>
 <main style="display:contents"><canvas id="c"></canvas><div id="vig"></div>
 <div id="hud" class="hide"><span id="lv"></span><div id="bar"><div id="fill"></div></div><button id="pb" aria-label="Szünet"></button></div>
-<div id="cn" class="hide"></div><div id="wx" class="hide"></div><div id="side" class="hide"><button class="ib" id="hb" aria-label="Középre"></button><button class="ib" id="mb" aria-label="Piac"></button><button class="ib" id="db" aria-label="Csapások"></button></div><div id="inv"></div>
+<div id="cn" class="hide"></div><div id="wx" class="hide"></div><div id="side" class="hide"><button class="ib" id="hb" aria-label="Vissza a kert közepére"></button><button class="ib" id="mb" aria-label="Piac"></button><button class="ib" id="db" aria-label="Csapások"></button></div><div id="inv"></div>
 <div id="hint" class="hide">Koppints a mag elültetéséhez</div><div id="toast"></div><pre id="dbg" class="hide"></pre>
 <div id="menu"><h1>Feed&amp;Seed</h1><small>a növekedés nyugodt játéka</small><small id="ver" style="margin:-12px 0 8px;font-size:10px;opacity:.55"></small><button class="b" id="go">Játék indítása</button><button class="b" id="nw">Új játék</button><button class="b s" id="td">Napszak: Auto</button><button class="b s" id="gx">Grafika: Auto</button><button class="b s" id="jb">Napló</button><button class="b s" id="snd">Zene: be</button><button class="b" id="insb">Telepítés és megosztás</button><button class="b s" id="upd">Frissítés</button><button class="b s" id="star"><span class="gsi"></span>Csillag a GitHubon</button></div>
 <div id="mk" class="hide"><h2>Piac</h2><div id="mc"></div><div id="mt"></div><div id="ml"></div><button class="b" id="mx">Vissza</button></div>
@@ -185,9 +187,10 @@ function size(){const iw=innerWidth,ih=innerHeight,P=ih>=iw;let ps=cl(P?iw/320:i
  H=Math.max(H,260);cv.width=W;cv.height=H;ctx.imageSmoothingEnabled=false;GY=H*.75|0;CX=W>>1;U=GY/(P?300:240);
  const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
  skyC=mk(W,GY);const hh=Math.ceil(GY*.2);hillA=mk(TS,hh);hillB=mk(TS,hh);hillM=mk(TS,Math.ceil(GY*.3));hillF=mk(TS,Math.ceil(GY*.11));soilC=mk(TS,H-GY);skyKey='';cbC=null;
- onCv(soilC,()=>{const sh=soilC.height;for(let y=0;y<sh;y++)for(let x=0;x<TS;x++){const r=hs(x*1.7+y*31.3),d=y/sh,dd=d+Math.sin(x*6.2832*8/TS+d*9)*.03,
+ onCv(soilC,()=>{const sh=soilC.height,id=ctx.createImageData(TS,sh),D=id.data;let o=0;for(let y=0;y<sh;y++)for(let x=0;x<TS;x++,o+=4){const r=hs(x*1.7+y*31.3),d=y/sh,dd=d+Math.sin(x*6.2832*8/TS+d*9)*.03,
    b=y<2?[66+(r*44|0),112,44]:y<4?(r>.5?[56,92,40]:[84,60,38]):dd<.35?[118,82,52]:dd<.7?[136,100,64]:[100,72,52],k=(r-.5)*18+(r>.93?20:0)-(r<.05?25:0)-(y>3?d*40:0);
-   ctx.fillStyle='rgb('+b.map(v=>cl(v+k,0,255)|0)+')';ctx.fillRect(x,y,1,1)}
+   D[o]=b[0]+k;D[o+1]=b[1]+k;D[o+2]=b[2]+k;D[o+3]=255}
+  ctx.putImageData(id,0,0);
   for(let i=0;i<(TS/9|0);i++){const rx=hs(i*3.3)*TS|0,ry=(6+hs(i*7.1)*(sh-10))|0,rr=1+(hs(i)*2|0);ctx.fillStyle='#8d8a82';ctx.fillRect(rx,ry,rr+1,rr);ctx.fillStyle='#b8b5ab';ctx.fillRect(rx,ry,rr,1);ctx.fillStyle='#5e5b55';ctx.fillRect(rx+1,ry+rr,rr,1)}
   for(let i=0;i<4;i++){const by=(sh*(.2+.2*i))|0;ctx.fillStyle='rgba(25,12,4,.5)';for(let x=0;x<TS;x++)ctx.fillRect(x,by+Math.sin(x*6.2832*6/TS+i*2)*5+Math.sin(x*6.2832*18/TS)*1.5|0,1,2)}
   for(let i=0;i<10;i++){const gx=hs(i*5.7)*TS|0,gy=(sh*.55+hs(i*2.3)*sh*.4)|0;ctx.fillStyle=['#6ee7ff','#ff7ad9','#ffd36e'][i%3];ctx.fillRect(gx,gy,1,2);ctx.fillStyle='#fff8';ctx.fillRect(gx,gy,1,1)}
@@ -807,7 +810,7 @@ function precip(x,y,ty){const t=WX.pt=='m'?(Math.random()<.5?'r':'s'):WX.pt,z=.4
  else{const vy=(ty=='d'?170:ty=='h'?340:290)*(.75+z*.35);parts.push({k:'r',x,y,vx,vy,l:(GY+1-y)/vy,z,d:ty=='d'?1:0})}}
 const RIP=[];let PUD=[];
 // esőcsepp becsapódás: fröccsenés, a tavon és a tócsákban hullámgyűrű
-function rainHit(p){const wx=p.x+cam-CX,pw=S.lvl>=9?(Math.min(46,24+(S.lvl-9)*5)*U|0):0,po=PXo();
+function rainHit(p){const wx=p.x+cam-CX,pw=S.lvl>=9?(Math.min(60,24+(S.lvl-9)*5)*U|0):0,po=PXo();
  if((pw&&wx>=po&&wx<po+pw)||PUD.some(q=>wx>=q.x&&wx<q.x+q.w)){if(RIP.length<40)RIP.push({x:wx,t:0})}
  else if(p.z>.7&&Math.random()<.45)parts.push({k:'s',x:p.x,y:GY-1,vx:(Math.random()-.5)*24,vy:-14-Math.random()*16,l:.25,c:'rgba(200,225,255,.8)'})}
 // mennydörgés: a villám után a távolsággal arányos késéssel, mély morajlás
@@ -860,6 +863,24 @@ function drawFog(par,amt,lay){if(amt<.02)return;const sp=fogSpr(),fw=110*U*(lay?
  for(let i=-1;i<n;i++){const k=Math.floor(off/(fw*.45)),j=i-k,x=((off%(fw*.45))+fw*.45)%(fw*.45)+i*fw*.45-fw*.5,y=GY-fh*(.55+hs(j*3.7+lay)*.6)+Math.sin(time*.3+j)*2;
   ctx.globalAlpha=amt*(.35+hs(j*1.9+lay*5)*.45);ctx.drawImage(sp,x|0,y|0,fw,fh)}ctx.globalAlpha=1}
 // tükröződés: a tó és a tócsák a felettük lévő képet tükrözik, hullámzással; jégen sima, halvány tükör
+// tó/patak medre: lekerekített, középen mélyülő profil (nincs függőleges partfal); a víz a mélységgel sötétedik,
+// alul iszapos medersáv és kavicsok, a part szélén nedves, sötétebb föld. A statikus rész egyszer rajzolódik (sprite).
+const PB={k:'',c:null};
+function pondDepth(i,pw,pd){const t=(i+.5)/pw;return Math.max(1,Math.round(pd*Math.pow(Math.max(0,Math.sin(Math.PI*t)),.65)))}
+function pondSpr(pw,pd,ice){const k=pw+'|'+pd+'|'+ice;if(PB.k===k)return PB.c;
+ const b=Math.max(3,(pw*.14)|0),c=PB.c||document.createElement('canvas');c.width=pw+b*2;c.height=pd+3;const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+ const C=ice?['#eef9ff','#d8f0fc','#c4e4f6','#b0d4ee']:['#9ad6f6','#62b6ee','#3d8fd2','#2b6aa0'],d1=Math.round(pd*.3),d2=Math.round(pd*.62);
+ for(let i=-b;i<pw+b;i++){const x=i+b;
+  if(i<0||i>=pw){const f=i<0?-i/b:(i-pw+1)/b;g.fillStyle='rgba(38,26,14,'+(.42*(1-f)).toFixed(3)+')';g.fillRect(x,0,1,Math.max(1,Math.round(3.5*(1-f))));continue}
+  const d=pondDepth(i,pw,pd);
+  g.fillStyle='#4f3d27';g.fillRect(x,d,1,2);g.fillStyle='#3a2c1c';g.fillRect(x,d+2,1,1);
+  g.fillStyle=C[1];g.fillRect(x,0,1,d);
+  if(d>d1){g.fillStyle=C[2];g.fillRect(x,d1+((i&1)&&d1>2?-1:0),1,d-d1)}
+  if(d>d2){g.fillStyle=C[3];g.fillRect(x,d2+((i&1)?1:0),1,d-d2)}
+  if(!ice&&d>2&&hs(i*5.1+3)<.16){g.fillStyle=hs(i*2.7)<.5?'#8f7f5c':'#6f6248';g.fillRect(x,d-1,1+(hs(i*9.3)<.4?1:0),1)}
+  g.fillStyle=C[0];g.fillRect(x,0,1,1)}
+ PB.k=k;PB.c=c;return c}
+function pondPath(psx,pw,pd){ctx.beginPath();ctx.moveTo(psx,GY);for(let i=0;i<pw;i++){const d=pondDepth(i,pw,pd);ctx.lineTo(psx+i,GY+d);ctx.lineTo(psx+i+1,GY+d)}ctx.lineTo(psx+pw,GY);ctx.closePath()}
 function reflect(x,w,h,al,wave,tint){x|=0;if(x+w<0||x>W)return;for(let r=0;r<h;r++){const o=wave?Math.round(Math.sin(time*2.2+r*.9+x*.05)*(.4+r*.12)*wave):0;
   ctx.globalAlpha=al*(1-r/(h+2)*.6);ctx.drawImage(cv,x,GY-1-r*2,w,1,x+o,GY+r,w,1)}ctx.globalAlpha=1;if(tint){ctx.fillStyle=tint;ctx.fillRect(x,GY,w,h)}}
 function drawWet(w0,dayf,psx,pw){PUD=[];if(WX.wet<.15)return;
@@ -867,8 +888,8 @@ function drawWet(w0,dayf,psx,pw){PUD=[];if(WX.wet<.15)return;
  for(let i=Math.floor(w0/46)-1,i1=Math.floor((w0+W)/46)+1;i<=i1;i++){const r=hs(i*7.7+S.seed);if(r>WX.wet*1.25-.2)continue;
   const pwd=((5+hs(i*3.3)*16)*U*Math.min(1,WX.wet*1.6))|0,x=i*46+((hs(i*1.1)*30)|0);if(pwd<3)continue;if(pw&&x+pwd>PXo()&&x<PXo()+pw)continue;PUD.push({x,w:pwd})}}
 function drawReflections(w0,dayf,psx,pw,pd){
- if(pw&&psx<W&&psx+pw>0){const ice=TEMP<-1;reflect(psx,pw,pd,ice?.35:.6,ice?0:1+wind*.4,ice?'rgba(220,240,255,.25)':'rgba(40,110,170,.28)');
-  if(!ice){ctx.fillStyle='rgba(230,245,255,.5)';for(let i=0;i<pw;i+=7)ctx.fillRect(psx+(i+(time*5*WX.dir|0)%7+7)%pw,GY+1+((i/7|0)%3)*2,2,1)}}
+ if(pw&&psx<W&&psx+pw>0){const ice=TEMP<-1;ctx.save();pondPath(psx,pw,pd);ctx.clip();reflect(psx,pw,pd,ice?.35:.6,ice?0:1+wind*.4,ice?'rgba(220,240,255,.25)':'rgba(40,110,170,.28)');
+  if(!ice){ctx.fillStyle='rgba(230,245,255,.5)';for(let i=0;i<pw;i+=7)ctx.fillRect(psx+(i+(time*5*WX.dir|0)%7+7)%pw,GY+1+((i/7|0)%3)*2,2,1)}ctx.restore()}
  const ph=Math.max(2,(3*U)|0);for(const q of PUD){const x=q.x-w0;if(x+q.w<0||x>W)continue;ctx.fillStyle=WX.ice?'#b8cfe0':'#3a4e68';ctx.fillRect(x+1,GY,q.w-2,ph);ctx.fillRect(x,GY,q.w,ph-1);reflect(x,q.w,ph,WX.ice?.4:.55,WX.ice?0:.5,WX.ice?'rgba(225,240,255,.3)':'rgba(60,90,130,.2)');
   ctx.fillStyle=WX.ice?'#e8f6ff':'rgba(200,225,255,.55)';ctx.fillRect(x+1,GY,Math.max(1,q.w*.3|0),1)}
  for(let i=RIP.length-1;i>=0;i--){const q=RIP[i];q.t+=1/60;if(q.t>.5){RIP.splice(i,1);continue}const x=q.x-w0,r=1+q.t*8|0;ctx.fillStyle='rgba(220,240,255,'+(1-q.t*2)*.8+')';ctx.fillRect(x-r,GY,1,1);ctx.fillRect(x+r,GY,1,1);if(r>2){ctx.fillRect(x-r+1,GY+1,1,1);ctx.fillRect(x+r-1,GY+1,1,1)}}}
@@ -880,8 +901,10 @@ function boltPath(b){let n=b.s*1000|0;const R=()=>hs(n++*.731+b.s),pts=[],top=b.
 function drawBolt(){if(!bolt)return;if(!bolt.pts)bolt.pts=boltPath(bolt);
  bolt.pts.forEach((p,k)=>{for(let i=1;i<p.length;i++){const[a,b]=[p[i-1],p[i]];if(!k){ctx.globalAlpha=.35;seg(a[0]-1,a[1],b[0]-1,b[1],'#a8b8ff',3)}ctx.globalAlpha=1;seg(a[0],a[1],b[0],b[1],k?'#d8e0ff':'#fffef0',k?1:2)}});
  const e=bolt.pts[0][bolt.pts[0].length-1];glow(e[0],e[1],10,'200,210,255',.3);ctx.globalAlpha=1}
-let BL;function bloom(st){if(eco)return;const w=Math.max(1,W>>3),h=Math.max(1,H>>3);if(!BL||BL.width!=w||BL.height!=h){BL=document.createElement('canvas');BL.width=w;BL.height=h}
- const b=BL.getContext('2d');b.imageSmoothingEnabled=true;b.globalCompositeOperation='copy';b.drawImage(cv,0,0,w,h);b.globalCompositeOperation='multiply';b.drawImage(BL,0,0);b.drawImage(BL,0,0);
+// fényderengés: a vászon kicsinyített, „négyzetre emelt” másolata, képernyő-módban ráfényezve. A kicsinyítés (a teljes vászon
+// visszaolvasása) a legdrágább lépés, ezért csak minden BLN. képkockán frissül; a derengés lassan változik, a különbség nem látszik.
+let BL,BLf=0,BLN=4;function bloom(st){if(eco)return;const w=Math.max(1,W>>3),h=Math.max(1,H>>3);let fresh=false;if(!BL||BL.width!=w||BL.height!=h){BL=document.createElement('canvas');BL.width=w;BL.height=h;fresh=true}
+ if(fresh||++BLf>=BLN){BLf=0;const b=BL.getContext('2d');b.imageSmoothingEnabled=true;b.globalCompositeOperation='copy';b.drawImage(cv,0,0,w,h);b.globalCompositeOperation='multiply';b.drawImage(BL,0,0);b.drawImage(BL,0,0)}
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalCompositeOperation='screen';ctx.globalAlpha=st;ctx.drawImage(BL,0,0,W,H);ctx.restore();ctx.imageSmoothingEnabled=false}
 // ---- időjárás-jelenségek a főképernyőn, gyerekeknek: kis ikonok, koppintásra egyszerű magyarázat ----
 const WXK={
@@ -935,6 +958,15 @@ function renderWxKids(){const now=time;wxNow().forEach(q=>WXSEEN[q]=now);if(WXSE
 // ---- saját rajzolású, 16×16-os pixel art időjárás-ikonok ----
 const WXI={};
 const pxIco=k=>'<img class="pxi" src="'+wxIcon16(k)+'" alt="">';
+// a 16×16-os pixelikonok finomítása: kétszeri Scale2x (a lépcsős átlókat lekerekíti, a pixeles stílus marad) 64×64-re,
+// és vékony, áttetsző sötét körvonal, hogy világos és sötét háttéren is kiváljon
+function scale2x(src,w,h){const o=new Uint32Array(w*h*4),W2=w*2;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const P=src[y*w+x],A=y>0?src[(y-1)*w+x]:P,D=y<h-1?src[(y+1)*w+x]:P,C=x>0?src[y*w+x-1]:P,B=x<w-1?src[y*w+x+1]:P,i=y*2*W2+x*2;
+  o[i]=(C==A&&C!=D&&A!=B)?A:P;o[i+1]=(A==B&&A!=C&&B!=D)?B:P;o[i+W2]=(D==C&&D!=B&&C!=A)?C:P;o[i+W2+1]=(B==D&&B!=A&&D!=C)?D:P}return o}
+function icoSmooth(c){try{const g=c.getContext('2d'),d=g.getImageData(0,0,16,16);let a=new Uint32Array(d.data.buffer.slice(0));a=scale2x(scale2x(a,16,16),32,32);
+  const N=64,out=new ImageData(N,N),o32=new Uint32Array(out.data.buffer),op=i=>(a[i]>>>24)>40;o32.set(a);
+  const ol=(0x8c<<24)|(0x2a<<16)|(0x1b<<8)|0x0d;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(op(i))continue;let n=false;for(let dy=-2;dy<=2&&!n;dy++)for(let dx=-2;dx<=2;dx++){if(dx*dx+dy*dy>5)continue;const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<N&&Y<N&&op(Y*N+X)){n=true;break}}if(n)o32[i]=ol}
+  const c2=document.createElement('canvas');c2.width=c2.height=N;c2.getContext('2d').putImageData(out,0,0);return c2.toDataURL()}catch(_){return c.toDataURL()}}
 function wxIcon16(k){if(WXI[k])return WXI[k];const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d'),
  P=(x,y,col)=>{g.fillStyle=col;g.fillRect(x,y,1,1)},R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)},
  D=(cx,cy,r,col)=>{for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y<=r*r+r*.6)P(cx+x,cy+y,col)},
@@ -946,6 +978,8 @@ function wxIcon16(k){if(WXI[k])return WXI[k];const c=document.createElement('can
  switch(k){
   case'coin':D(8,8,6,'#b07a10');D(8,8,5,'#f0b020');D(8,8,3,'#ffd84a');R(7,5,2,6,'#b07a10');P(6,5,'#fff4b0');break;
   case'home':for(let i=0;i<7;i++)R(7-i,2+i,2+i*2,1,'#c0503a');R(3,8,10,7,'#f0d8a8');R(7,11,3,4,'#7a4a2a');R(4,10,2,2,'#8ac8ff');R(11,10,2,2,'#8ac8ff');break;
+  case'center':R(1,1,4,1,'#e8f5d0');R(1,1,1,4,'#e8f5d0');R(11,1,4,1,'#e8f5d0');R(14,1,1,4,'#e8f5d0');R(1,14,4,1,'#e8f5d0');R(1,11,1,4,'#e8f5d0');R(11,14,4,1,'#e8f5d0');R(14,11,1,4,'#e8f5d0');
+   R(7,8,2,5,'#8a5a32');D(8,6,3,'#3f9a3a');D(6,5,1,'#5cc04a');D(10,6,1,'#4caf3d');P(7,4,'#8bd84e');P(8,4,'#8bd84e');R(4,12,8,1,'#6b4426');break;
   case'cart':R(1,3,3,1,'#c8d0dc');R(3,4,12,6,'#c8d0dc');R(4,5,10,4,'#5a6478');R(4,11,10,1,'#c8d0dc');D(5,13,1,'#e8ecf0');D(12,13,1,'#e8ecf0');R(6,5,1,4,'#8a94a8');R(9,5,1,4,'#8a94a8');R(12,5,1,4,'#8a94a8');break;
   case'box':R(2,5,12,9,'#b07a40');R(2,5,12,3,'#d09a5a');R(7,5,2,9,'#e8c080');R(2,13,12,1,'#7a4a20');break;
   case'seed':D(8,9,5,'#8a5a2a');D(8,10,4,'#c08040');R(3,4,10,4,'#6b4426');R(4,3,8,1,'#8a6a40');R(7,1,2,2,'#6b4426');P(6,9,'#e0a868');break;
@@ -987,7 +1021,7 @@ function wxIcon16(k){if(WXI[k])return WXI[k];const c=document.createElement('can
   case'flood':R(0,10,16,6,'#3a7ab8');for(let x=0;x<16;x++){P(x,8+Math.round(Math.sin(x*.9)),'#8ac8ff');P(x,12+Math.round(Math.sin(x*.9+2)),'#6aa8e0')}R(3,4,2,5,'#6b4426');D(4,3,2,'#4caf3d');break;
   case'fire':D(8,10,5,'#c0301a');D(8,10,3,'#f0701a');D(8,11,2,'#ffc040');P(8,3,'#c0301a');R(7,4,3,3,'#c0301a');P(5,5,'#f0701a');P(11,6,'#f0701a');P(8,7,'#f0701a');P(8,12,'#fff4b0');break;
   case'locust':R(3,8,9,3,'#6a8a2a');R(11,7,3,3,'#7aa03a');P(13,7,'#1a1a10');R(4,6,7,2,'#a8c070');P(4,11,'#4a6018');P(2,12,'#4a6018');P(8,11,'#4a6018');P(9,12,'#4a6018');P(12,11,'#4a6018');P(14,6,'#4a6018');P(15,5,'#4a6018');break}
- return WXI[k]=c.toDataURL()}
+ return WXI[k]=icoSmooth(c)}
 // ---- megosztás és telepítési útmutató (iPhone/iPad: Safari „Főképernyőhöz adás”, Android: telepítés vagy APK) ----
 const UA=navigator.userAgent,IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1),AND=/Android/i.test(UA),
  INAPP=/FBAN|FBAV|Instagram|Messenger|Line\/|TikTok|Snapchat|GSA\//i.test(UA),IOSOTHER=IOS&&/CriOS|FxiOS|EdgiOS|OPiOS/.test(UA),
@@ -1024,7 +1058,10 @@ async function shareGame(){const d={title:'Feed&Seed',text:'Nevelj velem fát a 
  try{if(navigator.share){await navigator.share(d);return}}catch(e){if(e&&e.name=='AbortError')return}
  try{await navigator.clipboard.writeText(SHARE_URL);toast('A link a vágólapra került – küldd el a barátaidnak!')}catch(e){prompt('Másold ki és küldd el ezt a linket:',SHARE_URL)}}
 function showIns(){paused=true;ptr=null;insRender();$('ins').classList.remove('hide')}
-function draw(){if(++fno%240==0)RT.forEach(r=>{if(r.cv&&fno-r.u>600){r.cv=null;r.key=''}});const L=S.lvl,g=S.pl?cl((L-1+S.xp/need(L))/TL,0,1):0,p=curP(),dayf=cl(.5+Math.sin(p*6.2832)*.9,0,1);
+// a jelenet egész pixelre igazított kamerával rajzolódik: a talaj, a fák, az élőlények és a víz így együtt mozognak
+// görgetéskor, nincs egymáshoz képesti 1 pixeles „remegés” (a valódi kamera közben tört értékkel, simán gyorsul és lassul)
+function draw(){const cf=cam;cam=Math.round(cam);try{drawScene()}finally{cam=cf}}
+function drawScene(){if(++fno%240==0)RT.forEach(r=>{if(r.cv&&fno-r.u>600){r.cv=null;r.key=''}});const L=S.lvl,g=S.pl?cl((L-1+S.xp/need(L))/TL,0,1):0,p=curP(),dayf=cl(.5+Math.sin(p*6.2832)*.9,0,1);
  season();if(dz&&dz.k=='drought')GR=['#d9b84a','#a8842c','#6e5a1e','#e6c35a','#8c6c24'];else if(dz&&dz.k=='frost')GR=PAL[3][1];
  const warm=cl(1-Math.abs(dayf-.4)*3,0,1),skk=(dayf*40|0)+':'+(warm*10|0)+':'+(snow*5|0);if(skk!==skyKey){skyKey=skk;renderSky(dayf,warm);renderHills(dayf);renderFar(dayf,warm)}
  ctx.drawImage(skyC,0,0);
@@ -1035,9 +1072,11 @@ function draw(){if(++fno%240==0)RT.forEach(r=>{if(r.cv&&fno-r.u>600){r.cv=null;r
  if(rb>0&&dayf>.3){ctx.globalAlpha=Math.min(.55,rb/6);const cx0=W*.62,R0=Math.min(W*.42,GY*.7);['#ff5a5a','#ffa85a','#ffe45a','#6ee06e','#5ab4ff','#7a5aff','#c05aff'].forEach((c,k)=>{const r=R0-k*3;for(let a=0;a<=r*2;a++){const t=Math.PI*a/(r*2);rc(cx0+Math.cos(t)*r,GY-Math.sin(t)*r*.9,3,2,c)}});ctx.globalAlpha=1}
  tile(soilC,cam,GY);
  if(S.wat>0){ctx.fillStyle='rgba(30,70,140,'+S.wat/3*.2+')';ctx.fillRect(0,GY,W,H-GY)}
- const pw=L>=9?(Math.min(46,24+(L-9)*5)*U|0):0,pd=Math.max(5,(7*U)|0),pxo=PXo(),psx=pxo-cam+CX,sh=cam-CX,w0=(cam-CX)|0;drawWet(w0,dayf,psx,pw);
+ const pw=L>=9?(Math.min(60,24+(L-9)*5)*U|0):0,pd=Math.max(8,(12*U)|0),pxo=PXo(),psx=pxo-cam+CX,sh=cam-CX,w0=(cam-CX)|0;drawWet(w0,dayf,psx,pw);
  if(S.pl){drawRoots(T0,g);for(const t of S.trees)drawRoots(t,t.g)}
- if(pw&&psx<W&&psx+pw>0){const ice=TEMP<-1,c1=ice?'#e6f6ff':'#5fb4f0',c2=ice?'#cfeeff':'#3a8fd6',c3=ice?'#b0d8f0':'#2a6aa0';rc(psx,GY,pw,pd,c2);rc(psx,GY,pw,2,c1);rc(psx,GY+pd-1,pw,1,c3);if(!ice)for(let i=0;i<pw;i+=5)rc(psx+(i+(time*6|0))%pw,GY+(i%10?1:0),3,1,'#cfeeff');rc(psx-1,GY,1,pd,'#6b5a3a');rc(psx+pw,GY,1,pd,'#6b5a3a');for(let i=0;i<3;i++){const rx=psx+2+i*pw/3.5;rc(rx,GY-6,1,6,'#3f8f3a');rc(rx,GY-8,1,3,'#7a4a1a')}}
+ if(pw&&psx<W&&psx+pw>0){const ice=TEMP<-1,sp=pondSpr(pw,pd,ice),b=(sp.width-pw)>>1;ctx.drawImage(sp,psx-b|0,GY);
+  if(!ice)for(let i=0;i<pw;i+=5){const x=(i+(time*6|0))%pw;if(pondDepth(x,pw,pd)>2)rc(psx+x,GY+(i%10?1:0),3,1,'#cfeeff')}
+  const rh=Math.max(6,(7*U)|0);for(let i=0;i<4;i++){const rx=i<2?psx-2-i*3:psx+pw+1+(i-2)*3,h=rh-(i%2)*2;rc(rx,GY-h,1,h,'#3f8f3a');rc(rx,GY-h-2,1,3,'#7a4a1a');if(i%2==0)px(rx+1,GY-h+2,'#4caf3d')}}
  drawUnder();for(const e of ents){if((e.k=='ant'||e.k=='worm'||e.k=='bug'||e.k=='grub'||e.k=='mole')&&Math.abs(e.x-cam)<W/2+40){e.x-=sh;drawEnt(e);e.x+=sh}}
  const gs=[];if(S.pl){gs.push({x:0,R:(90+L*26)*U*.7});for(const t of S.trees)gs.push({x:t.wx,R:(40+Math.min(1,t.g)*50)*U*.7});for(const d of S.dec)gs.push({x:d.wx,R:50*U*.7})}
  const gv=gs.filter(q=>Math.abs(q.x-cam)<W/2+q.R+10),G=wx=>{let m=0;for(const q of gv){const v=1.3-Math.abs(wx-q.x)/q.R;if(v>m)m=v}return m>1?1:m},dens=cl(.25+L*.07,0,1);
@@ -1092,10 +1131,11 @@ function logErr(m){{const l=document.getElementById('ld');if(l)l.classList.add('
 addEventListener('error',e=>logErr((e.message||'hiba')+' @'+(e.lineno||'?')));
 addEventListener('unhandledrejection',e=>logErr('promise: '+(e.reason&&e.reason.message||e.reason)));
 if(DBG)$('dbg').classList.remove('hide');
-let ema=16,lq=0,ldr=0;
+let ema=16,lq=0,ldr=0,slow=0;
 function frame(n){if(eco&&n-ldr<31){requestAnimationFrame(frame);return}ldr=n;
  try{const dt=Math.min(.05,(n-lt)/1000);ema+=(Math.min(n-lt,50)-ema)*.05;lt=n;if(!paused){time+=dt;S.t+=dt;update(dt)}draw();
-  if(!eco&&ema>25&&qual<1.9&&n-lq>5000&&n>6000){qual*=1.15;lq=n;size()}}catch(e){logErr(e.message)}
+  // tartósan lassú futásnál előbb a derengést ritkítjuk, és csak utána csökkentjük (mérsékelten) a felbontást – így nincs nagy akadás
+  if(!eco&&n>6000&&n-lq>4000){if(ema>27){slow++;if(slow>=2){slow=0;lq=n;if(BLN<8){BLN=8;document.documentElement.classList.add('fs-lite')}else if(qual<1.6){qual=Math.min(1.6,qual*1.12);size()}}}else slow=0}}catch(e){logErr(e.message)}
  fc++;if(n-fs>500){fps=Math.round(fc*1000/(n-fs));fc=0;fs=n;
   if(!$('dbg').classList.contains('hide'))$('dbg').textContent='FPS '+fps+'  '+W+'x'+H+'  U'+U.toFixed(2)+' q'+qual.toFixed(2)+'\nszint '+S.lvl+' xp '+S.xp.toFixed(1)+' víz '+S.wat.toFixed(2)+' '+Math.round(TEMP)+'°\nrészecske '+parts.length+' élőlény '+ents.length+' fa '+S.trees.length+'\n'+ERR.join('\n')}
  requestAnimationFrame(frame)}
@@ -1171,7 +1211,7 @@ $('zl').onclick=e=>{const sb=e.target.closest('button.sb');if(sb){const k=sb.dat
 $('inv').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const t=b.dataset.t,i=t=='s'?+b.dataset.i:b.dataset.i;sel=(sel&&sel.t==t&&sel.i==i)?null:{t,i};if(sel)toast('Koppints a talajra az ültetéshez');renderInv()};
 $('mt').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b){tab=b.dataset.tab;renderMk()}};$('hb').onclick=()=>{camT=0};$('td').onclick=()=>{S.tod=(S.tod+1)%5;lab();save()};
 $('gx').onclick=()=>{if(eco){eco=false}else if(hd){hd=false;eco=true}else hd=true;localStorage.setItem('fs_eco',eco?'1':'0');localStorage.setItem('fs_hd',hd?'1':'0');qual=1;lab();size()};
-$('hb').innerHTML=pxIco('home');$('mb').innerHTML=pxIco('cart');$('db').innerHTML=pxIco('bolt');$('star').querySelector('.gsi').innerHTML=pxIco('gstar');
+$('hb').innerHTML=pxIco('center');$('mb').innerHTML=pxIco('cart');$('db').innerHTML=pxIco('bolt');$('star').querySelector('.gsi').innerHTML=pxIco('gstar');
 $('cn').onclick=()=>toast(wxInfo());$('wx').onclick=e=>{const b=e.target.closest('.wc');if(b){const w=WXK[b.dataset.w];toast(w[1]+': '+w[2])}};$('insb').onclick=showIns;$('star').onclick=()=>{try{window.open('https://github.com/strattila90-hue/feed-seed','_blank','noopener')}catch(_){}};$('ver').textContent='verzió '+VER;
 $('upd').onclick=async()=>{save();$('upd').textContent='Frissítés…';try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.replace(location.pathname+'?v='+Date.now())};$('ix').onclick=()=>{$('ins').classList.add('hide');paused=!$('menu').classList.contains('hide')};$('il').onclick=e=>{const b=e.target.closest('.itab button');if(b){insTab=b.dataset.t;insRender()}};$('jx').onclick=()=>$('jr').classList.add('hide');
 let tc=0;document.querySelector('#menu h1').onclick=()=>{if(++tc>=5){tc=0;$('dbg').classList.toggle('hide')}};
