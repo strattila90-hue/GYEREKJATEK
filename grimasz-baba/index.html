@@ -1322,7 +1322,7 @@ summary { font-size: 1.25rem; min-height: 52px; display: flex; align-items: cent
     if (recSet.has(text)) { playRec(text); return true; } // a szülő saját hangja minden korosztálynál
     if (sndMode !== "words" || !age.words || !huVoice) return false;
     try {
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(text); u.gyjMust = true; // a szülő kifejezetten a szavas módot választotta
       u.voice = huVoice; u.lang = huVoice.lang; u.pitch = 1.7; u.rate = 0.78; u.volume = Math.min(1, vol * 1.2);
       speechSynthesis.cancel(); speechSynthesis.speak(u); return true;
     } catch { return false; }

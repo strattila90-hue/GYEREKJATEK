@@ -5,6 +5,16 @@
 //    egy koppintással hazavisz. Ha a szülő a kezdőlapon bekapcsolja a gyerekzárat, akkor szülői kapu jön (3 mp nyomva tartás).
 // 3) Android app: a Vissza gomb ugyanígy viselkedik (gyerekzár nélkül hazavisz, a kezdőlapon kilép).
 // - window.GYJ_gate(): a kapu kézi megnyitása; window.GYJ_home(): hazamenés a beállítás szerint; window.GYJ_locked(): be van-e kapcsolva a zár.
+// 4) Narrátor: alapból csak a feltétlenül szükséges beszéd szól (számolás, feladat, amit a gyerek kifejezetten meghallgat);
+//    a játékok ezt az utterance.gyjMust = true jelöléssel kérik. A szülő a kezdőlapon bekapcsolhatja a teljes narrációt.
+(function () {
+  try {
+    window.GYJ_voiceAll = function () { try { return localStorage.getItem("gyj_narr") === "all"; } catch (_) { return false; } };
+    window.GYJ_setVoiceAll = function (on) { try { localStorage.setItem("gyj_narr", on ? "all" : "need"); } catch (_) {} };
+    var ss = window.speechSynthesis;
+    if (ss && !ss.__gyj) { var orig = ss.speak.bind(ss); ss.__gyj = 1; ss.speak = function (u) { if ((u && u.gyjMust) || window.GYJ_voiceAll()) return orig(u); }; }
+  } catch (_) {}
+})();
 (function () {
   var base = new URL(".", document.currentScript.src).href;
   var isHub = new URL(".", location.href).href === base;

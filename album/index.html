@@ -98,7 +98,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
   let ac = null;
   function note(f) { try { if (window.GYJ_mute && window.GYJ_mute()) return; ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume();
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.08, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.65); } catch (_) {} }
-  function say(t) { try { const s = window.speechSynthesis; if (!s) return; s.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "hu-HU"; u.rate = 0.95; s.speak(u); } catch (_) {} }
+  function say(t) { try { const s = window.speechSynthesis; if (!s) return; s.cancel(); const u = new SpeechSynthesisUtterance(t); u.gyjMust = true; u.lang = "hu-HU"; u.rate = 0.95; s.speak(u); } catch (_) {} }
   const PENTA = [523, 587, 659, 784, 880, 1047];
 
   function tabs() {

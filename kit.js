@@ -110,9 +110,9 @@
   var huVoice = null;
   function pickVoice() { try { var vs = speechSynthesis.getVoices(); huVoice = vs.filter(function (v) { return /^hu(-|_|$)/i.test(v.lang); })[0] || null; } catch (_) { huVoice = null; } }
   try { pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (_) {}
-  KIT.say = function (text) {
+  KIT.say = function (text, must) {
     if (!sndOn) return; if (!huVoice) pickVoice(); if (!huVoice) return;
-    try { var u = new SpeechSynthesisUtterance(text); u.voice = huVoice; u.lang = huVoice.lang; u.pitch = 1.15; u.rate = 0.82; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (_) {}
+    try { var u = new SpeechSynthesisUtterance(text); u.gyjMust = !!must; u.voice = huVoice; u.lang = huVoice.lang; u.pitch = 1.15; u.rate = 0.82; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (_) {}
   };
   KIT.NUM = ["nulla", "egy", "kettő", "három", "négy", "öt", "hat", "hét", "nyolc", "kilenc", "tíz"];
 

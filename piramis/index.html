@@ -423,7 +423,7 @@ async function place(r, k, from, g) {
   $("tower").appendChild(r);
   if (!pole) { const sl = document.querySelector('.slot[data-i="' + k + '"]'); if (sl) sl.classList.add("full"); }
   const gh = document.querySelector('.ghost[data-i="' + k + '"]'); if (gh) gh.remove();
-  KIT.squish(r.querySelector(".rin")); KIT.sfx.count(n); KIT.say(KIT.NUM[n + 1]);
+  KIT.squish(r.querySelector(".rin")); KIT.sfx.count(n); KIT.say(KIT.NUM[n + 1], true);
   numPop(F, r, n + 1);
   markNext();
   if (cur.placed === cur.n) { pole ? ringsDone(g) : shelfDone(g); return; }

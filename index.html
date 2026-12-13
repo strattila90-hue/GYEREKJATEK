@@ -101,6 +101,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .t-macik .age { background: #ddd6ef; }
 .t-rendrakas .age, .t-kirako .age { background: #f6dfc4; }
 .t-piramis .age { background: #d9e8cf; }
+.t-katica .age { background: #f7d2c8; }
 .t-kutyu .age { background: #f3e2bb; }
 .art-cica { background: repeating-linear-gradient(90deg, #f8df93 0 22px, #f4d47c 22px 44px); align-items: flex-end; padding-top: 4%; box-sizing: border-box; }
 .art-cica svg { height: 86%; width: auto; }
@@ -372,6 +373,16 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
         <span class="age">3–8 év<small>&nbsp;</small></span>
       </div>
     </a>
+    <a class="tile t-katica" href="katica/">
+      <div class="art cs" data-cs="katica" aria-hidden="true"></div><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Baktat a kis katica</h2>
+          <p>Vezesd a katicát a kertből erdőn, mezőn, falun és mocsáron át. Kerüld ki, ami útba esik, aztán repülj!</p>
+        </div>
+        <span class="age">3 év<small>felett</small></span>
+      </div>
+    </a>
     <a class="tile t-feed" href="feed-seed/">
       <div class="art cs" data-cs="feed-seed" aria-hidden="true"></div>
       <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
@@ -544,6 +555,12 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
         <button type="button" data-v="kicsi">Kicsi<small>2–4 év: nagy elemek, kevés választás</small></button>
         <button type="button" data-v="nagy">Nagy<small>5–7 év: számolás, minták, több elem</small></button>
       </div>
+      <h3>Narrátor hang</h3>
+      <p>Alapból a játékok csak ott beszélnek, ahol feltétlenül szükséges (számolás, a feladat, és amit a gyerek koppintással meghallgat). Itt bekapcsolhatod a teljes narrációt.</p>
+      <div class="agePick" id="narrPick">
+        <button type="button" data-v="need">Csak ha szükséges<small>dicséret, tippek, bevezetők nélkül</small></button>
+        <button type="button" data-v="all">Mindig beszél<small>bevezetők, tippek, dicséret is</small></button>
+      </div>
       <h3>Küldd el másnak</h3>
       <p>Olvasd be a QR-kódot bármelyik telefonnal. Utána a böngésző menüjében válaszd a <b>Hozzáadás a kezdőképernyőhöz</b> pontot. Így ikonról, teljes képernyőn indul, és internet nélkül is működik.</p>
       <div class="url" id="url"></div>
@@ -628,6 +645,9 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   $("openParents").addEventListener("click", () => { if (window.GYJ_parent) window.GYJ_parent(openP, "Szülőknek", "Tartsd nyomva a sárga gombot 3 másodpercig."); else openP(); });
   // Korosztály (közös minden új játékban)
   const ageMark = () => { const a = (window.GYJ_age && window.GYJ_age()) || "kicsi"; $("agePick").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === a))); };
+  const narrMark = () => { const v = window.GYJ_voiceAll && window.GYJ_voiceAll() ? "all" : "need"; $("narrPick").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v))); };
+  $("narrPick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !window.GYJ_setVoiceAll) return; window.GYJ_setVoiceAll(b.dataset.v === "all"); narrMark(); });
+  narrMark();
   $("agePick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !window.GYJ_setAge) return; window.GYJ_setAge(b.dataset.v); ageMark(); });
   addEventListener("load", ageMark);
 
@@ -699,7 +719,7 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
     gondol: ["macik", "rendrakas", "kirako", "cica", "hernyo", "tukorto", "arnyek", "minta", "parkereso", "ugri-beka"],
     szam: ["piramis", "szamolo", "szin-forma", "minta", "arnyek", "kirako"],
     zene: ["dalos-kert", "minta", "ugri-beka", "kigyo", "grimasz-baba"],
-    jatszo: ["brekike", "konyha", "feed-seed", "kutyutabla", "kigyo", "grimasz-baba"],
+    jatszo: ["brekike", "konyha", "katica", "feed-seed", "kutyutabla", "kigyo", "grimasz-baba"],
     pici: ["grimasz-baba", "kutyutabla", "dalos-kert", "piramis", "szin-forma", "jo-ejt", "macik"],
     esti: ["jo-ejt", "macik", "tukorto", "feed-seed", "dalos-kert"],
   };

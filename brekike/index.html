@@ -670,9 +670,9 @@ function lullaby(on){
 let huVoice = null;
 function pickVoice(){ try{ const vs = speechSynthesis.getVoices(); huVoice = vs.find((v) => /^hu(-|_|$)/i.test(v.lang)) || null; }catch(e){ huVoice = null; } }
 try{ pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); }catch(e){}
-function speak(text){
+function speak(text, must){
   if(!S.set.voice) return; if(!huVoice) pickVoice(); if(!huVoice) return;
-  try{ const u = new SpeechSynthesisUtterance(text); u.voice = huVoice; u.lang = huVoice.lang; u.pitch = 1.35; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
+  try{ const u = new SpeechSynthesisUtterance(text); u.gyjMust = !!must; u.voice = huVoice; u.lang = huVoice.lang; u.pitch = 1.35; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
 }
 function hush(){ try{ speechSynthesis.cancel(); }catch(e){} }
 
@@ -1761,7 +1761,7 @@ function tapToy(x, y){
   if(ball.x !== null && Math.hypot(x - ball.x, y - ball.y) < ball.r * 1.7){
     ball.vx = (ball.x < W / 2 ? 1 : -1) * rnd(520, 820) * UI; ball.vy = -rnd(620, 820) * UI; sfx.pop(); A.giggle = 0.5; look(ball.x, ball.y);
     if(Math.random() < 0.3) talk(pick(["Hopp, pattog a labda!", "Gurul a labda!", "Rúgd még egyszer!"])); return true; }
-  for(const b of blockBoxes) if(Math.abs(x - b.x) < b.s * 0.65 && Math.abs(y - b.y) < b.s * 0.65){ blocks[b.ch] = 1; sfx.pop(); speak(b.ch); look(b.x, b.y); return true; }
+  for(const b of blockBoxes) if(Math.abs(x - b.x) < b.s * 0.65 && Math.abs(y - b.y) < b.s * 0.65){ blocks[b.ch] = 1; sfx.pop(); speak(b.ch, true); look(b.x, b.y); return true; }
   return false;
 }
 function patPet(){
@@ -1835,7 +1835,7 @@ function prepSpecks(){
 function removeSpeck(i){
   const p = specks.splice(i, 1)[0]; speckN++; sfx.pop(); hint = null;
   const x = bowl.x + p.u * bowl.R, y = bowl.y + p.v * bowl.R;
-  addP({ type: "num", text: String(speckN), x, y: y - 10, vy: -50, size: 34, life: 1, max: 1 }); speak(NUM[speckN] || String(speckN));
+  addP({ type: "num", text: String(speckN), x, y: y - 10, vy: -50, size: 34, life: 1, max: 1 }); speak(NUM[speckN] || String(speckN), true);
   S.stats.clean = specks.length ? Math.min(99, S.stats.clean + (100 - S.stats.clean) / (specks.length + 1)) : 100;
   if(!specks.length){ sparkles(16, bowl.x, bowl.y, bowl.R * 0.5); sfx.ding(); doneTask("clean"); setTimeout(() => talk("Tiszta a víz! Az ebihalnak tiszta víz kell."), 700); }
   renderMeters(); save();
@@ -1882,7 +1882,7 @@ function wcUpdate(dt){
   if(wcS.act === "kez"){ const p = wcPos();
     if(wcS.t > 0.7 && !wcS.water){ wcS.water = 1; sfx.water(); }
     const n = Math.floor((wcS.t - 0.9) / 0.65) + 1;
-    if(wcS.t > 0.9 && n > wcS.cnt && n <= 5){ wcS.cnt = n; speak(NUM[n]); addP({ type: "num", text: String(n), x: p.sx, y: p.sinkY - base * 1.0, vy: -40, size: 34, life: 0.9, max: 0.9 }); }
+    if(wcS.t > 0.9 && n > wcS.cnt && n <= 5){ wcS.cnt = n; speak(NUM[n], true); addP({ type: "num", text: String(n), x: p.sx, y: p.sinkY - base * 1.0, vy: -40, size: 34, life: 0.9, max: 0.9 }); }
     if(Math.random() < dt * 14) addP({ type: "bubble", x: p.sx + rnd(-base * 0.3, base * 0.3), y: p.sinkY - rnd(0, base * 0.12), vx: rnd(-15, 15), vy: rnd(-50, -20), size: rnd(4, 9), life: 1, max: 1 }); }
   if(wcS.busy <= 0) wcFinish(wcS.act);
 }
@@ -2182,7 +2182,7 @@ function gFlies(){
       else if(b.st === "away"){ b.y -= 260 * dt; b.x += Math.cos(b.ph) * 80 * dt; }
     }
     if(tongue){ const t = tongue, m = mp(); t.k += dt * 5.5 * t.dir; if(t.k >= 1){ t.k = 1; t.dir = -1; } t.b.x = lerp(m.x, t.bx, Math.min(1, t.k)); t.b.y = lerp(m.y, t.by, Math.min(1, t.k));
-      if(t.dir < 0 && t.k <= 0){ t.b.st = "eaten"; tongue = null; got++; sfx.gulp(); ui(); speak(NUM[got]);
+      if(t.dir < 0 && t.k <= 0){ t.b.st = "eaten"; tongue = null; got++; sfx.gulp(); ui(); speak(NUM[got], true);
         if(got >= N){ bugs.forEach((b) => { if(b.st === "fly") b.st = "away"; }); setTimeout(() => talk(`Ügyes! Pont ${NUM[N]} ${water ? "vízibolha" : "légy"}!`), 650); wait = 2.6; sfx.ding(); } } }
     const p = P(), m = mp();
     if(tongue && !water){ const t = tongue; c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(t.b.x, t.b.y); ol(c, p.s * 0.13); c.stroke(); ol(c, p.s * 0.08, "#ff7f9a"); c.stroke(); }
@@ -2248,7 +2248,7 @@ function gMove(){
   gLoop((dt, now) => {
     const w = g.w, h = g.h, c = g.c; c.setTransform(g.d, 0, 0, g.d, 0, 0); gBg(c, w, h, water);
     const s = Math.min(w * 0.3, h * 0.22, 150); let y = h * 0.62, sq = 0, look = { x: 0, y: 0 };
-    if(on){ beat -= dt; if(beat <= 0 && n < N){ n++; beat = 1.5; k = 0; water ? sfx.splash() : sfx.boing(); speak(NUM[n]); if(n === N) setTimeout(() => gameWin(5, "A mozgás erőssé tesz!"), 1800); } k += dt / 0.9; }
+    if(on){ beat -= dt; if(beat <= 0 && n < N){ n++; beat = 1.5; k = 0; water ? sfx.splash() : sfx.boing(); speak(NUM[n], true); if(n === N) setTimeout(() => gameWin(5, "A mozgás erőssé tesz!"), 1800); } k += dt / 0.9; }
     const kk = clamp(k, 0, 1);
     if(!water){ y -= Math.sin(kk * PI) * h * 0.22; sq = kk < 0.12 ? -0.12 : kk > 0.9 ? 0.08 : 0.05; }
     c.beginPath(); c.ellipse(w / 2, h * 0.62 + s * 0.92, s * 1.1 * (1 - Math.sin(kk * PI) * 0.4), s * 0.18, 0, 0, TAU); c.fillStyle = "rgba(36,51,31,.18)"; c.fill();
@@ -2336,7 +2336,7 @@ function gLaundry(){
       basket(c, w / 2, fy, bw, washed.slice(hung + (hangFly ? 1 : 0)).map((i) => i.col), null);
       if(hangFly){ hangFly.k += dt / 0.5; const k = ease(hangFly.k), p = slot(hangFly.i, G2);
         c.save(); c.translate(lerp(w / 2, p.x, k), lerp(fy - bw * 0.7, p.y, k) - Math.sin(k * PI) * 50); drawCloth(c, hangFly.it.t, hangFly.it.col, lerp(s, hs, k), k > 0.8); c.restore();
-        if(hangFly.k >= 1){ hung++; hangFly = null; speak(NUM[hung]); hud(hung, washed.length);
+        if(hangFly.k >= 1){ hung++; hangFly = null; speak(NUM[hung], true); hud(hung, washed.length);
           sfx.click(); if(hung === washed.length){ busy = true; sfx.yay(); setTimeout(() => gameWin(7, "Kimostuk és kiteregettük a ruhákat! A nap és a szél megszárítja."), 1400); } } }
       else if(hung === 0) drawHint(c, { x: w / 2, y: fy - bw * 0.35 });
     }

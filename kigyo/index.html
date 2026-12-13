@@ -222,12 +222,12 @@ const sfx = {
 let huVoice = null;
 function pickVoice() { try { const vs = speechSynthesis.getVoices(); huVoice = vs.find((v) => /^hu(-|_|$)/i.test(v.lang)) || null; } catch (e) { huVoice = null; } }
 try { pickVoice(); speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) {}
-function speak(text) {
+function speak(text, must) {
   if (!sndOn) return; if (!huVoice) pickVoice(); if (!huVoice) return;
-  try { const u = new SpeechSynthesisUtterance(text); u.voice = huVoice; u.lang = huVoice.lang; u.pitch = 1.3; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  try { const u = new SpeechSynthesisUtterance(text); u.gyjMust = !!must; u.voice = huVoice; u.lang = huVoice.lang; u.pitch = 1.3; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
 }
 let sayT = 0;
-function say(text, ms, voice = true) { const el = $("say"); el.textContent = text; el.classList.add("on"); clearTimeout(sayT); sayT = setTimeout(() => el.classList.remove("on"), ms || Math.max(2200, text.length * 70)); if (voice) speak(text); }
+function say(text, ms, voice = true, must = false) { const el = $("say"); el.textContent = text; el.classList.add("on"); clearTimeout(sayT); sayT = setTimeout(() => el.classList.remove("on"), ms || Math.max(2200, text.length * 70)); if (voice) speak(text, must); }
 function renderSnd() { const b = $("snd"); b.querySelector(".on").style.display = sndOn ? "" : "none"; b.querySelector(".off").style.display = sndOn ? "none" : ""; }
 $("snd").addEventListener("click", () => { sndOn = !sndOn; store("kigyo-hang", sndOn ? "on" : "off"); if (!sndOn) { try { speechSynthesis.cancel(); } catch (e) {} } else sfx.tap(); renderSnd(); });
 renderSnd();
@@ -306,12 +306,12 @@ function startLevel(first) {
   if (mode === 1) {
     goal = 6 + Math.min(6, level * 2);
     spawnFruit(); spawnFruit();
-    say(first ? "Szia, én Tekergő vagyok! Húzd az ujjad, és utánad kúszom. Etess meg gyümölccsel!" : g.name + "! Egyél " + NUM[goal] + " gyümölcsöt!", 4500);
+    say(first ? "Szia, én Tekergő vagyok! Húzd az ujjad, és utánad kúszom. Etess meg gyümölccsel!" : g.name + "! Egyél " + NUM[goal] + " gyümölcsöt!", 4500, true, true);
   } else {
     const nr = Math.min(6, 1 + level);
     for (let i = 0; i < nr; i++) { let x, y, tries = 0; do { x = rnd(90 * U, W - 90 * U); y = rnd(150 * U, H - 90 * U); } while ((Math.hypot(x - snake.x, y - snake.y) < 200 * U || rocks.some((r) => Math.hypot(r.x - x, r.y - y) < 120 * U)) && ++tries < 50); rocks.push({ x, y, r: rnd(24, 36) * U, a: rnd(0, TAU) }); }
     newTask(); goal = 3;
-    say((first ? "Húzd az ujjad arra, amerre menjen! " : g.name + "! ") + taskText(), 5000);
+    say((first ? "Húzd az ujjad arra, amerre menjen! " : g.name + "! ") + taskText(), 5000, true, true);
   }
   hud();
 }
@@ -378,9 +378,9 @@ function eat(f) {
     spawnFruit(); if (fruits.length < 2) spawnFruit();
   } else {
     if (f.f.cn === task.f.cn) { task.got++; sfx.yum(task.got); hud(); speak(f.f.cn + "! " + NUM[task.got] + ".");
-      if (task.got >= task.n) { eaten++; if (eaten >= goal) return win(); sfx.star(); setTimeout(() => { newTask(); hud(); say("Ügyes! " + taskText(), 3500); }, 600); }
+      if (task.got >= task.n) { eaten++; if (eaten >= goal) return win(); sfx.star(); setTimeout(() => { newTask(); hud(); say("Ügyes! " + taskText(), 3500, true, true); }, 600); }
       else spawnFruit(task.f);
-    } else { sfx.wrong(); say("Ez " + f.f.cn + "! Most " + task.f.cn + " kell.", 2400); spawnFruit(pick(FRUITS.filter((x) => x.cn !== task.f.cn))); }
+    } else { sfx.wrong(); say("Ez " + f.f.cn + "! Most " + task.f.cn + " kell.", 2400, true, true); spawnFruit(pick(FRUITS.filter((x) => x.cn !== task.f.cn))); }
   }
 }
 function win() {
