@@ -25,6 +25,8 @@ html.land #stage{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0
 #path i{width:40px;height:40px;border-radius:50%;background:rgba(255,253,247,.7);border:3px solid rgba(74,59,47,.35);display:grid;place-items:center;transition:transform .3s,background .3s}
 #path i svg{width:70%;height:70%}#path i.d{background:#c9e6bb;border-color:var(--ink)}#path i.c{background:#fffdf7;border-color:var(--ink);transform:scale(1.2)}
 @media (max-width:430px){#path{gap:3px}#path i{width:32px;height:32px}}
+/* nagyon keskeny telefonon a lépéssor nem fér el a két felső gomb között */
+@media (max-width:380px){#path{display:none}}
 #tub{position:absolute;left:50%;bottom:var(--tb,4%);width:var(--tw);height:calc(var(--tw) * .5);transform:translateX(-50%)}
 #tub .back,#tub .front{position:absolute;inset:0;pointer-events:none}
 #tub .front{z-index:6}
@@ -259,7 +261,7 @@ function makeDuck(i, n) {
 function placeDucks() {
   const ds = [...document.querySelectorAll(".duck")]; if (!ds.length) return;
   const out = ds.filter((d) => d.dataset.in === "0"), inn = ds.filter((d) => d.dataset.in === "1");
-  out.forEach((d, k) => { d.style.left = (8 + k * 13) + "%"; d.style.top = "-22%"; d.style.bottom = "auto"; d.classList.remove("float"); });
+  const step = Math.min(13, 52 / Math.max(1, out.length)); out.forEach((d, k) => { d.style.left = (30 + k * step) + "%"; d.style.top = "-22%"; d.style.bottom = "auto"; d.classList.remove("float"); });
   inn.forEach((d, k) => { d.style.left = (k % 2 ? 72 : 12) + (Math.floor(k / 2) % 3) * 5 + "%"; d.style.top = "auto"; d.style.bottom = (78 - Math.floor(k / 2) * 3) + "%"; d.classList.add("float"); d.style.animationDelay = (k * 0.4) + "s"; });
 }
 function duckIn(d) {
