@@ -198,6 +198,12 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 .albumc .anew { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #d98a6c; color: #fff; font-size: .85rem; vertical-align: 3px; }
 /* szülői összefoglaló */
 .sum { background: var(--paper, #fffdf7); border: 3px solid #e4d8c4; border-radius: 20px; padding: 16px; margin: 0 0 18px; }
+.sum .skT { margin: 16px 0 6px; font: 900 1.1rem var(--font-display); color: var(--ink); }
+.sum .skills { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.sum .skills li { position: relative; text-align: left; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: #fbf6ec; overflow: hidden; }
+.sum .skills li > i { position: absolute; left: 0; bottom: 0; height: 5px; width: var(--w); background: #9fd38a; border-radius: 0 4px 4px 0; }
+.sum .skills .si svg { width: 34px; height: 34px; display: block; } .sum .skills .sn { flex: 1; font-weight: 800; line-height: 1.15; } .sum .skills .sn small { display: block; font-weight: 600; font-size: .78rem; color: var(--muted); }
+.sum .skills .sv { font-weight: 900; font-variant-numeric: tabular-nums; } .sum .skills li.z { opacity: .55; }
 .sum .kpi { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0 0 12px; }
 .sum .kpi div { min-width: 90px; } .sum .kpi b { display: block; font: 900 1.6rem var(--font-display); color: var(--ink); line-height: 1.1; } .sum .kpi span { font-size: .85rem; color: var(--muted); }
 .sum .chart { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 2px; align-items: end; height: 120px; padding: 18px 0 0; border-bottom: 2px solid #e4d8c4; margin-bottom: 4px; }
@@ -654,6 +660,21 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 
   // ---- Szülői összefoglaló: csak a készüléken tárolt adatokból (játékidő, körök, matricák, nehézségi szint) ----
   const ADAPT = { arnyek: [3, 5], minta: [4, 4], szamolo: [3, 4], parkereso: [4, 6] };
+  // készségek: melyik játék mit fejleszt (az összefoglaló „Mit gyakorolt a héten?” része)
+  const SKI = (d) => '<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#4a3b2f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">' + d + "</svg>";
+  const SKILLS = [
+    { n: "Számolás", d: "mennyiség, számok", g: ["szamolo", "kigyo", "ugri-beka", "brekike"], ic: SKI('<rect x="5" y="5" width="30" height="30" rx="8" fill="#ffd166"/><circle cx="14" cy="14" r="3" fill="#4a3b2f" stroke="none"/><circle cx="26" cy="14" r="3" fill="#4a3b2f" stroke="none"/><circle cx="20" cy="20" r="3" fill="#4a3b2f" stroke="none"/><circle cx="14" cy="26" r="3" fill="#4a3b2f" stroke="none"/><circle cx="26" cy="26" r="3" fill="#4a3b2f" stroke="none"/>') },
+    { n: "Színek és formák", d: "felismerés, párosítás", g: ["szin-forma", "macik", "cica", "minta"], ic: SKI('<circle cx="14" cy="15" r="9" fill="#ff8a7a"/><rect x="20" y="19" width="15" height="15" rx="3" fill="#7fc8ff"/><path d="M8 34l6-10 6 10z" fill="#8fd16f"/>') },
+    { n: "Logika", d: "minták, szabályok, sorrend", g: ["minta", "hernyo", "cica", "tukorto", "arnyek"], ic: SKI('<circle cx="10" cy="20" r="5" fill="#ff9ab8"/><circle cx="20" cy="20" r="5" fill="#7fc8ff"/><circle cx="30" cy="20" r="5" fill="#ff9ab8"/><path d="M8 32h24" stroke-dasharray="3 4"/><path d="M30 8l2 3 3 .5-2.2 2 .6 3.2-3-1.6-3 1.6.6-3.2-2.2-2 3-.5z" fill="#ffd166" stroke-width="1.8"/>') },
+    { n: "Emlékezet", d: "figyelem, párkeresés", g: ["parkereso"], ic: SKI('<rect x="5" y="8" width="13" height="18" rx="3" fill="#b9a3f5"/><rect x="22" y="14" width="13" height="18" rx="3" fill="#fffdf7"/><circle cx="28.5" cy="23" r="3.5" fill="#ffd166"/>') },
+    { n: "Finommotorika", d: "pontos húzás, illesztés", g: ["kirako", "piramis", "kutyutabla", "konyha", "katica", "evszak"], ic: SKI('<path d="M14 34V17a3 3 0 0 1 6 0v8-12a3 3 0 0 1 6 0v12-9a3 3 0 0 1 6 0v12c0 7-4 11-10 11h-2c-4 0-6-2-8-5l-5-7a3 3 0 0 1 5-3z" fill="#f3d3a8"/>') },
+    { n: "Térlátás", d: "tükrözés, árnyék, útvonal", g: ["tukorto", "arnyek", "kirako", "katica", "hernyo"], ic: SKI('<path d="M20 5v30" stroke-dasharray="3 3"/><path d="M17 11L7 27h10z" fill="#7fc8ff"/><path d="M23 11l10 16H23z" fill="#cfe9fb"/>') },
+    { n: "Rend és csoportosítás", d: "mi hová tartozik", g: ["rendrakas", "brekike", "konyha"], ic: SKI('<path d="M6 16h28v16a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#e3b27a"/><path d="M4 11h32v5H4z" fill="#c98a55"/><path d="M15 22h10"/>') },
+    { n: "Zene és ritmus", d: "hangok, dallam, utánzás", g: ["dalos-kert", "zenekar", "grimasz-baba"], ic: SKI('<path d="M15 30V9l18-4v21" /><circle cx="11" cy="30" r="5" fill="#ff9ab8"/><circle cx="29" cy="26" r="5" fill="#ff9ab8"/>') },
+    { n: "Gondoskodás, érzelmek", d: "etetés, ápolás, arcok", g: ["brekike", "korhaz", "furdes", "grimasz-baba", "jo-ejt"], ic: SKI('<path d="M20 34S6 25 6 15a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 10-14 19-14 19z" fill="#ff8a7a"/>') },
+    { n: "Természet, évszakok", d: "növények, állatok, időjárás", g: ["feed-seed", "evszak", "katica", "brekike"], ic: SKI('<path d="M20 36V20"/><path d="M20 22c-8 0-12-5-12-12 8 0 12 5 12 12zM20 18c0-7 4-12 12-12 0 7-4 12-12 12z" fill="#8fd16f"/>') },
+    { n: "Esti nyugalom", d: "lecsendesedés, napirend", g: ["jo-ejt", "macik", "furdes"], ic: SKI('<path d="M26 30A12 12 0 0 1 17 8a12.5 12.5 0 1 0 15 15.5 12 12 0 0 1-6 6.5z" fill="#f8d65c"/>') }
+  ];
   const gname = (id) => { const t = document.querySelector('.tile[href="' + id + '/"] h2'); return t ? t.textContent.trim() : id; };
   const mins = (sec) => sec < 60 ? (sec ? "<1 perc" : "0 perc") : Math.round(sec / 60) + " perc";
   function summary() {
@@ -682,6 +703,12 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
           lv = '<span class="lvl" title="' + (cur + 1) + ". szint a " + (mx + 1) + '-ből">' + Array.from({ length: mx + 1 }, (_, i) => '<i class="' + (i <= cur ? "on" : "") + '"></i>').join("") + "</span>"; }
         return "<tr><td>" + gname(g) + '</td><td class="n">' + mins(v[0]) + '</td><td class="n">' + (v[1] || "") + '</td><td class="n">' + lv + "</td></tr>"; }).join("") + "</tbody></table>";
     } else h += '<p class="note">Még nincs adat a héten: a játékidő és a körök a játék közben gyűlnek.</p>';
+    // mit gyakorolt a héten: a játékidő készségek szerint (egy játék több készséget is fejleszt)
+    const sk = SKILLS.map((x) => ({ ...x, t: x.g.reduce((a, g) => a + ((per[g] || [0])[0] || 0), 0) }));
+    const skMax = Math.max(1, ...sk.map((x) => x.t)), used = sk.filter((x) => x.t >= 60).sort((a, b) => b.t - a.t);
+    h += '<h4 class="skT">Mit gyakorolt a héten?</h4><ul class="skills">' + sk.map((x) => '<li class="' + (x.t >= 60 ? "" : "z") + '"><span class="si">' + x.ic + '</span><span class="sn">' + x.n + '<small>' + x.d + '</small></span><span class="sv">' + (x.t >= 60 ? mins(x.t) : "–") + '</span><i style="--w:' + Math.round((x.t / skMax) * 100) + '%"></i></li>').join("") + "</ul>";
+    const tryS = sk.filter((x) => x.t < 60 && document.querySelector('.tile[href="' + x.g[0] + '/"]'));
+    if (used.length) h += '<p class="note">Ezen a héten a legtöbbet: <b>' + used[0].n + "</b>." + (tryS.length ? " Kipróbálhatnátok még: <b>" + tryS[0].n + "</b> (például: " + gname(tryS[0].g[0]) + ")." : "") + "</p>";
     h += '<div class="row"><p class="note" style="margin:0">A szint pöttyei a nehézséget mutatják (' + (age === "nagy" ? "nagy" : "kicsi") + ' korosztály); a játék magától igazítja. Minden adat csak ezen a készüléken van.</p><button class="btn" id="sumClear" type="button">Összefoglaló törlése</button></div>';
     $("sum").innerHTML = h;
     $("sumClear").addEventListener("click", () => { if (confirm("Törlöd a játékidőt és a körök számát? (A matricák megmaradnak.)")) { try { localStorage.removeItem("gyj_stat"); } catch (_) {} summary(); } });

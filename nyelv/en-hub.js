@@ -123,3 +123,16 @@ GYJ_EN({
   "Magyar hang": "Hungarian voice", "Angol hang": "English voice"
 });
 GYJ_EN({ "Állítsd össze az esti sort: altatós játékok és képernyő nélküli lépések (fogmosás, pizsama, mese). Az app lépésről lépésre végigvezeti a gyereket; a játékok a megadott idő után maguktól továbblépnek (a gyerek nem lát visszaszámlálást), a végén a képernyő elsötétül, halk altató szól. Este a kezdőlapon is indítható.": "Put together the evening sequence: calm games and screen-free steps (brushing teeth, pyjamas, story). The app guides the child step by step; games move on by themselves after the set time (the child sees no countdown), and at the end the screen dims and a soft lullaby plays. In the evening it can also be started from the home page." });
+GYJ_EN({
+  "Mit gyakorolt a héten?": "What did they practise this week?",
+  "Számolás": "Counting", "mennyiség, számok": "amounts, numbers", "Színek és formák": "Colours and shapes", "felismerés, párosítás": "recognising, matching",
+  "Logika": "Logic", "minták, szabályok, sorrend": "patterns, rules, order", "Emlékezet": "Memory", "figyelem, párkeresés": "attention, finding pairs",
+  "Finommotorika": "Fine motor skills", "pontos húzás, illesztés": "precise dragging, fitting", "Térlátás": "Spatial thinking", "tükrözés, árnyék, útvonal": "mirroring, shadows, paths",
+  "Rend és csoportosítás": "Tidying and sorting", "mi hová tartozik": "what goes where", "Zene és ritmus": "Music and rhythm", "hangok, dallam, utánzás": "sounds, tunes, copying",
+  "Gondoskodás, érzelmek": "Caring, feelings", "etetés, ápolás, arcok": "feeding, caring, faces", "Természet, évszakok": "Nature, seasons", "növények, állatok, időjárás": "plants, animals, weather",
+  "Esti nyugalom": "Evening calm", "lecsendesedés, napirend": "winding down, routine",
+  "Ezen a héten a legtöbbet:": "Most this week:", "Kipróbálhatnátok még:": "You could also try:", "(például:": "(for example:"
+});
+GYJ_EN.re([[/^Ezen a héten a legtöbbet: (.+?)\.(?: Kipróbálhatnátok még: (.+?) \(például: (.+)\)\.)?$/, function (_, a, b, c) { return "Most this week: " + GYJ_t(a) + "." + (b ? " You could also try: " + GYJ_t(b) + " (for example: " + GYJ_t(c) + ")." : ""); }]]);
+GYJ_EN({ ". Kipróbálhatnátok még:": ". You could also try:" });
+GYJ_EN.re([[/^\(például: (.+)\)\.$/, "(for example: $1)."]]);
