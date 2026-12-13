@@ -384,6 +384,7 @@ function eat(f) {
   }
 }
 function win() {
+  window.GYJ_win && window.GYJ_win();
   winT = 3.2; fruits = []; sfx.yay(); addParts(W / 2, H / 3, null, 40);
   say(mode === 1 ? "Ügyes vagy! Jóllaktam! Nézd, milyen színes lettem!" : "Hurrá! Minden feladat kész! Jöhet a következő kert!", 3200);
 }

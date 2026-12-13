@@ -46,6 +46,8 @@
     "html.gyj-tablet .gyj-tool{width:calc(var(--gyj-tool,72px) + 8px)!important;height:calc(var(--gyj-tool,72px) + 8px)!important}";
   var st = document.createElement("style"); st.id = "gyjNative"; st.textContent = nat; document.head.appendChild(st);
   // saját tárolású betű (fonts/fonts.css) minden oldalon: nem kér semmit külső szervertől, offline is megvan
+  // matricaalbum és szülői összefoglaló (játékidő, körök, matricák) – közös adatréteg minden oldalon
+  if (!window.GYJ_STICKERS && !document.querySelector('script[src*="matrica.js"]')) { var ms = document.createElement("script"); ms.src = base + "matrica.js"; document.head.appendChild(ms); }
   if (!document.querySelector('link[href*="fonts.css"]')) { var fl = document.createElement("link"); fl.rel = "stylesheet"; fl.href = base + "fonts/fonts.css"; document.head.appendChild(fl); }
 
 

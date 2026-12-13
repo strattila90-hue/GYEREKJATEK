@@ -593,6 +593,7 @@ function respawn(){
   burst(p.cx, p.cy, 16, [C.sun,'#ffffff',C.pinkL], 140, 5, 0);
 }
 function startWin(){
+  window.GYJ_win && window.GYJ_win();
   frog.state = 'win'; winT = 0; sfxWin(); setTimeout(sfxCroak, 500);
   MAXU = Math.max(MAXU, Math.min(level+1, TOTAL-1)); store('ugri-beka-max', String(MAXU));
 }

@@ -274,7 +274,7 @@ function echoDemo() { echo.busy = true; echo.pos = 0; echo.seq.forEach((n, k) =>
 function echoTap(i) {
   if (!echo || echo.busy) return;
   if (i === echo.seq[echo.pos]) { echo.pos++;
-    if (echo.pos >= echo.seq.length) { echo.busy = true; echo.streak++; if (echo.len < 7 && echo.streak % 2 === 0) echo.len++;
+    if (echo.pos >= echo.seq.length) { echo.busy = true; echo.streak++; window.GYJ_win && window.GYJ_win(); if (echo.len < 7 && echo.streak % 2 === 0) echo.len++;
       demoT.push(setTimeout(() => { sfx.yay(); say(pick(["Ügyes vagy!", "Szép volt!", "Pontosan így!", "Hurrá!"]) + (echo.streak % 2 === 0 ? " Most hosszabb jön!" : ""), 2200); }, 350));
       demoT.push(setTimeout(echoNew, 2600)); } }
   else { echo.busy = true; demoT.push(setTimeout(() => { sfx.oops(); say("Majdnem! Hallgasd meg újra!", 2000); }, 300)); demoT.push(setTimeout(echoDemo, 2200)); }

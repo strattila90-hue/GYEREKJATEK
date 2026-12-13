@@ -1,12 +1,12 @@
 // Gyerekjáték – offline gyorsítótár az egész platformhoz
-const CACHE = "gyerekjatek-v73";
+const CACHE = "gyerekjatek-v75";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png",
   "./ugri-beka/", "./ugri-beka/index.html", "./grimasz-baba/", "./grimasz-baba/index.html", "./szin-forma/", "./szin-forma/index.html",
   "./brekike/", "./brekike/index.html",
   "./jo-ejt/", "./jo-ejt/index.html", "./kigyo/", "./kigyo/index.html", "./dalos-kert/", "./dalos-kert/index.html", "./konyha/", "./konyha/index.html",
   "./arnyek/", "./arnyek/index.html", "./szamolo/", "./szamolo/index.html", "./minta/", "./minta/index.html", "./parkereso/", "./parkereso/index.html", "./tukorto/", "./tukorto/index.html", "./hernyo/", "./hernyo/index.html", "./cica/", "./cica/index.html", "./macik/", "./macik/index.html", "./rendrakas/", "./rendrakas/index.html", "./piramis/", "./piramis/index.html", "./kirako/", "./kirako/index.html", "./kutyutabla/", "./kutyutabla/index.html", "./feed-seed/", "./feed-seed/index.html", "./kit.js",
   "./jo-ejt/img/barany.jpg", "./jo-ejt/img/malac.jpg", "./jo-ejt/img/borju.jpg", "./jo-ejt/img/tyuk.jpg", "./jo-ejt/img/liba.jpg", "./jo-ejt/img/puli.jpg", "./jo-ejt/img/cica.jpg", "./jo-ejt/img/suni.jpg", "./jo-ejt/img/roka.jpg", "./jo-ejt/img/nyuszi.jpg", "./jo-ejt/img/ozike.jpg", "./jo-ejt/img/golya.jpg", "./jo-ejt/img/bagoly.jpg", "./jo-ejt/img/haz.jpg", "./jo-ejt/img/alvo-barany.jpg", "./jo-ejt/img/alvo-borju.jpg", "./jo-ejt/img/alvo-roka-suni.jpg", "./jo-ejt/img/csempe.jpg",
-  "./vendor/qrcode.js", "./update.js", "./rajz.js", "./csempek.js", "./fonts/fonts.css", "./fonts/nunito-latin.woff2", "./fonts/nunito-latin-ext.woff2", "./gyerekzar.js", "./qr-letoltes.png", "./qr-plakat.png", "./qr-web.svg", "./qr-apk.svg"];
+  "./vendor/qrcode.js", "./update.js", "./rajz.js", "./csempek.js", "./fonts/fonts.css", "./fonts/nunito-latin.woff2", "./fonts/nunito-latin-ext.woff2", "./gyerekzar.js", "./matrica.js", "./album/", "./album/index.html", "./qr-letoltes.png", "./qr-plakat.png", "./qr-web.svg", "./qr-apk.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

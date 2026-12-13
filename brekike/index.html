@@ -2124,7 +2124,7 @@ function startGame(name, fn){
 function endGame(){ if(G) G.stop.forEach((f) => f()); G = null; $("game").hidden = true; $("gArea").innerHTML = ""; hush(); renderMeters(); }
 $("gClose").addEventListener("click", () => { sfx.click(); endGame(); });
 function gameWin(coins, text){
-  if(!G) return; G.stop.forEach((f) => f()); G.stop = [];
+  if(!G) return; window.GYJ_win && window.GYJ_win(); G.stop.forEach((f) => f()); G.stop = [];
   const st = S.stats; st.fun = Math.min(100, st.fun + 18); st.energy = Math.max(5, st.energy - 10); st.food = Math.max(5, st.food - 6); st.clean = Math.max(5, st.clean - 6);
   $("gArea").innerHTML = `<div class="gstart"><div class="panel" style="max-width:340px"><h2>Ügyes!</h2><canvas class="art" id="winCv" width="480" height="380" style="width:200px;height:158px"></canvas><p>${text}</p>
     <div style="display:flex;align-items:center;gap:6px;font-size:30px;font-weight:800">${ICON.coin.replace("<svg", '<svg style="width:44px;height:44px"')}+${coins}</div>

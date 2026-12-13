@@ -258,7 +258,7 @@ function update(dt){
     if(pc.state === "snap"){ const k = Math.min(1, dt * 14); pc.x = lerp(pc.x, pc.hole.x, k); pc.y = lerp(pc.y, pc.hole.y, k); if(Math.hypot(pc.x - pc.hole.x, pc.y - pc.hole.y) < 0.8){ pc.x = pc.hole.x; pc.y = pc.hole.y; pc.state = "placed"; pc.bounce = 1; } }
   }
   if(celebrate < 0 && round.pieces.every((p) => p.state === "placed")){
-    celebrate = 0; stars++; store("forma-csillag", String(stars)); $("stars").textContent = stars; sWin();
+    celebrate = 0; stars++; store("forma-csillag", String(stars)); $("stars").textContent = stars; sWin(); window.GYJ_win && window.GYJ_win();
     setTimeout(() => say("Ügyes vagy!"), 350);
     for(let i = 0; i < 24; i++) confetti.push({ x: Math.random() * W, y: -20 - Math.random() * 200, vx: (Math.random() - 0.5) * 40, vy: 70 + Math.random() * 60, life: 2.6, col: COLORS[i % COLORS.length].c, r: 4 + Math.random() * 4, rot: Math.random() * TAU, kind: "rect" });
   }

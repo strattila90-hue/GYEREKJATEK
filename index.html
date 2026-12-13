@@ -169,6 +169,33 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 .cat[aria-pressed="true"] { background: linear-gradient(180deg, #f7d98a, #eebf55); }
 .cat[aria-pressed="true"] .ic { background: #fff7e2; }
 .cat:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+/* matricaalbum kártya */
+.albumc { display: flex; align-items: center; gap: 16px; min-height: 92px; padding: 12px 16px 12px 14px; border: 3px solid var(--ink); border-radius: 26px; box-shadow: 0 5px 0 var(--ink);
+  text-decoration: none; color: var(--ink); background: radial-gradient(circle at 18% 30%, rgba(255,255,255,.7) 0 2px, transparent 3px), radial-gradient(circle at 70% 80%, rgba(255,255,255,.6) 0 2px, transparent 3px), linear-gradient(120deg, #fff4d2, #fbe2a6 60%, #f6d38a); }
+.albumc:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.albumc .stk { position: relative; flex: none; width: 96px; height: 70px; }
+.albumc .stk span { position: absolute; top: 4px; width: 58px; height: 58px; display: grid; place-items: center; background: #fff; border-radius: 16px; box-shadow: 0 0 0 4px #fff, 0 4px 0 4px rgba(74,59,47,.2); }
+.albumc .stk span .rz { width: 44px; height: 44px; }
+.albumc .stk span:nth-child(1) { left: 0; transform: rotate(-10deg); } .albumc .stk span:nth-child(2) { left: 20px; transform: rotate(4deg); z-index: 1; } .albumc .stk span:nth-child(3) { left: 40px; transform: rotate(12deg); z-index: 2; }
+.albumc .stk span.ph { background: rgba(255,255,255,.55); box-shadow: 0 0 0 3px rgba(255,255,255,.55); border: 3px dashed rgba(74,59,47,.25); }
+.albumc .at { flex: 1; min-width: 0; } .albumc b { display: block; font: 900 1.35rem var(--font-display); } .albumc .at span { font-size: .95rem; color: #7a5a35; font-weight: 700; }
+.albumc .arr { width: 48px; height: 48px; flex: none; }
+.albumc .anew { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #d98a6c; color: #fff; font-size: .85rem; vertical-align: 3px; }
+/* szülői összefoglaló */
+.sum { background: var(--paper, #fffdf7); border: 3px solid #e4d8c4; border-radius: 20px; padding: 16px; margin: 0 0 18px; }
+.sum .kpi { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0 0 12px; }
+.sum .kpi div { min-width: 90px; } .sum .kpi b { display: block; font: 900 1.6rem var(--font-display); color: var(--ink); line-height: 1.1; } .sum .kpi span { font-size: .85rem; color: var(--muted); }
+.sum .chart { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 2px; align-items: end; height: 120px; padding: 18px 0 0; border-bottom: 2px solid #e4d8c4; margin-bottom: 4px; }
+.sum .bar { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.sum .bar i { display: block; width: min(70%, 34px); background: #8fb685; border-radius: 4px 4px 0 0; min-height: 2px; }
+.sum .bar.today i { background: #6e8f6a; }
+.sum .bar em { position: absolute; bottom: calc(var(--h) + 4px); font-style: normal; font-size: .8rem; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.sum .bar:not(.today) em { display: none; } .sum .bar:hover em, .sum .bar:focus em { display: block; }
+.sum .days { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 2px; text-align: center; font-size: .78rem; color: var(--muted); margin-bottom: 12px; }
+.sum table { width: 100%; border-collapse: collapse; font-size: .92rem; } .sum th { text-align: left; font-weight: 800; color: var(--muted); font-size: .8rem; padding: 4px 6px; border-bottom: 2px solid #e4d8c4; }
+.sum td { padding: 6px; border-bottom: 1px solid #efe6d6; } .sum td.n, .sum th.n { text-align: right; white-space: nowrap; }
+.sum .lvl { display: inline-flex; gap: 3px; vertical-align: middle; } .sum .lvl i { width: 9px; height: 9px; border-radius: 50%; background: #e4d8c4; } .sum .lvl i.on { background: #6e8f6a; }
+.sum .note { font-size: .82rem; margin: 10px 0 0; } .sum .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px; }
 /* esti ajánló */
 .evening { appearance: none; display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; cursor: pointer; padding: 14px 18px; min-height: 84px;
   border: 3px solid var(--ink); border-radius: 26px; color: #fff8e8; font: inherit; box-shadow: 0 5px 0 var(--ink);
@@ -225,6 +252,7 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   .tile { --go: clamp(70px, 24cqw, 96px); } .tile h2 { font-size: clamp(1.3rem, 7cqw, 1.7rem); }
   main { gap: 12px; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); }
   header img { width: 46px; height: 46px; border-radius: 14px; } h1 { font-size: 2.1rem; } .sub { display: none; } .hello { font-size: .9rem; margin: 0; }
+  .albumc { min-height: 64px; padding: 6px 14px; } .albumc .stk { width: 80px; height: 56px; } .albumc .stk span { width: 46px; height: 46px; } .albumc .stk span .rz { width: 34px; height: 34px; } .albumc .at span { display: none; } .albumc .arr { width: 40px; height: 40px; }
   .evening { min-height: 60px; padding: 8px 16px; } .evening svg { width: 42px; height: 42px; } .evening b { font-size: 1.1rem; display: inline; margin-right: 10px; }
   .cat { min-height: 52px; } .cat .ic { width: 36px; height: 36px; } .cat .ic svg { width: 28px; height: 28px; }
   .rec { width: 140px; }
@@ -245,6 +273,12 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
       <p class="sub">Nyugodt játékok 2–7 éveseknek</p>
     </div>
   </header>
+
+  <a class="albumc" id="albumc" href="album/" aria-label="Matricaalbum">
+    <span class="stk" id="albumStk" aria-hidden="true"></span>
+    <span class="at"><b>Matricaalbum</b><span id="albumTxt">Minden ügyes kör után új matrica!</span></span>
+    <svg class="arr" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#a8c3a0" stroke="#4a3b2f" stroke-width="3"/><path d="M16 12l9 8-9 8" fill="none" stroke="#4a3b2f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </a>
 
   <button class="evening" id="evening" type="button" hidden><svg viewBox="0 0 40 40" width="60" height="60" aria-hidden="true"><path d="M27 29.5A13 13 0 0 1 17.5 6a13.5 13.5 0 1 0 16 16.8 13 13 0 0 1-6.5 6.7z" fill="#f8d65c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 6l1.2 2.8L34 10l-2.8 1.2L30 14l-1.2-2.8L26 10l2.8-1.2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2" stroke-linejoin="round"/></svg><span class="et"><b>Esti nyugi</b><span>Lassú, altatós játékok lefekvés előtt</span></span></button>
   <section class="recent" id="recent" aria-labelledby="recentT" hidden>
@@ -502,6 +536,8 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
       <p class="qrcap" id="qrCap"></p>
     </div>
     <div>
+      <h3>Összefoglaló</h3>
+      <div class="sum" id="sum"></div>
       <h3>Korosztály</h3>
       <p>Az új játékok (Árnyékkereső, Számoló Mókus, Mintasor, Párkereső), a Színes formák és az Ugri-Béka (ha ott még nem választottál) ehhez igazítják a nehézséget.</p>
       <div class="agePick" id="agePick">
@@ -534,6 +570,7 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 
 <script src="rajz.js"></script>
 <script src="csempek.js"></script>
+<script src="matrica.js"></script>
 <script>
 (() => {
   const URL_ = "https://strattila90-hue.github.io/GYEREKJATEK/";
@@ -541,7 +578,53 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   const $ = (id) => document.getElementById(id);
 
   // Szülői rész: csak 3 mp nyomva tartás után nyílik ki (a gyerek ne kattintson véletlenül linkre vagy beállításra)
-  const openP = () => { $("parents").hidden = false; $("openParents").parentNode.hidden = true; $("parents").scrollIntoView({ behavior: "smooth", block: "start" }); };
+  // ---- Matricaalbum kártya: a legutóbbi három matrica legyezőben, és hány friss, még nem látott van ----
+  function albumCard() {
+    const M = window.GYJ_STICKERS; if (!M) return;
+    const a = M.album(), n = Object.keys(a.have).length, seen = new Set(JSON.parse(localStorage.getItem("gyj_matrica_seen") || "[]"));
+    const last = (a.fresh || []).filter((k) => a.have[k]).slice(0, 3).reverse(), nw = (a.fresh || []).filter((k) => a.have[k] && !seen.has(k)).length;
+    let h = ""; for (let i = 0; i < 3; i++) h += last[i] ? "<span>" + rajz(last[i]) + "</span>" : '<span class="ph"></span>';
+    $("albumStk").innerHTML = h;
+    $("albumTxt").innerHTML = n ? n + " matrica a " + M.all.length + "-ból" + (nw ? '<span class="anew">' + nw + " új</span>" : "") : "Minden ügyes kör után új matrica!";
+    $("albumc").setAttribute("aria-label", "Matricaalbum: " + n + " matrica" + (nw ? ", " + nw + " új" : ""));
+  }
+  albumCard(); addEventListener("pageshow", albumCard);
+
+  // ---- Szülői összefoglaló: csak a készüléken tárolt adatokból (játékidő, körök, matricák, nehézségi szint) ----
+  const ADAPT = { arnyek: [3, 5], minta: [4, 4], szamolo: [3, 4], parkereso: [4, 6] };
+  const gname = (id) => { const t = document.querySelector('.tile[href="' + id + '/"] h2'); return t ? t.textContent.trim() : id; };
+  const mins = (sec) => sec < 60 ? (sec ? "<1 perc" : "0 perc") : Math.round(sec / 60) + " perc";
+  function summary() {
+    const M = window.GYJ_STICKERS; if (!M) return;
+    const st = M.stat(), a = M.album(), now = new Date(), days = [];
+    for (let i = 6; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); days.push({ k: M.day(d.getTime()), d }); }
+    const tot = (k) => { const e = st.d[k] || {}; let s = 0, w = 0; Object.values(e).forEach((v) => { s += v[0] || 0; w += v[1] || 0; }); return [s, w]; };
+    const today = tot(days[6].k), week = days.reduce((acc, x) => { const t = tot(x.k); return [acc[0] + t[0], acc[1] + t[1]]; }, [0, 0]);
+    const todayStk = Object.values(a.have).filter((d) => d === days[6].k).length;
+    const fullPages = M.pages.filter((p) => Object.keys(p[2]).every((k) => a.have[k])).length;
+    const max = Math.max(1, ...days.map((x) => tot(x.k)[0]));
+    const DN = ["V", "H", "K", "Sze", "Cs", "P", "Szo"];
+    let h = '<div class="kpi"><div><b>' + mins(today[0]) + "</b><span>ma játszott</span></div><div><b>" + today[1] + "</b><span>kör ma</span></div><div><b>" + mins(week[0]) +
+      "</b><span>az elmúlt 7 napban</span></div><div><b>" + Object.keys(a.have).length + " / " + M.all.length + "</b><span>matrica" + (todayStk ? ", ma " + todayStk + " új" : "") + (fullPages ? ", " + fullPages + " teljes oldal" : "") + "</span></div></div>";
+    h += '<div class="chart" role="img" aria-label="Napi játékidő az elmúlt 7 napban">' + days.map((x, i) => { const t = tot(x.k)[0], pct = Math.round((t / max) * 100);
+      return '<div class="bar' + (i === 6 ? " today" : "") + '" tabindex="0" title="' + x.d.toLocaleDateString("hu-HU", { month: "short", day: "numeric" }) + ": " + mins(t) + '" style="--h:' + pct + '%"><i style="height:' + pct + '%"></i><em>' + mins(t) + "</em></div>"; }).join("") + "</div>";
+    h += '<div class="days">' + days.map((x, i) => "<span>" + (i === 6 ? "ma" : DN[x.d.getDay()]) + "</span>").join("") + "</div>";
+    // játékonként (7 nap)
+    const per = {}; days.forEach((x) => Object.entries(st.d[x.k] || {}).forEach(([g, v]) => { const e = per[g] || (per[g] = [0, 0]); e[0] += v[0] || 0; e[1] += v[1] || 0; }));
+    const rows = Object.entries(per).filter((e) => e[1][0] >= 30 || e[1][1]).sort((x, y) => y[1][0] - x[1][0]);
+    const age = (window.GYJ_age && window.GYJ_age()) || "kicsi";
+    if (rows.length) {
+      h += '<table><thead><tr><th>Játék (7 nap)</th><th class="n">Idő</th><th class="n">Kör</th><th class="n">Szint</th></tr></thead><tbody>' + rows.map(([g, v]) => {
+        let lv = "";
+        if (ADAPT[g]) { const mx = ADAPT[g][age === "nagy" ? 1 : 0]; let cur = 0; try { cur = (JSON.parse(localStorage.getItem("gyj_ad_" + g + "_" + age)) || {}).lv || 0; } catch (_) {}
+          lv = '<span class="lvl" title="' + (cur + 1) + ". szint a " + (mx + 1) + '-ből">' + Array.from({ length: mx + 1 }, (_, i) => '<i class="' + (i <= cur ? "on" : "") + '"></i>').join("") + "</span>"; }
+        return "<tr><td>" + gname(g) + '</td><td class="n">' + mins(v[0]) + '</td><td class="n">' + (v[1] || "") + '</td><td class="n">' + lv + "</td></tr>"; }).join("") + "</tbody></table>";
+    } else h += '<p class="note">Még nincs adat a héten: a játékidő és a körök a játék közben gyűlnek.</p>';
+    h += '<div class="row"><p class="note" style="margin:0">A szint pöttyei a nehézséget mutatják (' + (age === "nagy" ? "nagy" : "kicsi") + ' korosztály); a játék magától igazítja. Minden adat csak ezen a készüléken van.</p><button class="btn" id="sumClear" type="button">Összefoglaló törlése</button></div>';
+    $("sum").innerHTML = h;
+    $("sumClear").addEventListener("click", () => { if (confirm("Törlöd a játékidőt és a körök számát? (A matricák megmaradnak.)")) { try { localStorage.removeItem("gyj_stat"); } catch (_) {} summary(); } });
+  }
+  const openP = () => { summary(); $("parents").hidden = false; $("openParents").parentNode.hidden = true; $("parents").scrollIntoView({ behavior: "smooth", block: "start" }); };
   $("openParents").addEventListener("click", () => { if (window.GYJ_parent) window.GYJ_parent(openP, "Szülőknek", "Tartsd nyomva a sárga gombot 3 másodpercig."); else openP(); });
   // Korosztály (közös minden új játékban)
   const ageMark = () => { const a = (window.GYJ_age && window.GYJ_age()) || "kicsi"; $("agePick").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === a))); };
