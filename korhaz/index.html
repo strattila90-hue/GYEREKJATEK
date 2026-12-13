@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<script src="../nyelv.js"></script>
+<title>Állatkórház</title>
+<meta name="description" content="Állatkórház: gyógyítsd meg a beteg állatkákat! Vatta és tapasz a karcolásra, hőmérő és takaró a lázra, lámpa és tea a fájó torokra. Nyugodt, pontozás nélkül.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e4f1ec">
+<style>
+/* Rendelő: középen a vizsgálóágyon ül a beteg, lent (fekvőn jobbra) az orvosi táska eszközei.
+   Egy eszközre koppintva (vagy a beteghez húzva) az eszköz odarepül a megfelelő helyre, és megteszi a dolgát. */
+body{background:linear-gradient(180deg,#e4f1ec 0%,#dcebe5 64%,#cfe0d8 64%,#c4d6cd 100%)}
+#stage{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;box-sizing:border-box;gap:10px;
+  padding:calc(env(safe-area-inset-top,0px) + 96px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+html.land #stage{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) auto;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-left:max(100px,env(safe-area-inset-left,0px))}
+#scene{position:relative;min-height:0}
+#sign{position:absolute;left:50%;top:2%;transform:translateX(-50%);width:64px;height:64px;opacity:.85}
+html.land #sign{left:8%;transform:none}
+#bed{position:absolute;left:50%;bottom:3%;width:calc(var(--pw) * 1.7);height:calc(var(--pw) * .5);transform:translateX(-50%)}
+#bed svg{width:100%;height:100%;display:block;overflow:visible}
+.pet{position:absolute;left:50%;bottom:calc(3% + var(--pw) * .3);width:var(--pw);height:calc(var(--pw) * 1.23);margin-left:calc(var(--pw) / -2);z-index:3}
+.pet svg.allat{width:100%;height:100%;display:block;overflow:visible}
+.mk{position:absolute;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .5s,transform .4s}
+.mk svg{width:100%;height:100%;display:block;overflow:visible}
+.mk.gone{opacity:0;transform:translate(-50%,-50%) scale(1.4)}
+.mk.blanket{left:50%;top:84%;width:112%;height:40%;transform:translate(-50%,-50%)}
+.mk.beat{animation:beat .9s ease-in-out infinite}@keyframes beat{0%,100%{transform:translate(-50%,-50%) scale(1)}15%{transform:translate(-50%,-50%) scale(1.25)}30%{transform:translate(-50%,-50%) scale(1)}45%{transform:translate(-50%,-50%) scale(1.18)}}
+.fly{position:fixed;z-index:12;pointer-events:none;transition:left .55s ease,top .55s ease,transform .55s ease}
+.fly svg{width:100%;height:100%;display:block}
+#bubble{position:absolute;z-index:8;padding:8px 12px;background:#fffdf7;border:4px solid var(--ink);border-radius:22px;box-shadow:0 4px 0 var(--ink);display:flex;gap:8px;align-items:center;pointer-events:none}
+#bubble svg{width:56px;height:56px}
+#tray{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;padding:8px;background:rgba(255,253,247,.72);border:4px solid var(--ink);border-radius:28px;box-shadow:0 5px 0 var(--ink)}
+html.land #tray{flex-direction:row;flex-wrap:wrap;align-content:center;width:calc(var(--btn) * 2 + 44px);box-sizing:border-box;margin-top:86px;align-self:stretch}
+.tool{width:var(--btn);height:var(--btn);border-radius:24px;background:#fffdf7;border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink);display:grid;place-items:center;cursor:pointer;touch-action:none;box-sizing:border-box}
+.tool svg{width:74%;height:74%;pointer-events:none}
+.tool.glow{animation:kit-breathe 1.6s ease-in-out infinite;background:#fff2c4}
+.tool.used{opacity:.45}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(228,241,236,.96)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
+#start p{margin:0;max-width:440px;font-size:19px;line-height:1.4;color:var(--ink2)}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){.mk.beat,.tool.glow{animation:none}.fly{transition:none}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Állatkórház">
+  <section id="scene" aria-label="Rendelő">
+    <svg id="sign" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#fffdf7" stroke="#4a3b2f" stroke-width="3"/><path d="M24 36s-12-7-12-15a6.5 6.5 0 0 1 12-3.5A6.5 6.5 0 0 1 36 21c0 8-12 15-12 15z" fill="#a8c3a0" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round"/></svg>
+    <div id="bed"><svg viewBox="0 0 340 100" preserveAspectRatio="none" aria-hidden="true"><path d="M30 60v36M310 60v36" stroke="#4a3b2f" stroke-width="9" stroke-linecap="round"/><rect x="8" y="30" width="324" height="36" rx="16" fill="#9fc9de" stroke="#4a3b2f" stroke-width="6"/><rect x="16" y="14" width="92" height="28" rx="14" fill="#fffdf7" stroke="#4a3b2f" stroke-width="5"/></svg></div>
+    <div id="bubble" hidden></div>
+  </section>
+  <section id="tray" aria-label="Orvosi táska"></section>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start" role="region" aria-label="Kezdés">
+  <div class="card">
+    <h1>Állatkórház</h1>
+    <p>Gyógyítsd meg a beteg állatkákat!</p>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../rajz.js"></script>
+<script src="../allat.js"></script>
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$, INK = "#4a3b2f";
+const I = (d) => '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' + d + "</svg>";
+/* ---------- eszközök ---------- */
+const T = {
+  vatta: { n: "vatta", ic: I('<path d="M12 34c-6 0-8-8-2-10-1-7 7-10 11-6 2-6 12-6 13 1 6-1 9 6 5 10 2 5-3 8-7 6-3 3-9 3-12 0-3 2-7 1-8-1z" fill="#fffdf7"/><path d="M18 26c2-2 5-2 7 0" stroke="#d6e4f0"/>') },
+  tapasz: { n: "tapasz", ic: I('<rect x="6" y="17" width="36" height="14" rx="7" transform="rotate(-30 24 24)" fill="#f0cfa2"/><rect x="17" y="18" width="14" height="12" rx="3" transform="rotate(-30 24 24)" fill="#fbeedb"/><circle cx="21" cy="25" r="1" fill="' + INK + '" stroke="none"/><circle cx="26" cy="22" r="1" fill="' + INK + '" stroke="none"/>') },
+  homero: { n: "hőmérő", ic: I('<rect x="20" y="4" width="8" height="30" rx="4" fill="#fffdf7"/><circle cx="24" cy="38" r="7" fill="#e8655a"/><path d="M24 34V16" stroke="#e8655a" stroke-width="4"/><path d="M28 12h4M28 18h4M28 24h4" stroke-width="2.4"/>') },
+  takaro: { n: "takaró", ic: I('<path d="M6 14h36v24H6z" fill="#b9a3f5"/><path d="M6 22h36M6 30h36" stroke="#fffdf7" stroke-width="3"/><path d="M6 14h36" stroke-width="4"/>') },
+  tea: { n: "tea", ic: I('<path d="M10 20h24v10a10 10 0 0 1-10 10h-4a10 10 0 0 1-10-10z" fill="#fffdf7"/><path d="M34 23h3a5 5 0 0 1 0 10h-4"/><path d="M14 22h20" stroke="#e8a15a" stroke-width="4"/><path d="M17 14c-2-3 2-5 0-8M25 14c-2-3 2-5 0-8" stroke="#9fb3c2"/>') },
+  lampa: { n: "lámpa", ic: I('<path d="M8 34l14-14 6 6-14 14z" fill="#c9d6de"/><path d="M22 20l4-4 6 6-4 4z" fill="#ffd166"/><path d="M32 14l6-6M36 20l7-2M28 10l2-7" stroke="#e9bf63" stroke-width="3.4"/>') },
+  csipesz: { n: "csipesz", ic: I('<path d="M10 40L36 8M16 42L40 12" stroke-width="3.4"/><path d="M8 38c2 4 6 6 10 4" stroke-width="5"/><path d="M36 8l3 1M40 12l-1 3" stroke-width="2.4"/>') },
+  szteto: { n: "sztetoszkóp", ic: I('<path d="M12 6v12a10 10 0 0 0 20 0V6" stroke-width="3.4"/><path d="M22 28v6a8 8 0 0 0 16 0v-4" stroke-width="3.4"/><circle cx="38" cy="26" r="5" fill="#c9d6de"/><circle cx="12" cy="6" r="2" fill="' + INK + '"/><circle cx="32" cy="6" r="2" fill="' + INK + '"/>') },
+};
+/* ---------- betegségek: lépések, hely a beteg dobozán belül (%), mit mondunk ---------- */
+const P = { mouth: [50, 52], head: [50, 26], chest: [50, 80], arm: [76, 74], foot: [66, 93] };
+const ILL = {
+  karc: { ic: "vatta", spot: "arm", intro: "Megkarcolta a mancsát. Először tisztítsuk meg vattával!",
+    steps: { kicsi: ["vatta", "tapasz"], nagy: ["vatta", "tapasz"] } },
+  szalka: { spot: "foot", intro: "Szálka ment a talpába. Húzd ki a csipesszel!",
+    steps: { kicsi: ["csipesz", "tapasz"], nagy: ["csipesz", "vatta", "tapasz"] } },
+  laz: { spot: "head", intro: "Nagyon melege van. Mérjük meg a lázát a hőmérővel!",
+    steps: { kicsi: ["homero", "takaro"], nagy: ["homero", "takaro", "tea"] } },
+  torok: { spot: "mouth", intro: "Fáj a torka. Nézzük meg a lámpával!",
+    steps: { kicsi: ["lampa", "tea"], nagy: ["lampa", "tea", "takaro"] } },
+  sziv: { spot: "chest", intro: "Ma csak vizsgálatra jött. Hallgassuk meg a szívét!",
+    steps: { kicsi: ["szteto"], nagy: ["szteto", "homero"] } },
+};
+const ORDER = ["karc", "laz", "szalka", "torok", "sziv"];
+const KINDS = ["maci", "nyuszi", "cica", "malac", "kutya"];
+const AFTER = { // amit egy lépés után mondunk (a következő lépés kérése)
+  vatta: "Tiszta! Most jöhet a tapasz!", csipesz: "Kint van a szálka!", tapasz: "Rajta a tapasz.", homero: "", takaro: "Betakartuk. Így jó meleg.",
+  tea: "Finom meleg tea.", lampa: "Mondd: á! Piros a torka.", szteto: "Bumm-bumm, szépen dobog a szíve!",
+};
+const ASK = { vatta: "Tisztítsuk meg vattával!", tapasz: "Tegyünk rá tapaszt!", homero: "Mérjük meg a lázát a hőmérővel!", takaro: "Takarjuk be a takaróval!", tea: "Igyon egy kis meleg teát!", lampa: "Nézzük meg a torkát a lámpával!", csipesz: "Húzd ki a szálkát a csipesszel!", szteto: "Hallgassuk meg a szívét!" };
+
+const AD = { kicsi: KIT.adapt("korhaz", 1), nagy: KIT.adapt("korhaz", 2) };
+const ad = () => AD[KIT.age()], nagy = () => KIT.age() === "nagy";
+const EXTRA = { kicsi: [0, 1], nagy: [1, 2, 3] };
+let round = 0, ill = "karc", kind = "maci", steps = [], si = 0, pet = null, gen = 0, busy = false, mood = "sad", hot = false, marks = {};
+function say(t) { KIT.say(t, true); }
+const cur = () => steps[si];
+
+/* ---------- elrendezés ---------- */
+function layout() {
+  const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
+  const btn = Math.round(Math.max(72, Math.min(100, Math.min(innerWidth, innerHeight) * (land ? 0.19 : 0.2))));
+  document.documentElement.style.setProperty("--btn", btn + "px");
+  const sc = $("scene").getBoundingClientRect();
+  const pw = Math.min(sc.width * (land ? 0.32 : 0.7), sc.height * 0.6, 300);
+  document.documentElement.style.setProperty("--pw", Math.round(pw) + "px");
+}
+addEventListener("resize", layout);
+
+/* ---------- a beteg és a jelek rajta ---------- */
+function draw() { if (!pet) return; const keep = [...pet.querySelectorAll(".mk")]; pet.innerHTML = ALLAT.svg(kind, mood, { hot }); keep.forEach((m) => pet.appendChild(m)); }
+function mark(id, html, at, size, cls) {
+  const m = KIT.el("div", "mk" + (cls ? " " + cls : ""), html); m.dataset.id = id;
+  if (at) { m.style.left = at[0] + "%"; m.style.top = at[1] + "%"; m.style.width = size + "%"; m.style.height = (size * 0.81) + "%"; }
+  pet.appendChild(m); marks[id] = m; return m;
+}
+function unmark(id) { const m = marks[id]; if (!m) return; m.classList.add("gone"); setTimeout(() => m.remove(), 520); delete marks[id]; }
+const SCRATCH = (dirty) => '<svg viewBox="0 0 60 48"><ellipse cx="30" cy="26" rx="26" ry="18" fill="#f59b9b" opacity=".45"/><path d="M14 30l26-14M18 38l26-14" stroke="#d9483e" stroke-width="5" stroke-linecap="round"/>' + (dirty ? '<circle cx="12" cy="18" r="3" fill="#8a6f55"/><circle cx="46" cy="36" r="3.4" fill="#8a6f55"/><circle cx="30" cy="12" r="2.4" fill="#8a6f55"/>' : "") + "</svg>";
+const SPLINTER = '<svg viewBox="0 0 60 48"><path d="M16 34L44 14" stroke="' + INK + '" stroke-width="8" stroke-linecap="round"/><path d="M16 34L44 14" stroke="#c98a55" stroke-width="4" stroke-linecap="round"/><circle cx="18" cy="33" r="8" fill="#f59b9b" opacity=".5"/></svg>';
+const BANDAGE = '<svg viewBox="0 0 60 48"><rect x="4" y="16" width="52" height="18" rx="9" transform="rotate(-24 30 25)" fill="#f0cfa2" stroke="' + INK + '" stroke-width="3.4"/><rect x="21" y="17" width="18" height="16" rx="4" transform="rotate(-24 30 25)" fill="#fbeedb"/></svg>';
+const BLANKET = '<svg viewBox="0 0 200 90" preserveAspectRatio="none"><path d="M6 20c30-14 158-14 188 0v54c0 8-8 12-16 12H22c-8 0-16-4-16-12z" fill="#b9a3f5" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/><path d="M10 44h180M10 64h180" stroke="#fffdf7" stroke-width="6" opacity=".8"/></svg>';
+const HEART = '<svg viewBox="0 0 48 48"><path d="M24 40S6 29 6 17a9 9 0 0 1 18-4 9 9 0 0 1 18 4c0 12-18 23-18 23z" fill="#e8655a" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/></svg>';
+const LIGHT = '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#fff6c4" opacity=".55"/><circle cx="30" cy="30" r="15" fill="#fff6c4" opacity=".6"/></svg>';
+function thermo(high) { return '<svg viewBox="0 0 48 48" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"><rect x="20" y="4" width="8" height="30" rx="4" fill="#fffdf7"/><circle cx="24" cy="38" r="7" fill="#e8655a"/><path d="M24 34V' + (high ? 8 : 22) + '" stroke="#e8655a" stroke-width="4"/></svg>'; }
+
+/* ---------- kör ---------- */
+function newRound() {
+  gen++; busy = false; si = 0; marks = {}; $("bubble").hidden = true; $("next").hidden = true; ad().start();
+  ill = ORDER[round % ORDER.length]; kind = KINDS[(round * 2) % KINDS.length]; steps = ILL[ill].steps[KIT.age()].slice();
+  hot = ill === "laz"; mood = ill === "sziv" ? "ok" : "sad";
+  document.querySelectorAll(".pet").forEach((e) => e.remove());
+  pet = KIT.el("div", "pet"); pet.setAttribute("role", "img"); pet.setAttribute("aria-label", ALLAT.name(kind)); $("scene").appendChild(pet); draw();
+  if (ill === "karc") mark("karc", SCRATCH(true), P.arm, 36);
+  if (ill === "szalka") mark("szalka", SPLINTER, P.foot, 28);
+  // a táska: a szükséges eszközök + (nagyoknál) néhány nem kellő, összekeverve
+  const need = [...new Set(steps)], others = Object.keys(T).filter((k) => !need.includes(k)).sort(() => Math.random() - 0.5);
+  const tools = need.concat(others.slice(0, EXTRA[KIT.age()][ad().level()] || 0)).sort(() => Math.random() - 0.5);
+  const tray = $("tray"); tray.innerHTML = "";
+  tools.forEach((k) => { const b = KIT.el("div", "tool", T[k].ic); b.dataset.t = k; b.setAttribute("role", "button"); b.setAttribute("aria-label", T[k].n);
+    KIT.drag(b, { snap: 80, targets: () => [pet], accept: () => !busy && k === cur(), onDrop: () => use(k, b, true), onTap: () => use(k, b, false), onMiss: () => { if (!busy) use(k, b, false); } });
+    tray.appendChild(b); });
+  layout(); glow(); KIT.squish(pet);
+  const nm = ALLAT.name(kind).toLowerCase(), g = gen;
+  setTimeout(() => { if (g === gen) say((ill === "sziv" ? "Itt van a " + nm + ". " : "Szia, doktor! A " + nm + " beteg. ") + ILL[ill].intro); }, 400);
+}
+function glow() { document.querySelectorAll(".tool").forEach((b) => b.classList.toggle("glow", !nagy() && b.dataset.t === cur())); }
+function where(k) {
+  if (k === "homero" || k === "tea" || k === "lampa") return P.mouth;
+  if (k === "takaro") return P.chest; if (k === "szteto") return P.chest;
+  return P[ILL[ill].spot];
+}
+function flyTo(k, b, at, cb) {
+  const r = b.getBoundingClientRect(), pr = pet.getBoundingClientRect(), f = KIT.el("div", "fly", T[k].ic), s = Math.min(r.width, 90);
+  f.style.width = s + "px"; f.style.height = s + "px"; f.style.left = r.left + "px"; f.style.top = r.top + "px"; document.body.appendChild(f);
+  requestAnimationFrame(() => requestAnimationFrame(() => { f.style.left = (pr.left + pr.width * at[0] / 100 - s / 2) + "px"; f.style.top = (pr.top + pr.height * at[1] / 100 - s / 2) + "px"; f.style.transform = "rotate(-12deg)"; }));
+  setTimeout(() => cb(f), 600);
+}
+function use(k, b, dropped) {
+  if (busy || !pet) return;
+  if (k !== cur()) {
+    if (steps.indexOf(k) > -1 && steps.indexOf(k) < si) { KIT.squish(b); return; }
+    ad().miss(); KIT.sfx.hmm(); KIT.wiggle(b); say("Hmm, a " + T[k].n + " most nem kell. " + ASK[cur()]);
+    const w = document.querySelector('.tool[data-t="' + cur() + '"]'); if (w) w.classList.add("glow"); return;
+  }
+  busy = true; KIT.squish(b); document.querySelectorAll(".tool").forEach((x) => x.classList.remove("glow"));
+  const g = gen;
+  flyTo(k, b, where(k), (f) => { if (g !== gen) { f.remove(); return; } act(k, f, () => { if (g !== gen) return; b.classList.add("used"); busy = false; si++; if (si >= steps.length) finish(AFTER[k]); else { glow(); const a = AFTER[k]; say((a ? a + " " : "") + ASK[cur()]); } }); });
+}
+function heartbeat() { for (let i = 0; i < 3; i++) { KIT.note(70, i * 0.9, 0.25, 0.4); KIT.note(62, i * 0.9 + 0.22, 0.25, 0.3); } }
+function act(k, f, done) {
+  const g = gen, end = (ms) => setTimeout(() => { f.remove(); if (g === gen) done(); }, ms);
+  switch (k) {
+    case "vatta":
+      f.style.transition = "transform .3s ease"; let n = 0; const wipe = setInterval(() => { f.style.transform = "translateX(" + (n % 2 ? 14 : -14) + "px) rotate(" + (n % 2 ? 8 : -8) + "deg)"; KIT.note(1200 + n * 80, 0, 0.08, 0.03); if (++n > 5) clearInterval(wipe); }, 200);
+      setTimeout(() => { if (marks.karc) marks.karc.innerHTML = SCRATCH(false); if (marks.szalka == null && ill === "szalka" && marks.seb) marks.seb.innerHTML = SCRATCH(false); }, 900);
+      mood = "ok"; setTimeout(draw, 900); end(1300); break;
+    case "tapasz":
+      unmark("karc"); unmark("seb"); mark("tapasz", BANDAGE, where("tapasz"), 34); KIT.sfx.snap(1); mood = "ok"; draw(); end(500); break;
+    case "csipesz":
+      KIT.note(880, 0, 0.12, 0.08); setTimeout(() => { unmark("szalka"); if (nagy()) mark("seb", SCRATCH(true), P.foot, 22); KIT.sfx.pop(); mood = "oo"; draw(); setTimeout(() => { mood = "ok"; draw(); }, 900); }, 500); end(1000); break;
+    case "homero": {
+      const high = ill === "laz", fp = pet.getBoundingClientRect(), sp = $("scene").getBoundingClientRect(), bb = $("bubble");
+      setTimeout(() => {
+        if (g !== gen) return; bb.innerHTML = thermo(high) + (high ? rajz("hoseg") : rajz("sziv_zold")); bb.hidden = false;
+        bb.style.left = Math.min(sp.width - 150, fp.right - sp.left - 10) + "px"; bb.style.top = Math.max(0, fp.top - sp.top) + "px"; KIT.squish(bb);
+        say(high ? "Lázas. " : "Nincs láz."); KIT.sfx.count(high ? 6 : 2);
+      }, 1200);
+      setTimeout(() => { bb.hidden = true; }, 3600); end(high ? 3700 : 3000); break; }
+    case "takaro":
+      mark("takaro", BLANKET, null, 0, "blanket"); KIT.sfx.snap(0); mood = "sleep"; draw(); setTimeout(() => { if (g === gen) { mood = "ok"; draw(); } }, 1500); end(700); break;
+    case "tea":
+      f.style.transition = "transform .4s ease"; f.style.transform = "rotate(-30deg)"; KIT.note(520, 0.3, 0.2, 0.05); KIT.note(440, 0.7, 0.2, 0.05);
+      setTimeout(() => { hot = false; mood = "happy"; draw(); }, 1200); end(1600); break;
+    case "lampa":
+      mood = "ah"; draw(); mark("fény", LIGHT, [50, 55], 30); KIT.note(988, 0, 0.3, 0.05);
+      setTimeout(() => { unmark("fény"); mood = "ok"; draw(); }, 2200); end(2200); break;
+    case "szteto":
+      mood = "oo"; draw(); mark("sziv", HEART, [50, 78], 20, "beat"); heartbeat();
+      setTimeout(() => { unmark("sziv"); mood = "happy"; draw(); }, 2800); end(2800); break;
+    default: end(400);
+  }
+}
+function finish(pre) {
+  busy = true; ad().done(); mood = "happy"; hot = false; draw(); KIT.squish(pet); KIT.sfx.win();
+  KIT.celebrate(null, null, ["sziv", "csillag", "sziv_zold", "csillag", "sziv"]);
+  say((pre ? pre + " " : "") + (ill === "sziv" ? "Egészséges! Köszönöm, doktor!" : "Meggyógyult! Köszönöm, doktor!"));
+  const g = gen; setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1800);
+}
+
+KIT.onIdle(() => {
+  if (busy || !$("start").hidden || !$("next").hidden) return; ad().help();
+  const b = document.querySelector('.tool[data-t="' + cur() + '"]'); if (b) { b.classList.add("glow"); KIT.wiggle(b); }
+  say(ASK[cur()]);
+}, 12000);
+$("next").addEventListener("click", () => { round++; newRound(); });
+$("play").addEventListener("click", () => { $("start").hidden = true; newRound(); });
+KIT.init({ onAge: () => { if ($("start").hidden) newRound(); } });
+layout();
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>
