@@ -115,3 +115,11 @@ GYJ_EN.re([
   [/^QR-kód: (.+)$/, "QR code: $1"],
   [/^Verzió: (.+)$/, "Version: $1"]
 ]);
+GYJ_EN({
+  "Szótanulás angolul": "Learn English words",
+  "Magyar felület mellett a rövid szavakat (színek, formák, számok, állatok, ételek) a játék angolul is kimondja: „piros – red”.": "With the Hungarian interface, short words (colours, shapes, numbers, animals, food) are also said in English: „piros – red”.",
+  "Csak magyar": "Hungarian only", "a megszokott felolvasás": "the usual narration", "Magyar + angol szavak": "Hungarian + English words", "a szó után angolul is": "each word in English too",
+  "A mesélő hangja": "Storyteller voice", "Koppints egy hangra: meghallgathatod, és a játékok ezen a hangon beszélnek.": "Tap a voice to hear it; the games will speak with that voice.",
+  "Magyar hang": "Hungarian voice", "Angol hang": "English voice"
+});
+GYJ_EN({ "Állítsd össze az esti sort: altatós játékok és képernyő nélküli lépések (fogmosás, pizsama, mese). Az app lépésről lépésre végigvezeti a gyereket; a játékok a megadott idő után maguktól továbblépnek (a gyerek nem lát visszaszámlálást), a végén a képernyő elsötétül, halk altató szól. Este a kezdőlapon is indítható.": "Put together the evening sequence: calm games and screen-free steps (brushing teeth, pyjamas, story). The app guides the child step by step; games move on by themselves after the set time (the child sees no countdown), and at the end the screen dims and a soft lullaby plays. In the evening it can also be started from the home page." });

@@ -18,6 +18,8 @@
 (function () {
   var base = new URL(".", document.currentScript.src).href;
   var isHub = new URL(".", location.href).href === base;
+  // esti rutin: futó rutinnál a játékokban is betöltődik (a kezdőlap mindig betölti)
+  try { if (!isHub && !window.GYJ_rutin && localStorage.getItem("gyj_rutin_on")) { var rs = document.createElement("script"); rs.src = base + "rutin.js"; document.head.appendChild(rs); } } catch (_) {}
   var app = !!window.AndroidLock;
   var HOLD = 3000, allow = false, pushed = false, el = null;
   function locked() { try { return localStorage.getItem("gyj_lock") === "1"; } catch (_) { return false; } }

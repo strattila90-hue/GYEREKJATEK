@@ -140,6 +140,12 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .agePick button { appearance: none; min-height: 60px; min-width: 120px; border: 3px solid var(--ink); border-radius: 18px; background: var(--card); color: var(--ink); font: 800 1.05rem var(--font-display); cursor: pointer; line-height: 1.15; }
 .agePick button small { display: block; font-weight: 600; font-size: .8rem; color: var(--muted); }
 .agePick button[aria-pressed="true"] { background: var(--leaf); }
+.voicePick { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 6px 0 12px; }
+.voicePick h4 { grid-column: 1 / -1; margin: 6px 0 0; font: 800 .95rem var(--font-display); color: var(--muted); }
+.voicePick button { appearance: none; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 14px; border: 3px solid var(--ink); border-radius: 18px; background: var(--card); color: var(--ink); font: 800 1rem var(--font-display); cursor: pointer; text-align: left; line-height: 1.15; }
+.voicePick button svg { width: 30px; height: 30px; flex: none; }
+.voicePick button small { display: block; font-weight: 600; font-size: .78rem; color: var(--muted); }
+.voicePick button[aria-pressed="true"] { background: var(--leaf); }
 .langPick button { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px; }
 .langPick .fl svg { width: 38px; height: auto; display: block; border-radius: 6px; border: 2px solid var(--ink); }
 .parents p { margin: 0 0 10px; line-height: 1.5; color: var(--muted); max-width: 52ch; }
@@ -214,6 +220,12 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 .evening .et { display: block; }
 .evening .et span { font-size: .95rem; opacity: .9; }
 .evening:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.rutinc { margin-top: 12px; justify-content: space-between; }
+.rutinc .ricons { display: flex !important; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.rutinc .ricons i { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,253,247,.92); border: 2.5px solid var(--ink); display: grid; place-items: center; }
+.rutinc .ricons svg { width: 74%; height: 74%; }
+.rutinc .rgo { width: 64px; height: 64px; flex: none; border-radius: 50%; background: #7cc46a; border: 3px solid var(--ink); display: grid; place-items: center; box-shadow: 0 4px 0 var(--ink); }
+.rutinc .rgo svg { width: 60%; height: 60%; }
 /* Folytasd: legutóbb játszott játékok */
 .recent h2, .rowtitle { margin: 0 0 10px; font: 900 1.35rem var(--font-display); color: var(--ink); display: flex; align-items: center; gap: 8px; }
 .recent h2 svg { width: 28px; height: 28px; }
@@ -294,6 +306,7 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   </a>
 
   <button class="evening" id="evening" type="button" hidden><svg viewBox="0 0 40 40" width="60" height="60" aria-hidden="true"><path d="M27 29.5A13 13 0 0 1 17.5 6a13.5 13.5 0 1 0 16 16.8 13 13 0 0 1-6.5 6.7z" fill="#f8d65c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 6l1.2 2.8L34 10l-2.8 1.2L30 14l-1.2-2.8L26 10l2.8-1.2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2" stroke-linejoin="round"/></svg><span class="et"><b>Esti nyugi</b><span>Lassú, altatós játékok lefekvés előtt</span></span></button>
+  <button class="evening rutinc" id="rutinc" type="button" hidden><span class="et"><b>Esti rutin</b><span class="ricons" id="ricons"></span></span><span class="rgo" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M17 11l15 13-15 13" fill="none" stroke="#fffdf7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
   <section class="recent" id="recent" aria-labelledby="recentT" hidden>
     <h2 id="recentT"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#fff4dc" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 11v9l6 4" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>Folytasd</h2>
     <div class="rlist" id="rlist"></div>
@@ -564,8 +577,19 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
         <button type="button" data-v="hu" lang="hu"><span class="fl" data-gyj-keep></span><span data-gyj-keep>Magyar</span></button>
         <button type="button" data-v="en" lang="en"><span class="fl" data-gyj-keep></span><span data-gyj-keep>English</span></button>
       </div>
+      <div id="biBox">
+        <h3>Szótanulás angolul</h3>
+        <p>Magyar felület mellett a rövid szavakat (színek, formák, számok, állatok, ételek) a játék angolul is kimondja: „piros – red”.</p>
+        <div class="agePick" id="biPick">
+          <button type="button" data-v="off">Csak magyar<small>a megszokott felolvasás</small></button>
+          <button type="button" data-v="on">Magyar + angol szavak<small>a szó után angolul is</small></button>
+        </div>
+      </div>
       <h3>Összefoglaló</h3>
       <div class="sum" id="sum"></div>
+      <h3>Esti rutin</h3>
+      <p>Állítsd össze az esti sort: altatós játékok és képernyő nélküli lépések (fogmosás, pizsama, mese). Az app lépésről lépésre végigvezeti a gyereket; a játékok a megadott idő után maguktól továbblépnek (a gyerek nem lát visszaszámlálást), a végén a képernyő elsötétül, halk altató szól. Este a kezdőlapon is indítható.</p>
+      <div id="rutEd"></div>
       <h3>Korosztály</h3>
       <p>Az új játékok (Árnyékkereső, Számoló Mókus, Mintasor, Párkereső), a Színes formák és az Ugri-Béka (ha ott még nem választottál) ehhez igazítják a nehézséget.</p>
       <div class="agePick" id="agePick">
@@ -578,6 +602,9 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
         <button type="button" data-v="need">Csak ha szükséges<small>dicséret, tippek, bevezetők nélkül</small></button>
         <button type="button" data-v="all">Mindig beszél<small>bevezetők, tippek, dicséret is</small></button>
       </div>
+      <h3>A mesélő hangja</h3>
+      <p id="voiceNote">Koppints egy hangra: meghallgathatod, és a játékok ezen a hangon beszélnek.</p>
+      <div class="voicePick" id="voicePick"></div>
       <h3>Küldd el másnak</h3>
       <p>Olvasd be a QR-kódot bármelyik telefonnal. Utána a böngésző menüjében válaszd a <b>Hozzáadás a kezdőképernyőhöz</b> pontot. Így ikonról, teljes képernyőn indul, és internet nélkül is működik.</p>
       <div class="url" id="url"></div>
@@ -605,6 +632,7 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 <script src="rajz.js"></script>
 <script src="csempek.js"></script>
 <script src="matrica.js"></script>
+<script src="rutin.js"></script>
 <script>
 (() => {
   const URL_ = "https://strattila90-hue.github.io/GYEREKJATEK/";
@@ -673,6 +701,30 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   const narrMark = () => { const v = window.GYJ_voiceAll && window.GYJ_voiceAll() ? "all" : "need"; $("narrPick").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v))); };
   $("narrPick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !window.GYJ_setVoiceAll) return; window.GYJ_setVoiceAll(b.dataset.v === "all"); narrMark(); });
   narrMark();
+  // kétnyelvű szótanulás (csak magyar felületen)
+  $("biBox").hidden = L !== "hu";
+  const biMark = () => { const v = window.GYJ_bilingual && GYJ_bilingual() ? "on" : "off"; $("biPick").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v))); };
+  $("biPick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !window.GYJ_setBilingual) return; const on = b.dataset.v === "on"; if (on === !!GYJ_bilingual()) return; GYJ_setBilingual(on); biMark(); voices(); });
+  biMark();
+  // a mesélő hangja: a készülék hangjai közül, meghallgatással
+  const SPK = '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 11h5l7-6v20l-7-6H5z" fill="#ffd166" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/><path d="M21 10c2 2.6 2 7.4 0 10M24.5 7c3.6 4.4 3.6 11.6 0 16" fill="none" stroke="#4a3b2f" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  const SAMPLE = { hu: "Szia! Én leszek a mesélő. Piros alma, kék labda.", en: "Hi! I will be your storyteller. Red apple, blue ball." };
+  function voices() {
+    const box = $("voicePick"); if (!box || !window.GYJ_voices) return;
+    const langs = L === "en" ? ["en"] : (window.GYJ_bilingual && GYJ_bilingual() ? ["hu", "en"] : ["hu"]);
+    let h = "", any = false;
+    langs.forEach((l) => {
+      let vs = GYJ_voices(l); if (l === "en") vs = vs.filter((v) => /en[-_](GB|US|AU|IE)/i.test(v.lang)).slice(0, 8);
+      const cur = GYJ_voiceGet(l);
+      if (langs.length > 1) h += "<h4>" + (l === "hu" ? "Magyar hang" : "Angol hang") + "</h4>";
+      if (!vs.length) { h += '<p class="note" style="grid-column:1/-1;margin:0">' + (l === "hu" ? "Ezen a készüléken nincs magyar felolvasó hang. A telefon beállításaiban (Szövegfelolvasás) letölthetsz egyet." : "No English voice on this device. You can download one in the phone's text-to-speech settings.") + "</p>"; return; }
+      any = true;
+      vs.forEach((v) => { const nm = v.name.replace(/^Microsoft\s+/i, "").replace(/\s*\(.*\)\s*$/, "").replace(/\s+Online$/i, ""); h += '<button type="button" data-l="' + l + '" data-u="' + v.uri.replace(/"/g, "&quot;") + '" aria-pressed="' + (v.uri === cur) + '">' + SPK + '<span data-gyj-keep>' + nm.replace(/</g, "&lt;") + "<small>" + v.lang + "</small></span></button>"; });
+    });
+    box.innerHTML = h; $("voiceNote").hidden = !any;
+  }
+  $("voicePick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; GYJ_setVoice(b.dataset.l, b.dataset.u); GYJ_voiceTest(b.dataset.l, b.dataset.u, SAMPLE[b.dataset.l]); voices(); });
+  voices(); try { speechSynthesis.addEventListener("voiceschanged", voices); } catch (_) {}
   $("agePick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !window.GYJ_setAge) return; window.GYJ_setAge(b.dataset.v); ageMark(); });
   addEventListener("load", ageMark);
 
@@ -770,6 +822,11 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   const h = new Date().getHours();
   $("hello").textContent = h < 5 ? "Jó éjszakát!" : h < 10 ? "Jó reggelt!" : h < 18 ? "Szép napot!" : "Jó estét!";
   if (h >= 19 || h < 5) { $("evening").hidden = false; $("evening").addEventListener("click", () => pick("esti", true)); }
+  // esti rutin: este a kezdőlapon is indítható; a szerkesztő a szülői részben van
+  if (window.GYJ_rutin) {
+    GYJ_rutin.editor($("rutEd"));
+    if (h >= 18 || h < 5) { $("ricons").innerHTML = GYJ_rutin.icons().map((x) => "<i>" + x + "</i>").join(""); $("rutinc").hidden = false; $("rutinc").setAttribute("aria-label", "Esti rutin indítása"); $("rutinc").addEventListener("click", () => GYJ_rutin.start()); }
+  }
   // „Új” címke: csak addig, amíg a játékot egyszer meg nem nyitották
   const seen = ls.get("gyj_seen", []);
   tiles.forEach((t) => { if (seen.includes(key(t))) t.querySelector(".new")?.remove(); });

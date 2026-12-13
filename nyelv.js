@@ -52,7 +52,29 @@
     var first = d.querySelector('button[data-l="' + LANG + '"]'); if (first) try { first.focus({ preventScroll: true }); } catch (_) {}
   };
 
-  if (LANG !== "en") return; // magyarul semmi más dolga nincs
+  /* ---------- felolvasó hangja (a szülő választja; mindkét nyelven) ---------- */
+  // A játékok az első magyar (angolul: az angol) hangot választják; a kiválasztott hang ezért a lista elejére kerül.
+  function vpref(l) { try { return localStorage.getItem("gyj_hang_" + l) || ""; } catch (_) { return ""; } }
+  var isL = function (l) { return function (v) { return new RegExp("^" + l + "(-|_|$)", "i").test(v.lang); }; };
+  function bestEn(vs) {
+    var en = vs.filter(isL("en")), p = vpref("en"), m = p && en.filter(function (v) { return v.voiceURI === p; })[0];
+    return m || en.filter(function (v) { return /en[-_]GB/i.test(v.lang) && /female|libby|sonia|hazel|serena|kate|google uk english female/i.test(v.name); })[0] || en.filter(function (v) { return /en[-_](GB|US)/i.test(v.lang); })[0] || en[0] || null;
+  }
+  var SS = window.speechSynthesis, RAWGV = null;
+  try { if (SS && SS.getVoices) { RAWGV = SS.getVoices.bind(SS);
+    SS.getVoices = function () { var vs = RAWGV(), p = vpref("hu"); if (!p) return vs; var m = vs.filter(function (v) { return v.voiceURI === p && isL("hu")(v); }); return m.length ? m.concat(vs.filter(function (v) { return v !== m[0]; })) : vs; };
+  } } catch (_) {}
+  window.GYJ_voices = function (l) { try { return (RAWGV ? RAWGV() : []).filter(isL(l)).map(function (v) { return { name: v.name, uri: v.voiceURI, lang: v.lang }; }); } catch (_) { return []; } };
+  window.GYJ_voiceGet = function (l) { var p = vpref(l), vs = RAWGV ? RAWGV() : []; if (l === "en") { var b = bestEn(vs); return b ? b.voiceURI : ""; } var h = vs.filter(isL("hu")); return (p && h.some(function (v) { return v.voiceURI === p; })) ? p : (h[0] ? h[0].voiceURI : ""); };
+  window.GYJ_setVoice = function (l, uri) { try { localStorage.setItem("gyj_hang_" + l, uri || ""); } catch (_) {} };
+  window.GYJ_voiceTest = function (l, uri, text) { try { var v = (RAWGV ? RAWGV() : []).filter(function (x) { return x.voiceURI === uri; })[0]; var u = new SpeechSynthesisUtterance(text); u.__real = 1; if (v) { u.voice = v; u.lang = v.lang; } u.rate = 0.85; u.pitch = 1.1; u.gyjMust = true; u.__bi = 1; SS.cancel(); (SS.__gyjRaw || SS.speak).call(SS, u); } catch (_) {} };
+
+  /* ---------- kétnyelvű szótanulás (magyar felület, a rövid szavak angolul is) ---------- */
+  function biStored() { try { return localStorage.getItem("gyj_ket") === "on"; } catch (_) { return false; } }
+  window.GYJ_bilingual = biStored;
+  window.GYJ_setBilingual = function (on) { try { localStorage.setItem("gyj_ket", on ? "on" : "off"); } catch (_) {} };
+  var BI = LANG === "hu" && biStored();
+  if (LANG !== "en" && !BI) return; // magyarul (szótanulás nélkül) semmi más dolga nincs
 
   /* ---------- szótár ---------- */
   var MAP = new Map(), RX = [], MISS = new Set(), DONE = new Set();
@@ -82,6 +104,7 @@
     return lead + v + tail;
   }
   window.GYJ_t = function (s) { var r = tr(s); return r == null ? s : r; };
+  function look(s) { var k = norm(s), v = one(k); if (v === undefined) { var parts = k.replace(/([.!?:…])\s+/g, "$1\u0001").split("\u0001"); if (parts.length > 1) { var out = []; for (var j = 0; j < parts.length; j++) { var w = one(parts[j]); if (w === undefined) return undefined; out.push(w); } v = out.join(" ").replace(/\s+/g, " ").trim(); } } return v; }
 
   // a szótárak: közös + az oldalé (szinkron, a többi szkript előtt)
   try {
@@ -89,6 +112,23 @@
     if (folder !== "hub") document.write('<script src="' + base + "nyelv/en-" + folder + '.js"><\/script>');
     else document.write('<script src="' + base + 'nyelv/en-hub.js"><\/script>');
   } catch (_) {}
+
+  if (LANG !== "en") { // kétnyelvű mód: a magyar mondat után a rövid szó vagy kifejezés angolul is elhangzik
+    try {
+      var U0 = window.SpeechSynthesisUtterance, raw = SS.speak.bind(SS); SS.__gyjRaw = raw;
+      SS.speak = function (u) {
+        raw(u);
+        try {
+          if (!u || u.__bi || !u.text) return; var k = norm(u.text); if (!k || k.split(" ").length > 4) return;
+          var en = look(k); if (!en || norm(en).toLowerCase() === k.toLowerCase()) return;
+          var v = bestEn(RAWGV ? RAWGV() : []); if (!v) return;
+          var e = new U0(en); e.__bi = 1; e.voice = v; e.lang = v.lang; e.rate = Math.min(u.rate || 1, 0.85); e.pitch = u.pitch || 1; e.volume = u.volume == null ? 1 : u.volume;
+          raw(e);
+        } catch (_) {}
+      };
+    } catch (_) {}
+    return;
+  }
 
   /* ---------- DOM fordítása ---------- */
   var ATTR = ["aria-label", "title", "alt", "placeholder", "aria-description", "data-tip"];
@@ -138,16 +178,15 @@
     var ss = window.speechSynthesis, U = window.SpeechSynthesisUtterance;
     if (ss && U) {
       var enV = null;
-      var pick = function () { try { var vs = ss.__gyjGV ? ss.__gyjGV() : ss.getVoices(); var en = vs.filter(function (v) { return /^en(-|_|$)/i.test(v.lang); });
-        enV = en.filter(function (v) { return /en[-_]GB/i.test(v.lang) && /female|libby|sonia|hazel|serena|kate|google uk english female/i.test(v.name); })[0] || en.filter(function (v) { return /en[-_](GB|US)/i.test(v.lang); })[0] || en[0] || null; } catch (_) { enV = null; } };
-      var gv = ss.getVoices.bind(ss); ss.__gyjGV = gv;
+      var pick = function () { try { enV = bestEn(RAWGV ? RAWGV() : ss.getVoices()); } catch (_) { enV = null; } };
+      var gv = RAWGV || ss.getVoices.bind(ss); ss.__gyjGV = gv;
       ss.getVoices = function () { var vs = gv(); pick(); if (!enV) return vs; var fake = { lang: "hu-HU", name: enV.name, voiceURI: enV.voiceURI, localService: enV.localService, "default": false, __real: enV }; return [fake].concat(vs.filter(function (v) { return !/^hu(-|_|$)/i.test(v.lang); })); };
       var dv = Object.getOwnPropertyDescriptor(U.prototype, "voice"), dl = Object.getOwnPropertyDescriptor(U.prototype, "lang");
       if (dv && dv.set) Object.defineProperty(U.prototype, "voice", { configurable: true, get: dv.get, set: function (v) { try { dv.set.call(this, v && v.__real ? v.__real : v); } catch (_) {} } });
       if (dl && dl.set) Object.defineProperty(U.prototype, "lang", { configurable: true, get: dl.get, set: function (l) { dl.set.call(this, /^hu/i.test(l || "") ? ((enV && enV.lang) || "en-GB") : l); } });
-      var sp = ss.speak.bind(ss);
+      var sp = ss.speak.bind(ss); ss.__gyjRaw = sp;
       ss.speak = function (u) {
-        if (!u) return; var r = tr(u.text, "say:"); if (r == null) return; // fordítás nélkül nem szól magyarul
+        if (!u) return; if (u.__real) return sp(u); var r = tr(u.text, "say:"); if (r == null) return; // fordítás nélkül nem szól magyarul
         try { u.text = r; } catch (_) {}
         if (!enV) pick(); try { if (enV) dv.set.call(u, enV); dl.set.call(u, (enV && enV.lang) || "en-GB"); } catch (_) {}
         return sp(u);
