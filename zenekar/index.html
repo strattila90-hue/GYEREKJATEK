@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<script src="../nyelv.js"></script>
+<title>Állatzenekar</title>
+<meta name="description" content="Állatzenekar: öt állat, öt hangszer. Koppints rájuk, és együtt zenélnek; vagy találd ki fülre, melyik hangszer szól. Nyugodt, pontozás nélkül.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f3ead9">
+<style>
+/* Színpad: öt zenész (álló képernyőn 3 + 2, fekvőn egy sorban), lent a két mód: Zenekar és Ki szól? */
+body{background:linear-gradient(180deg,#f3ead9 0%,#efe2cc 70%,#e2cfae 70%,#d9c29c 100%)}
+#stage{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;box-sizing:border-box;gap:10px;
+  padding:calc(env(safe-area-inset-top,0px) + 96px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 92px)}
+#band{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--gap,12px);min-height:0}
+.mus{position:relative;width:var(--w);height:calc(var(--w) * 1.36);padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.mus::before{content:"";position:absolute;left:4%;right:4%;bottom:0;height:18%;border-radius:50%;background:rgba(74,59,47,.12);transition:background .3s}
+.mus.on::before{background:rgba(233,191,99,.55)}
+.mus .fig{position:absolute;left:0;right:0;bottom:4%;height:calc(var(--w) * 1.23);transition:transform .16s ease}
+.mus .fig svg{width:100%;height:100%;display:block;overflow:visible}
+.mus .ins{position:absolute;left:22%;width:56%;bottom:6%;height:calc(var(--w) * .56);transition:transform .16s ease}
+.mus .ins svg{width:100%;height:100%;display:block;overflow:visible}
+.mus.bop .fig{transform:translateY(-5%) rotate(-2deg)}.mus.bop2 .fig{transform:translateY(-5%) rotate(2deg)}
+.mus.bop .ins,.mus.bop2 .ins{transform:scale(1.08)}
+.mus.dim{opacity:.55}
+.mus:focus-visible{outline:4px solid var(--sky-d);outline-offset:4px;border-radius:24px}
+#bar{display:flex;gap:14px;justify-content:center;align-items:center}
+#bar .kit-btn{width:var(--btn);height:var(--btn);padding:0;border-radius:28px}
+#bar .kit-btn svg{width:66%;height:66%}
+#bar .kit-btn.sel{background:#c9e6bb}
+#again{background:#fff2c4}
+#dots{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 34px);left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
+#dots i{width:18px;height:18px;border-radius:50%;border:3px solid rgba(74,59,47,.4);background:rgba(255,253,247,.7)}#dots i.d{background:#a8c3a0;border-color:var(--ink)}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(243,234,217,.96)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
+#start p{margin:0;max-width:440px;font-size:19px;line-height:1.4;color:var(--ink2)}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){.mus .fig,.mus .ins{transition:none}.mus.bop .fig,.mus.bop2 .fig{transform:none}}
+</style>
+</head>
+<body>
+<div id="dots" aria-hidden="true"></div>
+<main id="stage" aria-label="Állatzenekar">
+  <section id="band" aria-label="Zenészek"></section>
+  <nav id="bar" aria-label="Mód">
+    <button class="kit-btn sel" id="mBand" type="button" aria-label="Zenekar"></button>
+    <button class="kit-btn" id="again" type="button" aria-label="Még egyszer" hidden></button>
+    <button class="kit-btn" id="mGuess" type="button" aria-label="Ki szól?"></button>
+  </nav>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start" role="region" aria-label="Kezdés">
+  <div class="card">
+    <h1>Állatzenekar</h1>
+    <p>Koppints az állatokra, és együtt zenélnek!</p>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../rajz.js"></script>
+<script src="../allat.js"></script>
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$, INK = "#4a3b2f";
+const S = (d, vb) => '<svg viewBox="' + (vb || "0 0 100 100") + '" aria-hidden="true" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">' + d + "</svg>";
+/* ---------- hangszerek rajza ---------- */
+const INS = {
+  dob: S('<path d="M14 44v30c0 8 16 14 36 14s36-6 36-14V44" fill="#e8655a"/><ellipse cx="50" cy="44" rx="36" ry="13" fill="#fffdf7"/><path d="M20 56l12 26M40 58l-6 28M60 58l6 28M80 56l-12 26" stroke="#fff2c4" stroke-width="4"/><path d="M30 34L12 10M70 34l18-24" stroke="#a8774f" stroke-width="5"/><circle cx="12" cy="10" r="5" fill="#fffdf7"/><circle cx="88" cy="10" r="5" fill="#fffdf7"/>'),
+  csorgo: S('<path d="M30 56L16 88M70 56l14 32" stroke="#a8774f" stroke-width="7"/><ellipse cx="36" cy="40" rx="18" ry="22" transform="rotate(-20 36 40)" fill="#ffd166"/><ellipse cx="66" cy="40" rx="18" ry="22" transform="rotate(20 66 40)" fill="#9fd4f5"/><path d="M28 34l10 6M60 30l10 8" stroke="#fffdf7" stroke-width="5"/>'),
+  tuba: S('<path d="M60 14h22v14H60z" fill="#f2cf63"/><path d="M66 28v40c0 16-12 22-26 22S16 82 16 68c0-10 8-16 18-16h10" fill="none" stroke="' + INK + '" stroke-width="16"/><path d="M66 28v40c0 16-12 22-26 22S16 82 16 68c0-10 8-16 18-16h10" fill="none" stroke="#f2cf63" stroke-width="9"/><path d="M48 40h10M48 48h10" stroke="' + INK + '" stroke-width="4"/><ellipse cx="71" cy="12" rx="17" ry="6" fill="#ffe59a"/>'),
+  hegedu: S('<path d="M50 16c-8 0-12 6-10 14 1 4-6 6-8 12-4 10 0 18 4 22-6 6-8 16-2 24 6 8 26 8 32 0 6-8 4-18-2-24 4-4 8-12 4-22-2-6-9-8-8-12 2-8-2-14-10-14z" fill="#c98a55"/><path d="M50 4v30" stroke-width="5"/><path d="M44 66h12M44 74h12" stroke-width="3"/><path d="M42 46c2 4 2 8 0 10M58 46c-2 4-2 8 0 10" stroke-width="3"/><path d="M8 84L92 30" stroke="#a8774f" stroke-width="4"/>'),
+  furulya: S('<path d="M22 86L80 16" stroke="' + INK + '" stroke-width="15"/><path d="M22 86L80 16" stroke="#fff2c4" stroke-width="8"/><path d="M76 20l8-8" stroke="' + INK + '" stroke-width="15"/><circle cx="40" cy="64" r="2.6" fill="' + INK + '" stroke="none"/><circle cx="48" cy="54" r="2.6" fill="' + INK + '" stroke="none"/><circle cx="56" cy="45" r="2.6" fill="' + INK + '" stroke="none"/><circle cx="64" cy="35" r="2.6" fill="' + INK + '" stroke="none"/>'),
+};
+const ICON = {
+  band: S('<path d="M34 70V22l44-8v46" stroke-width="5"/><ellipse cx="26" cy="72" rx="10" ry="8" fill="#a8c3a0"/><ellipse cx="70" cy="62" rx="10" ry="8" fill="#a8c3a0"/><path d="M34 36l44-8" stroke-width="5"/>'),
+  guess: S('<path d="M30 40c0-14 10-24 24-24s24 10 24 24c0 12-10 14-12 24-2 8-6 14-14 14-6 0-10-4-10-8" stroke-width="5" fill="#fbd7dd"/><path d="M44 40c0-6 4-10 10-10s10 4 10 10c0 4-4 6-6 8" stroke-width="4"/><path d="M14 84c4 0 6-2 6-6M8 72c6 0 10-4 10-10" stroke="#6f9cbc" stroke-width="4"/>'),
+  again: S('<path d="M16 40h14l18-14v48L30 60H16z" fill="#fff2c4"/><path d="M60 36c6 6 6 22 0 28M70 26c12 12 12 36 0 48" stroke-width="5"/>'),
+};
+const M = [ // állat, hangszer, név (névelővel), mit csinál
+  { k: "maci", i: "dob", n: "dob", act: "A maci dobol!" },
+  { k: "nyuszi", i: "csorgo", n: "csörgő", act: "A nyuszi csörget!" },
+  { k: "malac", i: "tuba", n: "tuba", act: "A malac tubázik!" },
+  { k: "cica", i: "hegedu", n: "hegedű", act: "A cica hegedül!" },
+  { k: "kutya", i: "furulya", n: "furulya", act: "A kutya furulyázik!" },
+];
+
+/* ---------- hangszintézis ---------- */
+let bus = null, noiseBuf = null;
+function out() {
+  const a = KIT.audio(); if (!a) return null;
+  if (!bus) { bus = a.createGain(); bus.gain.value = 0.5; bus.connect(a.destination);
+    noiseBuf = a.createBuffer(1, Math.floor(a.sampleRate * 0.3), a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  return a;
+}
+function env(g, t, at, dur, peak, rel) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + at); g.gain.setValueAtTime(peak, t + Math.max(at, dur - (rel || 0.08))); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+const SYN = {
+  kick(a, t, v) { const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.22); env(g, t, 0.005, 0.34, v || 0.5, 0.3); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.4); },
+  tom(a, t, v) { const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(230, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.18); env(g, t, 0.005, 0.24, v || 0.3, 0.2); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.3); },
+  shake(a, t, v) { const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = 5200; env(g, t, 0.006, 0.09, v || 0.18, 0.07); s.connect(f); f.connect(g); g.connect(bus); s.start(t); s.stop(t + 0.12); },
+  tuba(a, t, f, d) { const o = a.createOscillator(), o2 = a.createOscillator(), lp = a.createBiquadFilter(), g = a.createGain(); o.type = "triangle"; o2.type = "sawtooth"; o.frequency.value = f; o2.frequency.value = f; lp.type = "lowpass"; lp.frequency.value = 420;
+    const g2 = a.createGain(); g2.gain.value = 0.35; o2.connect(g2); g2.connect(lp); o.connect(lp); lp.connect(g); g.connect(bus); env(g, t, 0.04, d, 0.42, 0.12); o.start(t); o2.start(t); o.stop(t + d + 0.05); o2.stop(t + d + 0.05); },
+  violin(a, t, f, d) { const o = a.createOscillator(), lfo = a.createOscillator(), lg = a.createGain(), lp = a.createBiquadFilter(), g = a.createGain(); o.type = "sawtooth"; o.frequency.value = f; lfo.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.012, t + 0.35);
+    lfo.connect(lg); lg.connect(o.frequency); lp.type = "lowpass"; lp.frequency.value = 2400; o.connect(lp); lp.connect(g); g.connect(bus); env(g, t, 0.14, d, 0.075, 0.2); o.start(t); lfo.start(t); o.stop(t + d + 0.05); lfo.stop(t + d + 0.05); },
+  flute(a, t, f, d) { const o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain(), g2 = a.createGain(); o.type = "sine"; o2.type = "triangle"; o.frequency.value = f; o2.frequency.value = f * 2; g2.gain.value = 0.12;
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(bus); env(g, t, 0.05, d, 0.16, 0.1); o.start(t); o2.start(t); o.stop(t + d + 0.05); o2.stop(t + d + 0.05);
+    const s = a.createBufferSource(), bp = a.createBiquadFilter(), gn = a.createGain(); s.buffer = noiseBuf; bp.type = "bandpass"; bp.frequency.value = f * 2; bp.Q.value = 2; env(gn, t, 0.01, 0.12, 0.05, 0.1); s.connect(bp); bp.connect(gn); gn.connect(bus); s.start(t); s.stop(t + 0.15); },
+};
+/* C – F – G – C, 92 ütés/perc, nyolcadokban (8 lépés egy ütem) */
+const BPM = 92, STEP = 60 / BPM / 2;
+const BASS = [[65.4, 98], [87.3, 130.8], [98, 146.8], [65.4, 98]];
+const VIO = [[329.6, 392], [440, 523.3], [493.9, 587.3], [392, 329.6]];
+const MEL = [[[0, 659.3], [2, 784], [4, 880], [6, 784]], [[0, 880], [2, 1046.5], [4, 880], [6, 698.5]], [[0, 784], [2, 587.3], [4, 659.3], [6, 587.3]], [[0, 523.3], [2, 659.3], [4, 523.3]]];
+function part(i, a, t, bar, s) {
+  switch (M[i].i) {
+    case "dob": if (s === 0 || s === 4) SYN.kick(a, t); else if (s === 6 || (bar === 3 && s >= 5)) SYN.tom(a, t, s === 6 ? 0.3 : 0.22); break;
+    case "csorgo": SYN.shake(a, t, s % 2 ? 0.2 : 0.11); break;
+    case "tuba": if (s === 0 || s === 4) SYN.tuba(a, t, BASS[bar][s ? 1 : 0], STEP * 3); break;
+    case "hegedu": if (s === 0 || s === 4) SYN.violin(a, t, VIO[bar][s ? 1 : 0], STEP * 4); break;
+    case "furulya": MEL[bar].forEach(([st, f]) => { if (st === s) SYN.flute(a, t, f, STEP * 1.8); }); break;
+  }
+}
+
+/* ---------- állapot ---------- */
+const AD = { kicsi: KIT.adapt("zenekar", 1), nagy: KIT.adapt("zenekar", 2) };
+const ad = () => AD[KIT.age()], CHO = { kicsi: [2, 3], nagy: [3, 4, 5] }, NQ = { kicsi: 3, nagy: 4 };
+let mode = "band", on = new Set(), cards = [], timer = 0, nextT = 0, step = 0, saidAct = new Set(), allDone = false;
+let q = 0, target = -1, lastTarget = -1, gen = 0, busy = false, shown = [];
+
+function build() {
+  const band = $("band"); band.innerHTML = ""; cards = [];
+  M.forEach((m, i) => {
+    const b = KIT.el("button", "mus", '<div class="fig"></div><div class="ins">' + INS[m.i] + "</div>"); b.type = "button";
+    b.setAttribute("aria-label", ALLAT.name(m.k) + ": " + m.n); b.addEventListener("click", () => tapCard(i)); band.appendChild(b); cards.push(b); face(i, "sleep");
+  });
+  $("mBand").innerHTML = ICON.band; $("mGuess").innerHTML = ICON.guess; $("again").innerHTML = ICON.again;
+}
+function face(i, m) { cards[i].querySelector(".fig").innerHTML = ALLAT.svg(M[i].k, m); }
+function layout() {
+  const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
+  const btn = Math.round(Math.max(72, Math.min(100, Math.min(innerWidth, innerHeight) * 0.19)));
+  document.documentElement.style.setProperty("--btn", btn + "px");
+  const r = $("band").getBoundingClientRect(), n = cards.filter((c) => !c.hidden).length || 5;
+  const cols = land || n <= 3 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n / cols), gap = 12;
+  const w = Math.floor(Math.min((r.width - gap * (cols - 1)) / cols, (r.height - gap * (rows - 1)) / rows / 1.36, 230));
+  document.documentElement.style.setProperty("--w", Math.max(70, w) + "px");
+}
+addEventListener("resize", layout);
+
+/* ---------- zenekar mód ---------- */
+function tick() {
+  const a = out(); if (!a) return;
+  if (!nextT || nextT < a.currentTime) nextT = a.currentTime + 0.06;
+  while (nextT < a.currentTime + 0.14) {
+    const t = nextT, bar = step >> 3, s = step & 7;
+    if (!window.GYJ_mute()) on.forEach((i) => part(i, a, t, bar, s));
+    if (s % 2 === 0) { const ms = Math.max(0, (t - a.currentTime) * 1000), cls = s % 4 ? "bop2" : "bop"; setTimeout(() => on.forEach((i) => { cards[i].classList.add(cls); setTimeout(() => cards[i].classList.remove(cls), 190); }), ms); }
+    nextT += STEP; step = (step + 1) % 32;
+  }
+}
+function loop(run) {
+  if (run && !timer) { step = 0; nextT = 0; timer = setInterval(tick, 30); tick(); }
+  if (!run && timer) { clearInterval(timer); timer = 0; }
+}
+function tapCard(i) {
+  KIT.squish(cards[i]);
+  if (mode === "guess") return guessTap(i);
+  if (on.has(i)) { on.delete(i); cards[i].classList.remove("on"); face(i, "sleep"); if (!on.size) loop(false); return; }
+  on.add(i); cards[i].classList.add("on"); face(i, "happy");
+  // azonnali kis hang, hogy rögtön hallja, mit adott hozzá
+  const a = out(); if (a && !window.GYJ_mute()) part(i, a, a.currentTime + 0.02, timer ? step >> 3 : 0, 0);
+  loop(true);
+  if (!saidAct.has(i)) { saidAct.add(i); KIT.say(M[i].act, false); }
+  if (on.size === M.length && !allDone) { allDone = true; setTimeout(() => { if (on.size === M.length) { KIT.say("Az egész zenekar játszik! Bravó!", true); KIT.celebrate(null, innerHeight * 0.4, ["csillag", "sziv_sarga", "csillag", "sziv_zold", "csillag"]); } }, 1200); }
+}
+function bandMode() {
+  mode = "band"; gen++; busy = false; $("mBand").classList.add("sel"); $("mGuess").classList.remove("sel"); $("again").hidden = true; $("dots").innerHTML = ""; $("next").hidden = true;
+  cards.forEach((c, i) => { c.hidden = false; c.classList.remove("dim", "on", "kit-hint"); face(i, "sleep"); }); on.clear(); loop(false); layout();
+  KIT.say("Koppints az állatokra, és beállnak a zenekarba!", true);
+}
+
+/* ---------- Ki szól? mód ---------- */
+function solo(i) {
+  const a = out(); if (!a || window.GYJ_mute()) return; const t0 = a.currentTime + 0.08;
+  for (let s = 0; s < 8; s++) part(i, a, t0 + s * STEP, 0, s);
+  if (M[i].i === "tuba" || M[i].i === "hegedu" || M[i].i === "dob") for (let s = 0; s < 8; s++) part(i, a, t0 + (8 + s) * STEP, 3, s);
+}
+function guessMode() {
+  mode = "guess"; loop(false); on.clear(); $("mGuess").classList.add("sel"); $("mBand").classList.remove("sel"); $("again").hidden = false;
+  q = 0; ad().start(); $("next").hidden = true; newQ(true);
+}
+function drawDots() { const n = NQ[KIT.age()]; $("dots").innerHTML = Array.from({ length: n }, (_, k) => '<i class="' + (k < q ? "d" : "") + '"></i>').join(""); }
+function newQ(first) {
+  gen++; busy = false; const g = gen, n = CHO[KIT.age()][ad().level()] || 3;
+  do target = Math.floor(Math.random() * M.length); while (target === lastTarget); lastTarget = target;
+  const others = [0, 1, 2, 3, 4].filter((x) => x !== target).sort(() => Math.random() - 0.5).slice(0, n - 1);
+  shown = [target].concat(others).sort((x, y) => x - y);
+  cards.forEach((c, i) => { c.hidden = !shown.includes(i); c.classList.remove("on", "dim", "kit-hint"); face(i, "ok"); });
+  layout(); drawDots();
+  KIT.say(first ? "Ki szól? Hallgasd, aztán koppints arra, aki játszott!" : "Ki szól most?", true);
+  setTimeout(() => { if (g === gen) solo(target); }, first ? 3200 : 1300);
+}
+function guessTap(i) {
+  if (busy) return;
+  if (i !== target) { ad().miss(); KIT.sfx.hmm(); KIT.wiggle(cards[i]); face(i, "oo"); cards[i].classList.add("dim"); KIT.say("Hallgasd még egyszer!", true); const g = gen; setTimeout(() => { if (g === gen) solo(target); }, 1300); if (ad().misses() >= 2) cards[target].classList.add("kit-hint"); return; }
+  busy = true; face(i, "happy"); cards[i].classList.add("on"); cards[i].classList.remove("kit-hint"); solo(i); q++; drawDots();
+  KIT.say("Igen! Ez a " + M[i].n + ".", true);
+  const g = gen;
+  setTimeout(() => { if (g !== gen) return; if (q >= NQ[KIT.age()]) finish(); else newQ(false); }, 3000);
+}
+function finish() {
+  busy = true; ad().done(); KIT.sfx.win(); KIT.celebrate(null, null, ["csillag", "sziv_sarga", "csillag", "sziv_zold", "csillag"]); KIT.say("Ügyes fülű vagy!", true);
+  cards.forEach((c, i) => { c.hidden = false; c.classList.remove("dim", "kit-hint"); face(i, "happy"); }); layout();
+  const g = gen; setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1600);
+}
+
+$("mBand").addEventListener("click", () => { KIT.squish($("mBand")); if (mode !== "band" || !$("next").hidden) bandMode(); });
+$("mGuess").addEventListener("click", () => { KIT.squish($("mGuess")); if (mode !== "guess" || !$("next").hidden) guessMode(); });
+$("again").addEventListener("click", () => { KIT.squish($("again")); if (mode === "guess" && !busy) solo(target); });
+$("next").addEventListener("click", () => { $("next").hidden = true; guessMode(); });
+KIT.onIdle(() => {
+  if (!$("start").hidden || busy) return;
+  if (mode === "band" && !on.size) { const c = cards[Math.floor(Math.random() * cards.length)]; KIT.wiggle(c); KIT.say("Koppints egy állatra!", true); }
+  else if (mode === "guess" && $("next").hidden) { ad().help(); KIT.wiggle($("again")); solo(target); }
+}, 14000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) loop(false); else if (on.size && mode === "band") loop(true); });
+$("play").addEventListener("click", () => { $("start").hidden = true; bandMode(); });
+KIT.init({ onAge: () => { if ($("start").hidden && mode === "guess") guessMode(); } });
+build(); layout();
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>
