@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<script src="../nyelv.js"></script>
+<title>Évszakfa</title>
+<meta name="description" content="Évszakfa: egy fa egy éve. Tavasszal kivirágzik, nyáron almát szedünk, ősszel levelet gyűjtünk, télen hóembert építünk. Nyugodt, pontozás nélkül.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e3f1f7">
+<style>
+/* Egy fa a négy évszakban. Fent az évszak-kerék, középen a fa, lent a föld (kosár, levélkupac, hóember helye).
+   Az elemek (rügy, alma, levél, hógolyó) HTML-elemek a rajzolt fa fölött, a helyüket a layout() számolja. */
+body{transition:background-color 1.4s ease;background-color:#e3f1f7}
+body.s0{background-color:#e3f1f7}body.s1{background-color:#d6ecf7}body.s2{background-color:#f3e6d3}body.s3{background-color:#dfe7ef}
+#scene{position:fixed;left:0;right:0;bottom:0;top:0;overflow:hidden}
+#ground{position:absolute;left:0;right:0;bottom:0;height:var(--g);border-top:4px solid rgba(74,59,47,.55);transition:background-color 1.4s ease;background:#bfe0a0}
+body.s1 #ground{background-color:#a8d48a}body.s2 #ground{background-color:#dcc48e}body.s3 #ground{background-color:#f6f9fc}
+#tree{position:absolute;width:var(--t);height:var(--t);transition:opacity .45s ease}
+#tree svg{width:100%;height:100%;display:block;overflow:visible}
+#tree.fade{opacity:.15}
+#wheel{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 22px);left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
+#wheel i{width:44px;height:44px;border-radius:50%;background:rgba(255,253,247,.7);border:3px solid rgba(74,59,47,.35);display:grid;place-items:center;transition:transform .35s,background .35s}
+#wheel i svg{width:74%;height:74%}#wheel i.d{background:#c9e6bb;border-color:var(--ink)}#wheel i.c{background:#fffdf7;border-color:var(--ink);transform:scale(1.22)}
+@media (max-width:360px){#wheel{gap:4px}#wheel i{width:36px;height:36px}}
+.it{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);z-index:6;touch-action:none;cursor:pointer;
+  transition:left .9s cubic-bezier(.4,.1,.5,1),top .9s cubic-bezier(.5,0,.7,1.1),opacity .4s,transform .3s}
+.it svg{width:100%;height:100%;display:block;pointer-events:none;overflow:visible}
+.it.fly{transition:left .5s ease,top .5s ease,transform .5s ease,opacity .5s;transform:scale(.5);opacity:.2}
+.it.ball{width:var(--b);height:var(--b);margin:calc(var(--b) / -2) 0 0 calc(var(--b) / -2)}
+#spot{position:absolute;z-index:5;pointer-events:none;display:grid;place-items:end center}
+#spot svg{width:100%;height:100%;display:block;overflow:visible}
+#flakes{position:absolute;inset:0;pointer-events:none;z-index:4}
+#flakes b{position:absolute;top:-20px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid rgba(110,140,170,.35);animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) translateX(30px)}}
+#quiz{position:fixed;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 20px;background:rgba(255,253,247,.96);border:4px solid var(--ink);border-radius:32px;box-shadow:0 6px 0 var(--ink);max-width:calc(100vw - 28px);box-sizing:border-box}
+#quiz .q{display:flex;align-items:center;gap:10px}
+#quiz .q i{width:64px;height:64px;display:grid;place-items:center}#quiz .q i svg{width:100%;height:100%}
+#quiz .q b{font-size:40px;font-weight:900;color:var(--ink2)}
+#quiz .ch{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#quiz .ch button{width:92px;height:92px;border-radius:26px;padding:0}#quiz .ch button svg{width:72%;height:72%}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(227,241,247,.96)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
+#start p{margin:0;max-width:440px;font-size:19px;line-height:1.4;color:var(--ink2)}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){#flakes{display:none}.it{transition:opacity .3s}}
+</style>
+</head>
+<body class="s0">
+<div id="wheel" aria-hidden="true"></div>
+<main id="scene" aria-label="Évszakfa">
+  <div id="ground"></div>
+  <div id="tree" role="img" aria-label="Fa"></div>
+  <div id="spot" aria-hidden="true"></div>
+  <div id="flakes" aria-hidden="true"></div>
+</main>
+<div id="quiz" role="dialog" aria-label="Kérdés" hidden></div>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start" role="region" aria-label="Kezdés">
+  <div class="card">
+    <h1>Évszakfa</h1>
+    <p>Egy fa egy éve: virág, alma, levél és hó.</p>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../rajz.js"></script>
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$, NUM = KIT.NUM, DB = (n) => n === 2 ? "két" : NUM[n];
+const INK = "#4a3b2f";
+/* ---------- rajzok ---------- */
+const SEASON = ["tavasz", "nyar", "osz", "tel"];
+const SNAME = ["tavasz", "nyár", "ősz", "tél"], SART = ["a tavasz", "a nyár", "az ősz", "a tél"];
+const SICON = () => [rajz("tulipan"), rajz("nap"), rajz("level"), rajz("hopehely")];
+function treeSVG(s) {
+  const crowns = [[100, 70, 46], [62, 92, 34], [138, 92, 34], [76, 54, 30], [124, 54, 30], [100, 104, 30]];
+  const fill = ["#cfe9b4", "#8cc97a", "#f0b35a", null][s];
+  let o = '<svg viewBox="0 0 200 200" aria-hidden="true">';
+  // törzs és ágak
+  o += '<path d="M86 200c4-30 6-54 4-84h20c-2 30 0 54 4 84z" fill="#a8774f" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>';
+  const br = "M100 128L60 90M100 122L142 86M100 120V60M84 108L50 112M116 106L152 110M66 96L58 70M136 92L146 66";
+  o += '<path d="' + br + '" stroke="' + INK + '" stroke-width="13" stroke-linecap="round" fill="none"/><path d="' + br + '" stroke="#a8774f" stroke-width="6" stroke-linecap="round" fill="none"/>';
+  if (fill) {
+    o += crowns.map((c) => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="' + INK + '" stroke="' + INK + '" stroke-width="10"/>').join("");
+    o += crowns.map((c, i) => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="' + (s === 2 && i % 2 ? "#e48a52" : fill) + '"/>').join("");
+    // halvány fényfoltok a lombon
+    o += '<path d="M70 66c6-10 16-14 26-14M116 46c8 0 14 4 18 10" stroke="rgba(255,255,255,.45)" stroke-width="6" stroke-linecap="round" fill="none"/>';
+  } else {
+    // tél: hósapka az ágakon
+    o += '<path d="M60 86l8 8M140 84l-8 7M98 60h4M50 108l10 2M152 106l-10 3M58 70l2 8M146 66l-3 8" stroke="#fff" stroke-width="7" stroke-linecap="round"/>';
+  }
+  return o + "</svg>";
+}
+const BUD = '<svg viewBox="0 0 60 60"><path d="M30 52V34" stroke="#6e8f6a" stroke-width="5" stroke-linecap="round"/><path d="M30 12c-9 6-12 14-9 22 2 4 16 4 18 0 3-8 0-16-9-22z" fill="#a8d48a" stroke="' + INK + '" stroke-width="3.6" stroke-linejoin="round"/><path d="M30 13c-3 4-4 8-3 12 2 0 5 0 6-1 1-4 0-8-3-11z" fill="#f4a7b9"/></svg>';
+const BLOSSOM = '<svg viewBox="0 0 60 60">' + [0, 72, 144, 216, 288].map((a) => '<ellipse cx="30" cy="16" rx="9" ry="12" transform="rotate(' + a + ' 30 30)" fill="#fbc8d4" stroke="' + INK + '" stroke-width="3"/>').join("") + '<circle cx="30" cy="30" r="8" fill="#ffd166" stroke="' + INK + '" stroke-width="3"/></svg>';
+const APPLE = '<svg viewBox="0 0 60 60"><path d="M30 18c-6-5-20-4-21 10-1 14 9 26 21 24 12 2 22-10 21-24-1-14-15-15-21-10z" fill="#e8655a" stroke="' + INK + '" stroke-width="3.6" stroke-linejoin="round"/><path d="M30 18c0-5 2-9 5-11" stroke="' + INK + '" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M33 12c4-5 11-5 14-2-4 5-10 5-14 2z" fill="#8cc97a" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/><path d="M17 28c0-4 3-7 6-8" stroke="rgba(255,255,255,.7)" stroke-width="4" stroke-linecap="round" fill="none"/></svg>';
+const LEAFC = ["#f0b35a", "#e48a52", "#e8655a", "#f2cf63"];
+const LEAF = (k) => '<svg viewBox="0 0 60 60"><path d="M12 48C10 26 24 10 50 10c2 24-12 40-38 38z" fill="' + LEAFC[k % LEAFC.length] + '" stroke="' + INK + '" stroke-width="3.6" stroke-linejoin="round"/><path d="M12 48L40 20M22 38l2-10M30 30l8 0" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';
+const BALL = '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#fff" stroke="' + INK + '" stroke-width="3.4"/><path d="M14 36c4 8 12 12 22 10" stroke="#d6e4f0" stroke-width="5" stroke-linecap="round" fill="none"/></svg>';
+function basketSVG(n) {
+  let o = '<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMax meet"><path d="M26 46c0-30 68-30 68 0" stroke="' + INK + '" stroke-width="5" fill="none" stroke-linecap="round"/>';
+  for (let i = 0; i < n; i++) { const x = 34 + (i % 4) * 17 + (i >= 4 ? 8 : 0), y = 40 - Math.floor(i / 4) * 12; o += '<circle cx="' + x + '" cy="' + y + '" r="9" fill="#e8655a" stroke="' + INK + '" stroke-width="2.6"/>'; }
+  o += '<path d="M12 44h96l-10 40H22z" fill="#d9a35f" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/><path d="M18 56h84M20 68h80M30 46l6 36M50 46l2 36M70 46l-2 36M90 46l-6 36" stroke="#b47f45" stroke-width="3"/></svg>';
+  return o;
+}
+function pileSVG(n, need, hog) {
+  const h = need ? 8 + 34 * Math.min(1, n / need) : 0;
+  let o = '<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMax meet">';
+  if (hog) o += '<g transform="translate(36 ' + (84 - h - 44) + ') scale(.72)">' + rajz("suni").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + "</g>";
+  if (n) {
+    o += '<path d="M8 86c0-' + h + " 26-" + (h + 4) + " 52-" + (h + 4) + "s52 " + 4 + " 52 " + h + 'z" fill="#e8a15a" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
+    for (let i = 0; i < Math.min(n, 8); i++) { const x = 22 + (i * 37) % 76, y = 84 - h * (0.25 + ((i * 29) % 60) / 100); o += '<path d="M' + x + " " + y + 'l8-6 8 6-8 6z" fill="' + LEAFC[i % 4] + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>'; }
+  }
+  return o + "</svg>";
+}
+function snowmanSVG(k, face) {
+  // k: hány gömb van már a helyén (0–3); alulról: nagy, közepes, kicsi
+  let o = '<svg viewBox="0 0 100 200" preserveAspectRatio="xMidYMax meet">';
+  o += '<ellipse cx="50" cy="194" rx="40" ry="6" fill="rgba(110,140,170,.25)"/>';
+  if (!k) o += '<circle cx="50" cy="164" r="30" fill="none" stroke="rgba(74,59,47,.35)" stroke-width="3" stroke-dasharray="7 7"/>';
+  if (k >= 1) o += '<circle cx="50" cy="164" r="30" fill="#fff" stroke="' + INK + '" stroke-width="3.4"/>';
+  if (k >= 2) o += '<path d="M28 112L8 98M72 112l20-14" stroke="#a8774f" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="116" r="23" fill="#fff" stroke="' + INK + '" stroke-width="3.4"/><circle cx="50" cy="108" r="2.6" fill="' + INK + '"/><circle cx="50" cy="120" r="2.6" fill="' + INK + '"/>';
+  if (k >= 3) o += '<circle cx="50" cy="78" r="17" fill="#fff" stroke="' + INK + '" stroke-width="3.4"/>';
+  if (face) o += '<circle cx="44" cy="74" r="2.4" fill="' + INK + '"/><circle cx="56" cy="74" r="2.4" fill="' + INK + '"/><path d="M50 79l14 4-14 3z" fill="#ff9a3c" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/><path d="M44 87c4 2 8 2 12 0" stroke="' + INK + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+    '<path d="M32 64h36" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/><path d="M38 64V44h24v20z" fill="#7d6a9e" stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"/><path d="M38 58h24" stroke="#e8655a" stroke-width="4"/><path d="M36 98c8 6 20 6 28 0" stroke="#e8655a" stroke-width="7" stroke-linecap="round" fill="none"/>';
+  return o + "</svg>";
+}
+
+/* ---------- állapot ---------- */
+const AD = { kicsi: KIT.adapt("evszak", 2), nagy: KIT.adapt("evszak", 3) };
+const ad = () => AD[KIT.age()], nagy = () => KIT.age() === "nagy";
+const NB = { kicsi: [4, 4, 5], nagy: [4, 5, 6, 6] }, NA = { kicsi: [3, 3, 3], nagy: [2, 3, 4, 5] }, NL = { kicsi: [4, 4, 5], nagy: [5, 6, 6, 6] }, NQ = [2, 3, 3, 4];
+let season = 0, gen = 0, busy = false, got = 0, need = 0, items = [], snowK = 0, hog = false, G = { t: 300, s: 64, b: 90, tx: 0, ty: 0, gh: 100, W: 400, H: 800, land: false };
+const TP = [[50, 24], [30, 40], [70, 40], [44, 54], [62, 30], [22, 56], [78, 56], [52, 44]]; // helyek a lombon (a fa dobozának %-ában)
+const GP = [[8, 44], [24, 74], [38, 36], [52, 70], [16, 18], [46, 14], [30, 56]]; // helyek a földön (szélesség % / földsáv %)
+function say(t) { KIT.say(t, true); }
+
+/* ---------- elrendezés ---------- */
+function layout() {
+  const W = innerWidth, H = innerHeight, land = W > H * 1.1;
+  const gh = Math.round(H * (land ? 0.24 : 0.3)), top = land ? 70 : 96;
+  const t = Math.round(Math.min(W * (land ? 0.46 : 0.9), (H - gh - top) * 1.04, 640));
+  const s = Math.round(Math.max(64, Math.min(96, t * 0.17)));
+  const tx = land ? Math.max(100, W * 0.3 - t / 2) : (W - t) / 2, ty = H - gh - t + 6;
+  Object.assign(G, { t, s, b: Math.round(Math.max(80, t * 0.27)), tx, ty, gh, W, H, land });
+  const r = document.documentElement.style; r.setProperty("--g", gh + "px"); r.setProperty("--t", t + "px"); r.setProperty("--s", s + "px"); r.setProperty("--b", G.b + "px");
+  $("tree").style.left = tx + "px"; $("tree").style.top = ty + "px";
+  placeSpot(); items.forEach(place);
+}
+addEventListener("resize", layout);
+function spotBox() {
+  const tel = season === 3, w = tel ? Math.max(110, G.t * 0.34) : Math.max(140, G.t * 0.42), h = tel ? w * 2 : w * 0.75;
+  const cx = G.land ? Math.min(G.W - w / 2 - 24, G.tx + G.t + (G.W - G.tx - G.t) / 2) : G.W - w / 2 - 14;
+  const bottom = G.H - G.gh * 0.42;
+  return { x: cx - w / 2, y: bottom - h, w, h, cx, cy: bottom - h * (tel ? 0.75 : 0.45) };
+}
+function placeSpot() { const b = spotBox(), sp = $("spot"); sp.style.left = b.x + "px"; sp.style.top = b.y + "px"; sp.style.width = b.w + "px"; sp.style.height = b.h + "px"; }
+function groundXY(p) { const maxX = G.land ? G.W * 0.62 : G.W * 0.6, minX = G.land ? 110 : 40; return { x: minX + (maxX - minX) * p[0] / 60, y: G.H - G.gh + G.gh * (0.18 + 0.64 * p[1] / 100) }; }
+function place(it) {
+  const p = it.where === "tree" ? { x: G.tx + G.t * it.p[0] / 100, y: G.ty + G.t * it.p[1] / 100 } : groundXY(it.p);
+  it.el.style.left = p.x + "px"; it.el.style.top = p.y + "px";
+}
+
+/* ---------- évszakok ---------- */
+function drawWheel() { const ic = SICON(); $("wheel").innerHTML = ic.map((h, i) => '<i class="' + (i < season ? "d" : i === season ? "c" : "") + '">' + h + "</i>").join(""); }
+function clearItems() { items.forEach((it) => it.el.remove()); items = []; }
+function addItem(kind, html, where, p, opt) {
+  const el = KIT.el("div", "it" + (kind === "ball" ? " ball" : ""), html); el.dataset.k = kind; el.setAttribute("role", "button");
+  const it = Object.assign({ el, kind, where, p }, opt || {}); items.push(it); $("scene").appendChild(el); place(it); return it;
+}
+function setSeason(s) {
+  season = s; document.body.className = "s" + s; drawWheel();
+  $("tree").classList.add("fade"); const g = gen;
+  setTimeout(() => { if (g !== gen) return; $("tree").innerHTML = treeSVG(s); $("tree").classList.remove("fade"); }, 450);
+  $("flakes").innerHTML = s === 3 ? Array.from({ length: 12 }, (_, i) => '<b style="left:' + (4 + i * 8) + "%;animation-duration:" + (9 + (i % 4) * 2.5) + "s;animation-delay:-" + (i * 1.3) + 's"></b>').join("") : "";
+  clearItems(); got = 0; snowK = 0; hog = false; placeSpot();
+  const lv = ad().level(), age = KIT.age();
+  if (s === 0) {
+    need = NB[age][lv] || 4; $("spot").innerHTML = "";
+    TP.slice(0, need).forEach((p) => { const it = addItem("bud", BUD, "tree", p); it.el.setAttribute("aria-label", "rügy"); it.el.addEventListener("click", () => bloom(it)); });
+    say("Tavasz van! Koppints a rügyekre, és kivirágzik a fa!");
+  } else if (s === 1) {
+    need = NA[age][lv] || 3; const onTree = nagy() ? Math.min(TP.length, need + 2) : need;
+    $("spot").innerHTML = basketSVG(0);
+    TP.slice(0, onTree).forEach((p) => { const it = addItem("apple", APPLE, "tree", p); it.el.setAttribute("aria-label", "alma"); dragTo(it, pickApple); });
+    say(nagy() ? "Nyár van! Szedj " + DB(need) + " almát a kosárba!" : "Nyár van! Szedd le az almákat a kosárba!");
+  } else if (s === 2) {
+    need = NL[age][lv] || 4; $("spot").innerHTML = pileSVG(0, need, false); busy = true;
+    TP.slice(0, need).forEach((p, i) => { const it = addItem("leaf", LEAF(i), "tree", p); it.el.setAttribute("aria-label", "falevél"); dragTo(it, gather); });
+    say("Ősz van! Lehullanak a levelek.");
+    // a levelek lehullanak a földre, egymás után
+    items.forEach((it, i) => setTimeout(() => { if (g !== gen) return; it.where = "ground"; it.p = GP[i % GP.length]; it.el.style.transform = "rotate(" + ((i % 2 ? 1 : -1) * (20 + i * 7)) + "deg)"; place(it); KIT.note(KIT.PENTA[6 - (i % 4)], 0, 0.3, 0.05); }, 1100 + i * 260));
+    setTimeout(() => { if (g !== gen) return; busy = false; say("Gyűjtsd kupacba a leveleket!"); }, 2300 + items.length * 260);
+  } else {
+    need = 3; $("spot").innerHTML = snowmanSVG(0, false);
+    // három hógolyó a földön, összekeverve; nagyságuk: 0 = nagy, 1 = közepes, 2 = kicsi
+    const order = [[1, [10, 60]], [0, [32, 58]], [2, [52, 66]]]; if (lv % 2) order.reverse();
+    order.forEach(([size, p], i) => { const it = addItem("ball", BALL, "ground", [p[0], p[1]], { size }); it.el.style.transform = "scale(" + [1, 0.78, 0.6][size] + ")"; it.el.setAttribute("aria-label", ["nagy hógolyó", "közepes hógolyó", "kicsi hógolyó"][size]); dragTo(it, snowBall); });
+    say("Tél van! Építsünk hóembert! Kezdd a legnagyobb hógolyóval!"); glowNext();
+  }
+}
+function dragTo(it, fn) {
+  KIT.drag(it.el, { snap: 60, targets: () => [$("spot")], accept: () => !busy && ok(it), onDrop: () => fn(it, true), onTap: () => { if (!busy) fn(it, false); }, onMiss: () => { KIT.sfx.back(); if (!busy && !ok(it)) fn(it, false); } });
+}
+const ok = (it) => it.kind !== "ball" || it.size === snowK;
+function flyAway(it, dropped) {
+  const b = spotBox(); it.el.dataset.lock = "1"; it.el.style.pointerEvents = "none";
+  if (dropped) { it.el.remove(); } else { it.el.classList.add("fly"); it.el.style.left = b.cx + "px"; it.el.style.top = b.cy + "px"; setTimeout(() => it.el.remove(), 520); }
+  items = items.filter((x) => x !== it);
+}
+function bloom(it) {
+  if (busy || it.done) return; it.done = true; it.el.innerHTML = BLOSSOM; KIT.squish(it.el); got++; KIT.sfx.count(got);
+  if (nagy()) KIT.say(NUM[got], true);
+  if (got === need) seasonDone("Kivirágzott a fa!", ["pillango", "margareta", "meh", "margareta"]);
+}
+function pickApple(it, dropped) {
+  if (busy) return; flyAway(it, dropped); got++; KIT.sfx.count(got); const g = gen;
+  setTimeout(() => { if (g === gen) $("spot").innerHTML = basketSVG(got); }, dropped ? 0 : 480);
+  if (nagy()) KIT.say(NUM[got], true);
+  if (got === need) seasonDone(nagy() ? "Pont " + DB(need) + " alma van a kosárban!" : "Tele a kosár!", ["alma", "nap", "alma"]);
+}
+function gather(it, dropped) {
+  if (busy) return; flyAway(it, dropped); got++; KIT.sfx.count(got); const g = gen;
+  setTimeout(() => { if (g === gen) $("spot").innerHTML = pileSVG(got, need, false); }, dropped ? 0 : 480);
+  if (nagy()) KIT.say(NUM[got], true);
+  if (got === need) {
+    busy = true;
+    setTimeout(() => { if (g !== gen) return; hog = true; $("spot").innerHTML = pileSVG(got, need, true); KIT.squish($("spot")); KIT.sfx.pop(); }, 900);
+    setTimeout(() => { if (g === gen) seasonDone("Nézd! Egy sün bújt a levelek alá. Ott alszik majd télen.", ["level", "suni", "level"]); }, 1300);
+  }
+}
+const SN_SAY = ["Kezdd a legnagyobb hógolyóval!", "Most a közepeset!", "És a legkisebbet a tetejére!"];
+function glowNext() { items.forEach((it) => it.el.classList.toggle("kit-hint", !nagy() && it.kind === "ball" && it.size === snowK)); }
+function snowBall(it, dropped) {
+  if (busy) return;
+  if (it.size !== snowK) { ad().miss(); KIT.sfx.hmm(); KIT.wiggle(it.el); say(snowK === 0 ? "Előbb a legnagyobbat!" : SN_SAY[snowK]); const w = items.find((x) => x.size === snowK); if (w) w.el.classList.add("kit-hint"); return; }
+  flyAway(it, dropped); snowK++; KIT.sfx.snap(snowK); const g = gen;
+  setTimeout(() => { if (g === gen) { $("spot").innerHTML = snowmanSVG(snowK, false); glowNext(); } }, dropped ? 0 : 480);
+  if (snowK < 3) { setTimeout(() => { if (g === gen && snowK < 3) say(SN_SAY[snowK]); }, 500); return; }
+  busy = true;
+  setTimeout(() => { if (g !== gen) return; $("spot").innerHTML = snowmanSVG(3, true); KIT.squish($("spot")); seasonDone("Kész a hóember! Répa az orra.", ["hopehely", "csillag", "hopehely"]); }, 900);
+}
+function seasonDone(text, cel) {
+  busy = true; KIT.sfx.win(); say(text); const b = spotBox();
+  KIT.celebrate(season === 0 ? G.tx + G.t / 2 : b.cx, season === 0 ? G.ty + G.t * 0.3 : b.y, cel);
+  const g = gen;
+  setTimeout(() => {
+    if (g !== gen) return;
+    if (season < 3) { busy = false; setSeason(season + 1); }
+    else if (nagy()) quiz();
+    else finish();
+  }, season === 2 ? 4200 : 3200);
+}
+
+/* ---------- kérdés (nagyok): mi jön X után? ---------- */
+let qs = 0;
+function quiz() {
+  const nq = NQ[ad().level()] || 2; qs = Math.floor(Math.random() * 4); const ans = (qs + 1) % 4;
+  let opts = [ans]; [0, 1, 2, 3].filter((x) => x !== ans && x !== qs).sort(() => Math.random() - 0.5).forEach((x) => { if (opts.length < nq) opts.push(x); });
+  if (opts.length < nq) opts.push(qs);
+  opts.sort(() => Math.random() - 0.5); const ic = SICON();
+  const box = $("quiz"); box.innerHTML = '<div class="q"><i>' + ic[qs] + '</i><b aria-hidden="true">→</b><i><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#fffdf7" stroke="' + INK + '" stroke-width="3" stroke-dasharray="6 6"/><path d="M19 18c0-7 10-7 10 0 0 5-5 5-5 10M24 34v1" stroke="' + INK + '" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg></i></div><div class="ch"></div>';
+  opts.forEach((o) => { const b = KIT.el("button", "kit-btn", ic[o]); b.type = "button"; b.setAttribute("aria-label", SNAME[o]); b.addEventListener("click", () => answer(o, b)); box.querySelector(".ch").appendChild(b); });
+  box.hidden = false; KIT.squish(box); say("Mi jön " + SART[qs] + " után?");
+}
+function answer(o, b) {
+  const ans = (qs + 1) % 4;
+  if (o !== ans) { ad().miss(); KIT.sfx.hmm(); KIT.wiggle(b); say("Hmm. Mi jön " + SART[qs] + " után? Nézd meg a kereket!"); $("wheel").querySelectorAll("i")[ans].classList.add("kit-hint"); return; }
+  KIT.sfx.snap(2); KIT.squish(b); const cap = SART[qs].charAt(0).toUpperCase() + SART[qs].slice(1);
+  say("Igen! " + cap + " után " + SART[ans] + " jön."); const g = gen;
+  setTimeout(() => { if (g === gen) { $("quiz").hidden = true; finish(); } }, 1800);
+}
+function finish() {
+  busy = true; ad().done(); season = 4; drawWheel(); KIT.sfx.win();
+  KIT.celebrate(null, null, ["tulipan", "nap", "level", "hopehely", "csillag"]);
+  say("Körbeért az év! Ügyes voltál!"); const g = gen;
+  setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1800);
+}
+function newRound() { gen++; busy = false; $("quiz").hidden = true; $("next").hidden = true; ad().start(); layout(); setSeason(0); }
+
+KIT.onIdle(() => {
+  if (busy || !$("start").hidden || !$("quiz").hidden) return; ad().help();
+  const it = items.find((x) => !x.done && (x.kind !== "ball" || x.size === snowK)); if (it) { it.el.classList.add("kit-hint"); KIT.wiggle(it.el); }
+  if (season === 0) say("Koppints a rügyekre!"); else if (season === 1) say(nagy() ? "Szedj " + DB(need) + " almát a kosárba!" : "Tedd az almákat a kosárba!");
+  else if (season === 2) say("Gyűjtsd kupacba a leveleket!"); else say(SN_SAY[snowK] || "");
+}, 12000);
+$("next").addEventListener("click", newRound);
+$("play").addEventListener("click", () => { $("start").hidden = true; newRound(); });
+KIT.init({ onAge: () => { if ($("start").hidden) newRound(); } });
+$("tree").innerHTML = treeSVG(0); drawWheel(); layout();
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>
