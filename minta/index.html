@@ -90,12 +90,12 @@ function layout() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
   const L = seq.length || 6, avail = land ? innerWidth - 240 : innerWidth - 60, n = $("tray").children.length || 2;
   const H = innerHeight - (land ? 38 : 114), big = Math.min(innerWidth, innerHeight) >= 700;
-  const cMax = big ? (land ? 180 : 150) : 130, bMax = big ? (land ? 170 : 140) : 120;
+  const cMax = big ? (land ? 180 : 150) : 150, bMax = big ? (land ? 170 : 140) : 140;
   // a tálca (amit a gyerek megfog) és a gyöngysor együttes elrendezése: a megfogható elemek mérete számít jobban
   let best = null;
   for (const tPer of [...new Set([n, Math.ceil(n / 2)])]) {
     const tRows = Math.ceil(n / tPer);
-    const c = Math.max(56, Math.min(cMax, (avail - 40 - (tPer - 1) * 22) / tPer, (H * (land ? 0.34 : 0.46) - 44 - (tRows - 1) * 22) / tRows));
+    const c = Math.max(56, Math.min(cMax, (avail - 40 - (tPer - 1) * 22) / tPer, (H * (land ? 0.42 : 0.46) - 44 - (tRows - 1) * 22) / tRows));
     const rowBudget = H - (tRows * c + (tRows - 1) * 22 + 44) - 26 - 52;
     for (let per = Math.ceil(L / 3); per <= L; per++) {
       const rows = Math.ceil(L / per);
