@@ -76,7 +76,14 @@ const $ = KIT.$;
 const COLS = [["#d98a6c", "piros"], ["#7fa7c9", "kék"], ["#e8bf55", "sárga"], ["#8fb685", "zöld"], ["#a993cf", "lila"], ["#e3a0ae", "rózsaszín"]];
 const SHAPES = [["kor", "kör"], ["negyzet", "négyzet"], ["harom", "háromszög"], ["csepp", "csepp"], ["rombusz", "rombusz"]];
 // minta-típusok: kicsiknek AB, nagyoknak összetettebbek is
-const KIDS = [[0, 1], [0, 0, 1]], BIG = [[0, 1], [0, 1, 2], [0, 0, 1], [0, 1, 1], [0, 0, 1, 1], [0, 1, 2, 1]];
+const P = { ab: [0, 1], aab: [0, 0, 1], abc: [0, 1, 2], abb: [0, 1, 1], aabb: [0, 0, 1, 1], abcb: [0, 1, 2, 1], abcd: [0, 1, 2, 3], aabc: [0, 0, 1, 2], abac: [0, 1, 0, 2] };
+// Szintek (észrevétlenül igazodnak a gyerekhez): [minta-típusok, hiányzó helyek módja, csaló gyöngy]
+// hiány: 1 = az utolsó, 2 = az utolsó kettő, "m" = közép + utolsó, 3 = közép + utolsó kettő
+const LV = {
+  kicsi: [[["ab"], 1, false], [["ab"], 1, true], [["ab", "aab"], 1, true], [["aab", "abc"], 1, true], [["abc", "abb", "aab"], 2, true]],
+  nagy: [[["ab", "abc", "aab"], 1, true], [["ab", "abc", "aab"], 2, true], [["abc", "aab", "abb", "aabb", "abcb"], 2, true], [["abcb", "aabb", "abcd", "aabc", "abac"], "m", true], [["abcd", "aabc", "abac", "abcb"], 3, true]],
+};
+const AD = { kicsi: KIT.adapt("minta", LV.kicsi.length - 1), nagy: KIT.adapt("minta", LV.nagy.length - 1) };
 let round = 0, seq = [], gaps = [], units = [], nagy = false, filled = 0, gen = 0, done = false;
 
 function layout() {
@@ -108,17 +115,15 @@ function name(u) { return nagy ? u.col[1] + " " + u.shape[1] : u.col[1]; }
 
 function newRound() {
   nagy = KIT.age() === "nagy"; filled = 0; gen++; done = false; $("next").hidden = true;
-  // kicsiknél sokáig AB; az 5. körtől néha AAB is jön (lassú, kíméletes fejlődés)
-  const pat = nagy ? (round < 2 ? KIT.pick(BIG.slice(0, 3)) : KIT.pick(BIG)) : (round >= 4 && Math.random() < 0.5 ? KIDS[1] : KIDS[0]);
+  const ad = AD[nagy ? "nagy" : "kicsi"], lv = LV[nagy ? "nagy" : "kicsi"][ad.level()]; ad.start();
+  const pat = P[KIT.pick(lv[0])];
   const k = Math.max(...pat) + 1, cols = KIT.shuffle(COLS.slice()), shapes = KIT.shuffle(SHAPES.slice());
   // kicsiknél csak a szín változik (mindig kör); nagyoknál szín és alak együtt
   units = []; for (let i = 0; i < k; i++) units.push({ id: i, col: cols[i], shape: nagy ? shapes[i] : SHAPES[0] });
-  const reps = nagy ? (pat.length >= 4 ? 2 : 3) : 3;
+  const reps = pat.length >= 4 ? 2 : 3;
   seq = []; for (let r = 0; r < reps; r++) pat.forEach((p) => seq.push(units[p]));
-  // a hiányzó helyek: kicsiknél az utolsó; nagyoknál az utolsó egy-kettő, később a közepén is
-  gaps = [seq.length - 1];
-  if (nagy && round >= 1) gaps.unshift(seq.length - 2);
-  if (nagy && round >= 3 && Math.random() < 0.5) gaps = [Math.floor(seq.length / 2), seq.length - 1];
+  const L = seq.length, mid = Math.max(pat.length, Math.floor(L / 2) - 1); // a középső hiány előtt egy teljes minta látszik
+  gaps = lv[1] === 1 ? [L - 1] : lv[1] === 2 ? [L - 2, L - 1] : lv[1] === "m" ? [mid, L - 1] : [mid, L - 2, L - 1];
   const row = $("row"); row.innerHTML = "";
   seq.forEach((u, i) => {
     const b = KIT.el("div", "b"); b.dataset.i = i;
@@ -127,7 +132,7 @@ function newRound() {
   });
   markNext();
   // választék: a minta egységei, nagyoknál egy „csaló” is
-  const opts = units.slice(); if (nagy || round >= 2) { const extra = { id: 9, col: cols[k], shape: nagy ? shapes[k] : SHAPES[0] }; opts.push(extra); }
+  const opts = units.slice(); if (lv[2] && k < SHAPES.length) { const extra = { id: 9, col: cols[k], shape: nagy ? shapes[k] : SHAPES[0] }; opts.push(extra); }
   const tray = $("tray"); tray.innerHTML = "";
   KIT.shuffle(opts).forEach((u) => {
     const c = KIT.el("div", "choice"); c.appendChild(bead(u)); c.setAttribute("role", "img"); c.setAttribute("aria-label", name(u)); tray.appendChild(c);
@@ -155,7 +160,7 @@ function tryTap(c, u) {
     setTimeout(() => { c.style.transition = "none"; c.style.transform = ""; c.dataset.lock = "0"; if (g === gen) place(t, u); }, KIT.reduced ? 0 : 420);
   } else { KIT.wiggle(c); wrong(t); }
 }
-function wrong(t) { KIT.sfx.hmm(); KIT.wiggle(t); readAlong(t); }
+function wrong(t) { AD[nagy ? "nagy" : "kicsi"].miss(); KIT.sfx.hmm(); KIT.wiggle(t); readAlong(t); }
 function readAlong(t) {
   // segítség: a gyerekkel együtt „felolvassuk” a sort az üres helyig
   const i = +t.dataset.i, from = Math.max(0, i - (nagy ? 4 : 2));
@@ -170,12 +175,13 @@ function place(t, u) {
 }
 // a kész sor eljátssza a mintát dallamként (a minta = zene)
 async function finish() {
+  AD[nagy ? "nagy" : "kicsi"].done();
   const bs = [...$("row").querySelectorAll(".b")], my = gen;
   for (let j = 0; j < bs.length; j++) { const g = bs[j].firstChild; if (g) { g.classList.remove("lit"); void g.offsetWidth; g.classList.add("lit"); } KIT.note(KIT.PENTA[3 + seq[j].id * 2], 0, 0.5, 0.16); await KIT.wait(KIT.reduced ? 150 : 330); if (my !== gen) return; }
   KIT.celebrate(); KIT.say("Ügyes! Kész a gyöngysor!");
   setTimeout(() => { if (my === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 900);
 }
-KIT.onIdle(() => { const t = $("row").querySelector(".gap"); if (t) { KIT.wiggle(t); readAlong(t); } }, 12000);
+KIT.onIdle(() => { const t = $("row").querySelector(".gap"); if (t) { AD[nagy ? "nagy" : "kicsi"].help(); KIT.wiggle(t); readAlong(t); } }, 12000);
 $("next").addEventListener("click", () => { round++; newRound(); });
 $("play").addEventListener("click", () => { $("start").hidden = true; newRound(); });
 KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });

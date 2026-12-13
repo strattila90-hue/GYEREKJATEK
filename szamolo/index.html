@@ -74,7 +74,12 @@ html.land #task{flex-direction:column;padding:0}
 (() => {
 "use strict";
 const $ = KIT.$, NUM = KIT.NUM;
-const FOODS = [["makk", "makk", "makkot"], ["gomba", "gomba", "gombát"], ["alma", "alma", "almát"], ["afonya", "áfonya", "áfonyát"], ["mogyoro", "mogyoró", "mogyorót"]];
+const FOODS = [["makk", "makk", "makkot"], ["gomba", "gomba", "gombát"], ["alma", "alma", "almát"], ["afonya", "áfonya", "áfonyát"], ["mogyoro", "mogyoró", "mogyorót"],
+  ["eper", "eper", "epret"], ["korte", "körte", "körtét"], ["szolo", "szőlő", "szőlőt"], ["repa", "répa", "répát"], ["banan", "banán", "banánt"]];
+// Szintek (észrevétlenül igazodnak): kicsi [tól, ig]; nagy [tól, ig, összeadás: 0 = nincs, 1 = minden második kör, 2 = mindig]
+const LV = { kicsi: [[1, 3], [1, 4], [2, 5], [3, 6]], nagy: [[3, 6, 0], [4, 8, 0], [5, 10, 1], [4, 10, 1], [6, 10, 2]] };
+const AD = { kicsi: KIT.adapt("szamolo", LV.kicsi.length - 1), nagy: KIT.adapt("szamolo", LV.nagy.length - 1) };
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 // dobókocka-szerű pontképek (1–6), utána két sor
 const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 let round = 0, target = 0, parts = null, food = FOODS[0], nagy = false, cells = [], busy = false, gen = 0, flying = 0;
@@ -118,10 +123,9 @@ function say(text) { KIT.say(text); }
 function newRound() {
   nagy = KIT.age() === "nagy"; busy = false; gen++; flying = 0;
   food = FOODS[round % FOODS.length];
-  if (nagy) {
-    target = 3 + Math.floor(Math.random() * 8); parts = null;
-    if (round >= 2 && round % 2 === 0) { const a = 1 + Math.floor(Math.random() * (target - 1)); parts = [a, target - a]; }
-  } else { target = round < 3 ? 1 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 5); parts = null; }
+  const ad = AD[nagy ? "nagy" : "kicsi"], lv = LV[nagy ? "nagy" : "kicsi"][ad.level()]; ad.start();
+  target = rnd(lv[0], lv[1]); parts = null;
+  if (nagy && (lv[2] === 2 || (lv[2] === 1 && round % 2 === 1))) { const a = rnd(1, target - 1); parts = [a, target - a]; }
   const basket = $("basket"), ground = $("ground"); basket.innerHTML = ""; ground.innerHTML = ""; cells = [];
   const nCells = nagy ? 10 : target;
   for (let i = 0; i < nCells; i++) { const c = KIT.el("div", "cell" + (nagy ? "" : " dashed")); basket.appendChild(c); cells.push(c); }
@@ -142,7 +146,7 @@ function makeFood(ground) {
     snap: 50,
     targets: () => [$("basket")],
     accept: () => !busy && free() > 0,
-    onTap: () => { if (!busy && free() > 0) flyIn(a); else { KIT.squish(a); if (!busy) { KIT.wiggle($("basket")); KIT.sfx.hmm(); } } },
+    onTap: () => { if (!busy && free() > 0) flyIn(a); else { KIT.squish(a); if (!busy) { AD[nagy ? "nagy" : "kicsi"].miss(); KIT.wiggle($("basket")); KIT.sfx.hmm(); } } },
     onDrop: () => putIn(a),
     onMiss: (t) => { KIT.sfx.back(); if (t && !busy) { KIT.wiggle($("basket")); say("Tele van a kosár."); } },
   });
@@ -169,6 +173,7 @@ function takeOut(a) {
   KIT.say(NUM[inBasket()]);
 }
 function success() {
+  AD[nagy ? "nagy" : "kicsi"].done();
   busy = true; $("give").hidden = true; const g = gen;
   KIT.squish($("squirrel")); KIT.sfx.win(); KIT.celebrate(null, null, ["makk", "sziv_sarga", "csillag", "level", "sziv_zold"]);
   say("Köszönöm! Pont " + NUM[target] + "! Nyam!");
@@ -179,14 +184,14 @@ async function give() {
   if (busy || flying) return; const n = inBasket(), g = gen; busy = true;
   for (let i = 0; i < n; i++) { const a = cells[i].firstChild; KIT.squish(a); KIT.sfx.count(i + 1); KIT.say(NUM[i + 1]); await KIT.wait(650); if (g !== gen) return; }
   if (n === target) { success(); return; }
-  busy = false; KIT.wiggle($("squirrel")); KIT.sfx.hmm();
+  AD.nagy.miss(); busy = false; KIT.wiggle($("squirrel")); KIT.sfx.hmm();
   if (n < target) say(n === 0 ? "Még üres a kosár. " + phrase() : "Ez " + NUM[n] + ". Kérek még!");
   else say("Ez " + NUM[n] + ". Kicsit sok. Vegyél ki!");
 }
 $("give").addEventListener("click", give);
 $("squirrel").addEventListener("click", () => { KIT.squish($("squirrel")); say(phrase()); });
 $("card").addEventListener("click", () => { KIT.squish($("card")); say(phrase()); });
-KIT.onIdle(() => { const a = $("ground").querySelector(".acorn"); if (a && !busy) { KIT.wiggle(a); } }, 11000);
+KIT.onIdle(() => { const a = $("ground").querySelector(".acorn"); if (a && !busy) { AD[nagy ? "nagy" : "kicsi"].help(); KIT.wiggle(a); } }, 11000);
 $("next").addEventListener("click", () => { round++; newRound(); });
 $("play").addEventListener("click", () => { $("start").hidden = true; newRound(); });
 KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });
