@@ -12,13 +12,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gyerekjáték">
 <meta name="theme-color" content="#ffe8c8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 /* Főzőcske: játékkonyha hét hellyel (kávé, mikró, pizza, tűzhely, fagyi, mosogatás, asztal).
    Minden egy vásznon: a polcról húzod le a dolgokat, a gépeket tekerőgombokkal és gombokkal kezeled,
    a folyadékok csorognak és foltot hagynak, a morzsa szétszóródik, szivaccsal lehet takarítani. */
-:root{ --ink:#2b2118; --card:#fffaf0; --sun:#ffcf26; --font:"Baloo 2","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif; color-scheme:light; }
+:root{ --ink:#2b2118; --card:#fffaf0; --sun:#ffcf26; --font:"Nunito","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif; color-scheme:light; }
 [hidden]{display:none!important}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:#ffe8c8;color:var(--ink);font-family:var(--font);
@@ -699,7 +698,7 @@ function KD(c, k, w, h, d, it) {
       rr(c, -w / 2, -h * 0.25, w, h * 0.75, w * 0.08); fs(c, "#ffffff", L);
       c.beginPath(); c.moveTo(-w / 2, -h * 0.25); c.lineTo(0, -h * 0.47); c.lineTo(w / 2, -h * 0.25); c.closePath(); fs(c, "#3d7fe0", L);
       rr(c, -w * 0.14, -h * 0.52, w * 0.28, h * 0.08, 2); fs(c, "#2f62b0", L * 0.7);
-      c.fillStyle = "#3d7fe0"; c.font = `800 ${w * 0.34}px "Baloo 2",system-ui`; c.textAlign = "center"; c.fillText("TEJ", 0, h * 0.06);
+      c.fillStyle = "#3d7fe0"; c.font = `800 ${w * 0.34}px "Nunito",system-ui`; c.textAlign = "center"; c.fillText("TEJ", 0, h * 0.06);
       c.fillStyle = "#2b2118"; for (const [x, y, r] of [[-0.25, 0.28, 0.1], [0.2, 0.36, 0.08], [0.05, 0.2, 0.06]]) { ell(c, x * w, y * h, r * w, r * w * 0.7); c.fill(); }
       break; }
     case "vizkancso": case "tesztakancso": {
@@ -725,7 +724,7 @@ function KD(c, k, w, h, d, it) {
       c.fillStyle = "#e6b52a"; for (const [x, y, r] of [[-0.2, 0.15, 0.08], [0.15, 0.2, 0.1], [0.32, 0.05, 0.06], [-0.05, 0.28, 0.05]]) { ell(c, x * w, y * h, r * w, r * w * 0.8); c.fill(); }
       break; }
     case "so": { rr(c, -w * 0.4, -h * 0.25, w * 0.8, h * 0.75, w * 0.18); c.fillStyle = "rgba(235,245,255,.9)"; c.fill(); ol(c, L); c.stroke(); c.fillStyle = "#ffffff"; c.fillRect(-w * 0.35, 0, w * 0.7, h * 0.45); rr(c, -w * 0.42, -h * 0.5, w * 0.84, h * 0.28, w * 0.12); fs(c, "#c9d0da", L); c.fillStyle = INK; for (let i = -1; i <= 1; i++) { c.beginPath(); c.arc(i * w * 0.18, -h * 0.38, w * 0.045, 0, TAU); c.fill(); } break; }
-    case "kakao": { rr(c, -w * 0.45, -h * 0.35, w * 0.9, h * 0.85, w * 0.1); c.fillStyle = lgr(c, -w / 2, 0, w / 2, 0, [[0, "#c47a3a"], [1, "#7a4426"]]); c.fill(); ol(c, L); c.stroke(); rr(c, -w * 0.47, -h * 0.5, w * 0.94, h * 0.18, w * 0.08); fs(c, "#d9dde3", L); c.fillStyle = "#fff3c4"; c.font = `800 ${w * 0.26}px "Baloo 2",system-ui`; c.textAlign = "center"; c.fillText("KAKAÓ", 0, h * 0.18); break; }
+    case "kakao": { rr(c, -w * 0.45, -h * 0.35, w * 0.9, h * 0.85, w * 0.1); c.fillStyle = lgr(c, -w / 2, 0, w / 2, 0, [[0, "#c47a3a"], [1, "#7a4426"]]); c.fill(); ol(c, L); c.stroke(); rr(c, -w * 0.47, -h * 0.5, w * 0.94, h * 0.18, w * 0.08); fs(c, "#d9dde3", L); c.fillStyle = "#fff3c4"; c.font = `800 ${w * 0.26}px "Nunito",system-ui`; c.textAlign = "center"; c.fillText("KAKAÓ", 0, h * 0.18); break; }
     case "szorocukor": { rr(c, -w * 0.42, -h * 0.3, w * 0.84, h * 0.8, w * 0.15); c.fillStyle = "rgba(240,248,255,.85)"; c.fill(); ol(c, L); c.stroke(); const cols = ["#ff5fa0", "#ffd23a", "#4a6fe0", "#7ccf4a", "#ff9a1f"]; for (let i = 0; i < 22; i++) { c.save(); c.translate(Math.sin(i * 3.1) * w * 0.3, h * 0.42 - (i / 22) * h * 0.6); c.rotate(i); c.fillStyle = cols[i % 5]; c.fillRect(-w * 0.06, -w * 0.02, w * 0.12, w * 0.04); c.restore(); } rr(c, -w * 0.45, -h * 0.5, w * 0.9, h * 0.22, w * 0.1); fs(c, "#ff7eb6", L); break; }
     case "cukor": { rr(c, -w / 2, -h / 2, w, h, w * 0.12); fs(c, "#ffffff", L); c.fillStyle = "#e6eaf0"; c.beginPath(); c.moveTo(-w / 2 + L, h * 0.15); c.lineTo(w / 2 - L, h * 0.15); c.lineTo(w / 2 - L, h / 2 - L); c.lineTo(-w / 2 + L, h / 2 - L); c.fill(); break; }
     case "repa": { c.save(); c.rotate(-0.1); ol(c, L * 1.2, "#3e9a2e"); for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(-w * 0.38, 0); c.quadraticCurveTo(-w * 0.5, i * h * 0.4, -w * 0.5, i * h * 0.5); c.stroke(); } c.beginPath(); c.moveTo(-w * 0.38, -h * 0.4); c.quadraticCurveTo(w * 0.1, -h * 0.4, w * 0.5, 0); c.quadraticCurveTo(w * 0.1, h * 0.4, -w * 0.38, h * 0.4); c.closePath(); c.fillStyle = lgr(c, 0, -h / 2, 0, h / 2, [[0, "#ffab4d"], [1, "#ee7414"]]); c.fill(); ol(c, L); c.stroke(); ol(c, L * 0.7, "#c95a0a"); for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-w * 0.2 + i * w * 0.2, -h * 0.25); c.lineTo(-w * 0.15 + i * w * 0.2, -h * 0.1); c.stroke(); } c.restore(); break; }
@@ -858,7 +857,7 @@ function drawKnob(c, k) {
   c.save(); c.translate(k.x, k.y);
   ell(c, 0, 0, r * 1.25, r * 1.25); c.fillStyle = lgr(c, 0, -r, 0, r, [[0, "#f4f6f9"], [1, "#c3c9d2"]]); c.fill(); ol(c, L * 0.8); c.stroke();
   ol(c, Math.max(1.4, r * 0.06), "#59606b"); for (let i = 0; i < k.n; i++) { const aa = k.a0 + i * k.step; c.beginPath(); c.moveTo(Math.cos(aa) * r * 1.02, Math.sin(aa) * r * 1.02); c.lineTo(Math.cos(aa) * r * 1.18, Math.sin(aa) * r * 1.18); c.stroke(); }
-  if (k.marks) { c.fillStyle = k.markCol || "#59606b"; const fz = Math.max(10, r * 0.34); c.font = `800 ${fz}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; k.marks.forEach((m, i) => { if (!m) return; const aa = k.a0 + i * k.step, rad = r * 1.3 + fz * (0.6 + Math.abs(Math.cos(aa)) * m.length * 0.3); c.fillText(m, Math.cos(aa) * rad, Math.sin(aa) * rad); }); c.textBaseline = "alphabetic"; }
+  if (k.marks) { c.fillStyle = k.markCol || "#59606b"; const fz = Math.max(10, r * 0.34); c.font = `800 ${fz}px "Nunito",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; k.marks.forEach((m, i) => { if (!m) return; const aa = k.a0 + i * k.step, rad = r * 1.3 + fz * (0.6 + Math.abs(Math.cos(aa)) * m.length * 0.3); c.fillText(m, Math.cos(aa) * rad, Math.sin(aa) * rad); }); c.textBaseline = "alphabetic"; }
   c.fillStyle = "rgba(0,0,0,.25)"; ell(c, r * 0.08, r * 0.12, r * 0.86, r * 0.86); c.fill();
   c.rotate(a); ell(c, 0, 0, r * 0.84, r * 0.84); c.fillStyle = rgr(c, -r * 0.3, -r * 0.3, 1, r, [[0, k.col ? shade(k.col, 0.3) : "#5a606b"], [1, k.col || "#23272d"]]); c.fill(); ol(c, L); c.stroke();
   ol(c, Math.max(1, r * 0.05), "rgba(255,255,255,.25)"); for (let i = 0; i < 16; i++) { const aa = i / 16 * TAU; c.beginPath(); c.moveTo(Math.cos(aa) * r * 0.66, Math.sin(aa) * r * 0.66); c.lineTo(Math.cos(aa) * r * 0.8, Math.sin(aa) * r * 0.8); c.stroke(); }
@@ -1060,7 +1059,7 @@ function drawServe(c, st) {
   const bx = cx + z.w * 0.12, by = y - s * 0.2; ell(c, bx, by, s * 0.42, s * 0.1); fs(c, "#8f98a3", L * 0.7);
   c.beginPath(); c.arc(bx, by, s * 0.36, PI, 0); c.closePath(); c.fillStyle = rgr(c, bx - s * 0.1, by - s * 0.2, 1, s * 0.3, [[0, "#fff3c4"], [1, "#d9a521"]]); c.fill(); ol(c, L * 0.8); c.stroke();
   c.beginPath(); c.arc(bx, by - s * 0.4, s * 0.08, 0, TAU); fs(c, "#d9a521", L * 0.6);
-  const fz = Math.max(14, s * 0.34); c.font = `800 ${fz}px "Baloo 2",system-ui`; const tw2 = Math.min(c.measureText("Tálalás").width + s * 0.3, W - z.x + z.w * 0.3), ly = y - s * 1.0;
+  const fz = Math.max(14, s * 0.34); c.font = `800 ${fz}px "Nunito",system-ui`; const tw2 = Math.min(c.measureText("Tálalás").width + s * 0.3, W - z.x + z.w * 0.3), ly = y - s * 1.0;
   rr(c, cx - tw2 / 2, ly - fz * 0.55, tw2, fz * 1.2, s * 0.1); fs(c, "#fffdf6", L * 0.6); c.fillStyle = INK; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Tálalás", cx, ly + fz * 0.08); c.textBaseline = "alphabetic";
 }
 function drawTrash(c, st) {
@@ -1164,7 +1163,7 @@ ST.kave = { id: "kave", name: "Kávé", wall: "#fff1dc", cab: "#9fd3c7", app: 5,
     const M = this.M, b = this.m.busy;
     // kijelző
     const dh = this.dispH, dx = M.x - M.w * 0.3, dw = M.w * 0.6, dy = this.dispY; /* a gombok nem takarják el */ rr(c, dx, dy, dw, dh, 3); c.fillStyle = "#0d2a1e"; c.fill();
-    c.fillStyle = "#6dffb0"; c.font = `800 ${Math.max(9, dh * 0.6)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = "#6dffb0"; c.font = `800 ${Math.max(9, dh * 0.6)}px "Nunito",system-ui`; c.textAlign = "center"; c.textBaseline = "middle";
     const txt = b ? (b.ph === "grind" ? "ŐRLÉS" : b.ph === "steam" ? "GŐZ" : b.p === "kave" ? "KÁVÉ" : b.p === "tej" ? "TEJHAB" : "CSOKI") : this.m.err > 0 && Math.floor(T / 250) % 2 ? "NINCS BAB" : "KÉSZEN";
     c.fillText(txt, M.x, dy + dh / 2 + 1); c.textBaseline = "alphabetic";
     if (b) { c.fillStyle = "#6dffb0"; c.fillRect(dx + 2, dy + dh - 3, (dw - 4) * clamp(b.t / (b.ph === "grind" ? 2 : 3.6), 0, 1), 2); }
@@ -1451,20 +1450,20 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
     if (o > 0.5) { c.save(); c.translate(0, D.y + D.h); c.scale(1, -1); c.translate(0, -(D.y + D.h)); }
     rr(c, D.x - (o * s * 0.2), y, D.w + o * s * 0.4, h, s * 0.08); c.fillStyle = lgr(c, 0, y, 0, y + h, [[0, "#4a5058"], [1, "#2a2e34"]]); c.fill(); ol(c, L); c.stroke();
     if (o < 0.5) { rr(c, D.x + D.w * 0.1, y + h * 0.16, D.w * 0.8, h * 0.62, s * 0.08); c.fillStyle = m.heat > 0.05 ? rgba("#ffb347", 0.18 + m.heat * 0.25) : "rgba(10,10,15,.6)"; c.fill(); ol(c, L * 0.7, "#1f2328"); c.stroke(); glassShine(c, D.x + D.w * 0.1, y + h * 0.16, D.w * 0.8, h * 0.62, s * 0.08);
-      if (this.items.some((q) => q.zone === "oven")) { c.fillStyle = "rgba(255,255,255,.85)"; c.font = `800 ${Math.max(11, s * 0.3)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.fillText("Nézd meg!", D.x + D.w / 2, y + h * 0.5); } }
+      if (this.items.some((q) => q.zone === "oven")) { c.fillStyle = "rgba(255,255,255,.85)"; c.font = `800 ${Math.max(11, s * 0.3)}px "Nunito",system-ui`; c.textAlign = "center"; c.fillText("Nézd meg!", D.x + D.w / 2, y + h * 0.5); } }
     const hy = y + h * 0.04, hh = Math.max(5, h * 0.06); rr(c, D.x + D.w * 0.15, hy + 3, D.w * 0.7, hh, hh / 2); c.fillStyle = "rgba(0,0,0,.35)"; c.fill(); rr(c, D.x + D.w * 0.15, hy, D.w * 0.7, hh, hh / 2); c.fillStyle = lgr(c, 0, hy, 0, hy + hh, [[0, "#ffffff"], [0.5, "#c9d0d8"], [1, "#7d8691"]]); c.fill(); ol(c, L * 0.7); c.stroke();
     if (o > 0.5) c.restore();
   },
   emissive(c) {
     const m = this.m, O = this.O; for (const k of this.nctl) if (k.t === "knob") drawKnob(c, k);
     c.fillStyle = m.temp > 0 && m.timer > 0 ? "#ff6b4a" : "#4a2a22"; c.beginPath(); c.arc(O.x0 + O.w / 2, O.y0 + this.panel.h * 0.36, Math.max(3, s * 0.07), 0, TAU); c.fill();
-    c.fillStyle = m.temp > 0 ? "#ffb35a" : "#c9a27a"; c.font = `800 ${Math.max(10, s * 0.28)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.fillText(Math.round(m.cur) + "°C" + (m.timer > 0 ? " · " + Math.ceil(m.timer) + "p" : ""), O.x0 + O.w / 2, O.y0 + this.panel.h * 0.82);
+    c.fillStyle = m.temp > 0 ? "#ffb35a" : "#c9a27a"; c.font = `800 ${Math.max(10, s * 0.28)}px "Nunito",system-ui`; c.textAlign = "center"; c.fillText(Math.round(m.cur) + "°C" + (m.timer > 0 ? " · " + Math.ceil(m.timer) + "p" : ""), O.x0 + O.w / 2, O.y0 + this.panel.h * 0.82);
   },
   over(c) { // a sütő közelről
     const m = this.m, a = m.zA; if (a < 0.02) return; const Z = this.Z, C = this.Zc, P = this.ZP, L = lw(), tm = performance.now() / 1000, p = this.items.find((o) => o.zone === "oven");
     c.save(); c.fillStyle = `rgba(20,12,8,${0.62 * a})`; c.fillRect(0, 0, W, H); c.globalAlpha = a; const sc = 0.88 + 0.12 * a; c.translate(W / 2, Z.y + Z.h / 2); c.scale(sc, sc); c.translate(-W / 2, -(Z.y + Z.h / 2));
     rr(c, Z.x, Z.y, Z.w, Z.h, s * 0.35); c.fillStyle = lgr(c, Z.x, 0, Z.x + Z.w, 0, [[0, "#3a3f47"], [0.5, "#5a606b"], [1, "#2f343b"]]); c.fill(); ol(c, L * 1.3); c.stroke();
-    c.fillStyle = "#fff"; c.font = `800 ${Math.max(14, s * 0.42)}px "Baloo 2",system-ui`; c.textAlign = "left"; c.textBaseline = "middle"; /* felirat nélkül: a buborék úgyis elmondja, és nem ütközik vele */
+    c.fillStyle = "#fff"; c.font = `800 ${Math.max(14, s * 0.42)}px "Nunito",system-ui`; c.textAlign = "left"; c.textBaseline = "middle"; /* felirat nélkül: a buborék úgyis elmondja, és nem ütközik vele */
     // sütőtér: mélység, izzó fűtőszálak, rács, a pizza
     const g = m.heat, glow = clamp((m.cur - 50) / 180, 0, 1);
     rr(c, C.x, C.y, C.w, C.h, s * 0.2); c.fillStyle = lgr(c, 0, C.y, 0, C.y + C.h, [[0, mix("#2a201a", "#ffb347", g * 0.85)], [0.6, mix("#1e1612", "#c8641e", g * 0.8)], [1, mix("#151010", "#6a2a10", g)]]); c.fill(); ol(c, L); c.stroke();
@@ -1487,14 +1486,14 @@ ST.pizza = { id: "pizza", name: "Pizza", wall: "#fff3e0", cab: "#f6b27a", app: 2
     if (p) { const bk = p.data.bake, bw = C.w * 0.56, bx = C.x + (C.w - bw) / 2, by = C.y + C.h - s * 0.42, bh = Math.max(8, s * 0.2);
       rr(c, bx, by, bw, bh, bh / 2); c.fillStyle = lgr(c, bx, 0, bx + bw, 0, [[0, "#f6dfae"], [0.45, "#e8b464"], [0.7, "#a86a34"], [1, "#2a1a10"]]); c.fill(); ol(c, L * 0.7); c.stroke();
       const mx = bx + bw * clamp(bk / 2.2, 0, 1); c.beginPath(); c.moveTo(mx, by - s * 0.05); c.lineTo(mx - s * 0.13, by - s * 0.25); c.lineTo(mx + s * 0.13, by - s * 0.25); c.closePath(); fs(c, "#fff", L * 0.7);
-      c.fillStyle = "#fff"; c.font = `800 ${Math.max(11, s * 0.3)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.fillText(bk < 0.5 ? "nyers" : bk < 1 ? "sül…" : bk < 1.6 ? "kész!" : "ég!", bx + bw / 2, by - s * 0.42); }
+      c.fillStyle = "#fff"; c.font = `800 ${Math.max(11, s * 0.3)}px "Nunito",system-ui`; c.textAlign = "center"; c.fillText(bk < 0.5 ? "nyers" : bk < 1 ? "sül…" : bk < 1.6 ? "kész!" : "ég!", bx + bw / 2, by - s * 0.42); }
     // kijelző: jelenlegi és beállított hőfok, hőmérő, idő
     const R = P.rd; rr(c, R.x - R.w / 2, R.y - R.h / 2, R.w, R.h, s * 0.15); c.fillStyle = "#1b1f24"; c.fill(); ol(c, L); c.stroke();
-    c.fillStyle = m.cur > 60 ? "#ff8a4a" : "#9fd8ff"; c.font = `800 ${Math.max(16, Math.min(R.h * 0.42, R.w * 0.22))}px "Baloo 2",system-ui`; c.textAlign = "center"; c.fillText(Math.round(m.cur) + " °C", R.x, R.y - R.h * 0.16);
+    c.fillStyle = m.cur > 60 ? "#ff8a4a" : "#9fd8ff"; c.font = `800 ${Math.max(16, Math.min(R.h * 0.42, R.w * 0.22))}px "Nunito",system-ui`; c.textAlign = "center"; c.fillText(Math.round(m.cur) + " °C", R.x, R.y - R.h * 0.16);
     const tw = R.w * 0.8, tx = R.x - tw / 2, ty = R.y + R.h * 0.14, th = Math.max(5, R.h * 0.09); rr(c, tx, ty, tw, th, th / 2); c.fillStyle = "#3a3f47"; c.fill(); rr(c, tx, ty, tw * clamp(m.cur / 260, 0, 1), th, th / 2); c.fillStyle = lgr(c, tx, 0, tx + tw, 0, [[0, "#9fd8ff"], [0.5, "#ffb347"], [1, "#ff3a1a"]]); c.fill();
     if (m.temp) { const sx = tx + tw * PZT[m.temp] / 260; ol(c, 2, "#fff"); c.beginPath(); c.moveTo(sx, ty - 3); c.lineTo(sx, ty + th + 3); c.stroke(); }
-    c.fillStyle = "#e3e7ec"; c.font = `700 ${Math.max(10, R.h * 0.15)}px "Baloo 2",system-ui`; c.fillText((m.temp ? "beállítva " + PZT[m.temp] + "°" : "kikapcsolva") + (m.timer > 0 ? " · " + Math.ceil(m.timer) + " perc" : ""), R.x, R.y + R.h * 0.38);
-    c.fillStyle = "#fff"; c.font = `800 ${Math.max(11, s * 0.3)}px "Baloo 2",system-ui`; for (const [k, t] of [[this.zctl[0], "Hőfok"], [this.zctl[1], "Idő"]]) c.fillText(t, k.x, k.y - k.r * 2.3);
+    c.fillStyle = "#e3e7ec"; c.font = `700 ${Math.max(10, R.h * 0.15)}px "Nunito",system-ui`; c.fillText((m.temp ? "beállítva " + PZT[m.temp] + "°" : "kikapcsolva") + (m.timer > 0 ? " · " + Math.ceil(m.timer) + " perc" : ""), R.x, R.y + R.h * 0.38);
+    c.fillStyle = "#fff"; c.font = `800 ${Math.max(11, s * 0.3)}px "Nunito",system-ui`; for (const [k, t] of [[this.zctl[0], "Hőfok"], [this.zctl[1], "Idő"]]) c.fillText(t, k.x, k.y - k.r * 2.3);
     drawKnob(c, this.zctl[0]); drawKnob(c, this.zctl[1]);
     drawBtn(c, this.zctl[2], (cc, r) => { ol(cc, Math.max(2.5, r * 0.18)); cc.beginPath(); cc.moveTo(-r * 0.35, -r * 0.35); cc.lineTo(r * 0.35, r * 0.35); cc.moveTo(r * 0.35, -r * 0.35); cc.lineTo(-r * 0.35, r * 0.35); cc.stroke(); });
     const ob = this.zctl[3]; drawBtn(c, ob, (cc, r) => { rr(cc, -r * 0.45, -r * 0.4, r * 0.9, r * 0.8, r * 0.12); fs(cc, "#5a606b", lw() * 0.8); rr(cc, -r * 0.3, -r * 0.3, r * 0.6, r * 0.12, r * 0.05); cc.fillStyle = "#c9cfd6"; cc.fill(); });
@@ -1599,7 +1598,7 @@ function guideArrow(c, a, b) {
   c.fillStyle = "rgba(40,25,10,.25)"; c.beginPath(); c.arc(b.x, b.y + s * 0.09, r, 0, TAU); c.fill();
   c.beginPath(); c.arc(b.x, b.y, r, 0, TAU); fs(c, "#5fcf4f", L * 1.3);
   c.save(); c.translate(b.x, b.y); c.rotate(ga); c.beginPath(); c.moveTo(-r * 0.45, -r * 0.14); c.lineTo(r * 0.05, -r * 0.14); c.lineTo(r * 0.05, -r * 0.4); c.lineTo(r * 0.5, 0); c.lineTo(r * 0.05, r * 0.4); c.lineTo(r * 0.05, r * 0.14); c.lineTo(-r * 0.45, r * 0.14); c.closePath(); fs(c, "#ffffff", L * 0.9); c.restore();
-  const fz = Math.max(14, s * 0.36); c.font = `800 ${fz}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = Math.max(4, fz * 0.28); c.strokeStyle = INK; c.fillStyle = "#ffffff";
+  const fz = Math.max(14, s * 0.36); c.font = `800 ${fz}px "Nunito",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = Math.max(4, fz * 0.28); c.strokeStyle = INK; c.fillStyle = "#ffffff";
   const ly = a.y1 > b.y + r * 2 && a.bt < 0.1 ? b.y - r - fz * 0.6 : b.y + r + fz * 0.75; c.strokeText(a.label, b.x, ly); c.fillText(a.label, b.x, ly); c.textBaseline = "alphabetic";
 }
 
@@ -1774,7 +1773,7 @@ ST.fagyi = { id: "fagyi", name: "Fagyi", wall: "#fff0f6", wallP: "paper", tile: 
     contact(c, M.x, this.cy + s * 0.02, M.w * 1.12, 0.4);
     bodyBox(c, M.x - M.w / 2, M.y0, M.w, M.h, R, enamel(c, M.y0, M.y0 + M.h, "#ffc6dc"));
     const bh = Math.max(s * 0.42, M.h * 0.1); if (!this.compact) { rr(c, M.x - M.w * 0.42, M.y0 + s * 0.08, M.w * 0.84, bh, bh * 0.4); fs(c, "#ff7eb6", L);
-    c.fillStyle = "#fff"; c.font = `800 ${Math.max(12, bh * 0.66)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("FAGYI", M.x, M.y0 + s * 0.08 + bh * 0.55); c.textBaseline = "alphabetic"; }
+    c.fillStyle = "#fff"; c.font = `800 ${Math.max(12, bh * 0.66)}px "Nunito",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("FAGYI", M.x, M.y0 + s * 0.08 + bh * 0.55); c.textBaseline = "alphabetic"; }
     // fém konzol: ezen ülnek a karok
     { const k0 = this.ctl[0], cy0 = Math.max(k0.y - s * 0.2, M.y0 + (this.compact ? s * 0.04 : s * 0.12 + Math.max(s * 0.42, M.h * 0.1))), ch = k0.y + s * 0.2 - cy0, cx0 = M.x - M.w * 0.46, cw = M.w * 0.92;
       rr(c, cx0, cy0, cw, ch, ch * 0.45); c.fillStyle = inox(c, cx0, cx0 + cw, 0, cy0, cy0 + ch); c.fill(); ol(c, L); c.stroke(); edges(c, cx0, cy0, cw, ch, ch * 0.45);
@@ -1792,7 +1791,7 @@ ST.fagyi = { id: "fagyi", name: "Fagyi", wall: "#fff0f6", wallP: "paper", tile: 
       // csapfej
       rr(c, n.x - s * 0.34, n.y - s * 0.42, s * 0.68, s * 0.46, s * 0.12); c.fillStyle = inox(c, n.x - s * 0.34, n.x + s * 0.34, 0, n.y - s * 0.42, n.y + s * 0.04); c.fill(); ol(c, L); c.stroke();
       c.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, r = k % 2 ? s * 0.1 : s * 0.17; c.lineTo(n.x + Math.cos(a) * r, n.y + s * 0.1 + Math.sin(a) * r * 0.4); } c.closePath(); fs(c, "#9aa3ad", L * 0.7);
-      c.fillStyle = INK; c.font = `800 ${Math.max(11, s * 0.3)}px "Baloo 2",system-ui`; if (!this.compact) { c.textAlign = "left"; c.fillText(ICEC[i][0], n.x + s * 0.32, this.ctl[i].y + s * 0.12); c.textAlign = "center"; }
+      c.fillStyle = INK; c.font = `800 ${Math.max(11, s * 0.3)}px "Nunito",system-ui`; if (!this.compact) { c.textAlign = "left"; c.fillText(ICEC[i][0], n.x + s * 0.32, this.ctl[i].y + s * 0.12); c.textAlign = "center"; }
       // a kifolyó krém: csavart, ringó szalag
       if (this.m.lev[i] > 0.55) { const ey = cont ? recvTop(cont).y + s * 0.05 : this.TY, y0 = n.y + s * 0.15, hw = s * (cont && cont.data.over > 0.2 ? 0.14 : 0.11);
         if (ey > y0) { c.beginPath(); const N = 8; for (let k = 0; k <= N; k++) { const y = y0 + (ey - y0) * k / N, w = hw * (1 + 0.15 * Math.sin(tm * 9 + k)); c.lineTo(n.x - w + Math.sin(tm * 3 + k * 0.7) * s * 0.02, y); } for (let k = N; k >= 0; k--) { const y = y0 + (ey - y0) * k / N, w = hw * (1 + 0.15 * Math.sin(tm * 9 + k)); c.lineTo(n.x + w + Math.sin(tm * 3 + k * 0.7) * s * 0.02, y); } c.closePath();
@@ -1816,7 +1815,7 @@ ST.fagyi = { id: "fagyi", name: "Fagyi", wall: "#fff0f6", wallP: "paper", tile: 
     rr(c, V.x + s * 0.04, gy - s * 0.04, V.w - s * 0.08, s * 0.1, s * 0.05); c.fillStyle = inox(c, V.x, V.x + V.w, 0, gy - s * 0.04, gy + s * 0.06); c.fill(); ol(c, L * 0.7); c.stroke();
     rr(c, V.x + s * 0.05, V.y + V.h * 0.58, V.w - s * 0.1, V.h * 0.4, s * 0.1); c.fillStyle = "rgba(190,230,255,.28)"; c.fill(); ol(c, L * 0.8, "rgba(80,140,180,.6)"); c.stroke();
     glassShine(c, V.x + s * 0.05, V.y + V.h * 0.58, V.w - s * 0.1, V.h * 0.4, s * 0.1, 0.2);
-    c.fillStyle = INK; c.textAlign = "center"; c.textBaseline = "middle"; for (const t of this.tubs) { const fz = Math.max(10, Math.min(s * 0.3, t.w * 0.22)); c.font = `800 ${fz}px "Baloo 2",system-ui`; const ty = Math.min(t.y + t.h + s * 0.22, V.y + V.h - fz * 0.75); c.fillText(t.name, t.x + t.w / 2, ty); } c.textBaseline = "alphabetic";
+    c.fillStyle = INK; c.textAlign = "center"; c.textBaseline = "middle"; for (const t of this.tubs) { const fz = Math.max(10, Math.min(s * 0.3, t.w * 0.22)); c.font = `800 ${fz}px "Nunito",system-ui`; const ty = Math.min(t.y + t.h + s * 0.22, V.y + V.h - fz * 0.75); c.fillText(t.name, t.x + t.w / 2, ty); } c.textBaseline = "alphabetic";
   },
   front(c) { // a tartógyűrű elülső íve a tölcsér előtt
     const L = lw(), rx = K.tolcser.w * s * IS * 0.34, ry = rx * 0.34;
@@ -2042,7 +2041,7 @@ ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", wallP: "paper", til
     // büfi-felhő
     if (m.burp > 0) { const k = 1.6 - m.burp, a = Math.min(1, m.burp * 1.5), bx = B.x + r * 0.9, by = B.y - r * 0.2 - k * r * 0.6;
       c.globalAlpha = a; for (const [dx, dy, rr0] of [[0, 0, 0.42], [0.36, -0.1, 0.32], [-0.34, -0.06, 0.3], [0.05, -0.3, 0.3]]) { c.beginPath(); c.arc(bx + dx * r, by + dy * r, rr0 * r, 0, TAU); c.fillStyle = "#f1ffe8"; c.fill(); }
-      c.fillStyle = INK; c.font = `900 ${Math.max(14, r * 0.34)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Böff!", bx, by - r * 0.04); c.textBaseline = "alphabetic"; c.globalAlpha = 1; }
+      c.fillStyle = INK; c.font = `900 ${Math.max(14, r * 0.34)}px "Nunito",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Böff!", bx, by - r * 0.04); c.textBaseline = "alphabetic"; c.globalAlpha = 1; }
     // előke
     c.beginPath(); c.moveTo(B.x - r * 0.6, B.y + r * 0.85); c.quadraticCurveTo(B.x, B.y + r * 1.25, B.x + r * 0.6, B.y + r * 0.85); c.lineTo(B.x + r * 0.5, this.cy); c.lineTo(B.x - r * 0.5, this.cy); c.closePath(); fs(c, "#ffffff", L * 0.8); c.fillStyle = "#ff7eb6"; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(B.x - r * 0.3 + i * r * 0.2, B.y + r * 1.05, r * 0.04, 0, TAU); c.fill(); }
     // terített asztallap (Maci mögötte ül), előtte szalma alátét
@@ -2056,7 +2055,7 @@ ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", wallP: "paper", til
     for (const sx of [-1, 1]) { const mx = B.x + sx * r * (0.95 + fu * 0.2); contact(c, mx, this.cy - s * 0.02, r * 0.75, 0.3); ell(c, mx, this.cy - r * 0.05, r * 0.3, r * 0.2); fs(c, "#b9824a", L); }
     // lavór
     const tb = this.tub; contact(c, tb.x + tb.w / 2, tb.y + tb.h, tb.w * 1.2, 0.35); c.beginPath(); c.moveTo(tb.x, tb.y + tb.h * 0.3); c.lineTo(tb.x + tb.w * 0.1, tb.y + tb.h); c.lineTo(tb.x + tb.w * 0.9, tb.y + tb.h); c.lineTo(tb.x + tb.w, tb.y + tb.h * 0.3); c.closePath(); c.fillStyle = enamel(c, tb.y, tb.y + tb.h, "#6fb7ff"); c.fill(); ol(c, L); c.stroke(); ell(c, tb.x + tb.w / 2, tb.y + tb.h * 0.3, tb.w / 2, tb.h * 0.14); fs(c, "#bfe2ff", L);
-    c.font = `800 ${Math.max(10, s * 0.26)}px "Baloo 2",system-ui`; c.textAlign = "center"; const tw3 = c.measureText("koszos edény").width, tx3 = Math.min(tb.x + tb.w / 2, W - tw3 / 2 - 6), ty3 = tb.y - s * 0.16;
+    c.font = `800 ${Math.max(10, s * 0.26)}px "Nunito",system-ui`; c.textAlign = "center"; const tw3 = c.measureText("koszos edény").width, tx3 = Math.min(tb.x + tb.w / 2, W - tw3 / 2 - 6), ty3 = tb.y - s * 0.16;
     c.lineWidth = Math.max(3, s * 0.08); c.strokeStyle = "#ffffff"; c.strokeText("koszos edény", tx3, ty3); c.fillStyle = INK; c.fillText("koszos edény", tx3, ty3);
   },
   emissive() {}, lights() { return [{ x: W / 2, y: this.cy - s * 0.4, r: s * 2.8, a: 0.4, col: "#ffcf7a" }]; },
@@ -2512,7 +2511,7 @@ function tileItem(c, sl, pressed) {
   const T = sl.T, k = sl.e.k, kd = K[k], dy = softTile(c, sl.x, sl.y, T, pressed, TILEC[kd.cat] || "#fff0d0");
   const w = kd.w * s * IS, h = kd.h * s * IS, sc = Math.min(T * 0.74 / w, T * 0.7 / h);
   c.save(); c.translate(sl.x, sl.y + dy + T * 0.03); c.scale(sc, sc); const d = Object.assign({}, kd.init ? kd.init() : {}, sl.e.d ? JSON.parse(JSON.stringify(sl.e.d)) : {}); if (d.col && k !== "tal") d.col = "#ffffff"; KD(c, k, w, h, d); c.restore();
-  if (CLEAN[k] !== undefined) { const n = CLEAN[k], br = Math.max(11, T * 0.17), bx2 = sl.x + T / 2 - br * 0.6, by2 = sl.y - T / 2 + br * 0.6 + dy; c.fillStyle = n > 0 ? "#3fae4a" : "#e8363a"; c.beginPath(); c.arc(bx2, by2, br, 0, TAU); c.fill(); ol(c, 2.5, "#fff"); c.stroke(); c.fillStyle = "#fff"; c.font = `800 ${Math.round(br * 1.3)}px "Baloo 2",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(n, bx2, by2 + 1); c.textBaseline = "alphabetic"; }
+  if (CLEAN[k] !== undefined) { const n = CLEAN[k], br = Math.max(11, T * 0.17), bx2 = sl.x + T / 2 - br * 0.6, by2 = sl.y - T / 2 + br * 0.6 + dy; c.fillStyle = n > 0 ? "#3fae4a" : "#e8363a"; c.beginPath(); c.arc(bx2, by2, br, 0, TAU); c.fill(); ol(c, 2.5, "#fff"); c.stroke(); c.fillStyle = "#fff"; c.font = `800 ${Math.round(br * 1.3)}px "Nunito",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(n, bx2, by2 + 1); c.textBaseline = "alphabetic"; }
 }
 function paintShelf(c, st) {
   const sh = st.sh, pk = pressedKey(), y0 = SB, y1 = H;
@@ -2525,7 +2524,7 @@ function paintShelf(c, st) {
   for (const sl of sh.slots) { if (sl.x < sh.x0 - sl.w || sl.x > sh.x1 + sl.w) continue; tileItem(c, sl, pk === sl.e.k); }
   if (sh.max) { c.restore(); const fw = s * 0.9; for (const [x0, show, dir] of [[sh.x0 - 4, (st.shX || 0) > 4, 1], [sh.x1 + 4, (st.shX || 0) < sh.max - 4, -1]]) { if (!show) continue; c.fillStyle = lgr(c, x0, 0, x0 + dir * fw, 0, [[0, "rgba(246,221,182,1)"], [1, "rgba(246,221,182,0)"]]); c.fillRect(Math.min(x0, x0 + dir * fw), y0 + 4, fw, y1 - y0); } }
   if (st.rail) for (const sl of st.rail.slots) tileItem(c, sl, pk === sl.e.k);
-  if (!sh.slots.length && !st.rail) { c.fillStyle = "rgba(43,33,24,.45)"; let fz = Math.round(clamp(TRAY.T * 0.3, 16 * UIZ, 26 * UIZ)); c.font = `800 ${fz}px "Baloo 2",system-ui`; const nw = c.measureText(st.trayNote || "").width; if (nw > W * 0.92) { fz = Math.max(10, Math.floor(fz * W * 0.92 / nw)); c.font = `800 ${fz}px "Baloo 2",system-ui`; } /* kifér a szélességbe */ c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(st.trayNote || "", W / 2, (y0 + y1 - TRAY.sab) / 2); c.textBaseline = "alphabetic"; }
+  if (!sh.slots.length && !st.rail) { c.fillStyle = "rgba(43,33,24,.45)"; let fz = Math.round(clamp(TRAY.T * 0.3, 16 * UIZ, 26 * UIZ)); c.font = `800 ${fz}px "Nunito",system-ui`; const nw = c.measureText(st.trayNote || "").width; if (nw > W * 0.92) { fz = Math.max(10, Math.floor(fz * W * 0.92 / nw)); c.font = `800 ${fz}px "Nunito",system-ui`; } /* kifér a szélességbe */ c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(st.trayNote || "", W / 2, (y0 + y1 - TRAY.sab) / 2); c.textBaseline = "alphabetic"; }
 }
 /* ═══════════════════════ Rajzolás ═══════════════════════ */
 const dk = document.createElement("canvas"), dkx = dk.getContext("2d");

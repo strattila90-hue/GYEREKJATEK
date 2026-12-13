@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 /* Esti altatós játék: minden képen egy állat és egy lámpa. A kerek kapcsolóval lekapcsolod a lámpát, az állat elálmosodik és elalszik.
    Rétegek alulról: festett háttér (#bg) › talaj (#ground) › jelenet (#stage, négyzetes SVG alul középen) › sötétítés (#dark) › kezelőgombok. */
@@ -23,7 +23,7 @@
   --moon: #ffe9a8;
   --warm: #ffcf6b;
   --cream: #fff6e4;
-  --font: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  --font: "Nunito", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
   --u: 1px;
   color-scheme: dark;
 }
@@ -227,8 +227,8 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(2.4rem, 8vw, 4.2rem); line-he
     <svg viewBox="0 0 48 48" fill="none" stroke="#fff6e4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 23 24 9l16 14"/><path d="M13 20v19h22V20"/><path d="M21 39V29h6v10"/></svg>
   </button>
   <div class="ui" id="prog" aria-hidden="true"></div>
-  <button class="ui round" id="snd" type="button" aria-label="Zene be/ki">
-    <svg viewBox="0 0 48 48" fill="none" stroke="#fff6e4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 34V12l20-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="33" cy="30" r="5"/><path class="x" d="M6 6l36 36" stroke="#ff9d8a"/></svg>
+  <button class="ui round gyj-tool" id="snd" type="button" aria-label="Zene be/ki">
+    <svg viewBox="0 0 48 48" fill="none" stroke="#4a3b2f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 34V12l20-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="33" cy="30" r="5"/><path class="x" d="M6 6l36 36" stroke="#d9705f"/></svg>
   </button>
   <button class="ui round" id="next" type="button" aria-label="Tovább a következő állathoz">
     <svg viewBox="0 0 48 48" fill="none" stroke="#ffe9a8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 24h20M26 14l10 10-10 10"/></svg>

@@ -95,7 +95,7 @@
   /* ---------- stílus ---------- */
   var css = [
     ":root{--cream:#fbf6ec;--paper:#fffdf7;--ink:#4a3b2f;--ink2:#7a6655;--sage:#a8c3a0;--sage-d:#6e8f6a;--ochre:#e9bf63;--terra:#d98a6c;--sky:#a9cce3;--sky-d:#6f9cbc;--lav:#c3b4d9;--rose:#e8a9a3;",
-    "--font:'Nunito','Quicksand','Baloo 2','Arial Rounded MT Bold',system-ui,sans-serif;color-scheme:light}",
+    "--font:'Nunito','Arial Rounded MT Bold',system-ui,sans-serif;color-scheme:light}",
     "html,body{margin:0;height:100%;overflow:hidden;background:var(--cream);color:var(--ink);font-family:var(--font)}",
     // finom papírtextúra (SVG zaj), nagyon halványan
     "body{background-image:radial-gradient(rgba(122,102,85,.06) 1px,transparent 1.2px),radial-gradient(rgba(122,102,85,.04) 1px,transparent 1.2px);background-size:22px 22px,13px 13px;background-position:0 0,7px 9px}",
@@ -162,8 +162,9 @@
     "@media (orientation:landscape) and (max-height:440px){#start.kit-full p{display:none}#start.kit-full .card,#start.kit-full .c{gap:10px!important}}",
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
-  if (!document.querySelector('link[href*="Nunito"]')) {
-    var lk = document.createElement("link"); lk.rel = "stylesheet"; lk.href = "https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap"; document.head.appendChild(lk);
+  // saját tárolású betű (fonts/fonts.css): nem kér semmit külső szervertől, és offline is megvan
+  if (!document.querySelector('link[href*="fonts.css"]')) {
+    var lk = document.createElement("link"); lk.rel = "stylesheet"; lk.href = "../fonts/fonts.css"; document.head.appendChild(lk);
   }
 
   KIT.squish = function (el) { if (!el) return; el.classList.remove("kit-squish"); void el.offsetWidth; el.classList.add("kit-squish"); };
@@ -187,7 +188,7 @@
     opts = o || {};
     var top = KIT.el("nav", "kit-top"); top.setAttribute("aria-label", "Menü");
     var home = KIT.el("a", "kit-btn kit-round", ICON_HOME); home.href = "../"; home.setAttribute("aria-label", "Vissza a játékokhoz"); home.setAttribute("data-gyj-home", "");
-    var gear = KIT.el("button", "kit-btn kit-round kit-gear", ICON_GEAR); gear.type = "button"; gear.setAttribute("aria-label", "Szülői beállítások (3 mp nyomva tartás)");
+    var gear = KIT.el("button", "kit-btn kit-round kit-gear gyj-tool", ICON_GEAR); gear.type = "button"; gear.setAttribute("aria-label", "Szülői beállítások (3 mp nyomva tartás)");
     gear.addEventListener("click", function () {
       audio();
       if (window.GYJ_parent) window.GYJ_parent(openSettings, "Beállítások", "Csak szülőknek: tartsd nyomva a sárga gombot 3 másodpercig.");
