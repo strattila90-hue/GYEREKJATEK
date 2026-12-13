@@ -74,6 +74,7 @@ module.exports = async function konyhaHud(browser, report) {
   // „Asztali nézet” telefonon (980 px széles elrendezés, 412 px-es képernyő): a gombok a valódi képernyőhöz nagyulnak
   {
     const ctx = await browser.newContext({ viewport: { width: 980, height: 2121 }, screen: { width: 412, height: 892 }, hasTouch: true });
+    await ctx.addInitScript(() => { try { localStorage.setItem('gyj_lang', 'hu'); } catch (e) { } });
     const q = await ctx.newPage(); const errs = []; q.on('pageerror', (e) => errs.push(e.message));
     await q.goto(BASE + '/konyha/'); await q.waitForTimeout(900); const l = [];
     const m = await q.evaluate(() => { const r = (el) => el.getBoundingClientRect(); window.__K.go('asztal'); return { home: r(document.getElementById('home')).width, nav: r(document.querySelector('.nav i')).height, bin: r(document.getElementById('bin')).width }; });
