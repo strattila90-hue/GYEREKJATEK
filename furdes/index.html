@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<script src="../nyelv.js"></script>
+<title>Fürdetés</title>
+<meta name="description" content="Fürdetés: esti fürdetős játék. Engedj vizet, szappanozd be az állatkát, öblítsd le, és töröld szárazra. Nyugodt, pontozás nélkül.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e6f2f6">
+<style>
+/* Fürdőszoba: középen a kád, mellette a kisszéken az állatka, lent (fekvőn jobbra) a fürdőpolc a nagy eszközgombokkal.
+   Egy fürdés lépései: víz → bele a kádba → (kacsák) → szappan → (hajmosás) → öblítés → törölköző. */
+body{background:linear-gradient(180deg,#e6f2f6 0%,#d9ecf2 62%,#cfe1d9 62%,#c3d8cd 100%)}
+#stage{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;box-sizing:border-box;
+  padding:calc(env(safe-area-inset-top,0px) + 96px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px));gap:10px}
+html.land #stage{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) auto;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-left:max(100px,env(safe-area-inset-left,0px))}
+#scene{position:relative;min-height:0;
+  background-image:linear-gradient(90deg,rgba(255,255,255,.55) 2px,transparent 2px),linear-gradient(rgba(255,255,255,.55) 2px,transparent 2px);background-size:56px 56px;border-radius:28px}
+#path{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 22px);left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:none}
+#path i{width:40px;height:40px;border-radius:50%;background:rgba(255,253,247,.7);border:3px solid rgba(74,59,47,.35);display:grid;place-items:center;transition:transform .3s,background .3s}
+#path i svg{width:70%;height:70%}#path i.d{background:#c9e6bb;border-color:var(--ink)}#path i.c{background:#fffdf7;border-color:var(--ink);transform:scale(1.2)}
+@media (max-width:430px){#path{gap:3px}#path i{width:32px;height:32px}}
+#tub{position:absolute;left:50%;bottom:var(--tb,4%);width:var(--tw);height:calc(var(--tw) * .5);transform:translateX(-50%)}
+#tub .back,#tub .front{position:absolute;inset:0;pointer-events:none}
+#tub .front{z-index:6}
+#water{position:absolute;left:6%;right:6%;bottom:46%;height:0;border-radius:0 0 30px 30px;background:linear-gradient(180deg,rgba(176,220,247,.78),rgba(120,186,230,.9));z-index:5;pointer-events:none;transition:height 2.4s ease}
+#water::before{content:"";position:absolute;left:0;right:0;top:-6px;height:12px;border-radius:50%;background:rgba(214,238,252,.95)}
+#tap{position:absolute;z-index:8;right:-2%;top:-34%;width:var(--btn);height:var(--btn);border-radius:50%;padding:0;background:#fffdf7}
+#tap svg{width:72%;height:72%}
+#stream{position:absolute;z-index:3;right:9%;top:-6%;width:16px;height:0;background:linear-gradient(180deg,rgba(159,212,245,.95),rgba(159,212,245,.5));border-radius:8px;transition:height .4s}
+#stream.on{height:60%}
+#stool{position:absolute;left:3%;top:4%;width:var(--pw);height:calc(var(--pw) * 1.38)}
+#stool .seat{position:absolute;left:8%;right:8%;bottom:0;height:16%;background:#e3b27a;border:4px solid var(--ink);border-radius:14px}
+.pet{position:absolute;width:var(--pw);height:calc(var(--pw) * 1.23);z-index:5;touch-action:none}
+.pet svg{width:100%;height:100%;display:block;overflow:visible}
+#stool .pet{left:0;bottom:12%}
+/* a kádban az állatka derékig a vízben ül: a perem (a kád magasságának 83%-a) fölött a felső ~70% látszik */
+#tub .pet{left:50%;bottom:calc(83% - var(--pw) * 1.23 * .3);margin-left:calc(var(--pw) / -2);z-index:4}
+.pet.wrap::after{content:"";position:absolute;left:4%;right:4%;top:44%;bottom:0;background:repeating-linear-gradient(90deg,#fff3c4 0 18px,#ffe59a 18px 36px);border:4px solid var(--ink);border-radius:46% 46% 30% 30%}
+.foam{position:absolute;width:var(--f);height:var(--f);margin:calc(var(--f) / -2) 0 0 calc(var(--f) / -2);border-radius:50%;z-index:3;cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,#fff 0 22%,rgba(255,255,255,.92) 23% 60%,rgba(220,238,250,.9) 61%);border:2.5px solid rgba(110,150,180,.55);transition:opacity .5s,transform .5s}
+.foam.pop{opacity:0;transform:scale(1.6)}
+.duck{position:absolute;width:calc(var(--pw) * .42);height:calc(var(--pw) * .42);z-index:7;touch-action:none}
+.duck svg{width:100%;height:100%;display:block}
+.duck.float{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-5px) rotate(-4deg)}}
+#spray{position:absolute;z-index:7;pointer-events:none;opacity:0;transition:opacity .3s;background:repeating-linear-gradient(100deg,rgba(159,212,245,0) 0 10px,rgba(159,212,245,.75) 10px 13px)}
+#spray.on{opacity:1;animation:spr .35s linear infinite}@keyframes spr{to{background-position:0 26px}}
+#tray{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;padding:8px;background:rgba(255,253,247,.72);border:4px solid var(--ink);border-radius:28px;box-shadow:0 5px 0 var(--ink)}
+/* fekvőn a polc jobbra kerül, 2 oszlopban, a fogaskerék alatt */
+html.land #tray{flex-direction:row;flex-wrap:wrap;align-content:center;width:calc(var(--btn) * 2 + 44px);box-sizing:border-box;margin-top:86px;align-self:stretch}
+.tool{width:var(--btn);height:var(--btn);border-radius:24px;padding:0;background:#fffdf7;display:grid;place-items:center}
+.tool svg{width:76%;height:76%}
+.tool.glow{animation:kit-breathe 1.6s ease-in-out infinite;background:#fff2c4}
+.tool.sel{background:#c9e6bb}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(230,242,246,.96)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
+#start p{margin:0;max-width:440px;font-size:19px;line-height:1.4;color:var(--ink2)}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){.duck.float,#spray.on,.tool.glow{animation:none}}
+</style>
+</head>
+<body>
+<div id="path" aria-hidden="true"></div>
+<main id="stage" aria-label="Fürdetés">
+  <section id="scene" aria-label="Fürdőszoba">
+    <div id="stool"><div class="seat"></div></div>
+    <div id="tub" aria-label="Kád">
+      <svg class="back" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M14 40h372" stroke="#4a3b2f" stroke-width="7" stroke-linecap="round"/><path d="M28 40h344v60H28z" fill="#e8f4fa"/></svg>
+      <div id="stream"></div>
+      <div id="water"></div>
+      <svg class="front" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M8 34h384v12c0 70-40 118-110 118H118C48 164 8 116 8 46z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="7" stroke-linejoin="round"/><path d="M40 64c4 40 30 72 80 76" fill="none" stroke="#d6e8f2" stroke-width="10" stroke-linecap="round"/><path d="M96 164l-10 30M304 164l10 30" stroke="#4a3b2f" stroke-width="9" stroke-linecap="round"/></svg>
+      <button class="kit-btn" id="tap" type="button" aria-label="Csap"><svg viewBox="0 0 48 48" fill="none" stroke="#4a3b2f" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 20h18a8 8 0 0 1 8 8v4h-8v-4H10z" fill="#c9d6de"/><path d="M14 20v-6h8v6" fill="#c9d6de"/><path d="M10 10h16" stroke-width="4"/><path d="M18 10v4"/><path d="M32 38c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6z" fill="#9fd4f5" stroke-width="2.4"/></svg></button>
+    </div>
+    <div id="spray"></div>
+  </section>
+  <section id="tray" aria-label="Fürdőpolc"></section>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start" role="region" aria-label="Kezdés">
+  <div class="card">
+    <h1>Fürdetés</h1>
+    <p>Engedj vizet, szappanozd be, öblítsd le, és töröld szárazra!</p>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../rajz.js"></script>
+<script src="../allat.js"></script>
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$, NUM = KIT.NUM, DB = (n) => n === 2 ? "két" : NUM[n]; // jelzőként: „két kacsa”
+const I = (d) => '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' + d + "</svg>";
+const IC = {
+  viz: I('<path d="M24 6s-12 14-12 22a12 12 0 0 0 24 0C36 20 24 6 24 6z" fill="#9fd4f5"/><path d="M18 30a6 6 0 0 0 6 6" stroke="#fffdf7"/>'),
+  be: I('<path d="M6 24h36v4a12 12 0 0 1-12 12H18A12 12 0 0 1 6 28z" fill="#fffdf7"/><path d="M24 4v14M18 12l6 6 6-6" stroke-width="3.4"/>'),
+  kacsa: I('<path d="M10 28c0 8 6 12 16 12s14-5 14-11c-6 2-10 0-12-4 4-2 6-6 4-10-2-5-10-6-13-1-2 3-1 7 1 9-5 0-10 1-10 5z" fill="#ffd166"/><path d="M30 18l8-1-7 4" fill="#ff9a3c"/><circle cx="25" cy="15" r="1.6" fill="#4a3b2f" stroke="none"/>'),
+  szappan: I('<rect x="8" y="20" width="32" height="18" rx="8" fill="#ffb3c7"/><path d="M14 26c4-2 10-2 14 0" stroke="#fffdf7"/><circle cx="16" cy="12" r="4" fill="#fffdf7" stroke-width="2.2"/><circle cx="26" cy="8" r="3" fill="#fffdf7" stroke-width="2.2"/><circle cx="34" cy="13" r="3.6" fill="#fffdf7" stroke-width="2.2"/>'),
+  sampon: I('<path d="M17 14h14l3 6v20a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V20z" fill="#b9a3f5"/><path d="M20 8h8v6h-8z" fill="#fffdf7"/><path d="M18 26h12M18 32h8" stroke="#fffdf7" stroke-width="3"/>'),
+  zuhany: I('<path d="M12 40V20a10 10 0 0 1 20 0" stroke-width="4"/><path d="M24 20h16v5H24z" fill="#c9d6de"/><path d="M26 30l-2 5M32 30l-1 6M38 30l1 5" stroke="#6fb3e0" stroke-width="3"/>'),
+  torolkozo: I('<path d="M10 8h28v32H10z" fill="#ffe59a"/><path d="M10 30h28M10 34h28" stroke="#f2b84b" stroke-width="3"/><path d="M10 8h28" stroke-width="4"/>'),
+  next: '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+};
+const DUCK = '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 36c0 10 8 16 22 16s20-7 20-15c-8 3-14 0-16-6 6-3 8-8 6-14-3-7-14-8-18-1-3 4-2 9 1 12-7 0-15 2-15 8z" fill="#ffd166" stroke="#4a3b2f" stroke-width="3.4" stroke-linejoin="round"/><path d="M36 22l11-1-10 6" fill="#ff9a3c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round"/><circle cx="29" cy="19" r="2.4" fill="#4a3b2f"/><path d="M16 38c4 4 10 5 14 3" fill="none" stroke="#e8a92c" stroke-width="3" stroke-linecap="round"/></svg>';
+const KINDS = [["maci", "a macit", "Maci"], ["nyuszi", "a nyuszit", "Nyuszi"], ["cica", "a cicát", "Cica"], ["malac", "a malacot", "Malac"], ["kutya", "a kutyát", "Kutya"]];
+const TOOLS = [["szappan", "Szappan"], ["sampon", "Sampon"], ["zuhany", "Zuhany"], ["torolkozo", "Törölköző"]];
+const AD = { kicsi: KIT.adapt("furdes", 2), nagy: KIT.adapt("furdes", 3) };
+const DUCKN = { kicsi: [0, 0, 2], nagy: [2, 3, 4, 5] };
+let round = 0, kind = KINDS[0], steps = [], si = 0, pet = null, gen = 0, busy = false, rub = null, ducksIn = 0, ducksNeed = 0;
+const ad = () => AD[KIT.age()];
+
+/* ---------- hangok ---------- */
+function noise(dur, f, q, vol) {
+  const a = KIT.audio(); if (!a || window.GYJ_mute()) return null;
+  const n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; fl.type = "bandpass"; fl.frequency.value = f; fl.Q.value = q;
+  const t = a.currentTime; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.25); g.gain.setValueAtTime(vol, t + dur - 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(fl); fl.connect(g); g.connect(a.destination); s.start(); return s;
+}
+const sfx = {
+  water: () => noise(2.6, 900, 0.6, 0.05), shower: () => noise(2.4, 1600, 0.5, 0.045), towel: () => noise(0.6, 600, 0.8, 0.05),
+  pop: () => KIT.note(880 + Math.random() * 300, 0, 0.18, 0.08), squeak: () => { KIT.note(1180, 0, 0.12, 0.08); KIT.note(1480, 0.09, 0.14, 0.07); },
+  rub: () => KIT.note(1320 + Math.random() * 400, 0, 0.1, 0.03),
+};
+
+/* ---------- elrendezés ---------- */
+function layout() {
+  const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
+  const btn = Math.round(Math.max(72, Math.min(104, Math.min(innerWidth, innerHeight) * (land ? 0.19 : 0.2))));
+  document.documentElement.style.setProperty("--btn", btn + "px");
+  const sc = $("scene").getBoundingClientRect();
+  const tw = Math.min(sc.width * (land ? 0.66 : 0.94), sc.height * (land ? 1.15 : 1.05), 720);
+  const pw = Math.min(tw * (land ? 0.36 : 0.42), sc.height * (land ? 0.42 : 0.3), 230);
+  document.documentElement.style.setProperty("--tb", land ? "4%" : Math.round(Math.max(4, Math.min(18, (sc.height - tw * 0.5 - pw * 1.6) / sc.height * 50))) + "%");
+  document.documentElement.style.setProperty("--tw", Math.round(tw) + "px");
+  document.documentElement.style.setProperty("--pw", Math.round(pw) + "px");
+  document.documentElement.style.setProperty("--f", Math.round(pw * 0.26) + "px");
+  if (land) { $("tub").style.left = "auto"; $("tub").style.right = "2%"; $("tub").style.transform = "none"; }
+  else { $("tub").style.left = ""; $("tub").style.right = ""; $("tub").style.transform = ""; }
+  placeDucks();
+}
+addEventListener("resize", layout);
+
+/* ---------- lépések ---------- */
+function plan() {
+  const nagy = KIT.age() === "nagy", lv = ad().level();
+  ducksNeed = (nagy ? DUCKN.nagy : DUCKN.kicsi)[lv] || 0;
+  const s = ["viz", "be"]; if (ducksNeed) s.push("kacsa"); s.push("szappan"); if (nagy) s.push("sampon"); s.push("zuhany", "torolkozo");
+  return s;
+}
+function drawPath() { $("path").innerHTML = steps.map((s, i) => '<i class="' + (i < si ? "d" : i === si ? "c" : "") + '">' + IC[s] + "</i>").join(""); }
+const PROMPT = {
+  viz: () => "Engedjünk vizet a kádba! Koppints a csapra!",
+  be: () => "Tedd " + kind[1] + " a kádba!",
+  kacsa: () => "Tegyél " + DB(ducksNeed) + " kacsát a vízbe!",
+  szappan: () => "Szappanozd be! Koppints a szappanra, és dörzsöld az ujjaddal!",
+  sampon: () => "Most a haját mossuk! Koppints a samponra!",
+  zuhany: () => "Öblítsük le! Koppints a zuhanyra!",
+  torolkozo: () => "Szárítsuk meg! Koppints a törölközőre!",
+};
+function say(t) { KIT.say(t, true); }
+function cur() { return steps[si]; }
+function glow() {
+  const nagy = KIT.age() === "nagy";
+  document.querySelectorAll(".tool").forEach((b) => b.classList.toggle("glow", !nagy && b.dataset.t === cur()));
+  $("tap").classList.toggle("kit-hint", cur() === "viz");
+  if (pet) pet.classList.toggle("kit-hint", cur() === "be");
+}
+function advance() {
+  si++; drawPath();
+  if (si >= steps.length) return finish();
+  glow(); const g = gen, at = si; setTimeout(() => { if (g === gen && si === at && !rub && !busy) say(PROMPT[cur()]()); }, 600);
+}
+function newRound() {
+  gen++; busy = false; rub = null; ducksIn = 0;
+  kind = KINDS[round % KINDS.length]; ad().start(); steps = plan(); si = 0;
+  $("next").hidden = true; $("water").style.transition = "none"; $("water").style.height = "0"; void $("water").offsetWidth; $("water").style.transition = "";
+  document.querySelectorAll(".pet,.duck,.foam").forEach((e) => e.remove());
+  pet = KIT.el("div", "pet", ALLAT.svg(kind[0], "ok")); pet.setAttribute("role", "img"); pet.setAttribute("aria-label", kind[2]);
+  $("stool").appendChild(pet);
+  KIT.drag(pet, {
+    snap: 70, targets: () => [$("tub")], accept: () => cur() === "be" && waterFull(),
+    onDrop: () => intoTub(), onTap: () => tapPet(),
+    onMiss: () => { KIT.sfx.back(); if (cur() === "viz") say("Előbb engedjünk vizet!"); },
+  });
+  const tray = $("tray"); tray.innerHTML = "";
+  TOOLS.forEach(([t, n]) => { if (t === "sampon" && !steps.includes("sampon")) return; const b = KIT.el("button", "kit-btn tool", IC[t]); b.type = "button"; b.dataset.t = t; b.setAttribute("aria-label", n); b.addEventListener("click", () => tool(t, b)); tray.appendChild(b); });
+  // gumikacsák a kád peremén (nagyoknál számolós lépés, kicsiknél csak játék)
+  const nd = Math.max(ducksNeed + 1, 2); for (let i = 0; i < nd; i++) makeDuck(i, nd);
+  drawPath(); glow(); layout();
+  const g = gen; setTimeout(() => { if (g === gen) { KIT.squish(pet); say("Fürdessük meg " + kind[1] + "! " + PROMPT.viz()); } }, 400);
+}
+const waterFull = () => parseFloat($("water").style.height) > 20;
+
+/* ---------- eszközök ---------- */
+function wrongTool(t) {
+  ad().miss(); KIT.sfx.hmm(); const want = document.querySelector('.tool[data-t="' + cur() + '"]');
+  if (want) { want.classList.add("glow"); KIT.wiggle(want); }
+  if (cur() === "viz") { KIT.wiggle($("tap")); say("Előbb engedjünk vizet!"); }
+  else if (cur() === "be") { KIT.wiggle(pet); say(PROMPT.be()); }
+  else if (cur() === "kacsa") say(PROMPT.kacsa());
+  else say("Előbb: " + ({ szappan: "szappan", sampon: "sampon", zuhany: "zuhany", torolkozo: "törölköző" })[cur()] + ".");
+}
+function tool(t, b) {
+  if (busy) return;
+  if (t !== cur()) { if (steps.indexOf(t) < si) { KIT.squish(b); return; } wrongTool(t); return; }
+  document.querySelectorAll(".tool").forEach((x) => x.classList.remove("glow", "sel")); b.classList.add("sel"); KIT.squish(b);
+  if (t === "szappan") { rub = { area: "body", n: 0, need: KIT.age() === "nagy" ? 10 : 7, d: 0 }; say("Dörzsöld az ujjaddal!"); KIT.wiggle(pet); }
+  else if (t === "sampon") { const g = gen; for (let i = 0; i < 3; i++) setTimeout(() => { if (g === gen) addFoam(0.3 + i * 0.2, 0.14 + (i % 2) * 0.06); }, i * 160); rub = { area: "head", n: 0, need: 6, d: 0 }; say("Dörzsöld meg a fejét!"); }
+  else if (t === "zuhany") rinse();
+  else if (t === "torolkozo") dry();
+}
+$("tap").addEventListener("click", () => {
+  if (busy) return;
+  if (cur() !== "viz") { KIT.squish($("tap")); if (si > 0) { sfx.water(); $("stream").classList.add("on"); setTimeout(() => $("stream").classList.remove("on"), 900); } return; }
+  busy = true; $("tap").classList.remove("kit-hint"); sfx.water(); $("stream").classList.add("on"); $("water").style.height = "44%";
+  const g = gen; setTimeout(() => { if (g !== gen) return; $("stream").classList.remove("on"); busy = false; placeDucks(); say("Kész a fürdővíz. Jó meleg!"); advance(); }, 2600);
+});
+function tapPet() {
+  KIT.squish(pet);
+  if (cur() === "viz") say("Előbb engedjünk vizet!");
+  else if (cur() === "be") intoTub();
+  else KIT.sfx.pop();
+}
+function intoTub() {
+  if (cur() !== "be" || !waterFull()) { KIT.sfx.back(); return; }
+  pet.dataset.lock = "1"; $("tub").appendChild(pet); pet.classList.remove("kit-hint"); KIT.squish(pet); KIT.sfx.snap(0);
+  pet.innerHTML = ALLAT.svg(kind[0], "happy"); sfx.water();
+  setTimeout(() => { if (pet) pet.innerHTML = ALLAT.svg(kind[0], "ok"); }, 1400);
+  advance();
+}
+
+/* ---------- gumikacsák ---------- */
+function makeDuck(i, n) {
+  const d = KIT.el("div", "duck", DUCK); d.dataset.i = i; d.dataset.in = "0"; d.setAttribute("role", "img"); d.setAttribute("aria-label", "gumikacsa");
+  $("tub").appendChild(d);
+  KIT.drag(d, {
+    snap: 50, targets: () => [$("water")], accept: () => waterFull() && d.dataset.in === "0",
+    onDrop: () => duckIn(d), onTap: () => { sfx.squeak(); KIT.squish(d); if (d.dataset.in === "0" && waterFull() && cur() === "kacsa") duckIn(d); },
+    onMiss: () => KIT.sfx.back(),
+  });
+  placeDucks();
+}
+function placeDucks() {
+  const ds = [...document.querySelectorAll(".duck")]; if (!ds.length) return;
+  const out = ds.filter((d) => d.dataset.in === "0"), inn = ds.filter((d) => d.dataset.in === "1");
+  out.forEach((d, k) => { d.style.left = (8 + k * 13) + "%"; d.style.top = "-22%"; d.style.bottom = "auto"; d.classList.remove("float"); });
+  inn.forEach((d, k) => { d.style.left = (k % 2 ? 72 : 12) + (Math.floor(k / 2) % 3) * 5 + "%"; d.style.top = "auto"; d.style.bottom = (78 - Math.floor(k / 2) * 3) + "%"; d.classList.add("float"); d.style.animationDelay = (k * 0.4) + "s"; });
+}
+function duckIn(d) {
+  d.dataset.in = "1"; sfx.squeak(); KIT.squish(d); placeDucks();
+  if (cur() !== "kacsa") return;
+  ducksIn++; KIT.sfx.count(ducksIn); KIT.say(NUM[ducksIn], true);
+  if (ducksIn === ducksNeed) { const g = gen; setTimeout(() => { if (g === gen && cur() === "kacsa") { say("Pont " + DB(ducksNeed) + " kacsa úszik!"); advance(); } }, 700); }
+  else if (ducksIn > ducksNeed) { ad().miss(); }
+}
+
+/* ---------- hab és dörzsölés ---------- */
+function addFoam(fx, fy) {
+  if (!pet) return null; const f = KIT.el("div", "foam"); f.style.left = (fx * 100) + "%"; f.style.top = (fy * 100) + "%"; pet.appendChild(f);
+  f.addEventListener("pointerdown", (e) => { if (rub) return; e.stopPropagation(); pop(f); });
+  return f;
+}
+function pop(f) { if (f.classList.contains("pop")) return; f.classList.add("pop"); sfx.pop(); setTimeout(() => f.remove(), 520); }
+let last = null;
+$("scene").addEventListener("pointerdown", (e) => {
+  // a szappanos lépésnél a dörzsölés a szappan megérintése nélkül is indul (kicsiknek így könnyebb)
+  if (!rub && !busy && cur() === "szappan" && pet && pet.contains(e.target)) { const b = document.querySelector('.tool[data-t="szappan"]'); if (b) tool("szappan", b); }
+  if (rub && pet && pet.parentNode === $("tub")) { last = { x: e.clientX, y: e.clientY, id: e.pointerId }; rubAt(e); } });
+addEventListener("pointermove", (e) => {
+  if (!rub || !last || e.pointerId !== last.id) return;
+  rub.d += Math.hypot(e.clientX - last.x, e.clientY - last.y); last.x = e.clientX; last.y = e.clientY;
+  if (rub.d > 26) { rub.d = 0; rubAt(e); }
+});
+addEventListener("pointerup", () => { last = null; });
+function rubAt(e) {
+  const r = pet.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  const okArea = rub.area === "head" ? fx > 0.1 && fx < 0.9 && fy > 0 && fy < 0.5 : fx > 0.05 && fx < 0.95 && fy > 0.05 && fy < 0.66;
+  if (!okArea) return;
+  addFoam(Math.max(0.12, Math.min(0.88, fx)), Math.max(0.08, Math.min(rub.area === "head" ? 0.28 : 0.44, fy * 0.7))); sfx.rub(); rub.n++; // a hab a víz fölött maradjon
+  if (rub.n === 3) { pet.innerHTML.includes("a-head") && setFace("happy"); }
+  if (rub.n >= rub.need) { const what = rub.area; rub = null; last = null; document.querySelectorAll(".tool").forEach((x) => x.classList.remove("sel"));
+    KIT.sfx.snap(1); say(what === "head" ? "Habos a feje! Hihi!" : "De habos! Hihi, csiklandoz!"); setTimeout(() => setFace("ok"), 1500); advance(); }
+}
+function setFace(m) { if (!pet) return; const foams = [...pet.querySelectorAll(".foam")]; pet.innerHTML = ALLAT.svg(kind[0], m); foams.forEach((f) => pet.appendChild(f)); }
+
+/* ---------- öblítés, szárítás, vége ---------- */
+function rinse() {
+  busy = true; const sp = $("spray"), r = pet.getBoundingClientRect(), s = $("scene").getBoundingClientRect();
+  sp.style.left = (r.left - s.left - 10) + "px"; sp.style.top = (r.top - s.top - 30) + "px"; sp.style.width = (r.width + 20) + "px"; sp.style.height = (r.height + 30) + "px";
+  sp.classList.add("on"); sfx.shower(); setFace("oo");
+  const foams = [...pet.querySelectorAll(".foam")], g = gen;
+  foams.forEach((f, i) => setTimeout(() => { if (g === gen) pop(f); }, 300 + i * (1700 / Math.max(1, foams.length))));
+  setTimeout(() => { if (g !== gen) return; sp.classList.remove("on"); busy = false; setFace("happy"); say("Lemostuk a habot!"); document.querySelectorAll(".tool").forEach((x) => x.classList.remove("sel")); setTimeout(() => setFace("ok"), 1200); advance(); }, 2300);
+}
+function dry() {
+  busy = true; sfx.towel(); setFace("happy"); pet.classList.add("wrap"); $("stool").appendChild(pet); KIT.squish(pet); // kiemeljük a kisszékre, betakarva
+  $("water").style.height = "0"; document.querySelectorAll(".duck").forEach((d) => { d.dataset.in = "0"; }); placeDucks();
+  const g = gen; setTimeout(() => { if (g !== gen) return; busy = false; document.querySelectorAll(".tool").forEach((x) => x.classList.remove("sel")); advance(); }, 900);
+}
+function finish() {
+  ad().done(); busy = true; KIT.sfx.win(); KIT.celebrate(null, null, ["buborek", "sziv", "buborek", "csillag", "buborek"]);
+  say("Tiszta és illatos! Köszönöm!"); const g = gen;
+  setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1600);
+}
+
+KIT.onIdle(() => {
+  if (busy || $("start").hidden === false) return; ad().help();
+  if (cur() === "viz") KIT.wiggle($("tap")); else if (cur() === "be") KIT.wiggle(pet);
+  else { const b = document.querySelector('.tool[data-t="' + cur() + '"]'); if (b && !rub) { b.classList.add("glow"); KIT.wiggle(b); } else if (rub) KIT.wiggle(pet); }
+  say(PROMPT[cur()]());
+}, 12000);
+$("next").addEventListener("click", () => { round++; newRound(); });
+$("play").addEventListener("click", () => { $("start").hidden = true; newRound(); });
+KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });
+layout();
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>
