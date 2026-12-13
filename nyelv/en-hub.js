@@ -1,8 +1,12 @@
 // A kezdőlap angol szövegei (a játékok nevei a nyelv/en.js-ben vannak, mert a játékokon belül is kellenek)
 GYJ_EN({
   "Nyugodt, reklámmentes játékok 2–7 éveseknek: Brekike, Jó éjt, állatok!, Főzőcske, Tekergő, Dalos Kert, Ugri Béka, Grimasz Baba, Színes formák, Árnyékkereső, Számoló Mókus, Mintasor, Párkereső.":
-    "Calm, ad-free games for ages 2–7: 22 games in one place.",
+    "Calm, ad-free games for ages 2–7: 26 games in one place.",
   "Szia!": "Hi!",
+  "Gyógyítsd meg a beteg állatkákat: tapasz, hőmérő, takaró és meleg tea.": "Make the poorly animals better: plasters, a thermometer, a blanket and warm tea.",
+  "Koppints az állatokra, és együtt zenélnek! Vagy találd ki fülre, ki szól.": "Tap the animals and they play together! Or guess by ear who's playing.",
+  "Egy fa egy éve: virágzás, almaszedés, levélkupac és hóember.": "A tree's year: blossom, apple picking, a leaf pile and a snowman.",
+  "Engedj vizet, szappanozd be az állatkát, öblítsd le, és töröld szárazra!": "Run the water, soap up the little animal, rinse it and towel it dry!",
   "Jó éjszakát!": "Good night!",
   "Jó reggelt!": "Good morning!",
   "Szép napot!": "Have a nice day!",
@@ -22,7 +26,7 @@ GYJ_EN({
   "Picinyeknek": "For tiny ones",
   "Új": "New",
   "hónap": "months",
-  "1–4 év": "1–4 yrs", "1–6 év": "1–6 yrs", "2–5 év": "2–5 yrs", "2–6 év": "2–6 yrs", "2–7 év": "2–7 yrs", "2–10 év": "2–10 yrs", "3–7 év": "3–7 yrs", "3–8 év": "3–8 yrs", "3 év": "3+ yrs", "4 év": "4+ yrs", "felett": "",
+  "1–4 év": "1–4 yrs", "3–6 év": "3–6 yrs", "1–6 év": "1–6 yrs", "2–5 év": "2–5 yrs", "2–6 év": "2–6 yrs", "2–7 év": "2–7 yrs", "2–10 év": "2–10 yrs", "3–7 év": "3–7 yrs", "3–8 év": "3–8 yrs", "3 év": "3+ yrs", "4 év": "4+ yrs", "felett": "",
   // játékleírások
   "Vidd a pizsamás macit az ugyanolyan színű ágyba, és kapcsold le a lámpát!": "Take each bear in pyjamas to the bed of the same colour, then switch off the light!",
   "Gyümölcs a kosárba, játék a ládába, ruha a fiókba. Mi hová való?": "Fruit in the basket, toys in the chest, clothes in the drawer. Where does it go?",

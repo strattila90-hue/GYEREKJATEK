@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Angol nyelvű telefonon ez a név jelenik meg az ikon alatt (a magyar a values/strings.xml-ben van). -->
+<resources>
+    <string name="app_name">Kids\' Games</string>
+</resources>

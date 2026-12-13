@@ -48,7 +48,7 @@ GYJ_EN({
   "Hurrá!": "Hooray!",
   "Gyerekjáték": "Kids' Games",
   // a játékok nevei (a kezdőlapon és a játékokon belül is)
-  "Álmos macik": "Sleepy Bears", "Rendrakás": "Tidy Up", "Gyűrűpiramis": "Ring Stack", "Kirakó": "Jigsaw", "Kütyütábla": "Busy Board",
+  "Álmos macik": "Sleepy Bears", "Évszakfa": "Season Tree", "Állatzenekar": "Animal Band", "Állatkórház": "Animal Hospital", "Rendrakás": "Tidy Up", "Gyűrűpiramis": "Ring Stack", "Kirakó": "Jigsaw", "Kütyütábla": "Busy Board",
   "Cicajelmez": "Kitty Costume", "Hernyókert": "Caterpillar Garden", "Baktat a kis katica": "Little Ladybug's Journey", "Magból erdő": "Feed&Seed",
   "Tükörtó": "Mirror Lake", "Árnyékkereső": "Shadow Match", "Számoló Mókus": "Counting Squirrel", "Mintasor": "Pattern Beads", "Párkereső": "Memory Pairs",
   "Brekike": "Brekike the Frog", "Jó éjt, állatok!": "Good Night, Animals!", "Főzőcske": "Play Kitchen", "Tekergő": "Wiggle Snake", "Dalos Kert": "Singing Garden",
@@ -117,7 +117,7 @@ GYJ_EN({
 });
 // esti rutin (rutin.js)
 GYJ_EN({
-  "Esti rutin": "Bedtime routine", "Esti rutin.": "Bedtime routine.", "Fürdetés": "Bath time", "Pisi és kézmosás": "Wee and hand washing", "Fogmosás": "Brushing teeth", "Pizsama": "Pyjamas", "Esti mese": "Bedtime story",
+  "Esti rutin": "Bedtime routine", "Esti rutin.": "Bedtime routine.", "Fürdetés": "Bath Time", "Pisi és kézmosás": "Wee and hand washing", "Fogmosás": "Brushing teeth", "Pizsama": "Pyjamas", "Esti mese": "Bedtime story",
   "Most pisilj, aztán moss kezet szappannal!": "Now have a wee, then wash your hands with soap!", "Most moss fogat! Fent is, lent is, körbe-körbe.": "Now brush your teeth! Top and bottom, round and round.",
   "Vedd fel a pizsamádat!": "Put on your pyjamas!", "Válassz egy mesekönyvet, és olvassatok együtt!": "Choose a storybook and read it together!",
   "Ügyes voltál! Most jön:": "Well done! Next up:", "Most jön:": "Next up:", "Indulás": "Go", "Szülőknek: kilépés a rutinból": "Parents: leave the routine",
