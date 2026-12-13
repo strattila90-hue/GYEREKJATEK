@@ -164,14 +164,14 @@ function flyIn(a) {
 function putIn(a) {
   const c = cells.find((x) => !x.firstChild); if (!c) { a.dataset.lock = "0"; return; } // nincs hely: a makk szabadon marad
   c.appendChild(a); a.dataset.lock = "1"; KIT.squish(a);
-  const n = inBasket(); KIT.sfx.count(n); KIT.say(NUM[n]);
+  const n = inBasket(); KIT.sfx.count(n); KIT.say(NUM[n], true);
   const g = gen; if (!nagy && n === target) setTimeout(() => { if (g === gen && !busy && inBasket() === target) success(); }, 700);
 }
 function takeOut(a) {
   a.dataset.lock = "0"; $("ground").appendChild(a); KIT.sfx.back();
   // a makkok tömören maradnak a kosár elején
   const all = cells.map((c) => c.firstChild).filter(Boolean); cells.forEach((c, i) => { if (all[i]) c.appendChild(all[i]); });
-  KIT.say(NUM[inBasket()]);
+  KIT.say(NUM[inBasket()], true);
 }
 function success() {
   AD[nagy ? "nagy" : "kicsi"].done();
@@ -183,7 +183,7 @@ function success() {
 // nagyoknál a gyerek dönti el, mikor kész; a mókus együtt számol vele, és megmondja, kell-e még
 async function give() {
   if (busy || flying) return; const n = inBasket(), g = gen; busy = true;
-  for (let i = 0; i < n; i++) { const a = cells[i].firstChild; KIT.squish(a); KIT.sfx.count(i + 1); KIT.say(NUM[i + 1]); await KIT.wait(650); if (g !== gen) return; }
+  for (let i = 0; i < n; i++) { const a = cells[i].firstChild; KIT.squish(a); KIT.sfx.count(i + 1); KIT.say(NUM[i + 1], true); await KIT.wait(650); if (g !== gen) return; }
   if (n === target) { success(); return; }
   AD.nagy.miss(); busy = false; KIT.wiggle($("squirrel")); KIT.sfx.hmm();
   if (n < target) say(n === 0 ? "Még üres a kosár. " + phrase() : "Ez " + NUM[n] + ". Kérek még!");

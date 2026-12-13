@@ -208,6 +208,25 @@ module.exports = async function play(browser, report) {
     await p.waitForTimeout(4500); if (await p.evaluate(() => !!tn)) log.push('a tornádó nem oszlik fel');
     R('Feed&Seed: 3× minden faj, kerítés, vihar, tornádó feloszlása', log.length === 0, log.join('; '), p); await p.context().close();
   }
+  // Baktat a kis katica: követi az ujjat, ütközésre felborul és felkel, az erdő végén felszáll, a végén hazaér
+  for (const [w, h] of [[412, 915], [915, 412]]) {
+    const p = await phone(browser, { w, h }); await p.goto(BASE + 'katica/'); await p.waitForTimeout(600); await p.tap('#play'); await p.waitForTimeout(900); const log = [];
+    const st = () => p.evaluate(() => KT.s);
+    await p.touchscreen.tap(w * 0.85, h * 0.5); await p.mouse.move(w * 0.85, h * 0.6); await p.mouse.down(); await p.waitForTimeout(1200); await p.mouse.up();
+    let q = await st(); if (!(q.bx > q.hw * 0.3)) log.push('nem megy az ujj felé: ' + q.bx);
+    await p.evaluate(() => KT.hitNow()); await p.waitForTimeout(300); q = await st(); if (q.st !== 'flip') log.push('ütközéskor nem borul fel: ' + q.st);
+    await p.waitForTimeout(2200); q = await st(); if (q.st !== 'walk') log.push('nem kel fel: ' + q.st);
+    await p.evaluate(() => KT.jump(KT.s.ST0[KT.s.FLY0] - 15)); await p.waitForTimeout(6500); q = await st(); if (!q.flying || q.stI !== q.FLY0) log.push('az erdő végén nem száll fel: ' + JSON.stringify(q));
+    await p.evaluate(() => KT.hitNow()); await p.waitForTimeout(400); q = await st(); if (q.st !== 'fall') log.push('repülés közben nem zuhan le: ' + q.st);
+    await p.waitForTimeout(3800); q = await st(); if (q.st !== 'fly') log.push('zuhanás után nem repül tovább: ' + q.st);
+    // a hosszú út helyszínen belül is mentődik: kilépés és újra Játék után onnan folytatja
+    await p.evaluate(() => KT.jump(KT.s.ST0[3] + 5000)); await p.waitForTimeout(5200); const d0 = (await st()).dist;
+    await p.tap('#pauseB'); await p.waitForTimeout(300); await p.tap('#toMenu'); await p.waitForTimeout(500); await p.tap('#play'); await p.waitForTimeout(800); q = await st();
+    if (q.stI !== 3 || !q.flying || Math.abs(q.dist - d0) > 250) log.push('nem onnan folytatja, ahol abbahagyta: ' + JSON.stringify({ d0, d: q.dist, stI: q.stI }));
+    await p.evaluate(() => KT.jump(KT.s.TOTAL - 160)); await p.waitForTimeout(9000); q = await st();
+    if (!q.ended || !(await p.isVisible('#end'))) log.push('nem ér haza: ' + JSON.stringify(q));
+    R(`Katica: irányítás, felborulás, felszállás, hazaérés ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
+  }
   // Az öt új játék (Álmos macik, Rendrakás, Gyűrűpiramis, Kirakó, Kütyütábla): saját végigjátszásuk a tests/uj/ mappában, 4 kijelzőméreten
   for (const g of ['macik', 'rendrakas', 'piramis', 'kirako', 'kutyutabla']) await require('./uj/' + g)(browser, R, { BASE, phone, center, drag });
 };

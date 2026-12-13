@@ -1,7 +1,7 @@
 // Gyerekjáték – offline gyorsítótár az egész platformhoz
-const CACHE = "gyerekjatek-v76";
+const CACHE = "gyerekjatek-v78";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png",
-  "./ugri-beka/", "./ugri-beka/index.html", "./grimasz-baba/", "./grimasz-baba/index.html", "./szin-forma/", "./szin-forma/index.html",
+  "./katica/", "./katica/index.html", "./ugri-beka/", "./ugri-beka/index.html", "./grimasz-baba/", "./grimasz-baba/index.html", "./szin-forma/", "./szin-forma/index.html",
   "./brekike/", "./brekike/index.html",
   "./jo-ejt/", "./jo-ejt/index.html", "./kigyo/", "./kigyo/index.html", "./dalos-kert/", "./dalos-kert/index.html", "./konyha/", "./konyha/index.html",
   "./arnyek/", "./arnyek/index.html", "./szamolo/", "./szamolo/index.html", "./minta/", "./minta/index.html", "./parkereso/", "./parkereso/index.html", "./tukorto/", "./tukorto/index.html", "./hernyo/", "./hernyo/index.html", "./cica/", "./cica/index.html", "./macik/", "./macik/index.html", "./rendrakas/", "./rendrakas/index.html", "./piramis/", "./piramis/index.html", "./kirako/", "./kirako/index.html", "./kutyutabla/", "./kutyutabla/index.html", "./feed-seed/", "./feed-seed/index.html", "./kit.js",

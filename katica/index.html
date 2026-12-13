@@ -1,0 +1,965 @@
+<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Baktat a kis katica: vezesd a hétpettyes katicát a kertből az erdőn, mezőn, réten, autóúton, falun és mocsáron át. Kerüld ki, ami az útjába kerül, aztán szárnyra kel, és repülve folytatja.">
+<meta name="theme-color" content="#24361c"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Katica">
+<title>Baktat a kis katica</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#24361c;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Nunito",system-ui,sans-serif;color:#fffbea}
+main{position:fixed;inset:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gyjHome{position:fixed;z-index:30;top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(env(safe-area-inset-left,0px) + 8px);text-decoration:none}
+.rb{position:fixed;z-index:20;width:64px;height:64px;border-radius:50%;border:4px solid #3b2a1c;background:radial-gradient(circle at 35% 30%,#fff7dc,#f2cf7e 70%);box-shadow:0 4px 0 #3b2a1c,0 8px 18px #0005;display:grid;place-items:center;padding:0;cursor:pointer}
+.rb[hidden]{display:none}.rb:active{transform:translateY(3px);box-shadow:0 1px 0 #3b2a1c}
+.rb svg{width:56%;height:56%}
+#pauseB{top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px)}
+#sndB{top:calc(env(safe-area-inset-top,0px) + 88px);right:calc(env(safe-area-inset-right,0px) + 12px);width:54px;height:54px}
+.ov{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:calc(env(safe-area-inset-top,0px) + 90px) 18px calc(env(safe-area-inset-bottom,0px) + 24px);background:radial-gradient(ellipse at 50% 40%,#2f4a22d9,#16230fee);overflow:auto}
+.ov[hidden]{display:none}
+.ov h1{margin:0;font-weight:900;font-size:clamp(30px,8.5vw,58px);line-height:1.05;text-align:center;color:#fff3c8;text-shadow:0 3px 0 #7a1d12,0 6px 0 #3b120b,0 10px 22px #0008;letter-spacing:.5px}
+.big{width:min(62vw,190px);height:min(62vw,190px);max-height:30vh;max-width:30vh;min-width:120px;min-height:120px;border-radius:50%;border:6px solid #3b120b;background:radial-gradient(circle at 34% 28%,#ff8a6a,#d62a1e 58%,#8e130c);box-shadow:0 7px 0 #3b120b,0 14px 30px #000a,inset 0 -8px 0 #0003;display:grid;place-items:center;cursor:pointer;padding:0;position:relative}
+.big:active{transform:translateY(5px);box-shadow:0 2px 0 #3b120b}
+.big svg{width:46%;height:46%;margin-left:8%}
+.big i{position:absolute;border-radius:50%;background:#1a0d08}
+#stages{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:640px}
+.sg{width:72px;height:72px;border-radius:22px;border:4px solid #3b2a1c;background:#f7edd2;box-shadow:0 4px 0 #3b2a1c;display:grid;place-items:center;padding:6px;cursor:pointer;position:relative}
+.sg svg{width:100%;height:100%}
+.sg[disabled]{filter:grayscale(1) brightness(.55);box-shadow:0 4px 0 #2a2a2a;cursor:default}
+.sg.cur{outline:5px solid #ffd54a;outline-offset:2px}
+.sm{min-height:56px;padding:10px 22px;border-radius:20px;border:4px solid #3b2a1c;background:#f7edd2;color:#3b2a1c;font:900 18px "Nunito",system-ui,sans-serif;box-shadow:0 4px 0 #3b2a1c;display:flex;align-items:center;gap:10px;cursor:pointer}
+.sm svg{width:30px;height:30px}
+.sm:active,.sg:active{transform:translateY(3px)}
+@media (orientation:landscape) and (max-height:520px){.ov{flex-direction:row;flex-wrap:wrap;gap:14px 26px;padding-top:calc(env(safe-area-inset-top,0px) + 16px)}.ov h1{flex-basis:100%;font-size:34px}.big{width:120px;height:120px;min-width:0;min-height:0}#stages{max-width:420px}.sg{width:60px;height:60px;border-radius:18px}}
+@media (min-width:700px) and (min-height:600px){.rb{width:78px;height:78px}#sndB{width:64px;height:64px;top:calc(env(safe-area-inset-top,0px) + 102px)}.sg{width:88px;height:88px}}
+</style></head><body>
+<main id="app">
+<canvas id="cv" role="img" aria-label="A katica útja felülnézetből"></canvas>
+<button class="rb" id="pauseB" aria-label="Szünet" hidden><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="2" fill="#3b2a1c"/><rect x="14" y="4" width="5" height="16" rx="2" fill="#3b2a1c"/></svg></button>
+<button class="rb" id="sndB" aria-label="Hang ki/be" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#3b2a1c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#3b2a1c"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
+<section class="ov" id="start" aria-label="Kezdés">
+  <h1>Baktat a kis katica</h1>
+  <button class="big" id="play" aria-label="Indulás"><i style="width:18%;height:18%;left:18%;top:30%"></i><i style="width:14%;height:14%;right:16%;top:24%"></i><i style="width:15%;height:15%;right:22%;bottom:16%"></i><svg viewBox="0 0 24 24"><path d="M6 3.5l14 8.5-14 8.5z" fill="#fff6dc" stroke="#3b120b" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+  <div id="stages" role="group" aria-label="Helyszínek"></div>
+  <button class="sm" id="fromStart" aria-label="Elölről, a kertből"><svg viewBox="0 0 24 24" fill="none" stroke="#3b2a1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>Elölről</button>
+</section>
+<section class="ov" id="pause" aria-label="Szünet" hidden>
+  <button class="big" id="resume" aria-label="Folytatás"><svg viewBox="0 0 24 24"><path d="M6 3.5l14 8.5-14 8.5z" fill="#fff6dc" stroke="#3b120b" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+  <button class="sm" id="toMenu" aria-label="Helyszínek"><svg viewBox="0 0 24 24" fill="none" stroke="#3b2a1c" stroke-width="2.6" stroke-linecap="round"><circle cx="6" cy="12" r="2.2" fill="#3b2a1c"/><circle cx="12" cy="12" r="2.2" fill="#3b2a1c"/><circle cx="18" cy="12" r="2.2" fill="#3b2a1c"/></svg>Helyszínek</button>
+</section>
+<section class="ov" id="end" aria-label="Megérkezett" hidden>
+  <h1>Hazaért a kis katica!</h1>
+  <button class="big" id="again" aria-label="Újra"><svg viewBox="0 0 24 24" fill="none" stroke="#fff6dc" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="margin:0"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+</section>
+</main>
+<a id="gyjHome" href="../" aria-label="Vissza a játékokhoz" data-gyj-home><svg viewBox="0 0 48 48" fill="none" stroke="#24331f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 23 24 8l17 15"/><path d="M12 20v19h24V20" fill="#fff6d8"/><path d="M20 39V29h8v10" fill="#ff9a3c"/></svg></a>
+<script src="../gyerekzar.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+   Baktat a kis katica – felülnézetes, procedurálisan rajzolt út.
+   Mértékegység: milliméter. A katica 7 mm hosszú; minden más élethű méretű hozzá képest.
+   A föld rétege a repülési magasság szerint kisebbnek látszik (parallaxis).
+   ===================================================================== */
+const $ = (i) => document.getElementById(i);
+const cv = $("cv"), ctx = cv.getContext("2d");
+let RG = Math.random; // talaj-rajzolásnál ideiglenesen a seedelt generátor (így két darabban ugyanúgy rajzolódik)
+const TAU = Math.PI * 2, R = () => RG(), rnd = (a, b) => a + R() * (b - a), cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, ease = (t) => t * t * (3 - 2 * t);
+const pick = (a) => a[(R() * a.length) | 0];
+const DBG = /[?&]debug/.test(location.search);
+const age = () => { try { return (window.GYJ_age && GYJ_age()) || localStorage.getItem("gyj_kor") || "kicsi"; } catch (_) { return "kicsi"; } };
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) { return null; } };
+function seeded(s) { s = (s * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function hexRgb(h) { h = h.replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function mix(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
+function shade(h, f) { return f < 0 ? mix(h, "#000000", -f) : mix(h, "#ffffff", f); }
+
+/* ---------------- helyszínek ---------------- */
+// Helyszínek. A hosszak (mm) úgy vannak méretezve, hogy a teljes út kb. 2,5 óra játék legyen
+// (helyszínenként 11–15 perc), a haladás helyszínen belül is mentődik.
+const ST = [
+  { k: "kert", n: "Kert", mode: "walk", len: 14800, v: [17, 21], par: 1, base: ["#3d3020", "#4a3a26"] },
+  { k: "erdo", n: "Erdő", mode: "walk", len: 18400, v: [18, 23], par: 1, base: ["#3a2a1a", "#2e2216"] },
+  { k: "mezo", n: "Mező", mode: "fly", len: 21800, v: [26, 30], par: 0.13, gpx: 64, base: ["#6b5a36", "#5d4e2e"] },
+  { k: "napraf", n: "Napraforgó", mode: "fly", len: 22600, v: [27, 31], par: 0.1, gpx: 62, base: ["#5a4428", "#4e3b22"] },
+  { k: "ret", n: "Rét", mode: "fly", len: 20900, v: [27, 31], par: 0.15, gpx: 66, base: ["#4f7a2c", "#456d27"] },
+  { k: "gyumi", n: "Gyümölcsös", mode: "fly", len: 23400, v: [28, 32], par: 0.12, gpx: 64, base: ["#4c7a2e", "#436d29"] },
+  { k: "patak", n: "Patak", mode: "fly", len: 23400, v: [28, 32], par: 0.13, gpx: 64, base: ["#2f5a5a", "#2a5254"] },
+  { k: "ut", n: "Autóút", mode: "fly", len: 19800, v: [28, 32], par: 0.05, gpx: 74, base: ["#4c4f53", "#45484c"] },
+  { k: "falu", n: "Falu", mode: "fly", len: 26000, v: [29, 33], par: 0.08, gpx: 70, base: ["#6b7a3c", "#5f6e35"] },
+  { k: "szolo", n: "Szőlőhegy", mode: "fly", len: 24600, v: [29, 34], par: 0.1, gpx: 66, base: ["#6a5a36", "#5e4f2e"] },
+  { k: "mocsar", n: "Mocsár", mode: "fly", len: 29200, v: [30, 35], par: 0.15, gpx: 66, base: ["#2c3d2e", "#263628"] },
+];
+const ST0 = []; { let a = 0; ST.forEach((s) => { ST0.push(a); a += s.len; }); }
+const TOTAL = ST0[ST.length - 1] + ST[ST.length - 1].len;
+const FLY0 = ST.findIndex((s) => s.mode === "fly"), UT = ST.findIndex((s) => s.k === "ut");
+const stageAt = (d) => { for (let i = ST.length - 1; i >= 0; i--) if (d >= ST0[i]) return i; return 0; };
+
+/* ---------------- méretek ---------------- */
+let W = 0, H = 0, DPR = 1, S = 6.5, BSY = 600; // S: képpont / mm a katica magasságában
+function resize() {
+  W = innerWidth; H = innerHeight;
+  DPR = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (W * H)));
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  const bl = cl(Math.min(W, H) * 0.135, 48, 92); S = bl / 7;
+  BSY = H * (H > W ? 0.73 : 0.7);
+  SPR.clear(); chunks.length = 0; lastChunkTop = null; hudR = null;
+  noisePat = null;
+}
+
+/* ---------------- zaj-textúra (egyszer) ---------------- */
+let noiseCv = null, noisePat = null;
+function makeNoise() {
+  const N = 256, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d");
+  const oct = (n, a) => { const t = document.createElement("canvas"); t.width = t.height = n; const tg = t.getContext("2d"), id = tg.createImageData(n, n);
+    for (let i = 0; i < n * n; i++) { const v = (R() * 255) | 0; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; } tg.putImageData(id, 0, 0);
+    g.globalAlpha = a; g.imageSmoothingEnabled = true; // ismétlődő mintához a széleket is rárajzoljuk
+    for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) g.drawImage(t, dx, dy, N, N); };
+  g.fillStyle = "#808080"; g.fillRect(0, 0, N, N); oct(16, 0.6); oct(48, 0.35); oct(128, 0.22); oct(256, 0.18);
+  noiseCv = c;
+}
+
+/* ---------------- hangok ---------------- */
+let AC = null, sndOn = store("katica-hang") !== "off", buzz = null;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} } if (AC && AC.state === "suspended") AC.resume(); return AC; }
+function tone(f, t0, d, v, type, f2) { if (!sndOn || !ac()) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + t0; o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.05); }
+function noiseB(t0, d, v, fq, type) { if (!sndOn || !ac()) return; const n = AC.sampleRate * d, b = AC.createBuffer(1, n, AC.sampleRate), da = b.getChannelData(0); for (let i = 0; i < n; i++) da[i] = (R() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(); s.buffer = b; const f = AC.createBiquadFilter(); f.type = type || "bandpass"; f.frequency.value = fq; const g = AC.createGain(); g.gain.value = v; s.connect(f).connect(g).connect(AC.destination); s.start(AC.currentTime + t0); }
+const SFX = {
+  boing() { tone(520, 0, 0.32, 0.16, "triangle", 170); tone(780, 0.05, 0.22, 0.06, "sine", 300); },
+  pop() { tone(660, 0, 0.12, 0.12, "sine", 990); },
+  whee() { tone(900, 0, 0.6, 0.08, "sine", 260); },
+  land() { noiseB(0, 0.12, 0.25, 500, "lowpass"); tone(220, 0, 0.12, 0.08, "sine", 120); },
+  wings() { noiseB(0, 0.5, 0.12, 900); tone(300, 0, 0.5, 0.04, "sawtooth", 420); },
+  stage() { [0, 4, 7, 12].forEach((k, i) => tone(523 * Math.pow(2, k / 12), i * 0.12, 0.45, 0.1, "triangle")); },
+  fan() { [0, 4, 7, 12, 16, 19, 24].forEach((k, i) => tone(392 * Math.pow(2, k / 12), i * 0.11, 0.6, 0.1, "triangle")); },
+  chirp() { const f = rnd(2400, 3600); tone(f, 0, 0.09, 0.025, "sine", f * 1.3); tone(f * 1.1, 0.12, 0.08, 0.02, "sine", f * 0.9); },
+  croak() { tone(110, 0, 0.18, 0.05, "sawtooth", 90); tone(115, 0.22, 0.16, 0.04, "sawtooth", 95); },
+  car() { noiseB(0, 1.1, 0.1, 260, "lowpass"); },
+};
+function buzzOn(on) {
+  if (!sndOn || !ac()) on = false;
+  if (on && !buzz) { const o = AC.createOscillator(), l = AC.createOscillator(), lg = AC.createGain(), f = AC.createBiquadFilter(), g = AC.createGain(); o.type = "sawtooth"; o.frequency.value = 190; l.frequency.value = 23; lg.gain.value = 30; l.connect(lg).connect(o.frequency); f.type = "lowpass"; f.frequency.value = 700; g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(0.012, AC.currentTime + 0.4); o.connect(f).connect(g).connect(AC.destination); o.start(); l.start(); buzz = { o, l, g }; }
+  else if (!on && buzz) { const b = buzz; buzz = null; try { b.g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 0.3); b.o.stop(AC.currentTime + 0.35); b.l.stop(AC.currentTime + 0.35); } catch (_) {} }
+}
+
+/* =====================================================================
+   RAJZOLÓ ELEMEK (mm egységben, origó az elem közepén)
+   ===================================================================== */
+function ell(g, x, y, rx, ry, rot) { g.beginPath(); g.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot || 0, 0, TAU); }
+function rgrad(g, x, y, r0, x1, y1, r1, stops) { const gr = g.createRadialGradient(x, y, r0, x1, y1, r1); stops.forEach((s) => gr.addColorStop(s[0], s[1])); return gr; }
+function lgrad(g, x0, y0, x1, y1, stops) { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach((s) => gr.addColorStop(s[0], s[1])); return gr; }
+function blob(g, r, n, jit, rng) { const pts = []; for (let i = 0; i < n; i++) { const a = (i / n) * TAU; pts.push([Math.cos(a) * r * (1 + (rng() - 0.5) * jit), Math.sin(a) * r * (1 + (rng() - 0.5) * jit)]); }
+  g.beginPath(); for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; if (i === 0) g.moveTo(mx, my); else g.quadraticCurveTo(p[0], p[1], mx, my); }
+  const p = pts[0], q = pts[1]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); g.closePath(); }
+// puha árnyék (a fény balról-felülről jön)
+function softShadow(g, rx, ry, dx, dy, a) { g.save(); g.translate(dx, dy); g.scale(1, ry / rx); g.fillStyle = rgrad(g, 0, 0, rx * 0.2, 0, 0, rx * 1.15, [[0, "rgba(10,8,4," + a + ")"], [0.6, "rgba(10,8,4," + a * 0.55 + ")"], [1, "rgba(10,8,4,0)"]]); g.beginPath(); g.arc(0, 0, rx * 1.15, 0, TAU); g.fill(); g.restore(); }
+
+/* ---- fűszál, levelek, virágok (talaj) ---- */
+function grassBlade(g, x, y, len, w, ang, c1, c2, bend) {
+  g.save(); g.translate(x, y); g.rotate(ang); const b = bend || 0;
+  g.beginPath(); g.moveTo(-w / 2, 0); g.quadraticCurveTo(-w * 0.45 + b * len * 0.5, -len * 0.55, b * len, -len); g.quadraticCurveTo(w * 0.45 + b * len * 0.5, -len * 0.55, w / 2, 0); g.closePath();
+  g.fillStyle = lgrad(g, 0, 0, 0, -len, [[0, c1], [1, c2]]); g.fill();
+  g.strokeStyle = "rgba(255,255,220,.18)"; g.lineWidth = w * 0.12; g.beginPath(); g.moveTo(0, -len * 0.05); g.quadraticCurveTo(b * len * 0.5, -len * 0.55, b * len * 0.98, -len * 0.97); g.stroke(); g.restore();
+}
+function cloverLeaf(g, x, y, s, rot, rng) {
+  g.save(); g.translate(x, y); g.rotate(rot);
+  for (let i = 0; i < 3; i++) { g.save(); g.rotate((i / 3) * TAU); g.translate(0, -s * 0.55);
+    g.beginPath(); g.moveTo(0, s * 0.55); g.bezierCurveTo(-s * 0.9, s * 0.1, -s * 0.75, -s * 0.75, -s * 0.12, -s * 0.5); g.lineTo(0, -s * 0.32); g.lineTo(s * 0.12, -s * 0.5); g.bezierCurveTo(s * 0.75, -s * 0.75, s * 0.9, s * 0.1, 0, s * 0.55); g.closePath();
+    const c = mix("#3f7f2a", "#5c9a36", rng()); g.fillStyle = rgrad(g, -s * 0.2, -s * 0.2, 0, 0, 0, s * 0.9, [[0, shade(c, 0.18)], [1, shade(c, -0.15)]]); g.fill();
+    g.strokeStyle = "rgba(235,245,215,.45)"; g.lineWidth = s * 0.07; g.beginPath(); g.moveTo(-s * 0.35, -s * 0.05); g.lineTo(0, s * 0.12); g.lineTo(s * 0.35, -s * 0.05); g.stroke();
+    g.strokeStyle = "rgba(20,50,10,.35)"; g.lineWidth = s * 0.04; g.beginPath(); g.moveTo(0, s * 0.5); g.lineTo(0, -s * 0.3); g.stroke(); g.restore(); }
+  g.restore();
+}
+function daisy(g, x, y, r, rot, rng, col) {
+  g.save(); g.translate(x, y); g.rotate(rot); const n = 18 + ((rng() * 8) | 0), pc = col || "#fbfbf6";
+  softShadow(g, r, r, r * 0.12, r * 0.15, 0.3);
+  for (let i = 0; i < n; i++) { g.save(); g.rotate((i / n) * TAU + rng() * 0.1); ell(g, 0, -r * 0.6, r * 0.13, r * 0.42); g.fillStyle = lgrad(g, 0, -r * 0.2, 0, -r, [[0, shade(pc, -0.12)], [1, pc]]); g.fill(); g.restore(); }
+  ell(g, 0, 0, r * 0.3, r * 0.3); g.fillStyle = rgrad(g, -r * 0.08, -r * 0.08, 0, 0, 0, r * 0.3, [[0, "#ffe680"], [0.7, "#f2b622"], [1, "#b97b10"]]); g.fill();
+  g.fillStyle = "rgba(120,70,0,.35)"; for (let i = 0; i < 14; i++) { const a = rng() * TAU, d = rng() * r * 0.25; ell(g, Math.cos(a) * d, Math.sin(a) * d, r * 0.025, r * 0.025); g.fill(); }
+  g.restore();
+}
+function oakLeaf(g, x, y, L, rot, rng, col) {
+  g.save(); g.translate(x, y); g.rotate(rot); const w = L * 0.32, lob = 4 + ((rng() * 2) | 0);
+  g.beginPath(); g.moveTo(0, L * 0.5);
+  const side = (sgn) => { for (let i = 0; i <= 40; i++) { const t = i / 40, yy = L * 0.5 - t * L, env = Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), 0.7), lobe = 0.62 + 0.38 * Math.abs(Math.sin(t * lob * Math.PI)); g.lineTo(sgn * w * env * lobe, yy); } };
+  side(1); side(-1); g.closePath();
+  const c = col || mix("#8a5a24", "#b98a3c", rng());
+  g.fillStyle = lgrad(g, -w, 0, w, 0, [[0, shade(c, -0.2)], [0.5, shade(c, 0.08)], [1, shade(c, -0.25)]]); g.fill();
+  g.strokeStyle = "rgba(40,22,8,.35)"; g.lineWidth = L * 0.012; g.stroke();
+  g.strokeStyle = "rgba(240,210,150,.35)"; g.lineWidth = L * 0.018; g.beginPath(); g.moveTo(0, L * 0.6); g.lineTo(0, -L * 0.46); g.stroke();
+  g.lineWidth = L * 0.008; for (let i = 1; i < lob * 2; i++) { const yy = L * 0.45 - (i / (lob * 2)) * L * 0.9, sg = i % 2 ? 1 : -1; g.beginPath(); g.moveTo(0, yy); g.lineTo(sg * w * 0.7, yy - L * 0.08); g.stroke(); }
+  g.restore();
+}
+function beechLeaf(g, x, y, L, rot, rng, col) {
+  g.save(); g.translate(x, y); g.rotate(rot); const w = L * 0.3;
+  g.beginPath(); g.moveTo(0, L * 0.5); g.bezierCurveTo(w * 1.3, L * 0.3, w * 1.1, -L * 0.35, 0, -L * 0.5); g.bezierCurveTo(-w * 1.1, -L * 0.35, -w * 1.3, L * 0.3, 0, L * 0.5); g.closePath();
+  const c = col || mix("#a8642a", "#c98b3a", rng());
+  g.fillStyle = lgrad(g, -w, -L * 0.3, w, L * 0.3, [[0, shade(c, 0.12)], [1, shade(c, -0.22)]]); g.fill();
+  g.strokeStyle = "rgba(255,225,170,.3)"; g.lineWidth = L * 0.014; g.beginPath(); g.moveTo(0, L * 0.55); g.lineTo(0, -L * 0.48); g.stroke();
+  g.lineWidth = L * 0.008; for (let i = 0; i < 8; i++) { const yy = L * 0.38 - i * L * 0.1; for (const s of [1, -1]) { g.beginPath(); g.moveTo(0, yy); g.lineTo(s * w * 0.85, yy - L * 0.12); g.stroke(); } }
+  g.restore();
+}
+function pebble(g, r, rng, col) {
+  const c = col || mix("#8d8678", "#b9b09c", rng()), rr = seeded((rng() * 1e9) | 0);
+  blob(g, r, 9, 0.35, rr); g.fillStyle = rgrad(g, -r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.15, [[0, shade(c, 0.35)], [0.55, c], [1, shade(c, -0.4)]]); g.fill();
+  g.save(); g.clip(); g.fillStyle = "rgba(40,30,20,.18)"; for (let i = 0; i < 26; i++) { ell(g, (rng() - 0.5) * 2 * r, (rng() - 0.5) * 2 * r, r * 0.05, r * 0.04); g.fill(); }
+  g.fillStyle = "rgba(255,255,245,.25)"; for (let i = 0; i < 12; i++) { ell(g, (rng() - 0.6) * 1.6 * r, (rng() - 0.6) * 1.6 * r, r * 0.04, r * 0.04); g.fill(); } g.restore();
+  ell(g, -r * 0.35, -r * 0.4, r * 0.32, r * 0.18, -0.6); g.fillStyle = "rgba(255,255,250,.28)"; g.fill();
+}
+// szőlőlevél felülről: öt karéj, a nyélnél bevágás
+function grapeLeaf(g, x, y, L, rot, rng) {
+  g.save(); g.translate(x, y); g.rotate(rot); const R0 = L / 2; softShadow(g, R0, R0, 4, 6, 0.3);
+  g.beginPath(); for (let i = 0; i <= 60; i++) { const a = (i / 60) * TAU, lobe = 0.72 + 0.28 * Math.pow(Math.abs(Math.cos(a * 2.5)), 0.6), notch = Math.abs(Math.sin(a / 2)) < 0.12 ? 0.55 : 1, rr = R0 * lobe * notch * (1 + 0.05 * Math.sin(a * 17)); const px = Math.sin(a) * rr, py = -Math.cos(a) * rr; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
+  g.closePath(); g.fillStyle = rgrad(g, 0, -R0 * 0.3, 0, 0, 0, R0, [[0, mix("#86b84e", "#a2c860", rng())], [1, mix("#3f6e24", "#507e2c", rng())]]); g.fill(); g.strokeStyle = "rgba(30,50,15,.45)"; g.lineWidth = 1.4; g.stroke();
+  g.strokeStyle = "rgba(220,240,180,.42)"; g.lineWidth = 1.2; g.beginPath(); for (let k = -2; k <= 2; k++) { const a = k * 0.8; g.moveTo(0, -R0 * 0.3); g.lineTo(-Math.sin(a) * R0 * 0.85, Math.cos(a) * R0 * 0.85); } g.stroke(); g.restore();
+}
+function grapes(g, x, y, L, rot, rng, green) {
+  g.save(); g.translate(x, y); g.rotate(rot); softShadow(g, L * 0.45, L * 0.6, 4, 6, 0.35);
+  const pts = []; for (let i = 0; i < 22; i++) { const t = rng(), w = (1 - t) * L * 0.42 + L * 0.08; pts.push([(rng() - 0.5) * 2 * w, -L * 0.5 + t * L, L * (0.1 + rng() * 0.03)]); } pts.sort((a, b) => a[1] - b[1]);
+  for (const p of pts) { ell(g, p[0], p[1], p[2], p[2]); g.fillStyle = rgrad(g, p[0] - p[2] * 0.35, p[1] - p[2] * 0.35, 0, p[0], p[1], p[2], green ? [[0, "#eef7a8"], [0.6, "#a8c24a"], [1, "#5f7a22"]] : [[0, "#9a7ac8"], [0.55, "#4a2a6e"], [1, "#1e0f30"]]); g.fill(); }
+  g.strokeStyle = "#5a4224"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -L * 0.5); g.lineTo(0, -L * 0.68); g.stroke(); g.restore();
+}
+function dewDrop(g, r) {
+  ell(g, 0, 0, r, r * 0.92); g.fillStyle = rgrad(g, r * 0.25, r * 0.3, r * 0.1, 0, 0, r, [[0, "rgba(220,245,255,.65)"], [0.75, "rgba(120,170,150,.45)"], [1, "rgba(40,70,50,.55)"]]); g.fill();
+  ell(g, -r * 0.35, -r * 0.38, r * 0.32, r * 0.2, -0.6); g.fillStyle = "rgba(255,255,255,.9)"; g.fill();
+  ell(g, r * 0.35, r * 0.42, r * 0.22, r * 0.12, -0.6); g.fillStyle = "rgba(255,255,255,.3)"; g.fill();
+}
+
+/* =====================================================================
+   A KATICA
+   ===================================================================== */
+const LEGA = [[-1.1, -1.35, -0.75], [-1.35, -0.3, 0.05], [-1.3, 0.75, 0.75]]; // [x, y, alap szög a vízszinteshez]
+function bugLegs(g, ph, tuck, flail) {
+  g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#141010";
+  for (let side = -1; side <= 1; side += 2) for (let i = 0; i < 3; i++) {
+    const L = LEGA[i], grp = (i + (side > 0 ? 1 : 0)) % 2, sw = flail ? Math.sin(ph * 2.3 + i * 1.7 + side) * 0.7 : Math.sin(ph + grp * Math.PI) * 0.38;
+    const base = L[2] + sw * (1 - tuck), ay = L[1];
+    const fl = lerp(1.35, 0.6, tuck), tl = lerp(1.45, 0.6, tuck), knee = 0.55 * (i === 0 ? -1 : i === 2 ? 1 : 0.2);
+    const a1 = base, kx = side * (Math.abs(L[0]) + Math.cos(a1) * fl), ky = ay + Math.sin(a1) * fl;
+    const a2 = a1 + knee + (flail ? Math.sin(ph * 3 + i) * 0.5 : 0), fx = kx + side * Math.cos(a2) * tl, fy = ky + Math.sin(a2) * tl;
+    g.lineWidth = 0.34; g.beginPath(); g.moveTo(side * Math.abs(L[0]) * 0.8, ay); g.lineTo(kx, ky); g.stroke();
+    g.lineWidth = 0.24; g.beginPath(); g.moveTo(kx, ky); g.lineTo(fx, fy); g.stroke();
+  }
+}
+function elytron(g, open, sgn) {
+  // jobb fedőszárny (sgn=1), bal: tükrözve
+  g.save(); g.scale(sgn, 1); g.translate(0.15, -1.45); g.rotate(open * 0.75); g.translate(-0.15, 1.45);
+  g.beginPath(); g.moveTo(0, -1.45); g.ellipse(0, 1.05, 2.85, 2.6, 0, -Math.PI / 2, Math.PI / 2); g.closePath();
+  g.fillStyle = rgrad(g, 0.95, -0.35, 0.1, 0.9, 0.9, 3.4, [[0, "#ff7a55"], [0.35, "#ea3a22"], [0.8, "#c01d12"], [1, "#7a0f08"]]); g.fill();
+  g.fillStyle = "#120c0a";
+  for (const s of [[1.55, -0.55, 0.46], [1.05, 1.05, 0.66], [1.62, 2.15, 0.44]]) { ell(g, s[0], s[1], s[2], s[2] * 0.92); g.fill(); }
+  ell(g, 0, -1.25, 0.55, 0.55); g.fill(); // a közös (pajzsocska melletti) pötty fele
+  g.fillStyle = "rgba(255,255,255,.55)"; ell(g, 0.95, -0.55, 0.55, 0.26, 0.5); g.fill();
+  g.fillStyle = "rgba(255,255,255,.18)"; ell(g, 2.1, 1.2, 0.25, 1.1, 0.1); g.fill();
+  g.strokeStyle = "rgba(60,5,0,.6)"; g.lineWidth = 0.1; g.beginPath(); g.moveTo(0, -1.4); g.lineTo(0, 3.6); g.stroke();
+  g.restore();
+}
+function hindWing(g, sgn, ang, a) {
+  g.save(); g.scale(sgn, 1); g.translate(0.5, -0.9); g.rotate(ang);
+  g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(1.6, -1.4, 5.6, -0.9, 6.2, 0.4); g.bezierCurveTo(5.4, 1.8, 1.8, 1.4, 0, 0.3); g.closePath();
+  g.fillStyle = "rgba(225,222,210," + 0.32 * a + ")"; g.fill(); g.strokeStyle = "rgba(90,70,50," + 0.45 * a + ")"; g.lineWidth = 0.08; g.stroke();
+  g.beginPath(); g.moveTo(0.2, 0.05); g.lineTo(5.6, -0.2); g.moveTo(1.2, 0.2); g.lineTo(5, 0.9); g.stroke(); g.restore();
+}
+function drawBugTop(g, st) {
+  // st: {ph, open, wing, tuck, t}
+  bugLegs(g, st.ph, st.tuck, false);
+  if (st.wing > 0) { const f = Math.sin(st.t * 95); for (const sg of [-1, 1]) { hindWing(g, sg, 0.25 + f * 0.35, st.wing); hindWing(g, sg, 0.25 - f * 0.35, st.wing * 0.6); } }
+  // potroh (nyitott szárnynál látszik)
+  if (st.open > 0.02) { ell(g, 0, 1.1, 2.2, 2.5); g.fillStyle = "#1b1512"; g.fill(); g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 0.08; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(0, 1.6 + i * 0.5, 1.9 - i * 0.3, 0.5, 0, 0, Math.PI); g.stroke(); } }
+  elytron(g, st.open, 1); elytron(g, st.open, -1);
+  // előtor: fekete, elöl két fehér folt
+  ell(g, 0, -1.78, 2.05, 1.05); g.fillStyle = rgrad(g, -0.6, -2.2, 0.1, 0, -1.8, 2.2, [[0, "#3a3532"], [1, "#0e0b0a"]]); g.fill();
+  g.fillStyle = "#f4efe2"; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 1.35, -2.0, 0.62, 0.48, s * 0.35, 0, TAU); g.fill(); }
+  g.fillStyle = "rgba(255,255,255,.35)"; ell(g, -0.6, -2.25, 0.5, 0.18, -0.2); g.fill();
+  // fej, csápok
+  ell(g, 0, -2.8, 0.88, 0.55); g.fillStyle = "#0f0c0b"; g.fill();
+  g.fillStyle = "#efe9da"; ell(g, -0.42, -2.95, 0.17, 0.12); g.fill(); ell(g, 0.42, -2.95, 0.17, 0.12); g.fill();
+  g.strokeStyle = "#151111"; g.lineWidth = 0.13; g.lineCap = "round"; const aw = Math.sin(st.t * 3) * 0.12;
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 0.35, -3.2); g.quadraticCurveTo(s * 0.7, -3.7, s * (1.05 + aw), -3.85); g.stroke(); }
+}
+function drawBugBelly(g, st) {
+  ell(g, 0, 0.4, 2.85, 3.5); g.fillStyle = rgrad(g, 0, 0.4, 1.5, 0, 0.4, 3.5, [[0, "#b52016"], [1, "#e9452b"]]); g.fill();
+  ell(g, 0, 0.6, 2.2, 3.0); g.fillStyle = rgrad(g, -0.5, -0.2, 0.2, 0, 0.6, 3, [[0, "#3c3431"], [1, "#100c0b"]]); g.fill();
+  g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 0.09; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(0, 1.2 + i * 0.45, 1.7 - i * 0.25, 0.4, 0, 0, Math.PI); g.stroke(); }
+  ell(g, 0, -2.6, 0.9, 0.6); g.fillStyle = "#0f0c0b"; g.fill();
+  bugLegs(g, st.t * 9, 0, true);
+}
+
+/* =====================================================================
+   AKADÁLYOK: típusok (méret mm-ben)
+   ===================================================================== */
+// statikus: sprite-ba sütjük (árnyékkal); mozgók: minden képkockán rajzolva
+const SPR = new Map();
+function sprite(key, ext, draw) {
+  let c = SPR.get(key); if (c) return c;
+  const px = Math.ceil(ext * 2 * S * DPR) + 4; c = document.createElement("canvas"); c.width = c.height = px; const g = c.getContext("2d");
+  g.setTransform(S * DPR, 0, 0, S * DPR, px / 2, px / 2); draw(g); c.ext = ext; SPR.set(key, c); return c;
+}
+const STATIC = {
+  pebble: { r: [4, 9], make(o, rng) { o.c = [[0, 0, o.r * 0.92]]; o.draw = (g) => { softShadow(g, o.r, o.r * 0.9, o.r * 0.25, o.r * 0.3, 0.5); pebble(g, o.r, seeded(o.seed)); }; } },
+  drop: { r: [3, 5.5], make(o) { o.c = [[0, 0, o.r]]; o.draw = (g) => { softShadow(g, o.r, o.r, o.r * 0.25, o.r * 0.3, 0.25); dewDrop(g, o.r); }; } },
+  twig: { r: [16, 30], make(o, rng) {
+      o.a = rng() * Math.PI; const L = o.r, th = rnd(1.4, 2.2); o.c = []; for (let t = -0.5; t <= 0.5; t += 0.125) o.c.push([Math.cos(o.a) * L * t, Math.sin(o.a) * L * t, th * 0.9]);
+      o.draw = (g) => { g.save(); g.rotate(o.a); const rr = seeded(o.seed); g.save(); g.translate(th * 0.4, th * 0.6); g.fillStyle = "rgba(10,8,4,.35)"; g.beginPath(); g.roundRect ? g.roundRect(-L / 2, -th * 0.6, L, th * 1.2, th * 0.6) : g.rect(-L / 2, -th * 0.6, L, th * 1.2); g.fill(); g.restore();
+        g.beginPath(); g.moveTo(-L / 2, -th * 0.45); for (let i = 1; i <= 8; i++) g.lineTo(-L / 2 + (L * i) / 8, -th * (0.45 + (rr() - 0.5) * 0.15)); g.lineTo(L / 2, th * 0.45); for (let i = 7; i >= 0; i--) g.lineTo(-L / 2 + (L * i) / 8, th * (0.45 + (rr() - 0.5) * 0.15)); g.closePath();
+        g.fillStyle = lgrad(g, 0, -th / 2, 0, th / 2, [[0, "#9c7a52"], [0.45, "#6e4f30"], [1, "#3b2918"]]); g.fill();
+        g.strokeStyle = "rgba(30,18,8,.5)"; g.lineWidth = 0.15; for (let i = 0; i < 9; i++) { const x = -L / 2 + rr() * L; g.beginPath(); g.moveTo(x, -th * 0.3); g.lineTo(x + rr() * 2.5, th * 0.2); g.stroke(); }
+        g.fillStyle = "#c9ad83"; ell(g, -L / 2 + 0.3, 0, 0.35, th * 0.42); g.fill(); ell(g, L / 2 - 0.3, 0, 0.35, th * 0.42); g.fill();
+        if (rr() < 0.6) { const bx = rnd(-L / 4, L / 4); g.strokeStyle = "#5a3f25"; g.lineWidth = th * 0.45; g.lineCap = "round"; g.beginPath(); g.moveTo(bx, 0); g.lineTo(bx + 4, -th * 2.2); g.stroke(); }
+        g.restore(); }; } },
+  acorn: { r: [6.5, 8], make(o, rng) { o.a = rng() * TAU; o.c = [[0, 0, o.r * 0.85]]; o.draw = (g) => { g.rotate(o.a); const r = o.r; softShadow(g, r, r * 0.8, r * 0.25, r * 0.3, 0.45);
+      ell(g, 0, r * 0.15, r * 0.62, r * 0.85); g.fillStyle = rgrad(g, -r * 0.2, -r * 0.1, r * 0.05, 0, r * 0.15, r, [[0, "#d9b25e"], [0.6, "#a8752d"], [1, "#5f3e16"]]); g.fill();
+      ell(g, 0, -r * 0.45, r * 0.7, r * 0.45); g.fillStyle = "#6d5434"; g.fill(); g.strokeStyle = "rgba(30,20,8,.55)"; g.lineWidth = 0.18; for (let i = -3; i <= 3; i++) { g.beginPath(); g.arc(i * r * 0.18, -r * 0.45, r * 0.16, 0, TAU); g.stroke(); }
+      g.fillStyle = "rgba(255,240,200,.45)"; ell(g, -r * 0.2, 0, r * 0.15, r * 0.3, 0.2); g.fill(); }; } },
+  mushroom: { r: [10, 16], make(o, rng) { o.red = rng() < 0.3; o.c = [[0, 0, o.r * 0.95]]; o.draw = (g) => { const r = o.r, rr = seeded(o.seed); softShadow(g, r, r, r * 0.3, r * 0.35, 0.55);
+      ell(g, 0, 0, r, r * 0.97); g.fillStyle = o.red ? rgrad(g, -r * 0.35, -r * 0.4, r * 0.1, 0, 0, r, [[0, "#ff6a48"], [0.7, "#d8281a"], [1, "#8c150c"]]) : rgrad(g, -r * 0.35, -r * 0.4, r * 0.1, 0, 0, r, [[0, "#c79a5e"], [0.65, "#8e5f2c"], [1, "#4e3014"]]); g.fill();
+      if (o.red) { g.fillStyle = "#f6f0e0"; for (let i = 0; i < 16; i++) { const a = rr() * TAU, d = Math.sqrt(rr()) * r * 0.82; ell(g, Math.cos(a) * d, Math.sin(a) * d, r * rnd(0.05, 0.1), r * rnd(0.04, 0.08)); g.fill(); } }
+      else { g.fillStyle = "rgba(40,20,5,.18)"; for (let i = 0; i < 30; i++) { const a = rr() * TAU, d = Math.sqrt(rr()) * r * 0.9; ell(g, Math.cos(a) * d, Math.sin(a) * d, r * 0.06, r * 0.04, a); g.fill(); } }
+      ell(g, -r * 0.35, -r * 0.4, r * 0.36, r * 0.2, -0.6); g.fillStyle = "rgba(255,255,255,.25)"; g.fill(); }; } },
+  cone: { r: [14, 20], make(o, rng) { o.a = rng() * TAU; const r = o.r; o.c = [[Math.cos(o.a) * r * 0.3, Math.sin(o.a) * r * 0.3, r * 0.42], [-Math.cos(o.a) * r * 0.3, -Math.sin(o.a) * r * 0.3, r * 0.42]];
+      o.draw = (g) => { g.rotate(o.a); softShadow(g, r * 0.85, r * 0.45, r * 0.2, r * 0.3, 0.45); g.save(); g.scale(1, 0.48);
+        for (let i = 0; i < 9; i++) { const y = -r * 0.8 + i * r * 0.2; for (let j = -2; j <= 2; j++) { const w = r * 0.24 * Math.sin(((i + 0.5) / 9) * Math.PI); g.save(); g.translate(j * w * 0.85 + (i % 2) * w * 0.4, y * 0.95); g.rotate(-Math.PI / 2);
+          g.beginPath(); g.ellipse(0, 0, w * 0.75, w * 0.55, 0, 0, TAU); g.fillStyle = rgrad(g, -w * 0.3, 0, 0, 0, 0, w, [[0, "#b4834a"], [1, "#4d2f14"]]); g.fill(); g.restore(); } } g.restore(); }; } },
+  // repülés közbeni (magas) akadályok
+  ear: { r: [8, 11], make(o, rng) { o.a = rng() * TAU; o.c = [[0, 0, o.r * 0.7]]; o.draw = (g) => { const r = o.r; g.rotate(o.a);
+      g.strokeStyle = "rgba(236,214,150,.75)"; g.lineWidth = 0.18; for (let i = -6; i <= 6; i++) { g.beginPath(); g.moveTo(i * r * 0.07, 0); g.lineTo(i * r * 0.2, -r * 1.3 * (1 - Math.abs(i) * 0.05)); g.stroke(); }
+      for (let i = -4; i <= 4; i++) { const y = i * r * 0.17; for (const s of [-1, 1]) { ell(g, s * r * 0.17, y, r * 0.17, r * 0.12, s * 0.5); g.fillStyle = rgrad(g, s * r * 0.12, y - r * 0.04, 0, s * r * 0.17, y, r * 0.18, [[0, "#fbe7a1"], [1, "#c49a3e"]]); g.fill(); } } }; } },
+  poppy: { r: [11, 15], make(o, rng) { o.a = rng() * TAU; o.c = [[0, 0, o.r * 0.9]]; o.draw = (g) => { const r = o.r; g.rotate(o.a);
+      for (let i = 0; i < 4; i++) { g.save(); g.rotate((i / 4) * TAU + 0.3); g.translate(0, -r * 0.42); blob(g, r * 0.6, 10, 0.2, seeded(o.seed + i));
+        g.fillStyle = rgrad(g, 0, r * 0.3, r * 0.1, 0, 0, r * 0.65, [[0, "#9e0f08"], [0.4, "#e3281a"], [1, "#ff5a3a"]]); g.fill(); g.restore(); }
+      ell(g, 0, 0, r * 0.22, r * 0.22); g.fillStyle = "#2a1c10"; g.fill(); ell(g, 0, 0, r * 0.14, r * 0.14); g.fillStyle = "#7d8f4a"; g.fill();
+      g.strokeStyle = "#1a1008"; g.lineWidth = 0.25; for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU; g.beginPath(); g.moveTo(Math.cos(a) * r * 0.22, Math.sin(a) * r * 0.22); g.lineTo(Math.cos(a) * r * 0.36, Math.sin(a) * r * 0.36); g.stroke(); } }; } },
+  cornfl: { r: [8, 10], make(o) { o.c = [[0, 0, o.r * 0.85]]; o.draw = (g) => { const r = o.r; const rr = seeded(o.seed);
+      for (let i = 0; i < 9; i++) { g.save(); g.rotate((i / 9) * TAU); g.translate(0, -r * 0.55); g.beginPath(); g.moveTo(-r * 0.12, r * 0.2); g.lineTo(-r * 0.3, -r * 0.4); for (let k = 0; k < 4; k++) g.lineTo(-r * 0.3 + (k + 0.5) * r * 0.15, -r * (0.48 + (k % 2) * 0.08)); g.lineTo(r * 0.3, -r * 0.4); g.lineTo(r * 0.12, r * 0.2); g.closePath();
+        g.fillStyle = lgrad(g, 0, 0, 0, -r * 0.5, [[0, "#2a4bb8"], [1, "#6d9cff"]]); g.fill(); g.restore(); }
+      ell(g, 0, 0, r * 0.25, r * 0.25); g.fillStyle = "#2b2a6e"; g.fill(); g.fillStyle = "#c8c3ff"; for (let i = 0; i < 8; i++) { ell(g, (rr() - 0.5) * r * 0.35, (rr() - 0.5) * r * 0.35, r * 0.03, r * 0.03); g.fill(); } }; } },
+  dande: { r: [12, 15], make(o) { o.c = [[0, 0, o.r * 0.85]]; o.draw = (g) => { const r = o.r, rr = seeded(o.seed);
+      g.fillStyle = "rgba(255,255,255,.08)"; ell(g, 0, 0, r, r); g.fill();
+      g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 0.1; for (let i = 0; i < 120; i++) { const a = rr() * TAU, d = r * (0.75 + rr() * 0.25); g.beginPath(); g.moveTo(Math.cos(a) * r * 0.15, Math.sin(a) * r * 0.15); g.lineTo(Math.cos(a) * d, Math.sin(a) * d); g.stroke(); }
+      g.fillStyle = "rgba(255,255,255,.9)"; for (let i = 0; i < 60; i++) { const a = rr() * TAU, d = r * (0.8 + rr() * 0.2); ell(g, Math.cos(a) * d, Math.sin(a) * d, 0.35, 0.35); g.fill(); }
+      ell(g, 0, 0, r * 0.18, r * 0.18); g.fillStyle = "#8b7a4c"; g.fill(); }; } },
+  daisyH: { r: [9, 12], make(o) { o.c = [[0, 0, o.r * 0.85]]; o.draw = (g) => daisy(g, 0, 0, o.r, 0, seeded(o.seed)); } },
+  clover: { r: [7, 9], make(o) { o.c = [[0, 0, o.r * 0.85]]; o.draw = (g) => { const r = o.r, rr = seeded(o.seed); softShadow(g, r, r, r * 0.2, r * 0.25, 0.3); for (let i = 0; i < 46; i++) { const a = rr() * TAU, d = Math.sqrt(rr()) * r * 0.8; g.save(); g.translate(Math.cos(a) * d, Math.sin(a) * d); g.rotate(a); ell(g, 0, 0, r * 0.12, r * 0.22); g.fillStyle = mix("#e7a2c6", "#b94f8a", d / r); g.fill(); g.restore(); } }; } },
+  web: { r: [22, 30], make(o, rng) { o.c = [[0, 0, o.r * 0.82]]; o.draw = (g) => { const r = o.r, rr = seeded(o.seed), n = 14;
+      g.strokeStyle = "rgba(245,245,255,.75)"; g.lineWidth = 0.14; const sp = []; for (let i = 0; i < n; i++) sp.push((i / n) * TAU + (rr() - 0.5) * 0.2);
+      sp.forEach((a) => { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.stroke(); });
+      for (let k = 0; k < 16; k++) { const d = r * (0.12 + k * 0.052); g.beginPath(); sp.forEach((a, i) => { const x = Math.cos(a) * d, y = Math.sin(a) * d; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke(); }
+      g.fillStyle = "rgba(220,240,255,.85)"; for (let i = 0; i < 22; i++) { const a = rr() * TAU, d = rr() * r * 0.9; ell(g, Math.cos(a) * d, Math.sin(a) * d, 0.3, 0.3); g.fill(); }
+      // pók a közepén
+      ell(g, 0, 1.2, 2.2, 2.9); g.fillStyle = rgrad(g, -0.5, 0.6, 0, 0, 1.2, 3, [[0, "#d9a44a"], [1, "#5a3a14"]]); g.fill(); ell(g, 0, -1.6, 1.4, 1.3); g.fillStyle = "#3d2a14"; g.fill();
+      g.strokeStyle = "#2a1c0c"; g.lineWidth = 0.35; g.lineCap = "round"; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = (-0.9 + i * 0.55); g.beginPath(); g.moveTo(s * 0.8, -1.4 + i * 0.4); g.lineTo(s * (0.8 + Math.cos(a) * 3.2), -1.4 + i * 0.4 + Math.sin(a) * 3.2); g.lineTo(s * (0.8 + Math.cos(a) * 3.2 + Math.cos(a + 0.7) * 3), -1.4 + i * 0.4 + Math.sin(a) * 3.2 + Math.sin(a + 0.7) * 3); g.stroke(); } }; } },
+  cattail: { r: [6, 8], make(o, rng) { o.a = rng() * TAU; o.c = [[0, 0, o.r * 0.9]]; o.draw = (g) => { const r = o.r; g.rotate(o.a);
+      g.strokeStyle = "#5f7d33"; g.lineWidth = 0.9; g.lineCap = "round"; for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.4; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(Math.cos(a) * r * 1.3, Math.sin(a) * r * 1.3, Math.cos(a + 0.4) * r * 2.4, Math.sin(a + 0.4) * r * 2.4); g.stroke(); }
+      ell(g, 0, 0, r * 0.55, r); g.fillStyle = rgrad(g, -r * 0.2, -r * 0.3, 0, 0, 0, r, [[0, "#8a5a32"], [0.7, "#5b3518"], [1, "#2e1a0a"]]); g.fill();
+      g.strokeStyle = "#c9b48a"; g.lineWidth = 0.4; g.beginPath(); g.moveTo(0, -r); g.lineTo(0, -r * 1.5); g.stroke(); }; } },
+  sunfl: { r: [20, 26], make(o) { o.c = [[0, 0, o.r * 0.88]]; o.draw = (g) => { const r = o.r, rr = seeded(o.seed); softShadow(g, r, r, r * 0.15, r * 0.2, 0.3);
+      for (let k = 0; k < 2; k++) for (let i = 0; i < 26; i++) { g.save(); g.rotate((i / 26) * TAU + k * 0.12); g.translate(0, -r * 0.72); ell(g, 0, 0, r * 0.1, r * 0.3); g.fillStyle = lgrad(g, 0, r * 0.3, 0, -r * 0.3, [[0, "#d98a12"], [1, "#ffd23a"]]); g.fill(); g.restore(); }
+      ell(g, 0, 0, r * 0.5, r * 0.5); g.fillStyle = rgrad(g, 0, 0, 0, 0, 0, r * 0.5, [[0, "#5a3a14"], [0.7, "#3a220c"], [1, "#6b4a18"]]); g.fill();
+      g.fillStyle = "rgba(200,150,60,.5)"; for (let i = 0; i < 90; i++) { const a = i * 2.39996, d = Math.sqrt(i / 90) * r * 0.46; ell(g, Math.cos(a) * d, Math.sin(a) * d, 0.35, 0.35); g.fill(); } }; } },
+};
+// mozgó lények: rajz minden képkockán (mm, origó a közepén, +x felé halad, ha vx>0)
+function antDraw(g, t, s) {
+  const ph = t * 22; g.strokeStyle = "#1a0f0a"; g.lineCap = "round"; g.lineWidth = 0.16 * s;
+  for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { const sw = Math.sin(ph + i * 2.1 + (sd > 0 ? Math.PI : 0)) * 0.45, a = (i - 1) * 0.7 + sw; g.beginPath(); g.moveTo((0.2 - i * 0.2) * s, 0); g.lineTo((0.2 - i * 0.2 + Math.cos(a + (sd > 0 ? -Math.PI / 2 : Math.PI / 2)) * 1.1 * 0 + Math.sin(a) * 1.0) * s, sd * 1.3 * s); g.lineTo((0.2 - i * 0.6 + Math.sin(a) * 1.5) * s, sd * 2.0 * s); g.stroke(); }
+  softShadow(g, 2.6 * s, 0.9 * s, 0.3 * s, 0.4 * s, 0.35);
+  const body = (x, rx, ry, c1) => { ell(g, x * s, 0, rx * s, ry * s); g.fillStyle = rgrad(g, (x - rx * 0.3) * s, -ry * 0.4 * s, 0, x * s, 0, rx * s, [[0, c1], [1, "#140a06"]]); g.fill(); };
+  body(-1.6, 1.15, 0.85, "#6b3a22"); body(0.1, 0.75, 0.42, "#5a2e1a"); body(1.35, 0.6, 0.55, "#5a2e1a");
+  g.lineWidth = 0.12 * s; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(1.7 * s, sd * 0.2 * s); g.lineTo(2.4 * s, sd * 0.7 * s); g.lineTo(2.9 * s, sd * (0.5 + Math.sin(ph * 0.5) * 0.2) * s); g.stroke(); }
+}
+function snailDraw(g, t, r) {
+  const ex = 1 + Math.sin(t * 1.4) * 0.05;
+  softShadow(g, r * 1.4, r * 0.7, r * 0.15, r * 0.25, 0.4);
+  g.save(); g.scale(ex, 1); ell(g, r * 0.4, 0, r * 1.45, r * 0.42); g.fillStyle = rgrad(g, r * 0.4, -r * 0.1, 0, r * 0.4, 0, r * 1.45, [[0, "#c6b49a"], [1, "#7d6a55"]]); g.fill(); g.restore();
+  g.strokeStyle = "#8e7c66"; g.lineWidth = r * 0.07; g.lineCap = "round"; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(r * 1.6, s * r * 0.15); g.lineTo(r * 2.25, s * r * 0.45); g.stroke(); ell(g, r * 2.25, s * r * 0.45, r * 0.07, r * 0.07); g.fillStyle = "#3a2e22"; g.fill(); }
+  ell(g, -r * 0.1, 0, r * 0.95, r * 0.9); g.fillStyle = rgrad(g, -r * 0.4, -r * 0.35, 0, -r * 0.1, 0, r, [[0, "#f0cf86"], [0.5, "#b07a33"], [1, "#5e3a14"]]); g.fill();
+  g.strokeStyle = "rgba(70,40,10,.7)"; g.lineWidth = r * 0.09; g.beginPath(); for (let a = 0; a < 5.2 * Math.PI; a += 0.2) { const d = r * 0.85 * (1 - a / (5.4 * Math.PI)); const x = -r * 0.1 + Math.cos(a) * d, y = Math.sin(a) * d; a ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  ell(g, -r * 0.4, -r * 0.4, r * 0.3, r * 0.15, -0.6); g.fillStyle = "rgba(255,255,255,.35)"; g.fill();
+}
+function wormPts(o, t) { const pts = [], n = 16; for (let i = 0; i < n; i++) { const u = i / (n - 1), x = (0.5 - u) * o.L, y = Math.sin(t * 1.6 - u * 5 + o.ph) * 3.2; pts.push([x, y]); } return pts; }
+function wormDraw(g, o, t) {
+  const p = wormPts(o, t); g.lineCap = "round"; g.lineJoin = "round";
+  g.strokeStyle = "rgba(10,6,4,.3)"; g.lineWidth = 4.6; g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(q[0] + 0.8, q[1] + 1) : g.moveTo(q[0] + 0.8, q[1] + 1))); g.stroke();
+  for (const [w, c] of [[4, "#8a4a42"], [3.1, "#b0665a"], [1.2, "rgba(255,210,200,.45)"]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(q[0] - (w < 2 ? 0.5 : 0), q[1] - (w < 2 ? 0.6 : 0)) : g.moveTo(q[0], q[1]))); g.stroke(); }
+  const k = p[4]; ell(g, k[0], k[1], 2.6, 2.2); g.fillStyle = "#c27a6a"; g.fill();
+  g.strokeStyle = "rgba(90,40,30,.35)"; g.lineWidth = 0.2; for (let i = 1; i < p.length - 1; i++) { g.beginPath(); g.arc(p[i][0], p[i][1], 1.6, 0, TAU); g.stroke(); }
+}
+function catDraw(g, t, s) {
+  const n = 9; softShadow(g, 13 * s, 2.5 * s, 0.6, 0.9, 0.35);
+  for (let i = n - 1; i >= 0; i--) { const x = (4.5 - i * 1.55) * s * 1.5, y = Math.sin(t * 5 - i * 0.8) * 0.6 * s, r = (i === 0 ? 1.9 : 2.1) * s; ell(g, x, y, r, r * 0.95); g.fillStyle = rgrad(g, x - r * 0.3, y - r * 0.4, 0, x, y, r, [[0, i === 0 ? "#8fbf4a" : "#a9d462"], [1, "#4b7a1e"]]); g.fill();
+    if (i) { g.fillStyle = "#f3e07a"; ell(g, x, y - r * 0.6, r * 0.25, r * 0.18); g.fill(); g.fillStyle = "#1d2a10"; ell(g, x, y + r * 0.6, r * 0.18, r * 0.12); g.fill(); } }
+  g.fillStyle = "#2a3a12"; ell(g, 7.2 * s, -0.7 * s, 0.35 * s, 0.35 * s); g.fill(); ell(g, 7.2 * s, 0.7 * s, 0.35 * s, 0.35 * s); g.fill();
+}
+function beetleDraw(g, t, s) {
+  const ph = t * 18; g.strokeStyle = "#0c0a10"; g.lineCap = "round"; g.lineWidth = 0.45 * s;
+  for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { const sw = Math.sin(ph + i * 2 + (sd > 0 ? Math.PI : 0)) * 0.4, a = (1 - i) * 0.8 + sw; g.beginPath(); g.moveTo((1.5 - i * 1.5) * s, sd * 1.5 * s); g.lineTo((1.5 - i * 1.5 + Math.sin(a) * 2.5) * s, sd * 4.2 * s); g.lineTo((1.5 - i * 2 + Math.sin(a) * 4.5) * s, sd * 5.6 * s); g.stroke(); }
+  softShadow(g, 7 * s, 3.4 * s, 0.6, 0.9, 0.4);
+  ell(g, -1.4 * s, 0, 4.6 * s, 3.1 * s); g.fillStyle = rgrad(g, -2.5 * s, -1.4 * s, 0, -1.4 * s, 0, 4.8 * s, [[0, "#6c5a9c"], [0.35, "#2c2244"], [1, "#0b0912"]]); g.fill();
+  g.strokeStyle = "rgba(160,140,220,.3)"; g.lineWidth = 0.12 * s; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(-5.6 * s, i * 0.55 * s); g.lineTo(2.8 * s, i * 0.6 * s); g.stroke(); }
+  ell(g, 3.4 * s, 0, 1.7 * s, 2.1 * s); g.fillStyle = "#16121e"; g.fill(); ell(g, 5.3 * s, 0, 1.0 * s, 1.1 * s); g.fill();
+  g.strokeStyle = "#0c0a10"; g.lineWidth = 0.22 * s; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(6 * s, sd * 0.6 * s); g.quadraticCurveTo(7.5 * s, sd * 2 * s, 9 * s, sd * 2.6 * s); g.stroke(); }
+  ell(g, -2.6 * s, -1.4 * s, 1.6 * s, 0.5 * s, -0.2); g.fillStyle = "rgba(220,210,255,.3)"; g.fill();
+}
+function spiderDraw(g, t, s) {
+  const ph = t * 16; g.strokeStyle = "#3b2816"; g.lineCap = "round";
+  for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) { const sw = Math.sin(ph + i * 1.6 + (sd > 0 ? 1.5 : 0)) * 0.35, a = (1.5 - i) * 0.55 + sw; g.lineWidth = 0.5 * s; g.beginPath(); g.moveTo(1.2 * s, sd * 0.6 * s); const kx = (1.2 + Math.sin(a) * 4) * s, ky = sd * (0.6 + Math.cos(a) * 4) * s; g.lineTo(kx, ky); g.lineWidth = 0.35 * s; g.lineTo(kx + Math.sin(a) * 4.5 * s, ky + sd * Math.cos(a) * 3.5 * s); g.stroke(); }
+  softShadow(g, 5 * s, 2.6 * s, 0.6, 0.9, 0.4);
+  ell(g, -2.2 * s, 0, 3.2 * s, 2.4 * s); g.fillStyle = rgrad(g, -2.8 * s, -0.8 * s, 0, -2.2 * s, 0, 3.4 * s, [[0, "#9c7646"], [1, "#3a2410"]]); g.fill();
+  g.fillStyle = "rgba(230,200,150,.5)"; ell(g, -2.2 * s, 0, 2.4 * s, 0.45 * s); g.fill();
+  ell(g, 1.5 * s, 0, 2 * s, 1.7 * s); g.fillStyle = rgrad(g, 1 * s, -0.6 * s, 0, 1.5 * s, 0, 2.1 * s, [[0, "#7a5a32"], [1, "#2a1a0a"]]); g.fill();
+  g.fillStyle = "#0a0604"; for (const sd of [-1, 1]) { ell(g, 3.2 * s, sd * 0.45 * s, 0.3 * s, 0.3 * s); g.fill(); }
+}
+function flyerWings(g, t, rate, L, Wd, col, a, n) { const f = Math.sin(t * rate); for (const sd of [-1, 1]) for (let k = 0; k < (n || 2); k++) { g.save(); g.rotate(sd * (Math.PI / 2 - 0.35 + (k ? -f : f) * 0.45)); ell(g, L * 0.5, 0, L * 0.55, Wd * 0.5); g.fillStyle = col; g.globalAlpha = a; g.fill(); g.globalAlpha = 1; g.restore(); } }
+function beeDraw(g, t, s, wasp) {
+  g.save(); g.translate(-0.5 * s, 0); flyerWings(g, t, 120, 6.5 * s, 2.6 * s, "rgba(235,240,255,.9)", 0.4); g.restore();
+  ell(g, -2.4 * s, 0, 3.6 * s, (wasp ? 2.1 : 2.6) * s); g.fillStyle = rgrad(g, -3 * s, -1 * s, 0, -2.4 * s, 0, 3.8 * s, [[0, wasp ? "#ffe24a" : "#f3c24a"], [1, wasp ? "#c08a00" : "#a8701a"]]); g.fill();
+  g.save(); g.clip(); g.fillStyle = wasp ? "#16110a" : "#2a1a0e"; for (let i = 0; i < 3; i++) g.fillRect((-4.8 + i * 1.7) * s, -3 * s, 0.75 * s, 6 * s); g.restore();
+  if (!wasp) { g.fillStyle = "rgba(255,240,200,.25)"; ell(g, -2.4 * s, 0, 3.6 * s, 2.6 * s); g.fill(); }
+  ell(g, 1.6 * s, 0, 1.6 * s, 1.5 * s); g.fillStyle = wasp ? "#1d160c" : "#6a4a26"; g.fill(); ell(g, 3.3 * s, 0, 1.1 * s, 1.3 * s); g.fillStyle = "#1a120a"; g.fill();
+  g.fillStyle = wasp ? "#f2d02a" : "#3a2a1a"; ell(g, 3.7 * s, -0.75 * s, 0.4 * s, 0.55 * s); g.fill(); ell(g, 3.7 * s, 0.75 * s, 0.4 * s, 0.55 * s); g.fill();
+}
+function flyDraw(g, t, s) {
+  g.save(); flyerWings(g, t, 140, 5 * s, 2 * s, "rgba(210,220,235,.85)", 0.45); g.restore();
+  ell(g, -1.4 * s, 0, 2.6 * s, 1.6 * s); g.fillStyle = rgrad(g, -2 * s, -0.6 * s, 0, -1.4 * s, 0, 2.7 * s, [[0, "#6f7a76"], [1, "#1b1f1e"]]); g.fill();
+  ell(g, 1.1 * s, 0, 1.3 * s, 1.3 * s); g.fillStyle = "#30302c"; g.fill();
+  g.fillStyle = "#8e2a1a"; ell(g, 2.3 * s, -0.75 * s, 0.6 * s, 0.75 * s); g.fill(); ell(g, 2.3 * s, 0.75 * s, 0.6 * s, 0.75 * s); g.fill();
+}
+function butterflyDraw(g, t, s, o) {
+  const f = 0.35 + 0.65 * Math.abs(Math.sin(t * 7 + o.ph)), c1 = o.col[0], c2 = o.col[1];
+  for (const sd of [-1, 1]) { g.save(); g.scale(1, sd * f);
+    g.beginPath(); g.moveTo(1, 0.3); g.bezierCurveTo(4 * s, 3 * s, 6 * s, 11 * s, -1 * s, 11.5 * s); g.bezierCurveTo(-3 * s, 9 * s, -1 * s, 3 * s, 0, 0.4); g.closePath(); g.fillStyle = rgrad(g, 1 * s, 4 * s, 0, 1 * s, 5 * s, 9 * s, [[0, c1], [0.75, c1], [1, c2]]); g.fill();
+    g.beginPath(); g.moveTo(-0.5, 0.4); g.bezierCurveTo(-3 * s, 3 * s, -8 * s, 8 * s, -6 * s, 3 * s); g.bezierCurveTo(-5 * s, 1 * s, -2 * s, 0.5 * s, -0.5, 0.4); g.closePath(); g.fillStyle = c1; g.fill();
+    g.fillStyle = c2; ell(g, 1.6 * s, 7.5 * s, 1 * s, 1.1 * s); g.fill(); g.restore(); }
+  ell(g, -0.5 * s, 0, 4 * s, 0.6 * s); g.fillStyle = "#2a2418"; g.fill();
+  g.strokeStyle = "#2a2418"; g.lineWidth = 0.15 * s; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(3.3 * s, 0); g.lineTo(6 * s, sd * 1.6 * s); g.stroke(); }
+}
+function dragonDraw(g, t, s) {
+  const f = Math.sin(t * 60);
+  for (const [x, sc] of [[1.6, 1], [-0.6, 0.9]]) for (const sd of [-1, 1]) { g.save(); g.translate(x * s, 0); g.rotate(sd * (Math.PI / 2 + f * 0.12 * sd)); ell(g, 7 * s * sc, 0, 7 * s * sc, 1.4 * s); g.fillStyle = "rgba(220,235,255,.35)"; g.fill(); g.strokeStyle = "rgba(60,80,100,.4)"; g.lineWidth = 0.08 * s; g.stroke(); g.restore(); }
+  g.lineCap = "round"; g.strokeStyle = "#1d6a8a"; g.lineWidth = 1.1 * s; g.beginPath(); g.moveTo(-1 * s, 0); g.lineTo(-13 * s, 0); g.stroke();
+  g.strokeStyle = "#0c2c3a"; g.lineWidth = 0.2 * s; for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo((-2 - i * 1.4) * s, -0.55 * s); g.lineTo((-2 - i * 1.4) * s, 0.55 * s); g.stroke(); }
+  ell(g, 1.2 * s, 0, 2.2 * s, 1.4 * s); g.fillStyle = rgrad(g, 0.8 * s, -0.5 * s, 0, 1.2 * s, 0, 2.3 * s, [[0, "#4ac0d8"], [1, "#145a6c"]]); g.fill();
+  ell(g, 3.8 * s, -0.8 * s, 1 * s, 1 * s); g.fillStyle = "#3a8fb0"; g.fill(); ell(g, 3.8 * s, 0.8 * s, 1 * s, 1 * s); g.fill();
+}
+function mosqDraw(g, t, s, o) { for (let i = 0; i < 7; i++) { const a = t * (2 + i * 0.3) + i * 2, x = Math.cos(a) * 5 * s * (0.4 + (i % 3) * 0.3), y = Math.sin(a * 1.3) * 4 * s; g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = "rgba(40,36,30,.8)"; g.lineWidth = 0.15 * s; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(0, 0); g.lineTo(-1.2 * s, sd * 1.4 * s); g.stroke(); } ell(g, 0, 0, 1.1 * s, 0.3 * s); g.fillStyle = "#3a332a"; g.fill(); ell(g, 0.2 * s, 0, 1.0 * s, 0.5 * s); g.fillStyle = "rgba(230,230,240,.4)"; g.fill(); g.restore(); } }
+function seedDraw(g, t, s) { g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 0.1; for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 5 * s, Math.sin(a) * 5 * s); g.stroke(); } ell(g, 0, 0, 0.8 * s, 0.8 * s); g.fillStyle = "#9a8352"; g.fill(); }
+
+const MOVERS = {
+  ant: { r: 2.4, v: 16, c: (o) => [[0, 0, 2.4]], draw: (g, o, t) => antDraw(g, t + o.ph, 1.0) },
+  snail: { r: 10, v: 3, c: () => [[-1, 0, 8.5], [7, 0, 3.5]], draw: (g, o, t) => snailDraw(g, t, 8.5) },
+  worm: { r: 32, v: 4, c: null, draw: (g, o, t) => wormDraw(g, o, t) },
+  cat: { r: 14, v: 5, c: () => [[6, 0, 3], [1, 0, 3], [-4, 0, 3], [-8.5, 0, 3]], draw: (g, o, t) => catDraw(g, t, 1) },
+  beetle: { r: 9, v: 20, c: () => [[-1, 0, 4.6], [4, 0, 2.4]], draw: (g, o, t) => beetleDraw(g, t, 1) },
+  spider: { r: 9, v: 24, c: () => [[-1, 0, 4.2], [2, 0, 2.5]], draw: (g, o, t) => spiderDraw(g, t, 1) },
+  bee: { r: 7, v: 34, c: () => [[-1, 0, 4.2], [2.5, 0, 2]], draw: (g, o, t) => beeDraw(g, t, 1, false), fly: 1 },
+  wasp: { r: 7, v: 40, c: () => [[-1, 0, 3.8], [2.5, 0, 2]], draw: (g, o, t) => beeDraw(g, t, 1, true), fly: 1 },
+  fly: { r: 5, v: 42, c: () => [[0, 0, 3.2]], draw: (g, o, t) => flyDraw(g, t, 1), fly: 1, zig: 1 },
+  bfly: { r: 12, v: 22, c: () => [[0, 0, 8.5]], draw: (g, o, t) => butterflyDraw(g, t, 1, o), fly: 1, wob: 1 },
+  dragon: { r: 15, v: 70, c: () => [[1, 0, 4], [-5, 0, 1.6], [-10, 0, 1.4], [1, 0, 9]], draw: (g, o, t) => dragonDraw(g, t, 1), fly: 1 },
+  mosq: { r: 8, v: 10, c: () => [[0, 0, 6]], draw: (g, o, t) => mosqDraw(g, t, 1, o), fly: 1, wob: 1 },
+  seed: { r: 6, v: 7, c: () => [[0, 0, 4]], draw: (g, o, t) => seedDraw(g, t, 1), fly: 1, wob: 1 },
+};
+const BFC = [["#fbfbf2", "#2a2a2a"], ["#ffcf3a", "#8a4a00"], ["#ff8a2a", "#1a1a1a"], ["#7ab8ff", "#1d3b8a"], ["#f6f0d0", "#6a8a2a"]];
+
+// melyik helyszínen mi jön
+const SPAWN = {
+  kert: { st: [["pebble", 4], ["drop", 2], ["twig", 2]], mv: [["ant", 4], ["snail", 1.4], ["worm", 1.1], ["cat", 1.2]] },
+  erdo: { st: [["twig", 3], ["acorn", 2.4], ["mushroom", 2], ["cone", 1.5], ["pebble", 1]], mv: [["ant", 3], ["beetle", 2], ["spider", 1.6], ["cat", 0.8]] },
+  mezo: { st: [["ear", 4], ["poppy", 2], ["cornfl", 1.4]], mv: [["bee", 2], ["bfly", 2], ["fly", 1.2], ["seed", 1.2]] },
+  ret: { st: [["daisyH", 3], ["dande", 2], ["clover", 2], ["poppy", 0.8]], mv: [["bee", 2.2], ["bfly", 2.4], ["fly", 1.3], ["seed", 1.6]] },
+  napraf: { st: [["sunfl", 3], ["web", 0.8]], mv: [["bee", 3], ["bfly", 1.2], ["fly", 1.2], ["wasp", 1]] },
+  gyumi: { st: [["web", 1.6], ["daisyH", 1], ["dande", 1.2], ["clover", 0.8]], mv: [["wasp", 2.6], ["bee", 1.6], ["bfly", 1.4], ["fly", 1.6]] },
+  patak: { st: [["cattail", 2.4], ["web", 0.5]], mv: [["dragon", 2.4], ["mosq", 2], ["fly", 1.2], ["bfly", 0.6]] },
+  szolo: { st: [["web", 2.2], ["daisyH", 0.8], ["dande", 0.8]], mv: [["wasp", 3], ["fly", 1.8], ["bee", 1], ["bfly", 1]] },
+  ut: { st: [["dande", 1]], mv: [["fly", 2.5], ["wasp", 2], ["seed", 2.2], ["bfly", 0.8]] },
+  falu: { st: [["sunfl", 1.4], ["web", 1.6], ["daisyH", 1]], mv: [["wasp", 2.4], ["fly", 2], ["bfly", 1.4], ["bee", 1.2]] },
+  mocsar: { st: [["cattail", 4], ["web", 1]], mv: [["dragon", 1.8], ["mosq", 2.6], ["fly", 1.2]] },
+};
+function wpick(list) { let s = 0; list.forEach((e) => (s += e[1])); let r = R() * s; for (const e of list) { r -= e[1]; if (r <= 0) return e[0]; } return list[0][0]; }
+
+/* =====================================================================
+   TALAJ: darabokban (chunk) előre rajzolva, idő-kerettel, varrat nélkül
+   ===================================================================== */
+const chunks = []; let lastChunkTop = null, chunkIdx = 0;
+const ITEMS = new Map(); // darab-index -> elemlista (abszolút talaj-mm)
+const CH_LEN = (sc) => (H * 0.8) / sc;
+function biomeOfIdx(i) { return ITEMS.get(i) ? ITEMS.get(i).bi : 0; }
+function genItems(idx, bi, m0, len, wmm) {
+  const rng = seeded(idx * 7919 + 13), it = [], k = ST[bi].k, area = len * wmm, add = (o) => { o.seed = (rng() * 1e9) | 0; it.push(o); };
+  const X = () => (rng() - 0.5) * wmm * 1.08, M = () => m0 + rng() * len;
+  // lassan változó „zóna” (0..1): a hosszú helyszíneken belül is változik a táj (virágos rész, moha, pipacsfolt…)
+  const z = 0.5 + 0.5 * Math.sin(m0 / 2300 + bi * 1.7) * Math.cos(m0 / 5100 + bi);
+  if (k === "kert") {
+    for (let i = 0; i < Math.min(900, area / 9); i++) add({ t: "blade", x: X(), m: M(), r: 22 });
+    for (let i = 0; i < (area / 900) * (1.6 - 1.2 * z); i++) add({ t: "clover", x: X(), m: M(), r: 16 });
+    for (let i = 0; i < (area / 2600) * (0.4 + 2 * z); i++) add({ t: "daisyF", x: X(), m: M(), r: 12 });
+    for (let i = 0; i < area / 220; i++) add({ t: "crumb", x: X(), m: M(), r: 2 });
+    for (let i = 0; i < area / 1800; i++) add({ t: "dewS", x: X(), m: M(), r: 2.5 });
+  } else if (k === "erdo") {
+    for (let i = 0; i < (area / 1500) * (0.5 + z); i++) add({ t: "leaf", x: X(), m: M(), r: 58 });
+    for (let i = 0; i < (area / 260) * (1.6 - z); i++) add({ t: "needle", x: X(), m: M(), r: 14 });
+    for (let i = 0; i < (area / 2500) * (1.7 - 1.2 * z); i++) add({ t: "moss", x: X(), m: M(), r: 22 });
+    for (let i = 0; i < area / 260; i++) add({ t: "crumb", x: X(), m: M(), r: 2 });
+  } else if (k === "mezo") {
+    const rowW = 125; for (let x = -wmm * 0.6; x < wmm * 0.6; x += rowW) for (let m = Math.floor(m0 / 22) * 22; m < m0 + len; m += 22) add({ t: "wheat", x: x + (rng() - 0.5) * 30, m: m + rng() * 12, r: 60 });
+    for (let i = 0; i < (area / 60000) * (0.2 + 3 * z * z); i++) add({ t: "poppyG", x: X(), m: M(), r: 30 });
+  } else if (k === "ret") {
+    for (let i = 0; i < Math.min(1600, area / 260); i++) add({ t: "tuft", x: X(), m: M(), r: 40 });
+    for (let i = 0; i < (area / 2200) * (0.4 + 1.6 * z); i++) add({ t: "flower", x: X(), m: M(), r: 20, c: rng() });
+  } else if (k === "napraf") {
+    // sorokban álló napraforgók felülről: nagy fejek, köztük széles levelek, a sorok között föld
+    for (let x = -wmm * 0.7; x < wmm * 0.7; x += 300) { const rx = Math.round(x / 300) * 300;
+      for (let m = Math.floor(m0 / 230) * 230; m < m0 + len; m += 230) { const mm = m + ((rx / 300) % 2) * 115; if (mm < m0 || mm >= m0 + len) continue;
+        add({ t: "sunLeaf", x: rx + (rng() - 0.5) * 90, m: mm + (rng() - 0.5) * 60, r: 120 }); add({ t: "sunH", x: rx + (rng() - 0.5) * 40, m: mm + (rng() - 0.5) * 30, r: 125 }); } }
+    for (let i = 0; i < area / 1800; i++) add({ t: "clod", x: X(), m: M(), r: 14 });
+    for (let i = 0; i < (area / 26000) * (0.3 + z); i++) add({ t: "tuft", x: X(), m: M(), r: 40 });
+  } else if (k === "gyumi") {
+    // gyümölcsös: fű, lehullott alma és körte, levelek, a fák lombjának foltos árnyéka
+    for (let i = 0; i < Math.min(1500, area / 300); i++) add({ t: "tuft", x: X(), m: M(), r: 40 });
+    for (let i = 0; i < area / 4200; i++) add({ t: "fleaf", x: X(), m: M(), r: 26 });
+    for (let i = 0; i < (area / 40000) * (0.3 + 1.4 * z); i++) add({ t: "fruit", x: X(), m: M(), r: 46, c: rng() });
+    for (let i = 0; i < area / 5000; i++) add({ t: "flower", x: X(), m: M(), r: 20, c: rng() * 0.6 });
+    for (let i = 0; i < (area / 160000) * (0.4 + z); i++) add({ t: "dapple", x: X(), m: M(), r: 260 });
+  } else if (k === "patak") {
+    // patak: a víz alatt kavicsok és hínár, a felszínen sodrás-csíkok, kiálló kövek, kavicszátony
+    for (let i = 0; i < area / 3200; i++) add({ t: "rstone", x: X(), m: M(), r: 34 });
+    if (z > 0.62) add({ t: "bar", x: (rng() - 0.5) * wmm * 0.8, m: M(), r: 330 });
+    for (let i = 0; i < area / 22000; i++) add({ t: "algae", x: X(), m: M(), r: 96 });
+    for (let i = 0; i < (area / 260000) * (0.3 + 1.4 * z); i++) add({ t: "rock", x: X(), m: M(), r: 125 });
+    for (let i = 0; i < area / 2600; i++) add({ t: "ripple", x: X(), m: M(), r: 70 });
+  } else if (k === "szolo") {
+    // szőlősorok: drót, tőkék levelekkel és fürtökkel; a sorok között fű és föld
+    for (let x = -wmm * 0.8; x < wmm * 0.8; x += 640) { const rx = Math.round(x / 640) * 640;
+      add({ t: "wire", x: rx, m: m0 + len / 2, r: len / 2 + 2, len });
+      for (let m = Math.ceil(m0 / 120) * 120; m < m0 + len; m += 120) add({ t: "vine", x: rx + (rng() - 0.5) * 60, m: m + rng() * 40, r: 230, c: rng() }); }
+    for (let i = 0; i < area / 2600; i++) add({ t: "tuft", x: X(), m: M(), r: 40 });
+    for (let i = 0; i < area / 2200; i++) add({ t: "clod", x: X(), m: M(), r: 14 });
+  } else if (k === "ut") {
+    add({ t: "road", x: 0, m: m0 + len - 0.001, m0, r: 0, len, wmm }); // a darab tetejére téve: a rajz a darab tetejétől (iy = 0) indul for (let i = 0; i < area / 400; i++) add({ t: "grit", x: X(), m: M(), r: 6 });
+  } else if (k === "falu") {
+    add({ t: "village", x: 0, m: m0 + len - 0.001, m0, r: 0, len, wmm, v: idx });
+  } else if (k === "mocsar") {
+    for (let i = 0; i < area / 700; i++) add({ t: "duck", x: X(), m: M(), r: 30 });
+    for (let i = 0; i < area / 22000; i++) add({ t: "pad", x: X(), m: M(), r: 120 });
+    for (let i = 0; i < area / 30000; i++) add({ t: "reed", x: X(), m: M(), r: 90 });
+  }
+  if (k === "erdo" || k === "kert") for (let i = 0; i < area / 9000; i++) add({ t: "sun", x: (rng() - 0.5) * wmm, m: M(), r: 42 });
+  return { bi, m0, len, wmm, it };
+}
+// egy talaj-elem kirajzolása (g: mm egységű, y lefelé nő; ix,iy a darabon belüli hely)
+function drawItem(g, o, ix, iy, rng) { const old = RG; RG = rng; try { drawItem0(g, o, ix, iy, rng); } finally { RG = old; } }
+function drawItem0(g, o, ix, iy, rng) {
+  switch (o.t) {
+    case "blade": { const c = rng(), L = rnd(8, 26), up = rng() < 0.45; const c1 = mix("#1f4a18", "#2f6b22", c), c2 = mix("#6fae3c", "#a7d462", rng());
+      if (up) grassBlade(g, ix, iy, L * 0.35, 2.6, rng() * TAU, c1, c2, (rng() - 0.5) * 0.3); else grassBlade(g, ix, iy, L, rnd(2, 3.6), rng() * TAU, c1, c2, (rng() - 0.5) * 0.35); break; }
+    case "clover": cloverLeaf(g, ix, iy, rnd(5, 8), rng() * TAU, rng); break;
+    case "daisyF": daisy(g, ix, iy, rnd(7, 10), rng() * TAU, rng); break;
+    case "crumb": g.fillStyle = mix("#2a2015", "#6b5a42", rng()); ell(g, ix, iy, rnd(0.3, 1.2), rnd(0.3, 1), rng() * 3); g.fill(); break;
+    case "sun": { const r = rnd(15, 40); g.globalCompositeOperation = "soft-light"; g.fillStyle = rgrad(g, ix, iy, 0, ix, iy, r, [[0, "rgba(255,240,190,.55)"], [1, "rgba(255,240,190,0)"]]); g.fillRect(ix - r, iy - r, r * 2, r * 2); break; }
+    case "sunH": { const R0 = rnd(70, 100); g.save(); g.translate(ix, iy); g.rotate(rng() * TAU); softShadow(g, R0 * 1.2, R0 * 1.2, 10, 14, 0.4);
+      for (let L = 0; L < 2; L++) { const n = 26, rr = R0 * (L ? 1.18 : 1.3); for (let i = 0; i < n; i++) { g.save(); g.rotate(((i + L * 0.5) / n) * TAU + rng() * 0.06); ell(g, 0, -rr * 0.78, R0 * 0.12, R0 * 0.36); g.fillStyle = mix(L ? "#f7c21a" : "#e0a010", L ? "#ffd84a" : "#f2b51c", rng()); g.fill(); g.restore(); } }
+      ell(g, 0, 0, R0 * 0.72, R0 * 0.72); g.fillStyle = rgrad(g, -R0 * 0.2, -R0 * 0.2, 0, 0, 0, R0 * 0.72, [[0, "#6a4a1e"], [0.55, "#3e2a12"], [1, "#24170a"]]); g.fill();
+      for (let i = 0; i < 220; i++) { const a = i * 2.39996, r = R0 * 0.68 * Math.sqrt(i / 220); g.fillStyle = i % 3 ? "rgba(120,90,40,.55)" : "rgba(15,10,4,.6)"; ell(g, Math.cos(a) * r, Math.sin(a) * r, R0 * 0.03, R0 * 0.03); g.fill(); }
+      g.restore(); break; }
+    case "sunLeaf": { const L = rnd(90, 140); g.save(); g.translate(ix, iy); g.rotate(rng() * TAU); softShadow(g, L * 0.5, L * 0.4, 6, 8, 0.3);
+      g.beginPath(); g.moveTo(0, L * 0.55); g.bezierCurveTo(L * 0.55, L * 0.3, L * 0.55, -L * 0.45, 0, -L * 0.38); g.bezierCurveTo(-L * 0.55, -L * 0.45, -L * 0.55, L * 0.3, 0, L * 0.55); g.closePath();
+      g.fillStyle = lgrad(g, -L * 0.4, 0, L * 0.4, 0, [[0, mix("#3f6e22", "#4f8a2a", rng())], [0.5, mix("#5e9a34", "#79b043", rng())], [1, "#3a6620"]]); g.fill();
+      g.strokeStyle = "rgba(200,230,150,.45)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, L * 0.5); g.lineTo(0, -L * 0.3); for (let i = 0; i < 4; i++) { const y = L * 0.35 - i * L * 0.17; g.moveTo(0, y); g.quadraticCurveTo(L * 0.18, y - L * 0.06, L * 0.34, y - L * 0.16); g.moveTo(0, y); g.quadraticCurveTo(-L * 0.18, y - L * 0.06, -L * 0.34, y - L * 0.16); } g.stroke(); g.restore(); break; }
+    case "clod": { const r = rnd(3, 9); g.fillStyle = mix("#3a2a16", "#6e5634", rng()); ell(g, ix, iy, r, r * rnd(0.6, 1), rng() * 3); g.fill(); g.fillStyle = "rgba(255,235,200,.12)"; ell(g, ix - r * 0.25, iy - r * 0.3, r * 0.5, r * 0.35); g.fill(); break; }
+    case "dapple": { const r = rnd(160, 250); g.fillStyle = rgrad(g, ix, iy, r * 0.3, ix, iy, r, [[0, "rgba(10,30,5,.28)"], [1, "rgba(10,30,5,0)"]]); g.fillRect(ix - r, iy - r, r * 2, r * 2); break; }
+    case "fleaf": { const L = rnd(30, 48); g.save(); g.translate(ix, iy); g.rotate(rng() * TAU); g.beginPath(); g.moveTo(0, -L / 2); g.quadraticCurveTo(L * 0.32, 0, 0, L / 2); g.quadraticCurveTo(-L * 0.32, 0, 0, -L / 2); g.fillStyle = mix("#7a9a2a", "#d0b040", rng()); g.fill(); g.strokeStyle = "rgba(60,50,10,.4)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, -L / 2); g.lineTo(0, L / 2); g.stroke(); g.restore(); break; }
+    case "fruit": { const ap = o.c < 0.65, r = ap ? rnd(32, 40) : rnd(26, 32); g.save(); g.translate(ix, iy); g.rotate(rng() * TAU); softShadow(g, r, r * 0.9, 5, 7, 0.4);
+      if (ap) { ell(g, 0, 0, r, r * 0.94); const red = rng() < 0.6; g.fillStyle = rgrad(g, -r * 0.35, -r * 0.35, r * 0.1, 0, 0, r, red ? [[0, "#ff8a6a"], [0.5, "#d23a22"], [1, "#7e1a10"]] : [[0, "#eaf59a"], [0.55, "#9cc23a"], [1, "#4f7a1a"]]); g.fill();
+        ell(g, 0, 0, r * 0.16, r * 0.13); g.fillStyle = "rgba(60,30,10,.6)"; g.fill(); g.strokeStyle = "#4a2e14"; g.lineWidth = 2.4; g.lineCap = "round"; g.beginPath(); g.moveTo(0, 0); g.lineTo(r * 0.15, -r * 0.32); g.stroke(); }
+      else { g.beginPath(); g.ellipse(0, r * 0.35, r * 0.95, r * 0.85, 0, 0, TAU); g.moveTo(r * 0.58, -r * 0.55); g.ellipse(0, -r * 0.55, r * 0.58, r * 0.62, 0, 0, TAU); g.fillStyle = rgrad(g, -r * 0.3, -r * 0.2, r * 0.1, 0, 0, r * 1.4, [[0, "#f4ec90"], [0.6, "#c9b63a"], [1, "#7a6a1a"]]); g.fill(); g.strokeStyle = "#4a2e14"; g.lineWidth = 2.2; g.lineCap = "round"; g.beginPath(); g.moveTo(0, -r * 1.1); g.lineTo(r * 0.1, -r * 1.4); g.stroke(); }
+      g.fillStyle = "rgba(255,255,255,.35)"; ell(g, -r * 0.35, -r * 0.3, r * 0.22, r * 0.14, -0.6); g.fill(); g.restore(); break; }
+    case "rstone": { const r = rnd(8, 28); g.save(); g.translate(ix, iy); blob(g, r, 9, 0.35, rng); g.fillStyle = mix("#58706a", "#a29a80", rng()); g.globalAlpha = 0.7; g.fill(); g.restore(); break; }
+    case "bar": { const r = rnd(200, 270); g.save(); g.translate(ix, iy); blob(g, r, 14, 0.35, rng); g.fillStyle = "#8e8670"; g.fill(); g.save(); g.clip(); for (let i = 0; i < 500; i++) { const x = (rng() - 0.5) * 2 * r, y = (rng() - 0.5) * 2 * r, q = rnd(3, 11); g.fillStyle = mix("#6a6252", "#d8d0b8", rng()); ell(g, x, y, q, q * rnd(0.6, 1), rng() * 3); g.fill(); } g.restore();
+      g.strokeStyle = "rgba(230,245,240,.45)"; g.lineWidth = 4; blob(g, r * 1.03, 14, 0.1, rng); g.stroke(); g.restore(); break; }
+    case "algae": { g.globalAlpha = 0.75; for (let i = 0; i < 6; i++) grassBlade(g, ix + (rng() - 0.5) * 20, iy, rnd(50, 90), rnd(3, 5), (rng() < 0.5 ? 0 : Math.PI) + (rng() - 0.5) * 0.4, "#1e3a1a", mix("#4a6a2a", "#7a8a3a", rng()), (rng() - 0.5) * 0.3); break; }
+    case "rock": { const r = rnd(45, 75); g.save(); g.translate(ix, iy); g.strokeStyle = "rgba(235,250,245,.32)"; g.lineWidth = 3; g.lineCap = "round";
+      for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(0, r * 0.25 + k * 10, r * (1.15 + k * 0.18), r * (0.95 + k * 0.12), 0, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
+      softShadow(g, r, r * 0.9, 4, 6, 0.35); blob(g, r, 11, 0.3, rng); g.fillStyle = rgrad(g, -r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.1, [[0, "#b8b4a6"], [0.5, "#7d7a70"], [1, "#45433e"]]); g.fill();
+      g.fillStyle = "rgba(255,255,255,.35)"; ell(g, -r * 0.3, -r * 0.35, r * 0.28, r * 0.12, -0.5); g.fill(); if (rng() < 0.5) { g.fillStyle = "rgba(90,130,40,.6)"; ell(g, r * 0.25, r * 0.1, r * 0.3, r * 0.22, rng()); g.fill(); } g.restore(); break; }
+    case "ripple": { const L = rnd(40, 120); g.strokeStyle = "rgba(210,240,235," + rnd(0.12, 0.3).toFixed(2) + ")"; g.lineWidth = rnd(1.5, 4); g.lineCap = "round"; g.beginPath(); g.moveTo(ix, iy - L / 2); g.bezierCurveTo(ix + rnd(-12, 12), iy - L / 6, ix + rnd(-12, 12), iy + L / 6, ix + rnd(-8, 8), iy + L / 2); g.stroke(); break; }
+    case "wire": { g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(ix + 4, iy - o.len / 2 - 2); g.lineTo(ix + 4, iy + o.len / 2 + 2); g.stroke(); g.strokeStyle = "rgba(205,205,198,.8)"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(ix, iy - o.len / 2 - 2); g.lineTo(ix, iy + o.len / 2 + 2); g.stroke(); break; }
+    case "vine": { g.save(); g.translate(ix, iy); const gx = (rng() - 0.5) * 160, gy = (rng() - 0.5) * 60, gL = rnd(70, 100), gr = (rng() - 0.5) * 0.8;
+      const n = 5 + ((rng() * 3) | 0); for (let i = 0; i < n; i++) { const sd = rng() < 0.5 ? -1 : 1, d = rnd(10, 130), lx = sd * d, ly = (rng() - 0.5) * 90; if (o.c < 0.5 && Math.hypot(lx - gx, ly - gy) < 40) continue; grapeLeaf(g, lx, ly, rnd(110, 170), rng() * TAU, rng); } if (o.c < 0.5) grapes(g, gx, gy, gL, gr, rng, o.c < 0.2); g.restore(); break; }
+    case "dewS": g.save(); g.translate(ix, iy); dewDrop(g, rnd(0.8, 1.6)); g.restore(); break;
+    case "leaf": { const L = rnd(45, 95), c = pick(["#7a4418", "#94561f", "#5e3816", "#a8662a", "#6b3e1a", "#8a5a24", "#b0782e", "#4e3014"]); g.save(); g.shadowColor = "rgba(10,6,2,.45)"; g.shadowBlur = 4 * DPR * S * 0.4; g.shadowOffsetX = 1.2 * DPR * S * 0.4; g.shadowOffsetY = 1.6 * DPR * S * 0.4;
+      (rng() < 0.55 ? oakLeaf : beechLeaf)(g, ix, iy, L, rng() * TAU, rng, mix(c, "#2a1a0a", rng() * 0.35)); g.restore(); break; }
+    case "needle": g.strokeStyle = mix("#5a3e22", "#a07a48", rng()); g.lineWidth = rnd(0.3, 0.45); g.lineCap = "round"; { const a = rng() * TAU, L = rnd(10, 22); g.beginPath(); g.moveTo(ix, iy); g.lineTo(ix + Math.cos(a) * L, iy + Math.sin(a) * L); g.stroke(); } break;
+    case "moss": { const R0 = rnd(9, 16); g.save(); g.translate(ix, iy); blob(g, R0, 10, 0.5, rng); g.fillStyle = rgrad(g, -R0 * 0.3, -R0 * 0.3, 0, 0, 0, R0, [[0, "#6f9a2c"], [1, "#2f5214"]]); g.fill(); g.clip();
+      for (let i = 0; i < 260; i++) { const x = (rng() - 0.5) * 2 * R0, y = (rng() - 0.5) * 2 * R0; g.fillStyle = rng() < 0.5 ? "rgba(190,230,110,.55)" : "rgba(20,50,10,.45)"; ell(g, x, y, rnd(0.2, 0.45), rnd(0.2, 0.45)); g.fill(); } g.restore(); break; }
+    case "wheat": { g.save(); g.translate(ix, iy); g.rotate((rng() - 0.5) * 0.5); g.strokeStyle = "rgba(230,205,140,.5)"; g.lineWidth = 0.6; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * 2, -20); g.lineTo(i * 5, -55); g.stroke(); }
+      ell(g, 0, 0, 5.5, 22); g.fillStyle = lgrad(g, -5, 0, 5, 0, [[0, "#a77a30"], [0.5, "#f2d68a"], [1, "#9a6e28"]]); g.fill(); g.strokeStyle = "rgba(120,80,20,.4)"; g.lineWidth = 0.6; for (let i = -18; i < 20; i += 4) { g.beginPath(); g.moveTo(-5, i); g.lineTo(0, i + 3); g.lineTo(5, i); g.stroke(); } g.restore(); break; }
+    case "poppyG": { g.save(); g.translate(ix, iy); for (let i = 0; i < 4; i++) { g.rotate(TAU / 4); ell(g, 0, -12, 13, 12); g.fillStyle = "#d8261a"; g.fill(); } ell(g, 0, 0, 5, 5); g.fillStyle = "#1a120a"; g.fill(); g.restore(); break; }
+    case "tuft": { const n = 6 + ((rng() * 5) | 0), base = mix("#2e5a1c", "#4e8a2a", rng()); for (let i = 0; i < n; i++) grassBlade(g, ix, iy, rnd(25, 60), rnd(3, 6), rng() * TAU, base, mix("#7ab040", "#b6d66a", rng()), (rng() - 0.5) * 0.4); break; }
+    case "flower": { const c = o.c; if (c < 0.35) daisy(g, ix, iy, rnd(10, 15), rng() * 3, rng); else if (c < 0.6) daisy(g, ix, iy, rnd(9, 13), rng() * 3, rng, "#ffd83a"); else if (c < 0.8) { g.save(); g.translate(ix, iy); STATIC.clover.make(o); o.r = rnd(7, 10); o.draw(g); g.restore(); } else daisy(g, ix, iy, rnd(8, 12), rng() * 3, rng, "#b9a4ff"); break; }
+    case "road": drawRoad(g, o, ix, iy, rng); break;
+    case "grit": g.fillStyle = mix("#2a2c30", "#9a9ca0", rng()); ell(g, ix, iy, rnd(1, 4), rnd(1, 3.5), rng() * 3); g.fill(); break;
+    case "village": drawVillage(g, o, ix, iy, rng); break;
+    case "pad": { const r = rnd(70, 130); g.save(); g.translate(ix, iy); g.rotate(rng() * TAU); softShadow(g, r, r, 4, 6, 0.35); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, 0.12, TAU - 0.12); g.closePath(); g.fillStyle = rgrad(g, -r * 0.3, -r * 0.3, r * 0.1, 0, 0, r, [[0, "#6fb04a"], [0.7, "#3f7f2e"], [1, "#2a5a20"]]); g.fill();
+      g.strokeStyle = "rgba(200,240,170,.35)"; g.lineWidth = 1.2; for (let i = 0; i < 14; i++) { const a = 0.2 + (i / 14) * (TAU - 0.4); g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92); g.stroke(); }
+      if (rng() < 0.35) { for (let i = 0; i < 16; i++) { g.save(); g.rotate((i / 16) * TAU); ell(g, r * 0.25, 0, r * 0.22, r * 0.07); g.fillStyle = mix("#ffffff", "#f6c6dc", rng()); g.fill(); g.restore(); } ell(g, r * 0.25, 0, r * 0.08, r * 0.08); g.fillStyle = "#ffd23a"; g.fill(); }
+      g.restore(); break; }
+    case "duck": for (let i = 0; i < 26; i++) { g.fillStyle = mix("#6fae2a", "#a9d44a", rng()); ell(g, ix + (rng() - 0.5) * 40, iy + (rng() - 0.5) * 30, rnd(1.5, 3), rnd(1.2, 2.5), rng() * 3); g.fill(); } break;
+    case "reed": { const n = 14; for (let i = 0; i < n; i++) grassBlade(g, ix, iy, rnd(60, 130), rnd(4, 7), rng() * TAU, "#3a5a22", mix("#8aa84a", "#c2c870", rng()), (rng() - 0.5) * 0.3); ell(g, ix, iy, 9, 9); g.fillStyle = "#33401e"; g.fill(); break; }
+  }
+}
+function drawRoad(g, o, ix, iy, rng) {
+  // az autóutat keresztben repüli át a katica: a sávok vízszintes csíkok
+  const m0 = o.m0, len = o.len, wmm = o.wmm, x0 = -wmm * 0.7, x1 = wmm * 0.7, rs = roadStart;
+  if (rs == null) return;
+  // a darab tetejétől lefelé haladva: a talaj-mm-hez rendelt sávtérkép
+  const band = (a, b, fill) => { const y0 = iy + (len - (b - m0)), y1 = iy + (len - (a - m0)); if (y1 < iy - 5 || y0 > iy + len + 5) return; g.fillStyle = fill; g.fillRect(x0, Math.max(iy - 5, y0), x1 - x0, Math.min(iy + len + 5, y1) - Math.max(iy - 5, y0)); };
+  const L = roadLayout();
+  const k0 = Math.max(0, Math.floor((m0 - rs) / ROADP) - 1), k1 = Math.floor((m0 + len - rs) / ROADP) + 1;
+  for (let kk = k0; kk <= k1; kk++) { const r0 = rs + kk * ROADP; if (r0 > m0 + len + 10 || r0 + ROADP < m0 - 10) continue;
+    L.forEach((b) => { if (b.k === "verge") band(r0 + b.a, r0 + b.b, "#55823a"); else if (b.k === "gravel") band(r0 + b.a, r0 + b.b, "#8b8475"); else if (b.k === "asph") band(r0 + b.a, r0 + b.b, "#43464a"); });
+    // finom aszfalt-szemcse
+    for (let i = 0; i < 900; i++) { const m = m0 + rng() * len, kb = L.find((b) => m >= r0 + b.a && m < r0 + b.b); if (!kb || kb.k !== "asph") continue; g.fillStyle = rng() < 0.5 ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.18)"; ell(g, x0 + rng() * (x1 - x0), iy + (len - (m - m0)), rnd(4, 10), rnd(3, 8)); g.fill(); }
+    L.forEach((b) => { if (b.k === "line") band(r0 + b.a, r0 + b.b, "rgba(240,240,230,.92)"); else if (b.k === "dash") { const y0 = iy + (len - (r0 + b.b - m0)), h = b.b - b.a; if (y0 + h < iy - 5 || y0 > iy + len + 5) return; g.fillStyle = "rgba(240,240,230,.9)"; for (let x = -6000; x < 6000; x += 9000) g.fillRect(x, y0, 3000, h); }
+      else if (b.k === "verge") { const a = Math.max(r0 + b.a, m0 - 150), e = Math.min(r0 + b.b, m0 + len + 150); if (e <= a) return; const n = Math.min(500, ((e - a) / 1200) * 400); for (let i = 0; i < n; i++) { const m = a + rng() * (e - a); grassBlade(g, x0 + rng() * (x1 - x0), iy + (len - (m - m0)), rnd(60, 140), rnd(10, 18), rng() * TAU, "#3a6a24", "#8ab24a", 0); } } }); }
+}
+let roadStart = null; // talaj-mm, ahol az első autóút szegélye kezdődik
+// a hosszú autóút-szakaszon az utak ismétlődnek (ROADP talaj-mm-enként egy kétsávos út, közte füves rész)
+const ROADP = 17000;
+function roadMid(gm) { if (roadStart == null) return null; const L = roadLayout(), c0 = roadStart + L.asA + 3700, k = Math.max(0, Math.round((gm - c0) / ROADP)); return c0 + k * ROADP; }
+let RL = null;
+function roadLayout() { // mm-ben az út szélétől: fű, kavics, aszfalt (2 sáv, szélső vonalak, szaggatott felező), kavics, fű
+  if (RL) return RL; const L = []; let y = 0; const p = (k, h) => { L.push({ k, a: y, b: y + h }); y += h; };
+  p("verge", 1200); p("gravel", 500); const asA = y; p("asph", 7400); p("gravel", 500); p("verge", ROADP - y);
+  const ln = (k, at, h) => L.push({ k, a: asA + at, b: asA + at + h }); ln("line", 100, 150); ln("dash", 3625, 150); ln("line", 7150, 150);
+  L.asA = asA; return (RL = L);
+}
+const VSC = ["garden", "fence", "roof", "cobble", "beds", "grass"];
+function drawVillage(g, o, ix, iy, rng) {
+  const len = o.len, wmm = o.wmm, x0 = -wmm * 0.7, x1 = wmm * 0.7, sc = VSC[(o.v * 7 + 3) % VSC.length];
+  if (sc === "roof") { g.fillStyle = "#8e3a24"; g.fillRect(x0, iy, x1 - x0, len); for (let y = iy; y < iy + len; y += 160) for (let x = x0 - ((y / 160) % 2) * 120; x < x1; x += 240) { g.fillStyle = mix("#b4502e", "#d27a46", rng()); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 240, y); g.lineTo(x + 240, y + 140); g.quadraticCurveTo(x + 120, y + 175, x, y + 140); g.closePath(); g.fill(); g.fillStyle = "rgba(255,230,200,.18)"; g.fillRect(x + 20, y + 10, 200, 14); }
+    g.fillStyle = "rgba(60,20,10,.5)"; g.fillRect(x0, iy + len * 0.48, x1 - x0, 30); }
+  else if (sc === "cobble") { g.fillStyle = "#6a6660"; g.fillRect(x0, iy, x1 - x0, len); for (let y = iy; y < iy + len; y += 95) for (let x = x0 + ((y / 95) % 2) * 45; x < x1; x += 92) { const r = rnd(38, 46); g.save(); g.translate(x, y); blob(g, r, 8, 0.25, rng); g.fillStyle = rgrad(g, -r * 0.3, -r * 0.3, 0, 0, 0, r, [[0, mix("#b7b0a2", "#9a9384", rng())], [1, "#5e5a52"]]); g.fill(); g.restore(); } }
+  else if (sc === "beds") { g.fillStyle = "#5a3e26"; g.fillRect(x0, iy, x1 - x0, len); for (let x = x0; x < x1; x += 320) { g.fillStyle = "#6b4a2c"; g.fillRect(x + 40, iy, 200, len); for (let y = iy + 60; y < iy + len; y += 150) { const r = rnd(55, 75), cab = rng() < 0.5; for (let k = 0; k < 7; k++) { g.save(); g.translate(x + 140, y); g.rotate(k * 0.9 + rng()); ell(g, r * 0.35, 0, r * 0.6, r * 0.42); g.fillStyle = cab ? mix("#7fb08a", "#b6d4a8", rng()) : mix("#5aa83a", "#9fd45a", rng()); g.fill(); g.restore(); } } } }
+  else if (sc === "fence") { g.fillStyle = "#4e7a2c"; g.fillRect(x0, iy, x1 - x0, len); for (let i = 0; i < 260; i++) grassBlade(g, x0 + rng() * (x1 - x0), iy + rng() * len, rnd(60, 140), rnd(10, 18), rng() * TAU, "#2e5a1c", "#8ab24a", 0);
+    const fy = iy + len * 0.5; g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(x0, fy + 14, x1 - x0, 40); for (let x = x0; x < x1; x += 120) { g.fillStyle = lgrad(g, x, 0, x + 95, 0, [[0, "#a57a4a"], [1, "#6e4a28"]]); g.fillRect(x, fy - 20, 95, 50); g.strokeStyle = "rgba(40,20,5,.4)"; g.lineWidth = 2; g.strokeRect(x, fy - 20, 95, 50); } }
+  else { g.fillStyle = sc === "garden" ? "#4a7a2a" : "#557f30"; g.fillRect(x0, iy, x1 - x0, len); for (let i = 0; i < 500; i++) grassBlade(g, x0 + rng() * (x1 - x0), iy + rng() * len, rnd(50, 120), rnd(8, 16), rng() * TAU, "#2e5a1c", mix("#7ab040", "#b6d66a", rng()), 0);
+    if (sc === "garden") for (let i = 0; i < 40; i++) daisy(g, x0 + rng() * (x1 - x0), iy + rng() * len, rnd(16, 30), rng() * 3, rng, pick(["#fbfbf6", "#ffd83a", "#ff8ab0", "#b9a4ff"])); }
+}
+
+function newChunk() {
+  const idx = chunkIdx++, top = lastChunkTop == null ? Gmm - (H - BSY) / (S * parNow) - 5 : lastChunkTop;
+  // melyik helyszín lesz itt? becslés: mikor ér ide a katica
+  let dEst = dist; const sNow = ST[stI];
+  if (sNow.mode === "walk") dEst = dist + (top - Gmm); else { const gmmPerS = (sNow.gpx / 8) / parNow, vv = curV(); dEst = dist + ((top - Gmm) / Math.max(1, gmmPerS)) * vv; }
+  let bi = cl(stageAt(Math.max(0, dEst)), 0, ST.length - 1); if (bi < stI) bi = stI;
+  if (ST[bi].mode === "fly" && ST[stI].mode === "walk" && !flying) bi = stI; // felszállásig erdő marad
+  const sc = S * ST[bi].par, len = CH_LEN(sc), wmm = W / sc;
+  if (bi === UT && roadStart == null) roadStart = top + 200;
+  const c = document.createElement("canvas"); c.width = Math.ceil(W * DPR); c.height = Math.ceil(len * sc * DPR); const g = c.getContext("2d");
+  const ch = { idx, m0: top, len, sc, wmm, bi, cv: c, g, ops: [], done: false };
+  ITEMS.set(idx, genItems(idx, bi, top, len, wmm));
+  const k = DPR * sc; const T = () => g.setTransform(k, 0, 0, k, (W * DPR) / 2, 0);
+  ch.ops.push(() => { T(); const b = ST[bi].base; g.fillStyle = mix(b[0], b[1], 0.5); g.fillRect(-wmm, -1, wmm * 2, len + 2);
+    if (!noiseCv) makeNoise(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const pat = g.createPattern(noiseCv, "repeat"); const off = -(((top + len) * sc * DPR) % 256); if (pat.setTransform) pat.setTransform(new DOMMatrix([1, 0, 0, 1, 0, off]));
+      g.globalCompositeOperation = "overlay"; g.globalAlpha = bi === UT ? 0.5 : 0.55; g.fillStyle = pat; g.fillRect(0, 0, c.width, c.height); g.restore(); });
+  // elemek: a szomszédos darabok elemei is, amelyek átlógnak (így nincs varrat)
+  const lists = [ITEMS.get(idx - 1), ITEMS.get(idx)].filter(Boolean);
+  if (!ITEMS.get(idx + 1)) { /* a következőé még nincs: majd az rajzolja át visszafelé */ }
+  lists.forEach((L) => { const arr = L.it.filter((o) => o.m + o.r > top && o.m - o.r < top + len); for (let i = 0; i < arr.length; i += 40) { const part = arr.slice(i, i + 40); ch.ops.push(() => { T(); part.forEach((o) => { const rng = seeded(o.seed); g.save(); drawItem(g, o, o.x, top + len - o.m, rng); g.restore(); }); }); } });
+  // az előző darab kapja meg az ebben lévő, felfelé átlógó elemeket
+  const prev = chunks.find((q) => q.idx === idx - 1);
+  if (prev) { const arr = ITEMS.get(idx).it.filter((o) => o.m - o.r < prev.m0 + prev.len); const pk = DPR * prev.sc;
+    for (let i = 0; i < arr.length; i += 40) { const part = arr.slice(i, i + 40); prev.ops.push(() => { prev.g.setTransform(pk, 0, 0, pk, (W * DPR) / 2, 0); part.forEach((o) => { const rng = seeded(o.seed); prev.g.save(); drawItem(prev.g, o, o.x, prev.m0 + prev.len - o.m, rng); prev.g.restore(); }); }); } prev.done = false; }
+  chunks.push(ch); lastChunkTop = top + len; return ch;
+}
+function runOps(budget) { const t0 = performance.now(); for (const ch of chunks) { while (ch.ops.length) { ch.ops.shift()(); if (performance.now() - t0 > budget) return; } ch.done = true; } }
+
+/* =====================================================================
+   JÁTÉKÁLLAPOT
+   ===================================================================== */
+let running = false, paused = true, tm = 0, dist = 0, Gmm = 0, stI = 0, parNow = 1, flying = false, startStage = 0;
+let bug = null, obs = [], spawnY = 0, fx = [], hitRecent = 0, haze = 0, cars = [], bannerT = 0, ended = false, landT = 0, birdT = 9, ambT = 3;
+function curV() { const s = ST[stI], t = cl((dist - ST0[stI]) / s.len, 0, 1); return lerp(s.v[0], s.v[1], t) * (age() === "nagy" ? 1 : 0.84); }
+function diff() { const g = dist / TOTAL, s = ST[stI], t = cl((dist - ST0[stI]) / s.len, 0, 1); return cl(0.12 + g * 0.62 + t * 0.22 - hitRecent * 0.08, 0.05, 1); }
+function newBug() { return { x: 0, tx: 0, vx: 0, ang: 0, ph: 0, st: flying ? "fly" : "walk", t: 0, open: flying ? 1 : 0, wing: flying ? 1 : 0, alt: flying ? 1 : 0, flipT: 0, inv: 0, sx: 1, spin: 0, fall: 0 }; }
+function startAt(si, at) {
+  startStage = si; stI = si; dist = at != null ? cl(at, ST0[si], ST0[si] + ST[si].len - 200) : ST0[si]; Gmm = 0; flying = ST[si].mode === "fly"; parNow = ST[si].par; roadStart = si === UT ? -500 : null; saveT = 0;
+  chunks.length = 0; ITEMS.clear(); lastChunkTop = null; chunkIdx = 0; obs = []; fx = []; cars = []; hitRecent = 0; haze = flying ? 0.6 : 0; ended = false; landT = 0;
+  spawnY = dist + 140; bug = newBug(); bannerT = 2.6;
+  ensureChunks(true); running = true; paused = false; buzzOn(flying);
+  $("start").hidden = true; $("pause").hidden = true; $("end").hidden = true; $("pauseB").hidden = false; $("sndB").hidden = false;
+}
+function ensureChunks(sync) {
+  const gs = S * parNow, need = Gmm + BSY / gs + (H * 1.0) / gs;
+  let guard = 0; while ((lastChunkTop == null || lastChunkTop < need) && guard++ < 12) newChunk();
+  const low = Gmm - (H - BSY) / gs - 20;
+  while (chunks.length && chunks[0].m0 + chunks[0].len < low) { ITEMS.delete(chunks[0].idx - 1); chunks.shift(); }
+  if (sync) runOps(1e9);
+}
+
+/* ---- akadályok elhelyezése sorokban, mindig hagyva átjárót ---- */
+let gapX = 0;
+function spawnRows() {
+  const ahead = dist + BSY / S + 40;
+  while (spawnY < ahead) {
+    const si = stageAt(spawnY), s = ST[si], into = spawnY - ST0[si], left = s.len - into, d = diff(), kicsi = age() !== "nagy";
+    const spacing = lerp(64, 24, d) * (kicsi ? 1.35 : 1) * (s.mode === "fly" ? 1.15 : 1);
+    if (into > 70 && left > (si === FLY0 - 1 ? 150 : 90) && spawnY < TOTAL - 120) spawnRow(spawnY, si, d, kicsi);
+    spawnY += spacing * rnd(0.8, 1.2);
+  }
+}
+function spawnRow(y, si, d, kicsi) {
+  const sp = SPAWN[ST[si].k], half = W / S / 2 - 3, bw = 7, gapW = bw * lerp(3.4, 2.1, d) * (kicsi ? 1.3 : 1), maxShift = half * 0.8;
+  gapX = cl(gapX + rnd(-maxShift, maxShift) * lerp(0.4, 0.9, d), -half + gapW / 2, half - gapW / 2);
+  const nSt = sp.st.length ? (R() < lerp(0.75, 0.95, d) ? 1 : 0) + (d > 0.35 && R() < d ? 1 : 0) + (d > 0.7 && R() < d - 0.3 ? 1 : 0) : 0;
+  for (let i = 0; i < nSt; i++) { const t = wpick(sp.st), T = STATIC[t]; for (let tries = 0; tries < 8; tries++) {
+      const o = { k: "st", t, x: rnd(-half, half), y: y + rnd(-6, 6), r: rnd(T.r[0], T.r[1]), seed: (R() * 1e9) | 0 }; T.make(o, seeded(o.seed));
+      const ext = o.c.reduce((m, c) => [Math.min(m[0], o.x + c[0] - c[2]), Math.max(m[1], o.x + c[0] + c[2])], [1e9, -1e9]);
+      if (ext[1] > gapX - gapW / 2 && ext[0] < gapX + gapW / 2) continue;
+      if (obs.some((q) => Math.hypot(q.x - o.x, q.y - o.y) < q.r + o.r + 2)) continue;
+      obs.push(o); break; } }
+  if (sp.mv.length && R() < lerp(0.18, 0.62, d) * (kicsi ? 0.7 : 1)) spawnMover(wpick(sp.mv), y + rnd(10, 24), d, kicsi);
+}
+function spawnMover(t, y, d, kicsi) {
+  const M = MOVERS[t], dir = R() < 0.5 ? 1 : -1, sp = M.v * lerp(0.75, 1.25, d) * (kicsi ? 0.72 : 1) * rnd(0.85, 1.15), half = W / S / 2;
+  const tArr = (y - dist) / Math.max(5, curV()), xt = rnd(-half * 0.6, half * 0.6);
+  const mk = (x, yy, extra) => { const o = Object.assign({ k: "mv", t, x, y: yy, vx: dir * sp, dir, ph: R() * 10, L: 70, r: M.r, col: pick(BFC) }, extra || {}); o.c = M.c ? M.c(o) : null; obs.push(o); return o; };
+  if (t === "ant") { // hangyasor, benne egy átjáróval
+    const n = (8 + d * 10) | 0, gapI = 2 + ((R() * (n - 4)) | 0), gp = kicsi ? 3 : 2; let x0 = xt - dir * sp * tArr;
+    for (let i = 0; i < n; i++) { if (i >= gapI && i < gapI + gp) continue; mk(x0 - dir * i * 8.5, y + Math.sin(i) * 1.2); }
+  } else if (t === "worm") { mk(cl(xt - dir * sp * tArr, -half - 30, half + 30), y, { L: rnd(55, 80) }); }
+  else { let x0 = xt - dir * sp * tArr; if (Math.abs(x0) < half + M.r && (y - dist) * S < BSY) x0 = dir > 0 ? -half - M.r - 4 : half + M.r + 4; mk(x0, y); }
+}
+
+/* =====================================================================
+   FRISSÍTÉS
+   ===================================================================== */
+let ptr = null, keys = { l: 0, r: 0 }, saveT = 0;
+// a haladás helyszínen belül is mentődik (pár másodpercenként), így a hosszú út több részletben is végigjátszható
+function savePos() { if (!running || ended || !bug) return; store("katica-pos", JSON.stringify({ s: stI, d: Math.round(dist) })); }
+function update(dt) {
+  tm += dt; const b = bug, s = ST[stI]; saveT += dt; if (saveT > 4) { saveT = 0; savePos(); }
+  // irányítás
+  if (ptr) b.tx = (ptr.x - W / 2) / S; if (keys.l || keys.r) b.tx = b.x + (keys.r - keys.l) * 14;
+  const half = W / S / 2 - 4; b.tx = cl(b.tx, -half, half);
+  let v = curV(); const busy = b.st === "flip" || b.st === "fall" || b.st === "takeoff" || b.st === "land" || ended;
+  if (busy) v = 0;
+  b.vf = lerp(b.vf || v, v, Math.min(1, dt * 3)); const vf = b.vf;
+  if (!busy) { const lat = (flying ? 1.9 : 1.7) * Math.max(14, vf), dx = b.tx - b.x; const want = cl(dx * 4, -lat, lat); b.vx = lerp(b.vx, want, Math.min(1, dt * 8)); b.x += b.vx * dt; }
+  else b.vx *= 0.9;
+  b.ang = lerp(b.ang, cl(Math.atan2(b.vx, Math.max(6, vf)), -0.85, 0.85), Math.min(1, dt * 7));
+  b.ph += dt * (vf * 0.9 + Math.abs(b.vx) * 0.5); b.t += dt; if (b.inv > 0) b.inv -= dt;
+  // előrehaladás
+  dist += vf * dt;
+  if (s.mode === "walk" && !flying) Gmm += vf * dt; else Gmm += ((s.gpx / 8) / parNow) * dt * (vf / Math.max(1, curV() || 1));
+  // repülési magasság (parallaxis) követi a helyszínt
+  const tp = flying ? ST[Math.max(FLY0, stI)].par : 1; if (Math.abs(parNow - tp) > 1e-4) { const k = Math.min(1, dt * 0.9); parNow = Math.exp(lerp(Math.log(parNow), Math.log(tp), k)); haze = Math.max(haze, cl(Math.abs(Math.log(parNow / tp)) * 1.4, 0, 0.85)); }
+  haze = Math.max(0, haze - dt * 0.35);
+  // helyszínváltás
+  const ns = stageAt(dist);
+  if (ns !== stI && !ended) {
+    if (ST[stI].mode === "walk" && ST[ns].mode === "fly" && !flying) { dist = ST0[ns] - 0.01; if (b.st === "walk") takeoff(); }
+    else { stI = ns; stageDone(ns); }
+  }
+  if (dist >= TOTAL - 104 && !ended) finish();
+  // katica állapotok
+  if (b.st === "flip") { b.flipT += dt; if (b.flipT > 1.9) { b.st = flying ? "fly" : "walk"; b.inv = 1.4; } }
+  else if (b.st === "fall") { b.flipT += dt; b.spin += dt * 9 * (1 - b.flipT / 1.1); if (b.flipT > 1.1) { b.st = "land"; b.flipT = 0; SFX.land(); buzzOn(false); } }
+  else if (b.st === "land") { b.flipT += dt; if (b.flipT > 2.2) { b.st = "fly"; b.inv = 1.6; buzzOn(true); } }
+  else if (b.st === "takeoff") { b.flipT += dt; const t = b.flipT; b.open = ease(cl(t / 0.8, 0, 1)); b.wing = ease(cl((t - 0.5) / 0.7, 0, 1)); b.alt = ease(cl((t - 1.1) / 1.4, 0, 1));
+    if (t > 1.1 && !flying) { flying = true; dist = Math.max(dist + 0.02, ST0[FLY0]); stI = stageAt(dist); stageDone(stI); buzzOn(true); haze = 0.95; parNow = ST[stI].par; chunks.length = 0; lastChunkTop = null; ensureChunks(true); } if (t > 2.6) { b.st = "fly"; b.inv = 1; } }
+  else if (b.st === "fly") { b.open = lerp(b.open, 1, dt * 4); b.wing = lerp(b.wing, 1, dt * 4); b.alt = lerp(b.alt, 1, dt * 3); }
+  // akadályok
+  for (const o of obs) {
+    if (o.k !== "mv") continue; const M = MOVERS[o.t]; o.x += o.vx * dt;
+    if (M.zig) o.y += Math.sin(tm * 3 + o.ph) * dt * 6; if (M.wob) o.y += Math.sin(tm * 1.7 + o.ph) * dt * 4;
+  }
+  obs = obs.filter((o) => { const keep = o.y > dist - (H - BSY) / S - 40 && Math.abs(o.x) < W / S + 120; if (!keep && o.k === "st") SPR.delete(o.t + o.seed); return keep; });
+  if (!busy && b.inv <= 0) collide();
+  spawnRows();
+  hitRecent = Math.max(0, hitRecent - dt * 0.03);
+  // autók az úton (talajszinten, alattunk)
+  const rm = flying && stI === UT ? roadMid(Gmm) : null; if (rm != null && Math.abs(rm - Gmm) < 9000) { if (R() < dt * 0.35 && cars.length < 2) { const lane = R() < 0.5 ? 0 : 1; cars.push({ lane, x: lane === 0 ? -9000 : 9000, v: (lane === 0 ? 1 : -1) * rnd(9000, 13000), col: pick(["#c62828", "#1e4f9c", "#e8e4dc", "#2b2b2b", "#2f7d4a", "#d9a21a"]) }); SFX.car(); } }
+  cars.forEach((c) => { c.x += c.v * dt; if (Math.abs(c.x) < 3000 && !c.gust) { c.gust = 1; const r2 = roadMid(Gmm); if (b.st === "fly" && r2 != null && Math.abs(r2 - Gmm) < 4200) b.vx += Math.sign(c.v) * 22; } }); cars = cars.filter((c) => Math.abs(c.x) < 12000);
+  // hangulat
+  ambT -= dt; if (ambT < 0) { ambT = rnd(4, 9); const k = ST[stI].k; if (k === "mocsar") SFX.croak(); else if (k !== "ut") SFX.chirp(); }
+  birdT -= dt; if (birdT < 0 && flying) { birdT = rnd(14, 26); fx.push({ k: "bird", t: 0, x: rnd(-0.3, 0.3) * W, dir: R() < 0.5 ? 1 : -1 }); }
+  fx.forEach((f) => (f.t += dt)); fx = fx.filter((f) => f.t < (f.k === "bird" ? 3 : f.k === "star" ? 1.8 : 1.2));
+  if (bannerT > 0) bannerT -= dt;
+  if (ended) { landT += dt; if (landT > 3.2 && $("end").hidden) { $("end").hidden = false; $("pauseB").hidden = true; } }
+  ensureChunks(false); runOps(chunks.some((c) => !c.done && onScreen(c)) ? 14 : 6);
+}
+function onScreen(c) { const gs = S * parNow, top = BSY - (c.m0 + c.len - Gmm) * gs; return top < H && top + c.len * gs > 0; }
+function collide() {
+  const b = bug, ca = Math.cos(b.ang), sa = Math.sin(b.ang), pts = [[0, -1.6, 2.4], [0, 1.2, 2.6]], kicsi = age() !== "nagy", shrink = kicsi ? 0.82 : 0.92;
+  for (const o of obs) { if (Math.abs(o.y - dist) > 60) continue;
+    let cs = o.c; if (o.t === "worm") { cs = wormPts(o, tm).map((p) => [p[0] * o.dir, p[1], 2.2]); }
+    for (const c of cs) { const cx = o.x + (o.k === "mv" ? c[0] * o.dir : c[0]), cy = o.y + c[1];
+      for (const p of pts) { const px = b.x + p[0] * ca - p[1] * sa, py = dist - (p[0] * sa + p[1] * ca); if (Math.hypot(px - cx, py - cy) < (p[2] + c[2]) * shrink) { hit(o, cx); return; } } } }
+}
+function hit(o, cx) {
+  const b = bug; hitRecent = Math.min(4, hitRecent + 1); SFX.boing(); b.flipT = 0; b.vx = (b.x < cx ? -1 : 1) * 30; b.tx = b.x + (b.x < cx ? -12 : 12);
+  if (flying) { b.st = "fall"; b.spin = 0; SFX.whee(); } else { b.st = "flip"; }
+  for (let i = 0; i < 5; i++) fx.push({ k: "star", t: -i * 0.05, a: (i / 5) * TAU });
+  // ami nekiment, egy kicsit odébb kerül (ne üssön újra)
+  if (o.k === "st") o.y -= 0; else o.x += Math.sign(o.vx || 1) * 6;
+  dist -= flying ? 6 : 3;
+}
+function takeoff() { const b = bug; b.st = "takeoff"; b.flipT = 0; SFX.wings(); }
+function stageDone(ns) { SFX.stage(); bannerT = 3; const best = +store("katica-cp") || 0; if (ns > best) store("katica-cp", String(ns)); try { window.GYJ_win && GYJ_win({ game: "katica", quiet: ns < FLY0 }); } catch (_) {} }
+function finish() { ended = true; SFX.fan(); buzzOn(false); store("katica-cp", "0"); store("katica-pos", ""); store("katica-done", "1"); try { window.GYJ_win && GYJ_win({ game: "katica" }); } catch (_) {} }
+
+/* =====================================================================
+   RAJZOLÁS
+   ===================================================================== */
+function draw() {
+  const g = ctx; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.imageSmoothingEnabled = true;
+  const gs = S * parNow;
+  // talaj
+  g.fillStyle = ST[stI].base[0]; g.fillRect(0, 0, W, H);
+  for (const c of chunks) { const f = gs / c.sc, top = BSY - (c.m0 + c.len - Gmm) * gs, hgt = c.len * gs; if (top > H || top + hgt < 0) continue;
+    const w = W * f; let x0 = W / 2 - w / 2; const n = w >= W - 1 ? 0 : Math.ceil((W / 2) / w + 0.5);
+    for (let k = -n; k <= n; k++) g.drawImage(c.cv, x0 + k * w, top, w + 0.5, hgt + 0.6); }
+  // autók (a földön)
+  if (cars.length && roadStart != null) { const L = roadLayout(), rm = roadMid(Gmm), r0 = rm - L.asA - 3700; cars.forEach((c) => { const laneMid = L.asA + 250 + c.lane * 3600 + 1650, y = BSY - (r0 + laneMid - Gmm) * gs, x = W / 2 + c.x * gs; drawCar(g, x, y, gs, c); }); }
+  // a repülő katica árnyéka a földön
+  if (bug && bug.alt > 0.01 && bug.st !== "land") { const a = bug.alt * (bug.st === "fall" ? 1 - bug.flipT / 1.1 : 1), sx = W / 2 + bug.x * S + a * 40, sy = BSY + a * 55; g.save(); g.translate(sx, sy); g.scale(1, 1.15); g.fillStyle = rgrad(g, 0, 0, 0, 0, 0, 3.5 * S * (1 - a * 0.4), [[0, "rgba(0,0,0," + (0.35 - a * 0.22) + ")"], [1, "rgba(0,0,0,0)"]]); g.beginPath(); g.arc(0, 0, 3.5 * S, 0, TAU); g.fill(); g.restore(); }
+  if (haze > 0.01) { g.fillStyle = "rgba(236,242,246," + haze * 0.85 + ")"; g.fillRect(0, 0, W, H); }
+  // köd-szalagok repülés közben (magasság érzet)
+  if (flying) { g.save(); g.globalAlpha = 0.16; for (let i = 0; i < 3; i++) { const y = ((tm * 40 * (i + 1) + i * 377) % (H + 400)) - 200; g.fillStyle = rgrad(g, W * (0.2 + i * 0.3), y, 0, W * (0.2 + i * 0.3), y, W * 0.5, [[0, "rgba(255,255,255,.9)"], [1, "rgba(255,255,255,0)"]]); g.fillRect(0, y - W * 0.5, W, W); } g.restore(); }
+  // akadályok
+  for (const o of obs) { const sy = BSY - (o.y - dist) * S, sx = W / 2 + o.x * S; if (sy < -O_EXT(o) * S || sy > H + O_EXT(o) * S) continue;
+    if (o.k === "st") { const sp = sprite(o.t + o.seed, O_EXT(o), o.draw); g.drawImage(sp, sx - sp.width / DPR / 2, sy - sp.height / DPR / 2, sp.width / DPR, sp.height / DPR); }
+    else { g.setTransform(DPR * S, 0, 0, DPR * S, DPR * sx, DPR * sy); if (o.dir < 0) g.scale(-1, 1); MOVERS[o.t].draw(g, o, tm); g.setTransform(DPR, 0, 0, DPR, 0, 0); } }
+  // madár árnyéka (fölöttünk repül el)
+  fx.forEach((f) => { if (f.k !== "bird") return; const p = f.t / 3, x = W / 2 + f.x + f.dir * (p - 0.5) * W * 2.2, y = H * (0.2 + p * 0.5); g.save(); g.translate(x, y); g.rotate(f.dir > 0 ? 0.3 : Math.PI - 0.3); g.fillStyle = "rgba(10,10,20,.16)"; const s = S * 9; g.beginPath(); g.moveTo(s * 1.4, 0); g.quadraticCurveTo(s * 0.2, -s * 0.3, -s * 0.2, -s * 1.8); g.quadraticCurveTo(-s * 0.4, -s * 0.3, -s * 1.2, -s * 0.15); g.lineTo(-s * 1.7, -s * 0.5); g.lineTo(-s * 1.5, 0); g.lineTo(-s * 1.7, s * 0.5); g.lineTo(-s * 1.2, s * 0.15); g.quadraticCurveTo(-s * 0.4, s * 0.3, -s * 0.2, s * 1.8); g.quadraticCurveTo(s * 0.2, s * 0.3, s * 1.4, 0); g.fill(); g.restore(); });
+  // célállomás: rózsalevél levéltetvekkel és a katicacsalád
+  if (dist > TOTAL - 260) drawGoal(g);
+  // katica
+  if (bug) drawBugAt(g);
+  fx.forEach((f) => { if (f.k !== "star" || f.t < 0) return; const b = bug, sx = W / 2 + b.x * S, sy = BSY - 6 * S, a = f.a + f.t * 4, r = S * (4 + f.t * 3); g.save(); g.translate(sx + Math.cos(a) * r, sy + Math.sin(a) * r * 0.5); g.rotate(f.t * 6); g.globalAlpha = cl(1.6 - f.t, 0, 1); star(g, S * 1.3, "#ffe36a"); g.restore(); });
+  drawHud(g);
+}
+const OX = { twig: 0.62, web: 1.05, sunfl: 1.15, cattail: 2.6, cone: 1.05 };
+const O_EXT = (o) => o.k === "st" ? o.r * (OX[o.t] || 1.25) + 3 : MOVERS[o.t].r * 1.4 + (o.t === "worm" ? o.L * 0.6 : 0);
+function star(g, r, c) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU - Math.PI / 2, d = i % 2 ? r * 0.45 : r; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.closePath(); g.fillStyle = c; g.fill(); g.strokeStyle = "rgba(120,70,0,.7)"; g.lineWidth = r * 0.15; g.stroke(); }
+function drawCar(g, x, y, gs, c) {
+  const L = 4400 * gs, Wd = 1800 * gs; g.save(); g.translate(x, y); if (c.v < 0) g.scale(-1, 1);
+  g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.roundRect ? g.roundRect(-L / 2 + Wd * 0.1, -Wd / 2 + Wd * 0.15, L, Wd, Wd * 0.2) : g.rect(-L / 2, -Wd / 2, L, Wd); g.fill();
+  g.beginPath(); g.roundRect ? g.roundRect(-L / 2, -Wd / 2, L, Wd, Wd * 0.22) : g.rect(-L / 2, -Wd / 2, L, Wd); g.fillStyle = lgrad(g, 0, -Wd / 2, 0, Wd / 2, [[0, shade(c.col, 0.25)], [0.5, c.col], [1, shade(c.col, -0.35)]]); g.fill();
+  g.fillStyle = "rgba(20,30,40,.88)"; g.beginPath(); g.roundRect ? g.roundRect(L * 0.08, -Wd * 0.38, L * 0.16, Wd * 0.76, Wd * 0.08) : g.rect(L * 0.08, -Wd * 0.38, L * 0.16, Wd * 0.76); g.fill(); g.fillRect(-L * 0.36, -Wd * 0.36, L * 0.1, Wd * 0.72);
+  g.fillStyle = shade(c.col, 0.1); g.fillRect(-L * 0.25, -Wd * 0.4, L * 0.33, Wd * 0.8); g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(-L * 0.25, -Wd * 0.38, L * 0.33, Wd * 0.12);
+  g.fillStyle = "#fff6c8"; g.fillRect(L * 0.47, -Wd * 0.4, L * 0.03, Wd * 0.18); g.fillRect(L * 0.47, Wd * 0.22, L * 0.03, Wd * 0.18);
+  g.fillStyle = "rgba(255,255,255,.12)"; for (let i = 1; i < 5; i++) g.fillRect(-L / 2 - i * L * 0.12, -Wd * 0.45, L * 0.1, Wd * 0.9);
+  g.restore();
+}
+function drawGoal(g) {
+  const gy = TOTAL - 90, sy = BSY - (gy - dist) * S, sx = W / 2; g.save(); g.translate(sx, sy);
+  const L = 70; softShadow(g, L * S * 0.5, L * S * 0.35, 8, 12, 0.4); g.scale(S, S);
+  g.beginPath(); g.moveTo(0, L * 0.5); for (let i = 0; i <= 30; i++) { const t = i / 30, yy = L * 0.5 - t * L, w = L * 0.34 * Math.pow(Math.sin(Math.PI * t), 0.75) * (1 + (i % 2) * 0.05); g.lineTo(w, yy); } for (let i = 30; i >= 0; i--) { const t = i / 30, yy = L * 0.5 - t * L, w = L * 0.34 * Math.pow(Math.sin(Math.PI * t), 0.75) * (1 + (i % 2) * 0.05); g.lineTo(-w, yy); } g.closePath();
+  g.fillStyle = lgrad(g, -L * 0.3, 0, L * 0.3, 0, [[0, "#1f5a22"], [0.5, "#4f9a3a"], [1, "#1a4a1c"]]); g.fill();
+  g.strokeStyle = "rgba(210,240,180,.45)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, L * 0.5); g.lineTo(0, -L * 0.48); g.stroke(); g.lineWidth = 0.4; for (let i = 0; i < 9; i++) { const yy = L * 0.38 - i * L * 0.09; for (const s of [1, -1]) { g.beginPath(); g.moveTo(0, yy); g.quadraticCurveTo(s * L * 0.12, yy - 3, s * L * 0.26, yy - 7); g.stroke(); } }
+  const rr = seeded(77); for (let i = 0; i < 14; i++) { const x = (rr() - 0.5) * 30, y = (rr() - 0.5) * 50; ell(g, x, y, 1.1, 1.6, rr() * 3); g.fillStyle = "#9fd45a"; g.fill(); ell(g, x - 0.3, y - 0.5, 0.4, 0.3); g.fillStyle = "rgba(255,255,255,.5)"; g.fill(); }
+  // a család: két másik katica sétál a levélen
+  for (const [x, y, a] of [[-12, -14, 0.6], [11, -22, -0.8], [4, 8, 2.6]]) { g.save(); g.translate(x + Math.sin(tm + x) * 1.5, y); g.rotate(a + Math.sin(tm * 0.7 + y) * 0.2); drawBugTop(g, { ph: tm * 12 + x, open: 0, wing: 0, tuck: 0, t: tm }); g.restore(); }
+  g.restore();
+}
+function drawBugAt(g) {
+  const b = bug; let sx = W / 2 + b.x * S, sy = BSY, scl = 1 + b.alt * 0.14;
+  if (ended) { const p = cl(landT / 2.2, 0, 1), gy = BSY - (TOTAL - 90 - 8 - dist) * S; sy = lerp(BSY, gy, ease(p)); sx = lerp(sx, W / 2 + 3 * S, ease(p)); scl = lerp(scl, 1, ease(p)); b.open = lerp(b.open, 0, 0.05); b.wing = lerp(b.wing, 0, 0.05); }
+  g.save(); g.translate(sx, sy);
+  let rot = b.ang, belly = false, sxs = 1;
+  if (b.st === "flip") { const t = b.flipT; // fel: 0–0.35 átfordul, 0.35–1.5 hanyatt kapálózik, 1.5–1.9 visszafordul
+    const k = t < 0.35 ? t / 0.35 : t < 1.5 ? 1 : 1 - (t - 1.5) / 0.4; sxs = Math.cos(k * Math.PI); belly = sxs < 0; scl *= 1 + Math.sin(cl(t / 0.35, 0, 1) * Math.PI) * 0.25; rot += Math.sin(t * 7) * 0.15 * (t > 0.35 && t < 1.5 ? 1 : 0); }
+  else if (b.st === "fall") { rot += b.spin; scl *= lerp(1.14, 0.62, ease(cl(b.flipT / 1.1, 0, 1))); belly = Math.sin(b.spin * 1.3) < 0; sxs = Math.cos(b.spin * 1.3); b.alt = 1 - b.flipT / 1.1; }
+  else if (b.st === "land") { const t = b.flipT; scl *= t < 1.6 ? 0.62 : lerp(0.62, 1.14, ease((t - 1.6) / 0.6)); const k = t < 1.3 ? 1 : cl(1 - (t - 1.3) / 0.3, 0, 1); sxs = Math.cos(k * Math.PI); belly = sxs < 0; b.alt = t < 1.6 ? 0 : ease((t - 1.6) / 0.6); b.open = t > 1.6 ? 1 : 0; b.wing = t > 1.7 ? 1 : 0; }
+  // villogás sérthetetlenség alatt
+  if (b.inv > 0 && Math.sin(tm * 30) > 0.3) g.globalAlpha = 0.55;
+  g.rotate(rot); g.scale(S * scl * Math.max(0.08, Math.abs(sxs)), S * scl);
+  if (!b.alt || b.alt < 0.3) softShadow(g, 3.2, 3.8, 0.6, 0.8, 0.5);
+  if (belly) drawBugBelly(g, b); else drawBugTop(g, { ph: b.ph, open: b.open, wing: b.wing, tuck: b.alt, t: tm });
+  g.restore(); g.globalAlpha = 1;
+}
+/* ---- HUD: haladás-sáv ikonokkal, helyszín-felirat ikonnal ---- */
+const ICO = {}; let hudR = null;
+function stageIcon(k, size) {
+  const key = k + size; if (ICO[key]) return ICO[key]; const c = document.createElement("canvas"); c.width = c.height = Math.round(size * DPR); const g = c.getContext("2d"); g.scale((size * DPR) / 24, (size * DPR) / 24);
+  const img = new Image(); img.onload = () => { g.drawImage(img, 0, 0, 24, 24); }; img.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' + SVGI[k] + "</svg>"); ICO[key] = c; return c;
+}
+const SVGI = {
+  kert: '<circle cx="12" cy="12" r="11" fill="#7cc35a"/><g fill="#fff"><ellipse cx="12" cy="6.5" rx="2.4" ry="3.4"/><ellipse cx="12" cy="17.5" rx="2.4" ry="3.4"/><ellipse cx="6.5" cy="12" rx="3.4" ry="2.4"/><ellipse cx="17.5" cy="12" rx="3.4" ry="2.4"/></g><circle cx="12" cy="12" r="3" fill="#f2b622"/>',
+  erdo: '<circle cx="12" cy="12" r="11" fill="#3e6a2c"/><path d="M12 3l5 7h-3l4 6h-5v4h-2v-4H6l4-6H7z" fill="#a8d46a" stroke="#1d3a14" stroke-width=".8" stroke-linejoin="round"/>',
+  mezo: '<circle cx="12" cy="12" r="11" fill="#e3c063"/><g fill="#a5741e"><ellipse cx="9" cy="9" rx="1.6" ry="3.6"/><ellipse cx="15" cy="9" rx="1.6" ry="3.6"/><ellipse cx="12" cy="13" rx="1.6" ry="3.6"/></g><path d="M12 16v6" stroke="#7a5a18" stroke-width="1.4"/>',
+  ret: '<circle cx="12" cy="12" r="11" fill="#6eb04a"/><circle cx="8" cy="9" r="2.6" fill="#ffd83a"/><circle cx="16" cy="8" r="2.4" fill="#fff"/><circle cx="12" cy="15" r="2.8" fill="#e85a9a"/><circle cx="16" cy="8" r="1" fill="#f2b622"/>',
+  napraf: '<circle cx="12" cy="12" r="11" fill="#5e8a32"/><g fill="#ffc21a"><circle cx="18.40" cy="12.00" r="2.5"/><circle cx="17.18" cy="15.76" r="2.5"/><circle cx="13.98" cy="18.09" r="2.5"/><circle cx="10.02" cy="18.09" r="2.5"/><circle cx="6.82" cy="15.76" r="2.5"/><circle cx="5.60" cy="12.00" r="2.5"/><circle cx="6.82" cy="8.24" r="2.5"/><circle cx="10.02" cy="5.91" r="2.5"/><circle cx="13.98" cy="5.91" r="2.5"/><circle cx="17.18" cy="8.24" r="2.5"/></g><circle cx="12" cy="12" r="4.4" fill="#5a3a14"/><circle cx="11" cy="11" r="1.3" fill="#8a6430"/>',
+  gyumi: '<circle cx="12" cy="12" r="11" fill="#6eae4a"/><path d="M12 8.6c-2.2-1.6-6.4-.8-6.4 3.6 0 3.6 2.6 7 4.6 7 .9 0 1.2-.5 1.8-.5s.9.5 1.8.5c2 0 4.6-3.4 4.6-7 0-4.4-4.2-5.2-6.4-3.6z" fill="#d83a24" stroke="#7e1a10" stroke-width=".7"/><path d="M12 8.8c0-1.6.4-3 1.4-4" stroke="#5a3a14" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M13.2 5.6c1.6-1.4 3.6-1.2 4.4-.6-.8 1.6-2.8 2.2-4.4.6z" fill="#4f8a2a"/><ellipse cx="9.4" cy="11.4" rx="1.4" ry=".8" fill="#fff" opacity=".45"/>',
+  patak: '<circle cx="12" cy="12" r="11" fill="#3f8a92"/><path d="M4 8.5q2-1.6 4 0t4 0 4 0 4 0M4 12.5q2-1.6 4 0t4 0 4 0 4 0M4 16.5q2-1.6 4 0t4 0 4 0 4 0" fill="none" stroke="#e4f6f4" stroke-width="1.4" stroke-linecap="round"/>',
+  szolo: '<circle cx="12" cy="12" r="11" fill="#b6c86a"/><g fill="#5a2e7e" stroke="#2e1440" stroke-width=".5"><circle cx="9" cy="9" r="2"/><circle cx="13" cy="9" r="2"/><circle cx="17" cy="9" r="2"/><circle cx="11" cy="12.4" r="2"/><circle cx="15" cy="12.4" r="2"/><circle cx="13" cy="15.8" r="2"/><circle cx="13" cy="19" r="1.8"/></g><path d="M13 7V4.4M13 5.4c-2-.4-3.6-2-3.6-2" stroke="#5a4224" stroke-width="1.1" fill="none" stroke-linecap="round"/>',
+  ut: '<circle cx="12" cy="12" r="11" fill="#55823a"/><rect x="2" y="7" width="20" height="10" fill="#4a4d52"/><path d="M3 12h4M10 12h4M17 12h4" stroke="#fff" stroke-width="1.4"/>',
+  falu: '<circle cx="12" cy="12" r="11" fill="#8fc0e0"/><path d="M5 12l7-6 7 6v7H5z" fill="#f2e4c4" stroke="#5a3a1a" stroke-width="1"/><path d="M4 12.5l8-7 8 7" fill="none" stroke="#b4502e" stroke-width="2.4" stroke-linecap="round"/><rect x="10.5" y="14" width="3" height="5" fill="#8a5a2a"/>',
+  mocsar: '<circle cx="12" cy="12" r="11" fill="#3f6a6a"/><ellipse cx="8" cy="16" rx="4" ry="2.4" fill="#5fa040"/><path d="M15 21V7" stroke="#6f8a33" stroke-width="1.2"/><rect x="13.6" y="6" width="2.8" height="6" rx="1.4" fill="#6b3d1c"/>',
+};
+function drawHud(g) {
+  if (!hudR || tm - hudR.t > 1) { const hb = document.querySelector("[data-gyj-home]"); hudR = { t: tm, hr: hb && hb.getBoundingClientRect(), pb: $("pauseB").getBoundingClientRect() }; } const hr = hudR.hr, pb = hudR.pb;
+  const x0 = (hr && hr.width ? hr.right : 90) + 14, x1 = (pb.width ? pb.left : W - 90) - 14, y = (hr && hr.height ? hr.top + hr.height / 2 : 50);
+  if (x1 - x0 < 80) return;
+  const w = x1 - x0, h = 14;
+  g.save(); g.fillStyle = "rgba(20,28,14,.55)"; g.beginPath(); g.roundRect ? g.roundRect(x0 - 4, y - h / 2 - 4, w + 8, h + 8, 12) : g.rect(x0 - 4, y - h / 2 - 4, w + 8, h + 8); g.fill();
+  ST.forEach((s, i) => { const a = x0 + (ST0[i] / TOTAL) * w, bw = (s.len / TOTAL) * w; g.fillStyle = shade(s.base[0], 0.25); g.fillRect(a, y - h / 2, bw - 1.5, h); if (dist > ST0[i]) { g.fillStyle = "rgba(255,240,180,.45)"; g.fillRect(a, y - h / 2, Math.min(bw, ((dist - ST0[i]) / TOTAL) * w), h); } });
+  const isz = Math.min(26, w / ST.length - 3); if (isz > 11) ST.forEach((s, i) => { const a = x0 + ((ST0[i] + s.len / 2) / TOTAL) * w; g.drawImage(stageIcon(s.k, isz), a - isz / 2, y + h / 2 + 4, isz, isz); });
+  const bx = x0 + (dist / TOTAL) * w; g.translate(bx, y); g.scale(1.6, 1.6); drawBugTop(g, { ph: 0, open: 0, wing: 0, tuck: 1, t: tm }); g.restore();
+  // helyszín-jelzés: nagy ikon középen, rövid ideig
+  if (bannerT > 0 && running) { const a = cl(bannerT, 0, 1) * cl((3 - bannerT) * 3, 0, 1), sz = Math.min(W, H) * 0.22; g.save(); g.globalAlpha = a; g.translate(W / 2, H * 0.32); g.scale(0.9 + a * 0.1, 0.9 + a * 0.1);
+    g.fillStyle = "rgba(255,250,230,.9)"; g.beginPath(); g.arc(0, 0, sz * 0.62, 0, TAU); g.fill(); g.drawImage(stageIcon(ST[stI].k, 96), -sz / 2, -sz / 2, sz, sz); g.restore(); }
+}
+
+/* =====================================================================
+   FŐCIKLUS
+   ===================================================================== */
+let last = 0;
+function frame(n) {
+  const dt = Math.min(0.05, (n - last) / 1000 || 0.016); last = n;
+  if (running && !paused) update(dt);
+  if (running) draw(); else drawIdle(dt);
+  requestAnimationFrame(frame);
+}
+// a kezdőképernyő mögött: a katica sétál a fűben
+let idleInit = false;
+function drawIdle(dt) {
+  if (!idleInit) { idleInit = true; startStage = 0; stI = 0; dist = 0; Gmm = 0; parNow = 1; flying = false; bug = newBug(); chunks.length = 0; ITEMS.clear(); lastChunkTop = null; chunkIdx = 0; obs = []; ensureChunks(true); }
+  tm += dt; Gmm += dt * 8; dist += dt * 8; bug.ph += dt * 7; bug.t += dt; bug.x = Math.sin(tm * 0.4) * 6; bug.ang = Math.cos(tm * 0.4) * 0.25; ensureChunks(false); runOps(6);
+  const g = ctx; g.setTransform(DPR, 0, 0, DPR, 0, 0); const gs = S; g.fillStyle = ST[0].base[0]; g.fillRect(0, 0, W, H);
+  for (const c of chunks) { const top = BSY - (c.m0 + c.len - Gmm) * gs, hgt = c.len * gs; if (top > H || top + hgt < 0) continue; g.drawImage(c.cv, 0, top, W, hgt + 0.6); }
+  drawBugAt(g);
+}
+
+/* ---------------- bemenet ---------------- */
+cv.addEventListener("pointerdown", (e) => { ac(); ptr = { x: e.clientX, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+cv.addEventListener("pointermove", (e) => { if (ptr && e.pointerId === ptr.id) ptr.x = e.clientX; });
+const up = (e) => { if (ptr && e.pointerId === ptr.id) ptr = null; };
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") keys.l = 1; if (e.key === "ArrowRight") keys.r = 1; if (e.key === " " || e.key === "Escape") { if (running) togglePause(); } });
+addEventListener("keyup", (e) => { if (e.key === "ArrowLeft") keys.l = 0; if (e.key === "ArrowRight") keys.r = 0; });
+function togglePause(force) { paused = force != null ? force : !paused; if (paused) savePos(); $("pause").hidden = !paused; buzzOn(!paused && flying && bug && bug.st === "fly"); }
+$("pauseB").onclick = () => { ac(); togglePause(); };
+$("resume").onclick = () => togglePause(false);
+$("toMenu").onclick = () => { savePos(); running = false; paused = true; buzzOn(false); $("pause").hidden = true; $("pauseB").hidden = true; $("sndB").hidden = true; idleInit = false; showStart(); };
+$("again").onclick = () => { ac(); startAt(0); };
+function savedPos() { try { const p = JSON.parse(store("katica-pos") || "null"); return p && typeof p.s === "number" ? p : null; } catch (_) { return null; } }
+$("play").onclick = () => { ac(); const cp = cl(+store("katica-cp") || 0, 0, ST.length - 1), p = savedPos(); startAt(cp, p && p.s === cp ? p.d - 60 : null); };
+$("fromStart").onclick = () => { ac(); store("katica-cp", "0"); store("katica-pos", ""); startAt(0); };
+function renderSnd() { const s = $("sndB"); s.querySelector(".w").style.display = sndOn ? "" : "none"; s.querySelector(".x").style.display = sndOn ? "none" : ""; s.setAttribute("aria-pressed", String(sndOn)); }
+$("sndB").onclick = () => { sndOn = !sndOn; store("katica-hang", sndOn ? "on" : "off"); renderSnd(); buzzOn(sndOn && flying && running && !paused); if (sndOn) SFX.pop(); };
+function showStart() {
+  const cp = +store("katica-cp") || 0, st = $("stages"); st.innerHTML = "";
+  ST.forEach((s, i) => { const b = document.createElement("button"); b.className = "sg" + (i === cp ? " cur" : ""); b.disabled = i > cp; b.setAttribute("aria-label", s.n); b.title = s.n; b.innerHTML = '<svg viewBox="0 0 24 24">' + SVGI[s.k] + "</svg>"; b.onclick = () => { ac(); startAt(i); }; st.appendChild(b); });
+  $("fromStart").hidden = cp === 0; $("start").hidden = false;
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && running && !paused) togglePause(true); });
+addEventListener("pagehide", savePos);
+addEventListener("resize", () => { const was = running; resize(); if (was) ensureChunks(true); else idleInit = false; });
+// tesztekhez
+window.KT = { get s() { return { dist, stI, flying, st: bug && bug.st, bx: bug && bug.x, hw: W / S / 2, obs: obs.length, chunks: chunks.length, ended, TOTAL, FLY0, ST0 }; }, jump(d) { dist = d; spawnY = d + 140; obs = []; }, startAt, hitNow() { const o = obs[0] || { k: "st", x: bug.x, vx: 0 }; hit(o, bug.x + 1); } };
+
+resize(); renderSnd(); showStart(); requestAnimationFrame(frame);
+</script>
+</body></html>
