@@ -57,8 +57,25 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-l
 (() => {
 "use strict";
 const $ = KIT.$;
-const PICS = [["roka","róka"],["maci","maci"],["beka","béka"],["meh","méhecske"],["pillango","pillangó"],["katica","katica"],["teknos","teknős"],["suni","süni"],
-  ["eper","eper"],["korte","körte"],["napraforgo","napraforgó"],["gomba","gomba"],["balna","bálna"],["bagoly","bagoly"],["mokus","mókus"],["csiga","csiga"]];
+// Témapaklik (saját rajzok). Alacsony szinten vegyes, jól megkülönböztethető képek; magasabb szinten egy témán belüli, hasonlóbb képek.
+const DECKS = [
+  [["roka","róka"],["maci","maci"],["beka","béka"],["suni","süni"],["mokus","mókus"],["bagoly","bagoly"],["szarvas","szarvas"],["csiga","csiga"],["nyuszi","nyuszi"],["teknos","teknős"]],
+  [["meh","méhecske"],["pillango","pillangó"],["katica","katica"],["hernyo","hernyó"],["saska","sáska"],["madar","madár"],["csibe","csibe"],["kacsa","kacsa"],["sas","sas"],["bagoly","bagoly"]],
+  [["eper","eper"],["korte","körte"],["alma","alma"],["banan","banán"],["szolo","szőlő"],["dinnye","dinnye"],["afonya","áfonya"],["repa","répa"],["brokkoli","brokkoli"],["gomba","gomba"]],
+  [["tehen","tehén"],["malac","malac"],["barany","bárány"],["kakas","kakas"],["lo","ló"],["kecske","kecske"],["cica","cica"],["kutya","kutya"],["csibe","csibe"],["kacsa","kacsa"]],
+  [["auto","autó"],["bicikli","bicikli"],["vonat","vonat"],["vitorlas","vitorlás"],["helikopter","helikopter"],["repulo","repülő"],["traktor","traktor"],["roller","roller"],["motorcsonak","motorcsónak"],["lufi","lufi"]],
+  [["nap","nap"],["felho","felhő"],["eso","eső"],["hopehely","hópehely"],["szivarvany","szivárvány"],["hold","hold"],["csillag","csillag"],["villam","villám"],["napfelho","napos felhő"],["szel","szél"]],
+  [["napraforgo","napraforgó"],["tulipan","tulipán"],["virag","virág"],["margareta","margaréta"],["fa","fa"],["fenyo","fenyő"],["palmafa","pálmafa"],["bokor","bokor"],["level","levél"],["csemete","csemete"]],
+  [["labda","labda"],["gitar","gitár"],["esernyo","esernyő"],["kulcs","kulcs"],["korona","korona"],["kupa","kupa"],["lampas","lámpás"],["ora","óra"],["sator","sátor"],["haziko","házikó"]],
+];
+const MIX = (() => { const m = new Map(); DECKS.forEach((d) => d.forEach((p) => m.set(p[0], p))); return [...m.values()]; })();
+// Szintek: [párok száma, előnézet ms, vegyes (true) vagy egy téma (false)]
+const LV = {
+  kicsi: [[2, 3500, true], [3, 3500, true], [3, 3000, false], [4, 3000, true], [4, 2600, false]],
+  nagy: [[4, 2600, true], [5, 2300, true], [6, 2200, false], [6, 1800, false], [8, 2000, true], [8, 1800, false], [10, 1800, false]],
+};
+const AD = { kicsi: KIT.adapt("parkereso", LV.kicsi.length - 1), nagy: KIT.adapt("parkereso", LV.nagy.length - 1) };
+let seen = new Set();
 const LEAF = '<svg viewBox="0 0 24 24" fill="none" stroke="#4a3b2f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14z"/><path d="M5 19l8-8"/></svg>';
 let round = 0, open = [], lock = false, got = 0, pairs = 0, gen = 0;
 
@@ -79,10 +96,10 @@ function layout() {
 addEventListener("resize", layout);
 
 function newRound() {
-  const nagy = KIT.age() === "nagy";
-  pairs = nagy ? [4, 6, 8][Math.min(round, 2)] : [2, 3, 3][Math.min(round, 2)];
+  const nagy = KIT.age() === "nagy", ad = AD[nagy ? "nagy" : "kicsi"], lv = LV[nagy ? "nagy" : "kicsi"][ad.level()];
+  pairs = lv[0]; ad.start(); seen = new Set();
   got = 0; open = []; lock = true; gen++; const g = gen; $("next").hidden = true;
-  const set = KIT.shuffle(PICS.slice()).slice(0, pairs), deck = KIT.shuffle(set.concat(set));
+  const set = KIT.shuffle((lv[2] ? MIX : DECKS[round % DECKS.length]).slice()).slice(0, pairs), deck = KIT.shuffle(set.concat(set));
   const grid = $("grid"); grid.innerHTML = "";
   deck.forEach((p) => {
     const c = KIT.el("button", "card up", '<div class="in"><div class="face back">' + LEAF + '</div><div class="face front"></div></div>');
@@ -91,7 +108,7 @@ function newRound() {
   });
   layout();
   // előnézet: a kártyák először felfordítva látszanak (kicsiknél tovább), aztán lágyan megfordulnak
-  const look = nagy ? (round === 0 ? 2500 : 1500) : 3500;
+  const look = lv[1];
   KIT.say("Nézd meg jól a képeket!");
   setTimeout(() => { if (g !== gen) return; grid.querySelectorAll(".card").forEach((c) => c.classList.remove("up")); KIT.sfx.flip(); setTimeout(() => { if (g === gen) lock = false; }, 500); }, look);
 }
@@ -99,6 +116,7 @@ function flip(c) {
   if (lock || c.classList.contains("up")) { if (c.classList.contains("got")) { KIT.squish(c); KIT.say(c.dataset.n); } return; }
   c.classList.add("up"); KIT.sfx.flip(); open.push(c); c.setAttribute("aria-label", c.dataset.n);
   if (open.length < 2) return;
+  open.forEach((x) => setTimeout(() => seen.add(x), 0)); // a most felfordítottakat ezután „látta”
   lock = true; const [a, b] = open; open = []; const g = gen;
   if (a.dataset.k === b.dataset.k) {
     setTimeout(() => {
@@ -107,11 +125,18 @@ function flip(c) {
       got++; lock = false; if (got === pairs) setTimeout(() => { if (g === gen) finish(); }, 700);
     }, 450);
   } else {
+    // memória-hiba csak akkor, ha az egyik kártya párját már korábban látta (a felfedezés nem hiba)
+    const knew = [a, b].some((x) => [...$("grid").querySelectorAll('.card[data-k="' + x.dataset.k + '"]')].some((y) => y !== x && seen.has(y)));
+    if (knew) AD[KIT.age() === "nagy" ? "nagy" : "kicsi"].miss();
     // nem pár: nincs hiba-hang, csak nyugodtan visszafordulnak
     setTimeout(() => { if (g !== gen) return; a.classList.remove("up"); b.classList.remove("up"); a.setAttribute("aria-label", "kártya"); b.setAttribute("aria-label", "kártya"); KIT.sfx.back(); setTimeout(() => { if (g === gen) lock = false; }, 450); }, 1400);
   }
 }
-function finish() { const g = gen; KIT.sfx.win(); KIT.celebrate(); KIT.say("Ügyes! Minden párt megtaláltál!"); setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1400); }
+function finish() {
+  // értékelés (láthatatlan): hány memória-hiba volt a párok számához képest
+  const ad = AD[KIT.age() === "nagy" ? "nagy" : "kicsi"], m = ad.misses();
+  ad.done(m === 0 ? "great" : m <= Math.max(1, Math.floor(pairs / 3)) ? "ok" : "hard");
+  const g = gen; KIT.sfx.win(); KIT.celebrate(); KIT.say("Ügyes! Minden párt megtaláltál!"); setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1400); }
 $("next").addEventListener("click", () => { round++; newRound(); });
 $("play").addEventListener("click", () => { $("start").hidden = true; newRound(); });
 KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });

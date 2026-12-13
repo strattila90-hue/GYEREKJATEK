@@ -72,28 +72,39 @@ const THEMES = [
   [["auto","autó"],["bicikli","bicikli"],["vonat","vonat"],["vitorlas","vitorlás"],["helikopter","helikopter"],["repulo","repülő"],["traktor","traktor"],["roller","roller"]],
   [["tehen","tehén"],["malac","malac"],["barany","bárány"],["kakas","kakas"],["lo","ló"],["kecske","kecske"],["cica","cica"],["kutya","kutya"]],
   [["esernyo","esernyő"],["lufi","lufi"],["csillag","csillag"],["hold","hold"],["sziv","szív"],["kulcs","kulcs"],["gitar","gitár"],["labda","labda"]],
+  [["roka","róka"],["mokus","mókus"],["szarvas","szarvas"],["suni","süni"],["maci","maci"],["bagoly","bagoly"],["nyuszi","nyuszi"],["beka","béka"]],
+  [["meh","méhecske"],["pillango","pillangó"],["katica","katica"],["madar","madár"],["sas","sas"],["csibe","csibe"],["saska","sáska"],["hernyo","hernyó"]],
+  [["haziko","házikó"],["templom","templom"],["vilagitotorony","világítótorony"],["sator","sátor"],["kishaz","kis ház"],["lampas","lámpás"],["korona","korona"],["kupa","kupa"]],
+  [["nap","nap"],["felho","felhő"],["hold","hold"],["villam","villám"],["hopehely","hópehely"],["szivarvany","szivárvány"],["csepp","csepp"],["esernyo","esernyő"]],
+  [["virag","virág"],["tulipan","tulipán"],["napraforgo","napraforgó"],["fa","fa"],["fenyo","fenyő"],["palmafa","pálmafa"],["gomba","gomba"],["level","levél"]],
 ];
+// Szintek: [képek száma, csaló árnyékok száma (amelyikhez nincs kép)]. Kicsiknél nincs csaló.
+const LV = { kicsi: [[2, 0], [3, 0], [3, 0], [4, 0]], nagy: [[3, 0], [4, 0], [5, 0], [5, 1], [6, 1], [6, 2]] };
+const AD = { kicsi: KIT.adapt("arnyek", LV.kicsi.length - 1), nagy: KIT.adapt("arnyek", LV.nagy.length - 1) };
+let decoys = [];
 let round = 0, items = [], done = 0, gen = 0, sel = null;
 
 function sizeUp() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
-  const n = items.length, portrait = !land;
-  const cols = portrait && n > 3 ? Math.ceil(n / 2) : (land && n > 3 ? 2 : n), rows = Math.ceil(n / cols);
-  ["wall", "grass"].forEach((id) => { $(id).style.gridTemplateColumns = "repeat(" + cols + ", auto)"; });
+  // a fal (árnyékok, csalókkal együtt) és a fű (képek) külön-külön a lehető legnagyobb rácsot kapja; a kisebb méret a közös
   const bw = land ? (innerWidth - 220) / 2 : innerWidth - 40, bh = land ? innerHeight - 50 : (innerHeight - 140) / 2;
   const cap = Math.max(170, Math.min(innerWidth, innerHeight) * 0.3); // tableten nagyobb képek
-  const sz = Math.max(84, Math.min(cap, (bw - 30) / cols - 16, (bh - 30) / rows - 16));
+  const fit = (n) => { let b = { s: 0, c: n }; for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), s = Math.min((bw - 30) / c - 16, (bh - 30) / r - 16); if (s > b.s + 0.5) b = { s, c }; } return b; };
+  const fw = fit(items.length + decoys.length || 1), fg = fit(items.length || 1);
+  $("wall").style.gridTemplateColumns = "repeat(" + fw.c + ", auto)"; $("grass").style.gridTemplateColumns = "repeat(" + fg.c + ", auto)";
+  const sz = Math.max(60, Math.min(cap, fw.s, fg.s));
   document.documentElement.style.setProperty("--sz", Math.floor(sz) + "px");
 }
 addEventListener("resize", sizeUp);
 
 function newRound() {
-  const nagy = KIT.age() === "nagy";
-  const n = nagy ? (round < 2 ? 4 : 5) : (round < 2 ? 2 : 3);
-  items = KIT.shuffle(THEMES[round % THEMES.length].slice()).slice(0, n);
+  const nagy = KIT.age() === "nagy", key = nagy ? "nagy" : "kicsi", ad = AD[key], lv = LV[key][ad.level()];
+  ad.start();
+  const pool = KIT.shuffle(THEMES[round % THEMES.length].slice());
+  items = pool.slice(0, lv[0]); decoys = pool.slice(lv[0], lv[0] + lv[1]);
   done = 0; gen++; select(null); $("next").hidden = true;
   const wall = $("wall"), grass = $("grass"); wall.innerHTML = ""; grass.innerHTML = "";
-  KIT.shuffle(items.slice()).forEach((it) => {
+  KIT.shuffle(items.concat(decoys)).forEach((it) => {
     const s = KIT.el("div", "slot", '<span class="sh"></span>'); s.querySelector(".sh").innerHTML = rajz(it[0]); s.dataset.k = it[0]; s.setAttribute("aria-label", "árnyék"); wall.appendChild(s);
     s.addEventListener("click", () => tapSlot(s));
   });
@@ -118,6 +129,7 @@ function match(o, t, it) {
 }
 // nem az ő árnyéka: semleges „hmm”, kicsiknél megmutatjuk a jót
 function miss(t, it) {
+  AD[KIT.age() === "nagy" ? "nagy" : "kicsi"].miss();
   KIT.sfx.hmm(); KIT.wiggle(t);
   if (KIT.age() !== "nagy") { const ok = $("wall").querySelector('.slot[data-k="' + it[0] + '"]'); if (ok) { ok.classList.add("kit-hint"); setTimeout(() => ok.classList.remove("kit-hint"), 2600); } }
 }
@@ -138,6 +150,7 @@ function tapSlot(t) {
   setTimeout(() => { if (g !== gen) return; o.style.transition = "none"; o.style.transform = ""; match(o, t, it); }, KIT.reduced ? 0 : 470);
 }
 function finish() {
+  AD[KIT.age() === "nagy" ? "nagy" : "kicsi"].done();
   const g = gen;
   setTimeout(() => { if (g !== gen) return; KIT.sfx.win(); KIT.celebrate(); KIT.say("Ügyes vagy! Mindenki megtalálta az árnyékát."); }, 450);
   setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1600);
@@ -146,6 +159,7 @@ function finish() {
 KIT.onIdle(() => {
   const o = $("grass").querySelector(".obj:not(.gone)"); if (!o) return;
   const t = $("wall").querySelector('.slot[data-k="' + o.dataset.k + '"]');
+  AD[KIT.age() === "nagy" ? "nagy" : "kicsi"].help();
   KIT.wiggle(o); if (t) { t.classList.add("kit-hint"); setTimeout(() => t.classList.remove("kit-hint"), 3000); }
 }, 10000);
 

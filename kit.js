@@ -23,6 +23,30 @@
   /* ---------- véletlen, segédek ---------- */
   KIT.shuffle = function (a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
   KIT.pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  // Láthatatlan, alkalmazkodó nehézség (pontszám és kijelzés nélkül). Játékonként és korosztályonként külön szint (0..max),
+  // a készüléken tárolva. A játék a kör végén megmondja, hogyan ment: "great" (hibátlan, segítség nélkül), "ok", "hard" (sok hiba / segítség).
+  // Két egymás utáni hibátlan kör után egy fokkal nehezebb, egy nehéz kör után egy fokkal könnyebb. Kíméletes: soha nem ugrik nagyot.
+  KIT.adapt = function (game, max) {
+    var key = function () { return "gyj_ad_" + game + "_" + KIT.age(); };
+    var load = function () { try { var v = JSON.parse(localStorage.getItem(key())); if (v && typeof v.lv === "number") return v; } catch (_) {} return { lv: 0, s: 0 }; };
+    var save = function (v) { try { localStorage.setItem(key(), JSON.stringify(v)); } catch (_) {} };
+    var miss = 0, help = 0;
+    return {
+      level: function () { return Math.max(0, Math.min(max, load().lv)); },
+      start: function () { miss = 0; help = 0; },
+      miss: function () { miss++; },
+      help: function () { help++; },
+      misses: function () { return miss; },
+      // grade: a játék saját értékelése; ha nincs, a hibák és a segítségek számából: 0 hiba és 0 segítség = great, 3+ hiba vagy segítség mellett 2+ hiba = hard
+      done: function (grade) {
+        var v = load(); grade = grade || (miss === 0 && help === 0 ? "great" : miss >= 3 || (help > 0 && miss >= 2) ? "hard" : "ok");
+        if (grade === "great") { v.s = (v.s || 0) + 1; if (v.s >= 2) { v.lv = Math.min(max, v.lv + 1); v.s = 0; } }
+        else if (grade === "hard") { v.lv = Math.max(0, v.lv - 1); v.s = 0; }
+        else v.s = 0;
+        save(v); return v.lv;
+      },
+    };
+  };
   KIT.$ = function (id) { return document.getElementById(id); };
   KIT.el = function (tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   KIT.wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -249,7 +273,7 @@
       '<div class="kit-row"><span>Hangok és beszéd</span><div class="kit-seg" data-k="hang"><button type="button" data-v="on">Be</button><button type="button" data-v="off">Ki</button></div></div>' +
       '<div class="kit-row"><span>Halk háttérzene</span><div class="kit-seg" data-k="zene"><button type="button" data-v="on">Be</button><button type="button" data-v="off">Ki</button></div></div>' +
       (opts.note ? '<p class="kit-note"></p>' : "") +
-      '<p class="kit-note">A korosztály minden új játékban érvényes. Nincs időzítő, nincs pontszám, nincs reklám, és semmilyen adat nem hagyja el a készüléket.</p>' +
+      '<p class="kit-note">A korosztály minden új játékban érvényes. A nehézség ezen belül magától, láthatatlanul igazodik a gyerekhez: ha könnyen megy, lassan nehezedik, ha elakad, könnyebb lesz. Nincs időzítő, nincs pontszám, nincs reklám, és semmilyen adat nem hagyja el a készüléket.</p>' +
       '<button type="button" class="kit-btn kit-close">Kész</button></div>';
     if (opts.note) sh.querySelector(".kit-note").textContent = opts.note;
     function mark() {

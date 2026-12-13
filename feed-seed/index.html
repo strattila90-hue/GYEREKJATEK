@@ -83,6 +83,69 @@ canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;f
 .ishare{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px}.ishare small{font-size:11px;opacity:.75;text-align:center;max-width:420px}.ishare small.lnk{word-break:break-all;color:#9be15d;opacity:1}
 .wc img{width:24px;height:24px;image-rendering:pixelated}
 @media (min-width:700px) and (min-height:700px){.wc img{width:28px;height:28px}}
+/* ---- Nagy, telefonon is kényelmes kezelőszervek (gyerekkéz és felnőtt ujj) ---- */
+#hud{gap:12px;padding-top:calc(env(safe-area-inset-top,0px) + 12px)!important;padding-bottom:12px}
+#lv{font-size:15px;padding:10px 14px;outline-width:3px}
+#bar{height:22px;min-width:64px;border-width:3px}
+#pb{flex:none;width:64px;height:64px;border-radius:22px;outline-width:3px}
+#pb::before{width:7px;height:22px;box-shadow:12px 0 var(--px);margin-right:12px}
+#side{top:calc(env(safe-area-inset-top,0px) + 92px);gap:14px}
+.ib{width:64px;height:64px;border-radius:22px;outline-width:3px}.ib .pxi{width:36px;height:36px}
+#cn{top:calc(env(safe-area-inset-top,0px) + 96px)!important;font-size:16px;padding:8px 12px;border-width:3px}
+#wx{top:calc(env(safe-area-inset-top,0px) + 142px)!important;gap:8px}
+.wc{font-size:15px;padding:6px 14px 6px 8px;border-width:3px}.wc img{width:30px;height:30px}
+#inv{gap:10px;bottom:max(14px,env(safe-area-inset-bottom));max-width:calc(100% - 24px)}
+.ch{min-height:60px;padding:10px 16px;font-size:16px;border-width:3px;border-radius:20px;box-shadow:0 4px 0 #0a1420}.ch .pxi{width:30px;height:30px}
+.ch:active{transform:translateY(3px)}
+#hint,#toast{font-size:18px;line-height:1.35}#hint{padding:13px 22px;border-width:3px}#toast{top:calc(env(safe-area-inset-top,0px) + 96px);padding:12px 20px}
+/* álló telefonon a szintjelző és a sáv egymás alá kerül, így a sáv nem nyomódik össze */
+@media (orientation:portrait){
+  #hud{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:12px;row-gap:8px;align-items:center}
+  #lv{grid-column:1;grid-row:1;justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  #bar{grid-column:1;grid-row:2;max-width:none;width:100%}
+  #pb{grid-column:2;grid-row:1/3}
+  #side{top:calc(env(safe-area-inset-top,0px) + 104px)}
+  #cn{top:calc(env(safe-area-inset-top,0px) + 106px)!important}
+  #wx{top:calc(env(safe-area-inset-top,0px) + 152px)!important}
+  #toast{top:calc(env(safe-area-inset-top,0px) + 104px)}
+}
+/* menü: nagy, ujjnyi gombok a teljes szélességben */
+.b{width:min(86vw,380px);padding:17px 12px;font-size:19px;border-width:3px}
+#menu{gap:16px}#menu h1{font-size:min(13vw,60px)}#menu small{font-size:14px}
+@media (orientation:landscape) and (max-height:560px){
+  #menu{flex-flow:row wrap;justify-content:center;align-content:safe center;gap:12px 16px;padding:14px 110px}
+  #menu>:first-child,#menu>:last-child{margin:0}
+  #menu h1,#menu small{flex-basis:100%;text-align:center}#menu h1{font-size:40px}#menu small{margin:0}
+  #menu .b{width:calc(50% - 8px);max-width:340px;padding:13px 10px;font-size:17px}
+}
+/* piac, csapások, napló: nagyobb betű, nagyobb gombok, a cím nem csúszik a kezdőlap gomb alá */
+#jr h2,#mk h2,#dz h2,#ins h2{padding:0 88px;text-align:center;font-size:24px;min-height:56px;display:grid;place-items:center}
+#jr,#mk,#dz{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:max(24px,env(safe-area-inset-bottom))}
+#dz p{font-size:15px!important;line-height:1.45;max-width:560px!important}
+#jl,#zl{font-size:15px}.ji{padding:12px 14px;border-radius:16px}
+.zr{font-size:16px}#zl .zr .b{padding:14px 8px;font-size:16px}
+.st{min-width:170px;gap:8px;font-size:15px}.sb{width:52px;height:52px;font-size:18px;border-radius:16px;border-width:3px;box-shadow:0 3px 0 #0a1420}.sb:active{transform:translateY(3px)}
+.tb{min-width:76px;padding:8px 10px;font-size:14px}.tb .pxi{width:34px;height:34px}
+#mt{gap:10px}#mc{font-size:24px}
+.cd b{font-size:17px}.cd small{font-size:13px}.cd em{font-size:13px}
+.cd u .pxi{width:1.2em;height:1.2em;border:0;border-radius:0;margin:0 0 0 .2em}
+.cd u{font-size:18px;padding:8px 16px}
+.bb{padding:12px 16px;font-size:15px;border-radius:16px}
+.itab button{padding:12px 18px;font-size:16px}.isteps li{font-size:15px}
+#inv{left:12px;right:12px;transform:none;max-width:none}
+#cn{max-width:calc(100% - 118px);white-space:normal;line-height:1.5}
+#jr h2,#mk h2,#dz h2,#ins h2{padding:0 72px;font-size:min(24px,5.6vw);letter-spacing:1px}
+#jr,#mk,#dz{background:linear-gradient(#0d1b2a,#10261f)}
+@media (orientation:portrait){#lv{font-size:14px;letter-spacing:.5px;padding:10px 12px}#cn{font-size:14px;padding:7px 10px}}
+#wx{top:var(--wxTop,calc(env(safe-area-inset-top,0px) + 150px))!important}
+body:has(#inv .ch) #hint{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 150px)}
+@media (orientation:landscape) and (max-height:560px){body:has(#inv .ch) #hint{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 84px)}}
+@media (min-width:700px) and (min-height:700px){
+  #lv{font-size:18px;padding:12px 18px}#bar{height:26px}#pb,.ib{width:78px;height:78px;border-radius:26px}.ib .pxi{width:44px;height:44px}
+  #side{top:calc(env(safe-area-inset-top,0px) + 112px)}#cn{font-size:19px;padding:10px 16px;top:calc(env(safe-area-inset-top,0px) + 112px)!important}
+  .wc{font-size:17px}.wc img{width:36px;height:36px}.ch{min-height:72px;font-size:19px;padding:12px 20px}.ch .pxi{width:36px;height:36px}
+  #hint,#toast{font-size:22px}.b{width:min(70vw,440px);font-size:22px;padding:20px}
+}
 .hide{display:none!important}
 @keyframes bob{50%{transform:translateY(-6px)}}
 @keyframes drift{to{background-position:0 460px,23px 600px}}
@@ -106,7 +169,7 @@ const hs=n=>{n=Math.sin(n*127.1+311.7)*43758.5453;return n-Math.floor(n)},cl=(v,
 const lA=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),rgb=a=>'rgb('+a.map(v=>v|0)+')';
 const rc=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)},px=(x,y,c)=>rc(x,y,1,1,c);
 const disc=(cx,cy,r,c)=>{for(let y=-r;y<=r;y++){const w=Math.sqrt(r*r-y*y)|0;rc(cx-w,cy+y,2*w+1,1,c)}};
-let W=320,CX=160,U=1,cam=0,qual=1,eco=false,hd=false;const TL=8,MAXL=1e9,DAY=260,KEY='feedseed_v1';let LEAF=['#1f5a2a','#2f7d32','#4caf3d','#8bd84e'];
+let PS=1,W=320,CX=160,U=1,cam=0,qual=1,eco=false,hd=false;const TL=8,MAXL=1e9,DAY=260,KEY='feedseed_v1';let LEAF=['#1f5a2a','#2f7d32','#4caf3d','#8bd84e'];
 let H=320,GY=240,S,paused=true,time=0,parts=[],ents=[],roots=[],pw=18,acc=0;
 const soil=document.createElement('canvas');
 const need=l=>6+l*5+Math.max(0,l-13)*4;
@@ -118,7 +181,7 @@ function save(){S.last=Date.now();S.cam=cam;try{localStorage.setItem(KEY,JSON.st
  S.trees.forEach(t=>{if(t.wx==null){t.wx=Math.round((t.fx||0)*136);delete t.fx}});cam=+S.cam||0;S.tod=S.tod|0;S.cfg=Object.assign({auto:0,storm:1,supercell:1,tornado:1,fire:1,flood:1,drought:1,frost:1,locust:1},S.cfg||{});['storm','drought','frost','tornado','flood','supercell'].forEach(k=>S.inv.p[k]=S.inv.p[k]|0);
  if(S.v<3){S.fl.forEach(f=>{if(f.dx==null){f.dx=(f.x||120)-120;delete f.x}});S.v=3}}
 function size(){const iw=innerWidth,ih=innerHeight,P=ih>=iw;let ps=cl(P?iw/320:ih/420,.9,2.2)*qual*(eco?1.35:hd?.68:1);W=Math.round(iw/ps);H=Math.round(ih/ps);
- const cap=eco?190000:hd?820000:380000;while(W*H>cap){ps*=1.1;W=Math.round(iw/ps);H=Math.round(ih/ps)}
+ const cap=eco?190000:hd?820000:380000;while(W*H>cap){ps*=1.1;W=Math.round(iw/ps);H=Math.round(ih/ps)}PS=ps;
  H=Math.max(H,260);cv.width=W;cv.height=H;ctx.imageSmoothingEnabled=false;GY=H*.75|0;CX=W>>1;U=GY/(P?300:240);
  const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
  skyC=mk(W,GY);const hh=Math.ceil(GY*.2);hillA=mk(TS,hh);hillB=mk(TS,hh);hillM=mk(TS,Math.ceil(GY*.3));hillF=mk(TS,Math.ceil(GY*.11));soilC=mk(TS,H-GY);skyKey='';cbC=null;
@@ -155,6 +218,9 @@ function mkEnts(){ents=[];const K=Math.max(1,W/320),L=S.lvl,A=(k,n,f)=>{for(let 
  if(L>=23)A('fox',1,()=>({v:(Math.random()<.5?-1:1)*12}))}
 const MSG={2:'Virágok bújnak elő',3:'Gombák, páfrányok és hangyák',4:'Bokrok és sűrűbb fű',5:'Giliszták a talajban',6:'Magas virágok nyílnak',7:'Bogarak ásnak a gyökerek közt',8:'A fa szinte kifejlett!',9:'A fa kifejlett – a biom fejlődik: tó és pillangók',10:'Madarak érkeztek',11:'Szentjánosbogarak az éjszakában',12:'Erdőszél nő a láthatáron',13:'Teljes biom – gyönyörű!',14:'Nyulak költöztek az erdőbe',15:'Békák a tó partján',16:'Méhek dongják a virágokat',18:'Szarvas jelent meg a tisztáson',20:'Bagoly vadászik éjszaka',23:'Róka settenkedik a bokrok közt',30:'A fa ősfává érik'};
 const VER='2026.12.03.2';
+// első ültetés után: kíméletes tipp az öntözéshez, ami pár csepp után magától eltűnik
+let wtN=99;function waterTip(){if(localStorage.getItem('fs_wtip'))return;wtN=0;setTimeout(()=>{if(wtN<12){const h=$('hint');h.textContent='Koppints vagy tartsd az ujjad az égen: öntözd meg!';h.classList.remove('hide')}},2600)}
+function waterTipOff(){const h=$('hint');h.classList.add('hide');h.textContent='Koppints a mag elültetéséhez';try{localStorage.setItem('fs_wtip','1')}catch(_){}}
 let tt;function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),Math.max(2800,s.length*55))}
 function sparkle(x,y,n,c){for(let i=0;i<n;i++)parts.push({k:'z',x:x+(Math.random()-.5)*30,y:y-Math.random()*40,vx:(Math.random()-.5)*20,vy:-10-Math.random()*20,l:1.2,c})}
 function gain(a){if(!S.pl)return;a*=(.3+.7*S.hp/100)*gmul();S.trees.forEach(t=>{if(t.g<1)t.g=Math.min(1,t.g+a*.0035)});S.xp+=a;if(Math.random()<.4)sparkle(CX,GY-8,1,'#b6ff6b');
@@ -1016,8 +1082,8 @@ function update(dt){
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;
   if(p.k=='d'||p.k=='seed')p.vy+=140*dt;else if(p.k=='s')p.vy+=60*dt;if(p.k=='h'&&p.y>=GY)hailHit(p);if(p.k=='sm'){p.vy*=Math.pow(.6,dt);p.vx+=WX.dir*wind*4*dt}if(p.k=='m'){p.y+=Math.sin(time*.9+p.ph)*4*dt;p.x+=Math.sin(time*.6+p.ph*2)*3*dt}if(p.k=='f')p.x+=Math.sin(time*1.7+p.ph)*9*dt;
   if(p.k=='tw'){const lf=p.t==1;if(!p.gnd){p.vx+=(WX.dir*wind*(lf?15:10)-p.vx)*Math.min(1,dt*(lf?1.5:.8));p.vy+=(lf?45:130)*dt;if(lf){p.vy=Math.min(p.vy,28);p.x+=Math.sin(time*5+p.a*3)*12*dt}p.a+=p.av*dt;if(p.y>=GY-1){p.y=GY-1;p.gnd=1;p.vy=0;p.av=0;p.a=p.t==0?(Math.random()-.5)*.3:0;p.l=Math.min(p.l,2.5+Math.random()*2)}}else{p.vy=0;p.y=GY-1;p.vx*=Math.pow(.04,dt);if(stA>.2&&Math.random()<dt*.6)p.vx+=WX.dir*wind*6}}if(p.k=='r'&&p.y>=GY-1){rainHit(p);p.l=0}
-  if(p.k=='d'&&p.y>=GY){gain(.4);coin(.06);if(fires.length){fires.forEach(f=>{if(Math.abs(f.x-(p.x+cam-CX))<16)f.hp--});fires=fires.filter(f=>f.hp>0)}S.wat=Math.min(3,S.wat+.25);for(let j=0;j<4;j++)parts.push({k:'s',x:p.x,y:GY-1,vx:(Math.random()-.5)*30,vy:-20-Math.random()*20,l:.4,c:'#7fd1ff'});p.l=0}
-  if(p.k=='seed'&&p.y>=GY){S.pl=1;mkRoots();for(let j=0;j<8;j++)parts.push({k:'s',x:p.x,y:GY-1,vx:(Math.random()-.5)*40,vy:-30-Math.random()*20,l:.5,c:'#6b4426'});p.l=0;toast('A mag a földbe került…');save()}
+  if(p.k=='d'&&p.y>=GY){if(wtN<99&&++wtN==12)waterTipOff();gain(.4);coin(.06);if(fires.length){fires.forEach(f=>{if(Math.abs(f.x-(p.x+cam-CX))<22)f.hp--});fires=fires.filter(f=>f.hp>0)}S.wat=Math.min(3,S.wat+.25);for(let j=0;j<4;j++)parts.push({k:'s',x:p.x,y:GY-1,vx:(Math.random()-.5)*30,vy:-20-Math.random()*20,l:.4,c:'#7fd1ff'});p.l=0}
+  if(p.k=='seed'&&p.y>=GY){S.pl=1;mkRoots();for(let j=0;j<8;j++)parts.push({k:'s',x:p.x,y:GY-1,vx:(Math.random()-.5)*40,vy:-30-Math.random()*20,l:.5,c:'#6b4426'});p.l=0;toast('A mag a földbe került…');save();waterTip()}
   if(p.l<=0)parts.splice(i,1)}if(parts.length>800)parts.splice(0,parts.length-800);
  if((acc+=dt)>5){acc=0;save()}}
 let lt=performance.now();
@@ -1039,9 +1105,9 @@ addEventListener('keydown',e=>{if(paused)return;const d=e.key=='ArrowLeft'||e.ke
 cv.addEventListener('pointerdown',e=>{if(paused||ptr)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}
  const q=scr(e),x=q.x,y=q.y;startAudio();camT=null;camV=0;
  if(!S.pl){if(!parts.some(p=>p.k=='seed'))parts.push({k:'seed',x:CX-cam,y:GY-60,vx:0,vy:10,l:9});$('hint').classList.add('hide');return}
- const li=lo.findIndex(l=>Math.hypot(l.x-x,l.y-y)<20);if(li>=0){lo.splice(li,1);coin(.5);sparkle(x,y,6,'#c8d86a');return}
+ const li=lo.findIndex(l=>Math.hypot(l.x-x,l.y-y)<Math.max(20,40/PS));if(li>=0){lo.splice(li,1);coin(.5);sparkle(x,y,6,'#c8d86a');return}
  const cl0=cloudAt(x,y);if(cl0&&(cl0!==lastCl||time-lastClT>6)){lastCl=cl0;lastClT=time;toast(CINFO[cl0.k])}
- const st=parts.find(p=>p.k=='star'&&Math.hypot(p.x-x,p.y-y)<18);if(st){st.l=0;gain(2+S.lvl*.3);toast('Hulló csillag – bónusz növekedés!');sparkle(x,y,12,'#fff7c8');return}
+ const st=parts.find(p=>p.k=='star'&&Math.hypot(p.x-x,p.y-y)<Math.max(18,44/PS));if(st){st.l=0;gain(2+S.lvl*.3);toast('Hulló csillag – bónusz növekedés!');sparkle(x,y,12,'#fff7c8');return}
  ptr={id:e.pointerId,x,y,sx:x,sy:y,lx:x,t:0,pan:0,v:0};
  if(!sel)for(let i=0;i<5;i++)parts.push({k:'d',x:x+(Math.random()-.5)*10,y:Math.max(2,Math.min(y,GY-25)-Math.random()*8),vx:0,vy:20+Math.random()*30,l:5,c:'#6ec6ff'})});
 cv.addEventListener('pointermove',e=>{if(!ptr||e.pointerId!=ptr.id)return;const q=scr(e);if(!ptr.pan&&Math.hypot(q.x-ptr.sx,q.y-ptr.sy)>14&&ptr.t<.35)ptr.pan=1;
@@ -1117,4 +1183,9 @@ requestAnimationFrame(frame);requestAnimationFrame(()=>requestAnimationFrame(()=
 
 </script><script src="../update.js"></script>
 <script src="../gyerekzar.js"></script>
+<script>
+// az időjárás-kártyák mindig közvetlenül az info-sor alá kerülnek (bármilyen hosszú is az, bármekkora a kijelző)
+(function(){var cn=document.getElementById("cn");if(!cn)return;function f(){if(cn.classList.contains("hide"))return;var r=cn.getBoundingClientRect();document.documentElement.style.setProperty("--wxTop",Math.round(r.bottom+8)+"px")}
+if(window.ResizeObserver)new ResizeObserver(f).observe(cn);addEventListener("resize",f);new MutationObserver(f).observe(cn,{attributes:true,attributeFilter:["class"]});setInterval(f,2000)})();
+</script>
 </body></html>
