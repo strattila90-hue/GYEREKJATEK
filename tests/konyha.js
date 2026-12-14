@@ -39,6 +39,12 @@ module.exports = async function konyha(browser, report) {
       if (await p.st(() => (window.__K.ST.pizza.items.find(o => o.k === 'pizza') || {}).zone) !== 'board') log.push('a tészta nem a deszkára került');
       await p.grab('sodrofa'); for (let r = 0; r < 14; r++) for (let i = 0; i <= 6; i++) { await p.T('touchMove', B.x + (r % 2 ? 60 - i * 20 : -60 + i * 20), B.y); await p.waitForTimeout(16); } await p.T('touchEnd'); await p.waitForTimeout(250);
       await p.grab('szosz'); for (let i = 0; i < 70; i++) { await p.T('touchMove', B.x + Math.cos(i / 6) * B.R * 0.35, B.y - 50 + Math.sin(i / 6) * B.R * 0.25); await p.waitForTimeout(30); } await p.T('touchEnd'); await p.waitForTimeout(300);
+      // a szósz és a sajt az ujj alá kerül (a pizza felső felére is), nem csak lejjebb
+      const sv = await p.st(() => { const d = window.__K.ST.pizza.items.find(o => o.k === 'pizza').data; return { top: d.sauce.filter(q => q.v < -0.2).length, out: d.sauce.filter(q => q.u * q.u + q.v * q.v > 1.01).length }; });
+      if (sv.top < 5 || sv.out) log.push('a szósz nem az ujj alá kerül: ' + JSON.stringify(sv));
+      await p.grab('sajt'); for (let i = 0; i < 40; i++) { await p.T('touchMove', B.x + Math.cos(i / 5) * B.R * 0.3, B.y + Math.sin(i / 5) * B.R * 0.3); await p.waitForTimeout(30); } await p.T('touchEnd'); await p.waitForTimeout(300);
+      const ch = await p.st(() => { const st = window.__K.ST.pizza, z = st.items.find(o => o.k === 'pizza'), sj = st.items.find(o => o.k === 'sajt'); return { n: z.data.cheese.length, onPz: !!sj && Math.hypot(sj.x - st.B.x, sj.y + sj.h * 0.3 - st.B.y) < st.B.R }; });
+      if (ch.n < 20) log.push('kevés sajt: ' + ch.n); if (ch.onPz) log.push('a sajt a pizzán maradt (eltakarja)');
       await p.grab('szalami'); await p.T('touchMove', B.x + 10, B.y + 5); await p.waitForTimeout(50); await p.T('touchEnd'); await p.waitForTimeout(250);
       const d = await p.st(() => { const z = window.__K.ST.pizza.items.find(o => o.k === 'pizza'); return { flat: z.data.flat, sauce: z.data.sauce.length, tops: z.data.tops.length }; });
       if (d.flat < 1) log.push('nem nyúlt ki'); if (d.sauce < 10) log.push('kevés szósz: ' + d.sauce); if (d.tops < 1) log.push('nincs feltét');
