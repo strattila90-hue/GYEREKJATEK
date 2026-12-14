@@ -18,8 +18,20 @@ concurrency:
 
 jobs:
   test:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # párhuzamos részek, hogy egyik se érje el az időkorlátot
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Alap, zár, offline, nyelv", suites: "static gate offline nyelv rutin konyha", view: "" }
+          - { name: "Végigjátszás 1", suites: "play", view: "", part: "1" }
+          - { name: "Végigjátszás 2", suites: "play", view: "", part: "2" }
+          - { name: "Füstteszt: telefon álló", suites: "smoke", view: "0" }
+          - { name: "Füstteszt: telefon fekvő", suites: "smoke", view: "1" }
+          - { name: "Füstteszt: tablet", suites: "smoke", view: "2" }
     steps:
       - uses: actions/checkout@v4
 
@@ -35,4 +47,7 @@ jobs:
 
       - name: Tesztek futtatása
         working-directory: tests
-        run: node run.js
+        env:
+          GYJ_VIEW: ${{ matrix.view }}
+          GYJ_PART: ${{ matrix.part }}
+        run: node run.js ${{ matrix.suites }}

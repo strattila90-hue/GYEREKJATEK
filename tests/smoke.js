@@ -3,8 +3,10 @@
 const { BASE, PAGES, phone, rng } = require('./lib');
 const VIEWS = [{ n: 'telefon álló', w: 412, h: 915, dpr: 2 }, { n: 'telefon fekvő', w: 915, h: 412, dpr: 2 }, { n: 'tablet', w: 820, h: 1180, dpr: 1 }];
 
+// GYJ_VIEW=0|1|2 csak az adott képernyőméretet futtatja (a GitHub Actions párhuzamos részekre bontja)
 module.exports = async function smoke(browser, report) {
-  for (const v of VIEWS) for (const pg of PAGES) for (const age of ['kicsi', 'nagy']) {
+  const only = process.env.GYJ_VIEW; const views = only != null && only !== '' ? [VIEWS[+only]] : VIEWS;
+  for (const v of views) for (const pg of PAGES) for (const age of ['kicsi', 'nagy']) {
     if (pg === '' && age === 'nagy') continue;
     const p = await phone(browser, { age, w: v.w, h: v.h, dpr: v.dpr }); const r = rng(pg.length * 31 + v.w + (age === 'nagy' ? 7 : 0));
     try {

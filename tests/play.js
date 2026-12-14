@@ -4,6 +4,9 @@ const { BASE, phone, center, drag, visible } = require('./lib');
 
 module.exports = async function play(browser, report) {
   const R = (name, ok, info, p) => report('play', name, ok && p.errs.length === 0, [info, ...p.errs].filter(Boolean).join(' | '));
+  // GYJ_PART=1: csak a régi játékok, GYJ_PART=2: csak a tests/uj/ játékok (a GitHub Actions két részre bontja)
+  const part = process.env.GYJ_PART || '';
+  if (part !== '2') {
 
   // Számoló, kicsi: gyors koppintás minden makkra -> a kosár pontosan megtelik, nincs beragadt makk
   for (let k = 0; k < 2; k++) {
@@ -230,6 +233,7 @@ module.exports = async function play(browser, report) {
     if (!q.ended || !(await p.isVisible('#end'))) log.push('nem ér haza: ' + JSON.stringify(q));
     R(`Katica: nyomva halad, elengedve áll, felborulás, felszállás, folytatás, hazaérés ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
   }
+  }
   // Az öt új játék (Álmos macik, Rendrakás, Gyűrűpiramis, Kirakó, Kütyütábla): saját végigjátszásuk a tests/uj/ mappában, 4 kijelzőméreten
-  for (const g of ['macik', 'rendrakas', 'piramis', 'kirako', 'kutyutabla']) await require('./uj/' + g)(browser, R, { BASE, phone, center, drag });
+  if (part !== '1') for (const g of ['macik', 'rendrakas', 'piramis', 'kirako', 'kutyutabla']) await require('./uj/' + g)(browser, R, { BASE, phone, center, drag });
 };
