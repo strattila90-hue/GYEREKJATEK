@@ -235,5 +235,5 @@ module.exports = async function play(browser, report) {
   }
   }
   // Az öt új játék (Álmos macik, Rendrakás, Gyűrűpiramis, Kirakó, Kütyütábla): saját végigjátszásuk a tests/uj/ mappában, 4 kijelzőméreten
-  if (part !== '1') for (const g of ['macik', 'rendrakas', 'piramis', 'kirako', 'kutyutabla']) await require('./uj/' + g)(browser, R, { BASE, phone, center, drag });
+  if (part !== '1') for (const g of ['macik', 'rendrakas', 'piramis', 'kirako', 'kutyutabla', 'ceruza']) await require('./uj/' + g)(browser, R, { BASE, phone, center, drag });
 };
