@@ -1,4 +1,4 @@
-// Varázsceruza: minden képet egy vonallal végigrajzol (a játék saját megoldójának útján, érintéssel, közben egyszer felemelt ujjal),
+// Varázsceruza: mind a 14 képet és három véletlen kört egy vonallal végigrajzol (a játék saját megoldójának útján, érintéssel, közben egyszer felemelt ujjal),
 // a kör végén megjelenik a #next. Egy rossz kezdés elakad, és a rajz magától újraindul. A rajzlap nem lóg ki és nem takarja a gombokat.
 module.exports = async (browser, R, { BASE, phone }) => {
   for (const [age, w, h] of [['kicsi', 412, 915], ['nagy', 412, 915], ['nagy', 915, 412], ['kicsi', 640, 360]]) {
@@ -44,6 +44,16 @@ module.exports = async (browser, R, { BASE, phone }) => {
         const n = await p.evaluate(() => document.querySelectorAll('#done g').length); log.push(round + '. kör (' + plan2.key + ') nem lett kész: ' + n + '/' + plan2.e.length); break;
       }
       await p.tap('#next'); await p.waitForTimeout(400);
+    }
+    // mind a 14 kép (a legnehezebbek is) egyszer végigrajzolva
+    if (w === 412 && age === 'nagy') for (const k of await p.evaluate(() => window.__ceruza.keys())) {
+      await p.evaluate((k) => window.__ceruza.load(k), k); await p.waitForTimeout(150);
+      const pl = await p.evaluate(() => window.__ceruza.plan());
+      const seq = [pl.pts[pl.from]]; let at = pl.from;
+      for (const i of pl.edges) { const [a, b] = pl.e[i]; at = a === at ? b : a; seq.push(pl.pts[at]); }
+      await stroke(seq);
+      if (!await p.waitForFunction(() => !document.getElementById('next').hidden, null, { timeout: 5000 }).then(() => true, () => false))
+        log.push(k + ' nem lett kész: ' + await p.evaluate(() => document.querySelectorAll('#done g').length) + '/' + pl.e.length);
     }
     R('Varázsceruza ' + age + ' ' + w + '×' + h, log.length === 0, log.join('; '), p); await p.context().close();
   }

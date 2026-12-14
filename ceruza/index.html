@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
 <title>Varázsceruza</title>
-<meta name="description" content="Varázsceruza: rajzold meg a képet egyetlen vonallal! Minden vonalon csak egyszer mehet a ceruza. Sátor, csillag, hal, házikó, hajó, rakéta, fenyőfa. Nyugodt, pontozás nélkül.">
+<meta name="description" content="Varázsceruza: rajzold meg a képet egyetlen vonallal! Minden vonalon csak egyszer mehet a ceruza. Sátor, csillag, hal, házikó, hajó, rakéta, fenyőfa, ajándék, ikerház, csillagok. Nyugodt, pontozás nélkül.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -83,6 +83,25 @@ body{background:linear-gradient(180deg,#f6f0e4 0%,#efe6d4 100%)}
 const $ = KIT.$, NS = "http://www.w3.org/2000/svg";
 /* ---------- képek: pontok (0..100), élek (pontpárok), kitöltés a kész képhez ----------
    Mind egy vonallal megrajzolható: legfeljebb két páratlan fokú pontja van (ha kettő, onnan kell indulni). */
+// a nehéz képeknél a vonalak metszéspontjai is pontok (ott is dönteni kell, merre tovább)
+function net(pts, segs) {
+  const p = pts.map((q) => q.slice()), on = segs.map(() => []);
+  const node = (x, y) => { let i = p.findIndex((q) => Math.hypot(q[0] - x, q[1] - y) < 0.5); if (i < 0) { p.push([x, y]); i = p.length - 1; } return i; };
+  segs.forEach(([a, b], i) => segs.forEach(([c, d], j) => {
+    if (j <= i) return;
+    const [x1, y1] = p[a], [x2, y2] = p[b], [x3, y3] = p[c], [x4, y4] = p[d], den = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3);
+    if (Math.abs(den) < 1e-9) return;
+    const t = ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / den, u = ((x3 - x1) * (y2 - y1) - (y3 - y1) * (x2 - x1)) / den;
+    if (t < 0.01 || t > 0.99 || u < 0.01 || u > 0.99) return;
+    const k = node(x1 + t * (x2 - x1), y1 + t * (y2 - y1)); on[i].push(k); on[j].push(k);
+  }));
+  const e = [];
+  segs.forEach(([a, b], i) => { const s = [a, ...on[i], b].sort((m, n) => Math.hypot(p[m][0] - p[a][0], p[m][1] - p[a][1]) - Math.hypot(p[n][0] - p[a][0], p[n][1] - p[a][1])); for (let k = 1; k < s.length; k++) e.push([s[k - 1], s[k]]); });
+  return { p, e };
+}
+const pent = [0, 1, 2, 3, 4].map((k) => { const a = (-90 + k * 72) * Math.PI / 180; return [50 + 48 * Math.cos(a), 54 + 48 * Math.sin(a)]; });
+const otszog = net(pent, [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [0, 2], [2, 4], [4, 1], [1, 3], [3, 0]]);
+const hatagu = net([[50, 2], [92, 75], [8, 75], [50, 98], [8, 25], [92, 25]], [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3]]);
 const star = [0, 1, 2, 3, 4].map((k) => { const a = (-90 + k * 72) * Math.PI / 180; return [50 + 46 * Math.cos(a), 54 + 46 * Math.sin(a)]; });
 const P = {
   sator: { n: "sátor", c: "#d98a6c", p: [[14, 84], [50, 16], [86, 84]], e: [[0, 1], [1, 2], [2, 0]], f: [[[0, 1, 2], "#f7d2c8"]] },
@@ -99,13 +118,22 @@ const P = {
   fenyo: { n: "fenyőfa", c: "#4f8a52", p: [[50, 2], [30, 30], [41, 30], [18, 58], [35, 58], [6, 84], [43, 84], [57, 84], [94, 84], [65, 58], [82, 58], [59, 30], [70, 30], [43, 98], [57, 98]],
     e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 0], [6, 13], [13, 14], [14, 7]],
     f: [[[0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12], "#cfe6c3"], [[6, 13, 14, 7], "#d9b38c"]] },
+  ajandek: { n: "ajándék", c: "#d06a5a", p: [[12, 36], [50, 36], [88, 36], [88, 66], [88, 96], [12, 96], [12, 66], [24, 8], [24, 30], [76, 8], [76, 30]],
+    e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0], [6, 3], [1, 7], [7, 8], [8, 1], [1, 9], [9, 10], [10, 1]],
+    f: [[[0, 2, 4, 5], "#cfe4f2"], [[1, 7, 8], "#f7d2c8"], [[1, 9, 10], "#f7d2c8"]] },
+  ikerhaz: { n: "ikerház", c: "#c0704f", p: [[4, 94], [50, 94], [96, 94], [4, 52], [50, 52], [96, 52], [27, 14], [73, 14]],
+    e: [[0, 1], [1, 2], [0, 3], [2, 5], [3, 4], [4, 5], [0, 4], [1, 3], [1, 5], [2, 4], [3, 6], [6, 4], [4, 7], [7, 5]],
+    f: [[[0, 2, 5, 3], "#f6dfc4"], [[3, 4, 6], "#e8a9a3"], [[4, 5, 7], "#e8a9a3"]] },
+  otszog: { n: "csillagablak", c: "#8a6fb8", p: otszog.p, e: otszog.e, f: [[[0, 1, 2, 3, 4], "#ddd6ef"], [[0, 2, 4, 1, 3], "#f8e3a3"]] },
+  hatagu: { n: "hatágú csillag", c: "#e0a92e", p: hatagu.p, e: hatagu.e, f: [[[0, 1, 2], "#f8e3a3"], [[3, 4, 5], "#f8e3a3"]] },
 };
 // láthatatlan nehézség: szintenként ezekből a képekből választ
 const POOL = {
   kicsi: [["sator", "csillag"], ["hal", "sarkany", "boritek"], ["haziko", "hajo", "pillango"]],
-  nagy: [["boritek", "sarkany", "hal"], ["haziko", "hajo", "pillango"], ["raketa", "fenyo", "haziko"]],
+  // nagyok (5–7 év): a házikótól a sok kereszteződéses csillagokig
+  nagy: [["haziko", "hajo", "pillango", "sarkany"], ["raketa", "fenyo", "ajandek"], ["ikerhaz", "ajandek", "otszog"], ["otszog", "hatagu", "ikerhaz"]],
 };
-const AD = { kicsi: KIT.adapt("ceruza", 2), nagy: KIT.adapt("ceruza", 2) };
+const AD = { kicsi: KIT.adapt("ceruza", 2), nagy: KIT.adapt("ceruza", 3) };
 const ad = () => AD[KIT.age()];
 
 const svg = $("pic"), G = { fill: $("fill"), guide: $("guide"), done: $("done"), live: $("live"), hint: $("hint"), nodes: $("nodes") }, pen = $("pen");
@@ -202,7 +230,7 @@ function win() {
   const r = svg.getBoundingClientRect();
   KIT.celebrate(r.left + r.width / 2, r.top + r.height * 0.5, ["csillag", "sziv_sarga", "csillag", "sziv_zold", "csillag"]);
   $("name").textContent = pic.n[0].toUpperCase() + pic.n.slice(1); $("name").hidden = false;
-  KIT.say("Kész a " + pic.n + "!", true);
+  KIT.say("Kész " + (/^[aáeéiíoóöőuúüű]/i.test(pic.n) ? "az " : "a ") + pic.n + "!", true);
   setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1600);
 }
 
@@ -249,7 +277,7 @@ function solve(at, u) {
   return null;
 }
 // a tesztekhez: egy helyes folytatás a mostani állapotból
-window.__ceruza = { plan: () => { if (!pic) return null; const from = cur < 0 ? startNode() : cur; return { from, edges: solve(from, cur < 0 ? pic.e.map(() => false) : used.slice()), pts: pic.p, e: pic.e, key }; } };
+window.__ceruza = { keys: () => Object.keys(P), load: (k) => load(k), plan: () => { if (!pic) return null; const from = cur < 0 ? startNode() : cur; return { from, edges: solve(from, cur < 0 ? pic.e.map(() => false) : used.slice()), pts: pic.p, e: pic.e, key }; } };
 KIT.onIdle(() => {
   if (!$("start").hidden || busy || won || drag) return;
   ad().help();
