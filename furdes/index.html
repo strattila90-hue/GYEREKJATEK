@@ -52,6 +52,10 @@ html.land #stage{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0
 .duck.float{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-5px) rotate(-4deg)}}
 #spray{position:absolute;z-index:7;pointer-events:none;opacity:0;transition:opacity .3s;background:repeating-linear-gradient(100deg,rgba(159,212,245,0) 0 10px,rgba(159,212,245,.75) 10px 13px)}
 #spray.on{opacity:1;animation:spr .35s linear infinite}@keyframes spr{to{background-position:0 26px}}
+/* öblítéskor egy kézi zuhanyfej lebeg az állatka fölött, abból folyik a víz */
+#shower{position:absolute;z-index:9;pointer-events:none;opacity:0;transform:translateY(-14px) rotate(-6deg);transition:opacity .3s,transform .3s}
+#shower.on{opacity:1;transform:none;animation:shw 1.1s ease-in-out infinite}@keyframes shw{50%{transform:rotate(4deg) translateX(6px)}}
+#shower svg{width:100%;height:100%;display:block;overflow:visible}
 #tray{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;padding:8px;background:rgba(255,253,247,.72);border:4px solid var(--ink);border-radius:28px;box-shadow:0 5px 0 var(--ink)}
 /* fekvőn a polc jobbra kerül, 2 oszlopban, a fogaskerék alatt */
 html.land #tray{flex-direction:row;flex-wrap:wrap;align-content:center;width:calc(var(--btn) * 2 + 44px);box-sizing:border-box;margin-top:86px;align-self:stretch}
@@ -80,9 +84,10 @@ html.land #tray{flex-direction:row;flex-wrap:wrap;align-content:center;width:cal
       <div id="stream"></div>
       <div id="water"></div>
       <svg class="front" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M8 34h384v12c0 70-40 118-110 118H118C48 164 8 116 8 46z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="7" stroke-linejoin="round"/><path d="M40 64c4 40 30 72 80 76" fill="none" stroke="#d6e8f2" stroke-width="10" stroke-linecap="round"/><path d="M96 164l-10 30M304 164l10 30" stroke="#4a3b2f" stroke-width="9" stroke-linecap="round"/></svg>
-      <button class="kit-btn" id="tap" type="button" aria-label="Csap"><svg viewBox="0 0 48 48" fill="none" stroke="#4a3b2f" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 20h18a8 8 0 0 1 8 8v4h-8v-4H10z" fill="#c9d6de"/><path d="M14 20v-6h8v6" fill="#c9d6de"/><path d="M10 10h16" stroke-width="4"/><path d="M18 10v4"/><path d="M32 38c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6z" fill="#9fd4f5" stroke-width="2.4"/></svg></button>
+      <button class="kit-btn" id="tap" type="button" aria-label="Csap"><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="22" width="9" height="20" rx="3" fill="#c9d6de"/><path d="M15 27h22a10 10 0 0 1 10 10v5h-9v-4a3 3 0 0 0-3-3H15z" fill="#dfe8ee"/><path d="M18 30h18" stroke="#fff" stroke-width="2.4"/><path d="M38 42h9" stroke-width="3.4"/><path d="M27 27v-8" stroke-width="3.4"/><path d="M19 15h16" stroke-width="5"/><circle cx="27" cy="15" r="4" fill="#e8655a"/><path d="M42.5 48c0 0-4 5-4 7.5a4 4 0 0 0 8 0c0-2.5-4-7.5-4-7.5z" fill="#9fd4f5" stroke-width="2.4"/><path d="M41 55a2 2 0 0 0 2 2" stroke="#fff" stroke-width="1.6"/></svg></button>
     </div>
     <div id="spray"></div>
+    <div id="shower" aria-hidden="true"></div>
   </section>
   <section id="tray" aria-label="Fürdőpolc"></section>
 </main>
@@ -111,12 +116,13 @@ const IC = {
   viz: I('<path d="M24 6s-12 14-12 22a12 12 0 0 0 24 0C36 20 24 6 24 6z" fill="#9fd4f5"/><path d="M18 30a6 6 0 0 0 6 6" stroke="#fffdf7"/>'),
   be: I('<path d="M6 24h36v4a12 12 0 0 1-12 12H18A12 12 0 0 1 6 28z" fill="#fffdf7"/><path d="M24 4v14M18 12l6 6 6-6" stroke-width="3.4"/>'),
   kacsa: I('<path d="M10 28c0 8 6 12 16 12s14-5 14-11c-6 2-10 0-12-4 4-2 6-6 4-10-2-5-10-6-13-1-2 3-1 7 1 9-5 0-10 1-10 5z" fill="#ffd166"/><path d="M30 18l8-1-7 4" fill="#ff9a3c"/><circle cx="25" cy="15" r="1.6" fill="#4a3b2f" stroke="none"/>'),
-  szappan: I('<rect x="8" y="20" width="32" height="18" rx="8" fill="#ffb3c7"/><path d="M14 26c4-2 10-2 14 0" stroke="#fffdf7"/><circle cx="16" cy="12" r="4" fill="#fffdf7" stroke-width="2.2"/><circle cx="26" cy="8" r="3" fill="#fffdf7" stroke-width="2.2"/><circle cx="34" cy="13" r="3.6" fill="#fffdf7" stroke-width="2.2"/>'),
-  sampon: I('<path d="M17 14h14l3 6v20a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V20z" fill="#b9a3f5"/><path d="M20 8h8v6h-8z" fill="#fffdf7"/><path d="M18 26h12M18 32h8" stroke="#fffdf7" stroke-width="3"/>'),
-  zuhany: I('<path d="M12 40V20a10 10 0 0 1 20 0" stroke-width="4"/><path d="M24 20h16v5H24z" fill="#c9d6de"/><path d="M26 30l-2 5M32 30l-1 6M38 30l1 5" stroke="#6fb3e0" stroke-width="3"/>'),
-  torolkozo: I('<path d="M10 8h28v32H10z" fill="#ffe59a"/><path d="M10 30h28M10 34h28" stroke="#f2b84b" stroke-width="3"/><path d="M10 8h28" stroke-width="4"/>'),
+  szappan: "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"none\" stroke=\"#4a3b2f\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M8 36l22-9 26 8-22 10z\" fill=\"#ffd0dc\"/><path d=\"M8 36v8l26 10v-9z\" fill=\"#f4a3b8\"/><path d=\"M34 45v9l22-10v-9z\" fill=\"#e88ba3\"/><ellipse cx=\"32\" cy=\"36\" rx=\"9\" ry=\"3.6\" fill=\"#fbe3ea\" stroke-width=\"2\" transform=\"rotate(-6 32 36)\"/><circle cx=\"16\" cy=\"18\" r=\"6\" fill=\"#fffdf7\" stroke-width=\"2.4\"/><circle cx=\"29\" cy=\"11\" r=\"4.4\" fill=\"#fffdf7\" stroke-width=\"2.4\"/><circle cx=\"42\" cy=\"17\" r=\"5.4\" fill=\"#fffdf7\" stroke-width=\"2.4\"/><path d=\"M13.5 16a3 3 0 0 1 3-2.6M39.5 15.4a2.6 2.6 0 0 1 2.6-2.2\" stroke=\"#9fd4f5\" stroke-width=\"1.8\"/></svg>",
+  sampon: "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"none\" stroke=\"#4a3b2f\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M27 8h10v6H27z\" fill=\"#fffdf7\"/><path d=\"M37 10h9v4\" stroke-width=\"3\"/><path d=\"M29 14h6v6h-6z\" fill=\"#e7e0f7\"/><path d=\"M22 22a4 4 0 0 1 4-2h12a4 4 0 0 1 4 2l2 6v26a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V28z\" fill=\"#b9a3f5\"/><rect x=\"25\" y=\"31\" width=\"14\" height=\"16\" rx=\"3\" fill=\"#fffdf7\" stroke-width=\"2.4\"/><path d=\"M32 34s-4 4.6-4 7a4 4 0 0 0 8 0c0-2.4-4-7-4-7z\" fill=\"#9fd4f5\" stroke-width=\"2\"/><path d=\"M24.5 28v22\" stroke=\"#d9ccfa\" stroke-width=\"3\"/></svg>",
+  zuhany: "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"none\" stroke=\"#4a3b2f\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M10 58c0-12 4-18 12-20\" stroke-width=\"4.4\"/><path d=\"M10 58c0-12 4-18 12-20\" stroke=\"#c9d6de\" stroke-width=\"1.6\"/><path d=\"M20 40l12-12\" stroke-width=\"9\"/><path d=\"M20 40l12-12\" stroke=\"#dfe8ee\" stroke-width=\"4\"/><g transform=\"rotate(-40 40 22)\"><ellipse cx=\"40\" cy=\"22\" rx=\"15\" ry=\"8\" fill=\"#dfe8ee\"/><ellipse cx=\"40\" cy=\"25\" rx=\"12\" ry=\"4.6\" fill=\"#c9d6de\" stroke-width=\"2\"/><circle cx=\"34\" cy=\"25\" r=\"1.1\" fill=\"#4a3b2f\" stroke=\"none\"/><circle cx=\"38.5\" cy=\"26.2\" r=\"1.1\" fill=\"#4a3b2f\" stroke=\"none\"/><circle cx=\"43\" cy=\"26.2\" r=\"1.1\" fill=\"#4a3b2f\" stroke=\"none\"/><circle cx=\"47\" cy=\"25\" r=\"1.1\" fill=\"#4a3b2f\" stroke=\"none\"/><circle cx=\"40.5\" cy=\"23.6\" r=\"1.1\" fill=\"#4a3b2f\" stroke=\"none\"/></g><path d=\"M44 33l6 9M48 30l9 7M51 25l10 4\" stroke=\"#6fb3e0\" stroke-width=\"3\"/><path d=\"M46 38l2 3M54 35l2 1.6\" stroke=\"#9fd4f5\" stroke-width=\"3\"/></svg>",
+  torolkozo: "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"none\" stroke=\"#4a3b2f\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M6 12h52\" stroke-width=\"5\"/><circle cx=\"6\" cy=\"12\" r=\"3\" fill=\"#c9d6de\" stroke-width=\"2.2\"/><circle cx=\"58\" cy=\"12\" r=\"3\" fill=\"#c9d6de\" stroke-width=\"2.2\"/><path d=\"M14 12h36v42a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z\" fill=\"#9fd4f5\"/><path d=\"M14 12h36v8H14z\" fill=\"#7fc2ea\"/><path d=\"M14 42h36\" stroke=\"#fffdf7\" stroke-width=\"3.4\"/><path d=\"M14 47h36\" stroke=\"#f2cf63\" stroke-width=\"3\"/><path d=\"M18 57v4M23 57v4M28 57v4M33 57v4M38 57v4M43 57v4M47 57v4\" stroke-width=\"1.8\"/><path d=\"M20 24v12\" stroke=\"#c8e8fa\" stroke-width=\"3\"/></svg>",
   next: '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>',
 };
+const SHOWER = '<svg viewBox="0 0 120 120" fill="none" stroke="#4a3b2f" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6c10 0 22 4 30 14" stroke-width="5.6"/><path d="M4 6c10 0 22 4 30 14" stroke="#c9d6de" stroke-width="2"/><path d="M30 16l22 18" stroke-width="12"/><path d="M30 16l22 18" stroke="#dfe8ee" stroke-width="6"/><ellipse cx="66" cy="40" rx="24" ry="11" fill="#dfe8ee" transform="rotate(12 66 40)"/><ellipse cx="65" cy="45" rx="19" ry="6" fill="#c9d6de" stroke-width="2.4" transform="rotate(12 65 45)"/><g fill="#4a3b2f" stroke="none"><circle cx="54" cy="42" r="1.4"/><circle cx="60" cy="45" r="1.4"/><circle cx="66" cy="46" r="1.4"/><circle cx="72" cy="47" r="1.4"/><circle cx="78" cy="49" r="1.4"/><circle cx="64" cy="42" r="1.4"/><circle cx="71" cy="43.5" r="1.4"/></g><g stroke="#6fb3e0" stroke-width="3" stroke-dasharray="7 6"><path d="M50 52L40 116"/><path d="M58 54L54 116"/><path d="M66 55v61"/><path d="M74 56l6 60"/><path d="M82 55l14 60"/></g></svg>';
 const DUCK = '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 36c0 10 8 16 22 16s20-7 20-15c-8 3-14 0-16-6 6-3 8-8 6-14-3-7-14-8-18-1-3 4-2 9 1 12-7 0-15 2-15 8z" fill="#ffd166" stroke="#4a3b2f" stroke-width="3.4" stroke-linejoin="round"/><path d="M36 22l11-1-10 6" fill="#ff9a3c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round"/><circle cx="29" cy="19" r="2.4" fill="#4a3b2f"/><path d="M16 38c4 4 10 5 14 3" fill="none" stroke="#e8a92c" stroke-width="3" stroke-linecap="round"/></svg>';
 const KINDS = [["maci", "a macit", "Maci"], ["nyuszi", "a nyuszit", "Nyuszi"], ["cica", "a cicát", "Cica"], ["malac", "a malacot", "Malac"], ["kutya", "a kutyát", "Kutya"]];
 const TOOLS = [["szappan", "Szappan"], ["sampon", "Sampon"], ["zuhany", "Zuhany"], ["torolkozo", "Törölköző"]];
@@ -261,7 +267,7 @@ function makeDuck(i, n) {
 function placeDucks() {
   const ds = [...document.querySelectorAll(".duck")]; if (!ds.length) return;
   const out = ds.filter((d) => d.dataset.in === "0"), inn = ds.filter((d) => d.dataset.in === "1");
-  const step = Math.min(13, 52 / Math.max(1, out.length)); out.forEach((d, k) => { d.style.left = (30 + k * step) + "%"; d.style.top = "-22%"; d.style.bottom = "auto"; d.classList.remove("float"); });
+  const step = Math.min(11, 34 / Math.max(1, out.length)); out.forEach((d, k) => { d.style.left = (2 + k * step) + "%"; d.style.top = "-22%"; d.style.bottom = "auto"; d.classList.remove("float"); });
   inn.forEach((d, k) => { d.style.left = (k % 2 ? 72 : 12) + (Math.floor(k / 2) % 3) * 5 + "%"; d.style.top = "auto"; d.style.bottom = (78 - Math.floor(k / 2) * 3) + "%"; d.classList.add("float"); d.style.animationDelay = (k * 0.4) + "s"; });
 }
 function duckIn(d) {
@@ -304,11 +310,15 @@ function setFace(m) { if (!pet) return; const foams = [...pet.querySelectorAll("
 /* ---------- öblítés, szárítás, vége ---------- */
 function rinse() {
   busy = true; const sp = $("spray"), r = pet.getBoundingClientRect(), s = $("scene").getBoundingClientRect();
-  sp.style.left = (r.left - s.left - 10) + "px"; sp.style.top = (r.top - s.top - 30) + "px"; sp.style.width = (r.width + 20) + "px"; sp.style.height = (r.height + 30) + "px";
+  // a vízfüggöny csak a kád pereméig ér (a perem a kád magasságának 17%-ánál van)
+  const rim = $("tub").getBoundingClientRect().top + $("tub").getBoundingClientRect().height * 0.17;
+  sp.style.left = (r.left - s.left + r.width * 0.08) + "px"; sp.style.top = (r.top - s.top - 10) + "px"; sp.style.width = (r.width * 0.84) + "px"; sp.style.height = Math.max(20, rim - r.top + 10) + "px";
   sp.classList.add("on"); sfx.shower(); setFace("oo");
+  const sh = $("shower"), sw = r.width * (innerWidth > innerHeight ? 0.8 : 0.95); sh.innerHTML = SHOWER; sh.style.width = sh.style.height = sw + "px";
+  sh.style.left = (r.left - s.left + r.width / 2 - sw * 0.55) + "px"; sh.style.top = Math.max(70 - s.top, r.top - s.top - sw * 0.6) + "px"; sh.classList.add("on"); // a felső lépéssor alá kerül
   const foams = [...pet.querySelectorAll(".foam")], g = gen;
   foams.forEach((f, i) => setTimeout(() => { if (g === gen) pop(f); }, 300 + i * (1700 / Math.max(1, foams.length))));
-  setTimeout(() => { if (g !== gen) return; sp.classList.remove("on"); busy = false; setFace("happy"); say("Lemostuk a habot!"); document.querySelectorAll(".tool").forEach((x) => x.classList.remove("sel")); setTimeout(() => setFace("ok"), 1200); advance(); }, 2300);
+  setTimeout(() => { if (g !== gen) return; sp.classList.remove("on"); $("shower").classList.remove("on"); busy = false; setFace("happy"); say("Lemostuk a habot!"); document.querySelectorAll(".tool").forEach((x) => x.classList.remove("sel")); setTimeout(() => setFace("ok"), 1200); advance(); }, 2300);
 }
 function dry() {
   busy = true; sfx.towel(); setFace("happy"); pet.classList.add("wrap"); $("stool").appendChild(pet); KIT.squish(pet); // kiemeljük a kisszékre, betakarva
