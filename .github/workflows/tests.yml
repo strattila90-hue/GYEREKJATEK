@@ -27,7 +27,8 @@ jobs:
       matrix:
         include:
           - { name: "Alap, zár, offline, nyelv", suites: "static gate offline nyelv rutin konyha", view: "" }
-          - { name: "Végigjátszás", suites: "play", view: "" }
+          - { name: "Végigjátszás 1", suites: "play", view: "", part: "1" }
+          - { name: "Végigjátszás 2", suites: "play", view: "", part: "2" }
           - { name: "Füstteszt: telefon álló", suites: "smoke", view: "0" }
           - { name: "Füstteszt: telefon fekvő", suites: "smoke", view: "1" }
           - { name: "Füstteszt: tablet", suites: "smoke", view: "2" }
@@ -48,4 +49,5 @@ jobs:
         working-directory: tests
         env:
           GYJ_VIEW: ${{ matrix.view }}
+          GYJ_PART: ${{ matrix.part }}
         run: node run.js ${{ matrix.suites }}
