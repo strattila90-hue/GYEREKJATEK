@@ -1,8 +1,12 @@
 // A kezdőlap angol szövegei (a játékok nevei a nyelv/en.js-ben vannak, mert a játékokon belül is kellenek)
 GYJ_EN({
   "Nyugodt, reklámmentes játékok 2–7 éveseknek: Brekike, Jó éjt, állatok!, Főzőcske, Tekergő, Dalos Kert, Ugri Béka, Grimasz Baba, Színes formák, Árnyékkereső, Számoló Mókus, Mintasor, Párkereső.":
-    "Calm, ad-free games for ages 2–7: 22 games in one place.",
+    "Calm, ad-free games for ages 2–7: 26 games in one place.",
   "Szia!": "Hi!",
+  "Gyógyítsd meg a beteg állatkákat: tapasz, hőmérő, takaró és meleg tea.": "Make the poorly animals better: plasters, a thermometer, a blanket and warm tea.",
+  "Koppints az állatokra, és együtt zenélnek! Vagy találd ki fülre, ki szól.": "Tap the animals and they play together! Or guess by ear who's playing.",
+  "Egy fa egy éve: virágzás, almaszedés, levélkupac és hóember.": "A tree's year: blossom, apple picking, a leaf pile and a snowman.",
+  "Engedj vizet, szappanozd be az állatkát, öblítsd le, és töröld szárazra!": "Run the water, soap up the little animal, rinse it and towel it dry!",
   "Jó éjszakát!": "Good night!",
   "Jó reggelt!": "Good morning!",
   "Szép napot!": "Have a nice day!",
@@ -22,7 +26,7 @@ GYJ_EN({
   "Picinyeknek": "For tiny ones",
   "Új": "New",
   "hónap": "months",
-  "1–4 év": "1–4 yrs", "1–6 év": "1–6 yrs", "2–5 év": "2–5 yrs", "2–6 év": "2–6 yrs", "2–7 év": "2–7 yrs", "2–10 év": "2–10 yrs", "3–7 év": "3–7 yrs", "3–8 év": "3–8 yrs", "3 év": "3+ yrs", "4 év": "4+ yrs", "felett": "",
+  "1–4 év": "1–4 yrs", "3–6 év": "3–6 yrs", "1–6 év": "1–6 yrs", "2–5 év": "2–5 yrs", "2–6 év": "2–6 yrs", "2–7 év": "2–7 yrs", "2–10 év": "2–10 yrs", "3–7 év": "3–7 yrs", "3–8 év": "3–8 yrs", "3 év": "3+ yrs", "4 év": "4+ yrs", "felett": "",
   // játékleírások
   "Vidd a pizsamás macit az ugyanolyan színű ágyba, és kapcsold le a lámpát!": "Take each bear in pyjamas to the bed of the same colour, then switch off the light!",
   "Gyümölcs a kosárba, játék a ládába, ruha a fiókba. Mi hová való?": "Fruit in the basket, toys in the chest, clothes in the drawer. Where does it go?",
@@ -115,3 +119,24 @@ GYJ_EN.re([
   [/^QR-kód: (.+)$/, "QR code: $1"],
   [/^Verzió: (.+)$/, "Version: $1"]
 ]);
+GYJ_EN({
+  "Szótanulás angolul": "Learn English words",
+  "Magyar felület mellett a rövid szavakat (színek, formák, számok, állatok, ételek) a játék angolul is kimondja: „piros – red”.": "With the Hungarian interface, short words (colours, shapes, numbers, animals, food) are also said in English: „piros – red”.",
+  "Csak magyar": "Hungarian only", "a megszokott felolvasás": "the usual narration", "Magyar + angol szavak": "Hungarian + English words", "a szó után angolul is": "each word in English too",
+  "A mesélő hangja": "Storyteller voice", "Koppints egy hangra: meghallgathatod, és a játékok ezen a hangon beszélnek.": "Tap a voice to hear it; the games will speak with that voice.",
+  "Magyar hang": "Hungarian voice", "Angol hang": "English voice"
+});
+GYJ_EN({ "Állítsd össze az esti sort: altatós játékok és képernyő nélküli lépések (fogmosás, pizsama, mese). Az app lépésről lépésre végigvezeti a gyereket; a játékok a megadott idő után maguktól továbblépnek (a gyerek nem lát visszaszámlálást), a végén a képernyő elsötétül, halk altató szól. Este a kezdőlapon is indítható.": "Put together the evening sequence: calm games and screen-free steps (brushing teeth, pyjamas, story). The app guides the child step by step; games move on by themselves after the set time (the child sees no countdown), and at the end the screen dims and a soft lullaby plays. In the evening it can also be started from the home page." });
+GYJ_EN({
+  "Mit gyakorolt a héten?": "What did they practise this week?",
+  "Számolás": "Counting", "mennyiség, számok": "amounts, numbers", "Színek és formák": "Colours and shapes", "felismerés, párosítás": "recognising, matching",
+  "Logika": "Logic", "minták, szabályok, sorrend": "patterns, rules, order", "Emlékezet": "Memory", "figyelem, párkeresés": "attention, finding pairs",
+  "Finommotorika": "Fine motor skills", "pontos húzás, illesztés": "precise dragging, fitting", "Térlátás": "Spatial thinking", "tükrözés, árnyék, útvonal": "mirroring, shadows, paths",
+  "Rend és csoportosítás": "Tidying and sorting", "mi hová tartozik": "what goes where", "Zene és ritmus": "Music and rhythm", "hangok, dallam, utánzás": "sounds, tunes, copying",
+  "Gondoskodás, érzelmek": "Caring, feelings", "etetés, ápolás, arcok": "feeding, caring, faces", "Természet, évszakok": "Nature, seasons", "növények, állatok, időjárás": "plants, animals, weather",
+  "Esti nyugalom": "Evening calm", "lecsendesedés, napirend": "winding down, routine",
+  "Ezen a héten a legtöbbet:": "Most this week:", "Kipróbálhatnátok még:": "You could also try:", "(például:": "(for example:"
+});
+GYJ_EN.re([[/^Ezen a héten a legtöbbet: (.+?)\.(?: Kipróbálhatnátok még: (.+?) \(például: (.+)\)\.)?$/, function (_, a, b, c) { return "Most this week: " + GYJ_t(a) + "." + (b ? " You could also try: " + GYJ_t(b) + " (for example: " + GYJ_t(c) + ")." : ""); }]]);
+GYJ_EN({ ". Kipróbálhatnátok még:": ". You could also try:" });
+GYJ_EN.re([[/^\(például: (.+)\)\.$/, "(for example: $1)."]]);

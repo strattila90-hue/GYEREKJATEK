@@ -105,6 +105,9 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .t-brekike .age, .t-kigyo .age, .t-par .age { background: #d9e8cf; }
 .t-tukor .age { background: #d6e6f1; }
 .t-macik .age { background: #ddd6ef; }
+.t-furdes .age { background: #d6e6f1; }
+.t-evszak .age, .t-korhaz .age { background: #d9e8cf; }
+.t-zenekar .age { background: #f7d2c8; }
 .t-rendrakas .age, .t-kirako .age { background: #f6dfc4; }
 .t-piramis .age { background: #d9e8cf; }
 .t-katica .age { background: #f7d2c8; }
@@ -140,6 +143,12 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .agePick button { appearance: none; min-height: 60px; min-width: 120px; border: 3px solid var(--ink); border-radius: 18px; background: var(--card); color: var(--ink); font: 800 1.05rem var(--font-display); cursor: pointer; line-height: 1.15; }
 .agePick button small { display: block; font-weight: 600; font-size: .8rem; color: var(--muted); }
 .agePick button[aria-pressed="true"] { background: var(--leaf); }
+.voicePick { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 6px 0 12px; }
+.voicePick h4 { grid-column: 1 / -1; margin: 6px 0 0; font: 800 .95rem var(--font-display); color: var(--muted); }
+.voicePick button { appearance: none; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 14px; border: 3px solid var(--ink); border-radius: 18px; background: var(--card); color: var(--ink); font: 800 1rem var(--font-display); cursor: pointer; text-align: left; line-height: 1.15; }
+.voicePick button svg { width: 30px; height: 30px; flex: none; }
+.voicePick button small { display: block; font-weight: 600; font-size: .78rem; color: var(--muted); }
+.voicePick button[aria-pressed="true"] { background: var(--leaf); }
 .langPick button { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px; }
 .langPick .fl svg { width: 38px; height: auto; display: block; border-radius: 6px; border: 2px solid var(--ink); }
 .parents p { margin: 0 0 10px; line-height: 1.5; color: var(--muted); max-width: 52ch; }
@@ -192,6 +201,12 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 .albumc .anew { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #d98a6c; color: #fff; font-size: .85rem; vertical-align: 3px; }
 /* szülői összefoglaló */
 .sum { background: var(--paper, #fffdf7); border: 3px solid #e4d8c4; border-radius: 20px; padding: 16px; margin: 0 0 18px; }
+.sum .skT { margin: 16px 0 6px; font: 900 1.1rem var(--font-display); color: var(--ink); }
+.sum .skills { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.sum .skills li { position: relative; text-align: left; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: #fbf6ec; overflow: hidden; }
+.sum .skills li > i { position: absolute; left: 0; bottom: 0; height: 5px; width: var(--w); background: #9fd38a; border-radius: 0 4px 4px 0; }
+.sum .skills .si svg { width: 34px; height: 34px; display: block; } .sum .skills .sn { flex: 1; font-weight: 800; line-height: 1.15; } .sum .skills .sn small { display: block; font-weight: 600; font-size: .78rem; color: var(--muted); }
+.sum .skills .sv { font-weight: 900; font-variant-numeric: tabular-nums; } .sum .skills li.z { opacity: .55; }
 .sum .kpi { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0 0 12px; }
 .sum .kpi div { min-width: 90px; } .sum .kpi b { display: block; font: 900 1.6rem var(--font-display); color: var(--ink); line-height: 1.1; } .sum .kpi span { font-size: .85rem; color: var(--muted); }
 .sum .chart { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 2px; align-items: end; height: 120px; padding: 18px 0 0; border-bottom: 2px solid #e4d8c4; margin-bottom: 4px; }
@@ -214,6 +229,12 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 .evening .et { display: block; }
 .evening .et span { font-size: .95rem; opacity: .9; }
 .evening:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.rutinc { margin-top: 12px; justify-content: space-between; }
+.rutinc .ricons { display: flex !important; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.rutinc .ricons i { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,253,247,.92); border: 2.5px solid var(--ink); display: grid; place-items: center; }
+.rutinc .ricons svg { width: 74%; height: 74%; }
+.rutinc .rgo { width: 64px; height: 64px; flex: none; border-radius: 50%; background: #7cc46a; border: 3px solid var(--ink); display: grid; place-items: center; box-shadow: 0 4px 0 var(--ink); }
+.rutinc .rgo svg { width: 60%; height: 60%; }
 /* Folytasd: legutóbb játszott játékok */
 .recent h2, .rowtitle { margin: 0 0 10px; font: 900 1.35rem var(--font-display); color: var(--ink); display: flex; align-items: center; gap: 8px; }
 .recent h2 svg { width: 28px; height: 28px; }
@@ -294,6 +315,7 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   </a>
 
   <button class="evening" id="evening" type="button" hidden><svg viewBox="0 0 40 40" width="60" height="60" aria-hidden="true"><path d="M27 29.5A13 13 0 0 1 17.5 6a13.5 13.5 0 1 0 16 16.8 13 13 0 0 1-6.5 6.7z" fill="#f8d65c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 6l1.2 2.8L34 10l-2.8 1.2L30 14l-1.2-2.8L26 10l2.8-1.2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2" stroke-linejoin="round"/></svg><span class="et"><b>Esti nyugi</b><span>Lassú, altatós játékok lefekvés előtt</span></span></button>
+  <button class="evening rutinc" id="rutinc" type="button" hidden><span class="et"><b>Esti rutin</b><span class="ricons" id="ricons"></span></span><span class="rgo" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M17 11l15 13-15 13" fill="none" stroke="#fffdf7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
   <section class="recent" id="recent" aria-labelledby="recentT" hidden>
     <h2 id="recentT"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#fff4dc" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 11v9l6 4" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>Folytasd</h2>
     <div class="rlist" id="rlist"></div>
@@ -308,6 +330,50 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
     <button class="cat" type="button" data-cat="esti" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M27 29.5A13 13 0 0 1 17.5 6a13.5 13.5 0 1 0 16 16.8 13 13 0 0 1-6.5 6.7z" fill="#f8d65c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 6l1.2 2.8L34 10l-2.8 1.2L30 14l-1.2-2.8L26 10l2.8-1.2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2" stroke-linejoin="round"/></svg></span>Esti nyugi</button>
   </nav>
   <section class="games" aria-label="Játékok">
+    <a class="tile t-korhaz" href="korhaz/">
+      <div class="art cs" data-cs="korhaz" aria-hidden="true"></div>
+      <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Állatkórház</h2>
+          <p>Gyógyítsd meg a beteg állatkákat: tapasz, hőmérő, takaró és meleg tea.</p>
+        </div>
+        <span class="age">3–6 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-zenekar" href="zenekar/">
+      <div class="art cs" data-cs="zenekar" aria-hidden="true"></div>
+      <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Állatzenekar</h2>
+          <p>Koppints az állatokra, és együtt zenélnek! Vagy találd ki fülre, ki szól.</p>
+        </div>
+        <span class="age">2–6 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-evszak" href="evszak/">
+      <div class="art cs" data-cs="evszak" aria-hidden="true"></div>
+      <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Évszakfa</h2>
+          <p>Egy fa egy éve: virágzás, almaszedés, levélkupac és hóember.</p>
+        </div>
+        <span class="age">3–6 év<small>&nbsp;</small></span>
+      </div>
+    </a>
+    <a class="tile t-furdes" href="furdes/">
+      <div class="art cs" data-cs="furdes" aria-hidden="true"></div>
+      <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Fürdetés</h2>
+          <p>Engedj vizet, szappanozd be az állatkát, öblítsd le, és töröld szárazra!</p>
+        </div>
+        <span class="age">2–5 év<small>&nbsp;</small></span>
+      </div>
+    </a>
     <a class="tile t-macik" href="macik/">
       <div class="art cs" data-cs="macik" aria-hidden="true"></div>
       <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
@@ -564,8 +630,19 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
         <button type="button" data-v="hu" lang="hu"><span class="fl" data-gyj-keep></span><span data-gyj-keep>Magyar</span></button>
         <button type="button" data-v="en" lang="en"><span class="fl" data-gyj-keep></span><span data-gyj-keep>English</span></button>
       </div>
+      <div id="biBox">
+        <h3>Szótanulás angolul</h3>
+        <p>Magyar felület mellett a rövid szavakat (színek, formák, számok, állatok, ételek) a játék angolul is kimondja: „piros – red”.</p>
+        <div class="agePick" id="biPick">
+          <button type="button" data-v="off">Csak magyar<small>a megszokott felolvasás</small></button>
+          <button type="button" data-v="on">Magyar + angol szavak<small>a szó után angolul is</small></button>
+        </div>
+      </div>
       <h3>Összefoglaló</h3>
       <div class="sum" id="sum"></div>
+      <h3>Esti rutin</h3>
+      <p>Állítsd össze az esti sort: altatós játékok és képernyő nélküli lépések (fogmosás, pizsama, mese). Az app lépésről lépésre végigvezeti a gyereket; a játékok a megadott idő után maguktól továbblépnek (a gyerek nem lát visszaszámlálást), a végén a képernyő elsötétül, halk altató szól. Este a kezdőlapon is indítható.</p>
+      <div id="rutEd"></div>
       <h3>Korosztály</h3>
       <p>Az új játékok (Árnyékkereső, Számoló Mókus, Mintasor, Párkereső), a Színes formák és az Ugri-Béka (ha ott még nem választottál) ehhez igazítják a nehézséget.</p>
       <div class="agePick" id="agePick">
@@ -578,6 +655,9 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
         <button type="button" data-v="need">Csak ha szükséges<small>dicséret, tippek, bevezetők nélkül</small></button>
         <button type="button" data-v="all">Mindig beszél<small>bevezetők, tippek, dicséret is</small></button>
       </div>
+      <h3>A mesélő hangja</h3>
+      <p id="voiceNote">Koppints egy hangra: meghallgathatod, és a játékok ezen a hangon beszélnek.</p>
+      <div class="voicePick" id="voicePick"></div>
       <h3>Küldd el másnak</h3>
       <p>Olvasd be a QR-kódot bármelyik telefonnal. Utána a böngésző menüjében válaszd a <b>Hozzáadás a kezdőképernyőhöz</b> pontot. Így ikonról, teljes képernyőn indul, és internet nélkül is működik.</p>
       <div class="url" id="url"></div>
@@ -605,6 +685,7 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 <script src="rajz.js"></script>
 <script src="csempek.js"></script>
 <script src="matrica.js"></script>
+<script src="rutin.js"></script>
 <script>
 (() => {
   const URL_ = "https://strattila90-hue.github.io/GYEREKJATEK/";
@@ -626,6 +707,21 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 
   // ---- Szülői összefoglaló: csak a készüléken tárolt adatokból (játékidő, körök, matricák, nehézségi szint) ----
   const ADAPT = { arnyek: [3, 5], minta: [4, 4], szamolo: [3, 4], parkereso: [4, 6] };
+  // készségek: melyik játék mit fejleszt (az összefoglaló „Mit gyakorolt a héten?” része)
+  const SKI = (d) => '<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#4a3b2f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">' + d + "</svg>";
+  const SKILLS = [
+    { n: "Számolás", d: "mennyiség, számok", g: ["szamolo", "kigyo", "ugri-beka", "brekike"], ic: SKI('<rect x="5" y="5" width="30" height="30" rx="8" fill="#ffd166"/><circle cx="14" cy="14" r="3" fill="#4a3b2f" stroke="none"/><circle cx="26" cy="14" r="3" fill="#4a3b2f" stroke="none"/><circle cx="20" cy="20" r="3" fill="#4a3b2f" stroke="none"/><circle cx="14" cy="26" r="3" fill="#4a3b2f" stroke="none"/><circle cx="26" cy="26" r="3" fill="#4a3b2f" stroke="none"/>') },
+    { n: "Színek és formák", d: "felismerés, párosítás", g: ["szin-forma", "macik", "cica", "minta"], ic: SKI('<circle cx="14" cy="15" r="9" fill="#ff8a7a"/><rect x="20" y="19" width="15" height="15" rx="3" fill="#7fc8ff"/><path d="M8 34l6-10 6 10z" fill="#8fd16f"/>') },
+    { n: "Logika", d: "minták, szabályok, sorrend", g: ["minta", "hernyo", "cica", "tukorto", "arnyek"], ic: SKI('<circle cx="10" cy="20" r="5" fill="#ff9ab8"/><circle cx="20" cy="20" r="5" fill="#7fc8ff"/><circle cx="30" cy="20" r="5" fill="#ff9ab8"/><path d="M8 32h24" stroke-dasharray="3 4"/><path d="M30 8l2 3 3 .5-2.2 2 .6 3.2-3-1.6-3 1.6.6-3.2-2.2-2 3-.5z" fill="#ffd166" stroke-width="1.8"/>') },
+    { n: "Emlékezet", d: "figyelem, párkeresés", g: ["parkereso"], ic: SKI('<rect x="5" y="8" width="13" height="18" rx="3" fill="#b9a3f5"/><rect x="22" y="14" width="13" height="18" rx="3" fill="#fffdf7"/><circle cx="28.5" cy="23" r="3.5" fill="#ffd166"/>') },
+    { n: "Finommotorika", d: "pontos húzás, illesztés", g: ["kirako", "piramis", "kutyutabla", "konyha", "katica", "evszak"], ic: SKI('<path d="M14 34V17a3 3 0 0 1 6 0v8-12a3 3 0 0 1 6 0v12-9a3 3 0 0 1 6 0v12c0 7-4 11-10 11h-2c-4 0-6-2-8-5l-5-7a3 3 0 0 1 5-3z" fill="#f3d3a8"/>') },
+    { n: "Térlátás", d: "tükrözés, árnyék, útvonal", g: ["tukorto", "arnyek", "kirako", "katica", "hernyo"], ic: SKI('<path d="M20 5v30" stroke-dasharray="3 3"/><path d="M17 11L7 27h10z" fill="#7fc8ff"/><path d="M23 11l10 16H23z" fill="#cfe9fb"/>') },
+    { n: "Rend és csoportosítás", d: "mi hová tartozik", g: ["rendrakas", "brekike", "konyha"], ic: SKI('<path d="M6 16h28v16a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#e3b27a"/><path d="M4 11h32v5H4z" fill="#c98a55"/><path d="M15 22h10"/>') },
+    { n: "Zene és ritmus", d: "hangok, dallam, utánzás", g: ["dalos-kert", "zenekar", "grimasz-baba"], ic: SKI('<path d="M15 30V9l18-4v21" /><circle cx="11" cy="30" r="5" fill="#ff9ab8"/><circle cx="29" cy="26" r="5" fill="#ff9ab8"/>') },
+    { n: "Gondoskodás, érzelmek", d: "etetés, ápolás, arcok", g: ["brekike", "korhaz", "furdes", "grimasz-baba", "jo-ejt"], ic: SKI('<path d="M20 34S6 25 6 15a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 10-14 19-14 19z" fill="#ff8a7a"/>') },
+    { n: "Természet, évszakok", d: "növények, állatok, időjárás", g: ["feed-seed", "evszak", "katica", "brekike"], ic: SKI('<path d="M20 36V20"/><path d="M20 22c-8 0-12-5-12-12 8 0 12 5 12 12zM20 18c0-7 4-12 12-12 0 7-4 12-12 12z" fill="#8fd16f"/>') },
+    { n: "Esti nyugalom", d: "lecsendesedés, napirend", g: ["jo-ejt", "macik", "furdes"], ic: SKI('<path d="M26 30A12 12 0 0 1 17 8a12.5 12.5 0 1 0 15 15.5 12 12 0 0 1-6 6.5z" fill="#f8d65c"/>') }
+  ];
   const gname = (id) => { const t = document.querySelector('.tile[href="' + id + '/"] h2'); return t ? t.textContent.trim() : id; };
   const mins = (sec) => sec < 60 ? (sec ? "<1 perc" : "0 perc") : Math.round(sec / 60) + " perc";
   function summary() {
@@ -654,6 +750,12 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
           lv = '<span class="lvl" title="' + (cur + 1) + ". szint a " + (mx + 1) + '-ből">' + Array.from({ length: mx + 1 }, (_, i) => '<i class="' + (i <= cur ? "on" : "") + '"></i>').join("") + "</span>"; }
         return "<tr><td>" + gname(g) + '</td><td class="n">' + mins(v[0]) + '</td><td class="n">' + (v[1] || "") + '</td><td class="n">' + lv + "</td></tr>"; }).join("") + "</tbody></table>";
     } else h += '<p class="note">Még nincs adat a héten: a játékidő és a körök a játék közben gyűlnek.</p>';
+    // mit gyakorolt a héten: a játékidő készségek szerint (egy játék több készséget is fejleszt)
+    const sk = SKILLS.map((x) => ({ ...x, t: x.g.reduce((a, g) => a + ((per[g] || [0])[0] || 0), 0) }));
+    const skMax = Math.max(1, ...sk.map((x) => x.t)), used = sk.filter((x) => x.t >= 60).sort((a, b) => b.t - a.t);
+    h += '<h4 class="skT">Mit gyakorolt a héten?</h4><ul class="skills">' + sk.map((x) => '<li class="' + (x.t >= 60 ? "" : "z") + '"><span class="si">' + x.ic + '</span><span class="sn">' + x.n + '<small>' + x.d + '</small></span><span class="sv">' + (x.t >= 60 ? mins(x.t) : "–") + '</span><i style="--w:' + Math.round((x.t / skMax) * 100) + '%"></i></li>').join("") + "</ul>";
+    const tryS = sk.filter((x) => x.t < 60 && document.querySelector('.tile[href="' + x.g[0] + '/"]'));
+    if (used.length) h += '<p class="note">Ezen a héten a legtöbbet: <b>' + used[0].n + "</b>." + (tryS.length ? " Kipróbálhatnátok még: <b>" + tryS[0].n + "</b> (például: " + gname(tryS[0].g[0]) + ")." : "") + "</p>";
     h += '<div class="row"><p class="note" style="margin:0">A szint pöttyei a nehézséget mutatják (' + (age === "nagy" ? "nagy" : "kicsi") + ' korosztály); a játék magától igazítja. Minden adat csak ezen a készüléken van.</p><button class="btn" id="sumClear" type="button">Összefoglaló törlése</button></div>';
     $("sum").innerHTML = h;
     $("sumClear").addEventListener("click", () => { if (confirm("Törlöd a játékidőt és a körök számát? (A matricák megmaradnak.)")) { try { localStorage.removeItem("gyj_stat"); } catch (_) {} summary(); } });
@@ -673,6 +775,30 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   const narrMark = () => { const v = window.GYJ_voiceAll && window.GYJ_voiceAll() ? "all" : "need"; $("narrPick").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v))); };
   $("narrPick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !window.GYJ_setVoiceAll) return; window.GYJ_setVoiceAll(b.dataset.v === "all"); narrMark(); });
   narrMark();
+  // kétnyelvű szótanulás (csak magyar felületen)
+  $("biBox").hidden = L !== "hu";
+  const biMark = () => { const v = window.GYJ_bilingual && GYJ_bilingual() ? "on" : "off"; $("biPick").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v))); };
+  $("biPick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !window.GYJ_setBilingual) return; const on = b.dataset.v === "on"; if (on === !!GYJ_bilingual()) return; GYJ_setBilingual(on); biMark(); voices(); });
+  biMark();
+  // a mesélő hangja: a készülék hangjai közül, meghallgatással
+  const SPK = '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 11h5l7-6v20l-7-6H5z" fill="#ffd166" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/><path d="M21 10c2 2.6 2 7.4 0 10M24.5 7c3.6 4.4 3.6 11.6 0 16" fill="none" stroke="#4a3b2f" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  const SAMPLE = { hu: "Szia! Én leszek a mesélő. Piros alma, kék labda.", en: "Hi! I will be your storyteller. Red apple, blue ball." };
+  function voices() {
+    const box = $("voicePick"); if (!box || !window.GYJ_voices) return;
+    const langs = L === "en" ? ["en"] : (window.GYJ_bilingual && GYJ_bilingual() ? ["hu", "en"] : ["hu"]);
+    let h = "", any = false;
+    langs.forEach((l) => {
+      let vs = GYJ_voices(l); if (l === "en") vs = vs.filter((v) => /en[-_](GB|US|AU|IE)/i.test(v.lang)).slice(0, 8);
+      const cur = GYJ_voiceGet(l);
+      if (langs.length > 1) h += "<h4>" + (l === "hu" ? "Magyar hang" : "Angol hang") + "</h4>";
+      if (!vs.length) { h += '<p class="note" style="grid-column:1/-1;margin:0">' + (l === "hu" ? "Ezen a készüléken nincs magyar felolvasó hang. A telefon beállításaiban (Szövegfelolvasás) letölthetsz egyet." : "No English voice on this device. You can download one in the phone's text-to-speech settings.") + "</p>"; return; }
+      any = true;
+      vs.forEach((v) => { const nm = v.name.replace(/^Microsoft\s+/i, "").replace(/\s*\(.*\)\s*$/, "").replace(/\s+Online$/i, ""); h += '<button type="button" data-l="' + l + '" data-u="' + v.uri.replace(/"/g, "&quot;") + '" aria-pressed="' + (v.uri === cur) + '">' + SPK + '<span data-gyj-keep>' + nm.replace(/</g, "&lt;") + "<small>" + v.lang + "</small></span></button>"; });
+    });
+    box.innerHTML = h; $("voiceNote").hidden = !any;
+  }
+  $("voicePick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; GYJ_setVoice(b.dataset.l, b.dataset.u); GYJ_voiceTest(b.dataset.l, b.dataset.u, SAMPLE[b.dataset.l]); voices(); });
+  voices(); try { speechSynthesis.addEventListener("voiceschanged", voices); } catch (_) {}
   $("agePick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !window.GYJ_setAge) return; window.GYJ_setAge(b.dataset.v); ageMark(); });
   addEventListener("load", ageMark);
 
@@ -741,12 +867,12 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   const key = (t) => t.querySelector("[data-cs]").dataset.cs;
   // Válogatás: minden játék egy vagy több csoportban (a sorrend nem változik, hogy a gyerek megtalálja a megszokott helyén)
   const CATS = {
-    gondol: ["macik", "rendrakas", "kirako", "cica", "hernyo", "tukorto", "arnyek", "minta", "parkereso", "ugri-beka"],
+    gondol: ["evszak", "macik", "rendrakas", "kirako", "cica", "hernyo", "tukorto", "arnyek", "minta", "parkereso", "ugri-beka"],
     szam: ["piramis", "szamolo", "szin-forma", "minta", "arnyek", "kirako"],
-    zene: ["dalos-kert", "minta", "ugri-beka", "kigyo", "grimasz-baba"],
-    jatszo: ["brekike", "konyha", "katica", "feed-seed", "kutyutabla", "kigyo", "grimasz-baba"],
-    pici: ["grimasz-baba", "kutyutabla", "dalos-kert", "piramis", "szin-forma", "jo-ejt", "macik"],
-    esti: ["jo-ejt", "macik", "tukorto", "feed-seed", "dalos-kert"],
+    zene: ["zenekar", "dalos-kert", "minta", "ugri-beka", "kigyo", "grimasz-baba"],
+    jatszo: ["korhaz", "furdes", "brekike", "konyha", "katica", "feed-seed", "kutyutabla", "kigyo", "grimasz-baba"],
+    pici: ["zenekar", "furdes", "grimasz-baba", "kutyutabla", "dalos-kert", "piramis", "szin-forma", "jo-ejt", "macik"],
+    esti: ["jo-ejt", "macik", "furdes", "evszak", "tukorto", "feed-seed", "dalos-kert"],
   };
   // Az utolsó sorban magában maradt csempe kitölti a sort (nincs üres lyuk a rács végén)
   function fit() {
@@ -770,6 +896,11 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   const h = new Date().getHours();
   $("hello").textContent = h < 5 ? "Jó éjszakát!" : h < 10 ? "Jó reggelt!" : h < 18 ? "Szép napot!" : "Jó estét!";
   if (h >= 19 || h < 5) { $("evening").hidden = false; $("evening").addEventListener("click", () => pick("esti", true)); }
+  // esti rutin: este a kezdőlapon is indítható; a szerkesztő a szülői részben van
+  if (window.GYJ_rutin) {
+    GYJ_rutin.editor($("rutEd"));
+    if (h >= 18 || h < 5) { $("ricons").innerHTML = GYJ_rutin.icons().map((x) => "<i>" + x + "</i>").join(""); $("rutinc").hidden = false; $("rutinc").setAttribute("aria-label", "Esti rutin indítása"); $("rutinc").addEventListener("click", () => GYJ_rutin.start()); }
+  }
   // „Új” címke: csak addig, amíg a játékot egyszer meg nem nyitották
   const seen = ls.get("gyj_seen", []);
   tiles.forEach((t) => { if (seen.includes(key(t))) t.querySelector(".new")?.remove(); });

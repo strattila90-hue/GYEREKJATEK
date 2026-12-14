@@ -250,7 +250,7 @@
   var START_BG = {
     arnyek: ["#f4f8fa", "#dfeacf"], cica: ["#fdf3d6", "#f5dfa6"], hernyo: ["#f1f9e8", "#d5ecbf"], kirako: ["#f8eddb", "#ebd3ad"],
     kutyutabla: ["#f3eef9", "#e2d6ef"], macik: ["#4a4588", "#2f2b5c", 1], minta: ["#f8eff8", "#e9dcef"], parkereso: ["#f1f6ea", "#dbe8cf"],
-    piramis: ["#eef6fc", "#f5e9f1"], rendrakas: ["#fef3e2", "#f6dfc0"], szamolo: ["#fcf1dc", "#f0d9b0"], tukorto: ["#e8f2f9", "#c9deed"],
+    piramis: ["#eef6fc", "#f5e9f1"], furdes: ["#e6f2f6", "#cfe4ec"], evszak: ["#e3f1f7", "#d5ead0"], zenekar: ["#f6eedf", "#ead9bb"], korhaz: ["#e9f4ef", "#d3e6dd"], rendrakas: ["#fef3e2", "#f6dfc0"], szamolo: ["#fcf1dc", "#f0d9b0"], tukorto: ["#e8f2f9", "#c9deed"],
   };
   function fullStart() {
     var st = document.getElementById("start"); if (!st || st.classList.contains("kit-full")) return;

@@ -46,6 +46,26 @@ module.exports = async function nyelv(browser, report) {
     report('nyelv', 'magyarul: Magból erdő, nincs választó', probs.length === 0, probs.join('; '));
     await p.context().close();
   }
+  // 2b) kétnyelvű szótanulás: magyar felület, a rövid szó után angolul is; a kiválasztott hang kerül előre
+  {
+    const p = await phone(browser, { lang: 'hu' }); const probs = [];
+    try {
+      await p.addInitScript(() => {
+        localStorage.setItem('gyj_ket', 'on'); localStorage.setItem('gyj_hang_hu', 'hu2');
+        const V = [{ name: 'A', lang: 'hu-HU', voiceURI: 'hu1' }, { name: 'B', lang: 'hu-HU', voiceURI: 'hu2' }, { name: 'C', lang: 'en-GB', voiceURI: 'en1' }];
+        window.__said = []; speechSynthesis.getVoices = () => V.slice(); speechSynthesis.speak = (u) => window.__said.push((u.voice ? u.voice.voiceURI : '-') + ':' + u.text);
+        Object.defineProperty(SpeechSynthesisUtterance.prototype, 'voice', { configurable: true, get() { return this.__v || null; }, set(v) { this.__v = v; } });
+      });
+      await p.goto(BASE + 'szin-forma/', { waitUntil: 'load' }); await p.waitForTimeout(600);
+      const r = await p.evaluate(() => ['Piros kör!', 'Húzd a formát a helyére! Ha megérinted, megmondja a nevét.'].map((t) => { window.__said = []; const u = new SpeechSynthesisUtterance(t); u.voice = speechSynthesis.getVoices().filter((v) => /^hu/.test(v.lang))[0]; u.gyjMust = true; speechSynthesis.speak(u); return window.__said.join(' | '); }));
+      if (r[0] !== 'hu2:Piros kör! | en1:Red circle!') probs.push('rövid szó: ' + r[0]);
+      if (r[1] !== 'hu2:Húzd a formát a helyére! Ha megérinted, megmondja a nevét.') probs.push('hosszú mondat: ' + r[1]);
+      if (await p.evaluate(() => document.documentElement.lang) !== 'hu') probs.push('nem magyar a felület');
+    } catch (e) { probs.push(e.message); }
+    probs.push(...p.errs);
+    report('nyelv', 'kétnyelvű szótanulás és hangválasztás', probs.length === 0, probs.join('; '));
+    await p.context().close();
+  }
   // 3) minden oldal angolul: betölt, nincs hiba, a kezdőképernyőn nincs fordítatlan szöveg
   for (const pg of PAGES) {
     const p = await phone(browser, { lang: 'en' }); const probs = [];

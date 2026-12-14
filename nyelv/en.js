@@ -48,7 +48,7 @@ GYJ_EN({
   "Hurrá!": "Hooray!",
   "Gyerekjáték": "Kids' Games",
   // a játékok nevei (a kezdőlapon és a játékokon belül is)
-  "Álmos macik": "Sleepy Bears", "Rendrakás": "Tidy Up", "Gyűrűpiramis": "Ring Stack", "Kirakó": "Jigsaw", "Kütyütábla": "Busy Board",
+  "Álmos macik": "Sleepy Bears", "Évszakfa": "Season Tree", "Állatzenekar": "Animal Band", "Állatkórház": "Animal Hospital", "Rendrakás": "Tidy Up", "Gyűrűpiramis": "Ring Stack", "Kirakó": "Jigsaw", "Kütyütábla": "Busy Board",
   "Cicajelmez": "Kitty Costume", "Hernyókert": "Caterpillar Garden", "Baktat a kis katica": "Little Ladybug's Journey", "Magból erdő": "Feed&Seed",
   "Tükörtó": "Mirror Lake", "Árnyékkereső": "Shadow Match", "Számoló Mókus": "Counting Squirrel", "Mintasor": "Pattern Beads", "Párkereső": "Memory Pairs",
   "Brekike": "Brekike the Frog", "Jó éjt, állatok!": "Good Night, Animals!", "Főzőcske": "Play Kitchen", "Tekergő": "Wiggle Snake", "Dalos Kert": "Singing Garden",
@@ -115,3 +115,15 @@ GYJ_EN({
   "Tükörtó: add vissza a tónak a tükörképeket! Saját, nyugodt térlátás-fejlesztő játék.": "Mirror Lake: give the lake back its reflections! A calm game for spatial thinking.",
   "Ugri Béka: ugrálj tavirózsáról tavirózsára, gyűjtsd a legyeket. Kicsiknek és nagyoknak.": "Hoppy Frog: hop from water lily to water lily and collect the flies. For little and big kids."
 });
+// esti rutin (rutin.js)
+GYJ_EN({
+  "Esti rutin": "Bedtime routine", "Esti rutin.": "Bedtime routine.", "Fürdetés": "Bath Time", "Pisi és kézmosás": "Wee and hand washing", "Fogmosás": "Brushing teeth", "Pizsama": "Pyjamas", "Esti mese": "Bedtime story",
+  "Most pisilj, aztán moss kezet szappannal!": "Now have a wee, then wash your hands with soap!", "Most moss fogat! Fent is, lent is, körbe-körbe.": "Now brush your teeth! Top and bottom, round and round.",
+  "Vedd fel a pizsamádat!": "Put on your pyjamas!", "Válassz egy mesekönyvet, és olvassatok együtt!": "Choose a storybook and read it together!",
+  "Ügyes voltál! Most jön:": "Well done! Next up:", "Most jön:": "Next up:", "Indulás": "Go", "Szülőknek: kilépés a rutinból": "Parents: leave the routine",
+  "Esti rutin vége": "End of the routine", "Jó éjszakát!": "Good night!", "Jó éjszakát! Aludj jól, szép álmokat!": "Good night! Sleep well, sweet dreams!",
+  "Kilépés a rutinból: tartsd nyomva a sárga gombot 3 másodpercig.": "To leave the routine, press and hold the yellow button for 3 seconds.",
+  "képernyő nélkül": "no screen", "Játékidő": "Play time", "Előrébb": "Move up", "Törlés": "Remove", "elsötétül, halk altató": "the screen dims, a soft lullaby plays",
+  "Hozzáadás:": "Add:", "Esti rutin indítása": "Start the bedtime routine", "Alap sorrend": "Default order"
+});
+GYJ_EN.re([[/^(\d+) perc$/, "$1 min"]]);
