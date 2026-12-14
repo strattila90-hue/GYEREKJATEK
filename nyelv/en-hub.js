@@ -1,8 +1,9 @@
 // A kezdőlap angol szövegei (a játékok nevei a nyelv/en.js-ben vannak, mert a játékokon belül is kellenek)
 GYJ_EN({
   "Nyugodt, reklámmentes játékok 2–7 éveseknek: Brekike, Jó éjt, állatok!, Főzőcske, Tekergő, Dalos Kert, Ugri Béka, Grimasz Baba, Színes formák, Árnyékkereső, Számoló Mókus, Mintasor, Párkereső.":
-    "Calm, ad-free games for ages 2–7: 26 games in one place.",
+    "Calm, ad-free games for ages 2–7: 27 games in one place.",
   "Szia!": "Hi!",
+  "Rajzold meg a képet egyetlen vonallal, a ceruza felemelése nélkül!": "Draw the picture in one single line, without lifting the pencil!",
   "Gyógyítsd meg a beteg állatkákat: tapasz, hőmérő, takaró és meleg tea.": "Make the poorly animals better: plasters, a thermometer, a blanket and warm tea.",
   "Koppints az állatokra, és együtt zenélnek! Vagy találd ki fülre, ki szól.": "Tap the animals and they play together! Or guess by ear who's playing.",
   "Egy fa egy éve: virágzás, almaszedés, levélkupac és hóember.": "A tree's year: blossom, apple picking, a leaf pile and a snowman.",
