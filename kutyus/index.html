@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<script src="../nyelv.js"></script>
+<title>Hol táncol a kutyus?</title>
+<meta name="description" content="Hol táncol a kutyus? Kézzel festett városban és tájban kell megtalálni a schrammli zenére táncoló kutyust.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fbf6ec">
+<style>
+/* Hol táncol a kutyus? – keresős játék. Egy kézzel festett jelenetben (város, falu, park, hegyek) valahol
+   egy narancssárga kutyus táncol schrammli zenére: lógó fülek, lelógó orr, karba tett mancsok, terpeszben ringatózik.
+   Meg kell keresni és rákoppintani. Nincs időzítő, nincs pont; a zene abból az irányból szól, ahol a kutyus van. */
+#stage{position:fixed;inset:0;display:flex;box-sizing:border-box;
+  padding:calc(env(safe-area-inset-top,0px) + 92px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
+#scene{position:relative;flex:1;min-width:0;min-height:0;border:4px solid var(--ink);border-radius:30px;overflow:hidden;box-shadow:0 7px 0 var(--ink);background:#e9dfcb}
+#world{position:absolute;left:0;top:0;touch-action:manipulation;cursor:pointer;opacity:0;transition:opacity .5s ease}
+#world.on{opacity:1}
+#world canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#front{z-index:3}
+.dog{position:absolute;z-index:2;aspect-ratio:100/165;transform:translate(-50%,-100%);pointer-events:none;outline:none}
+.dog svg{display:block;width:100%;height:100%;overflow:visible}
+.dog:focus-visible{outline:4px solid var(--sky-d);outline-offset:4px;border-radius:12px}
+/* megtalálva: a jelenet elsötétül, csak a kutyus körül marad fény; a kutyus előrejön és ugrál */
+#spot{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .7s ease;
+  background:radial-gradient(circle at var(--sx,50%) var(--sy,50%),rgba(0,0,0,0) 0 var(--sr,80px),rgba(40,28,18,.55) calc(var(--sr,80px) + 40px))}
+#spot.on{opacity:1}
+.dog.found{z-index:5;animation:hop .55s cubic-bezier(.3,1.4,.5,1) 2}
+@keyframes hop{0%,100%{transform:translate(-50%,-100%) scale(1)}45%{transform:translate(-50%,-118%) scale(1.18)}}
+/* rossz helyre koppintás: kis gyűrű, semmi bántó */
+.tapr{position:absolute;z-index:6;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:4px solid rgba(255,253,247,.95);box-shadow:0 0 0 2px rgba(74,59,47,.5);pointer-events:none;animation:tapr .7s ease-out forwards}
+@keyframes tapr{to{transform:scale(2.6);opacity:0}}
+/* segítség: lágy, lassan szűkülő fénykör abban a részben, ahol a kutyus van */
+#hint{position:absolute;z-index:6;border-radius:50%;pointer-events:none;border:6px dashed rgba(255,248,214,.95);box-shadow:0 0 0 3px rgba(74,59,47,.45),inset 0 0 40px rgba(255,236,160,.55);
+  transform:translate(-50%,-50%);opacity:0;transition:opacity .6s ease,width 1.2s ease,height 1.2s ease,left 1.2s ease,top 1.2s ease}
+#hint.on{opacity:1;animation:hintb 1.8s ease-in-out infinite}
+@keyframes hintb{50%{box-shadow:0 0 0 3px rgba(74,59,47,.45),inset 0 0 60px rgba(255,236,160,.8)}}
+#bubble{position:absolute;z-index:7;transform:translate(-50%,-100%);background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:6px 12px;font-weight:900;font-size:18px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 0 var(--ink);opacity:0;transition:opacity .3s}
+#bubble.on{opacity:1}
+#load{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
+#load i{width:48px;height:48px;border-radius:50%;border:6px solid rgba(74,59,47,.18);border-top-color:var(--ochre);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(251,246,236,.94)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
+#start p{margin:0;max-width:340px;font-weight:700;color:var(--ink2);font-size:18px;line-height:1.35}
+#start .demo{width:84px;height:139px;position:relative}
+#start .demo .dog{left:50%;top:100%;height:100%}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){.dog.found,#hint.on{animation:none}#world{transition:none}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Hol táncol a kutyus? Keresd meg a táncoló kutyust">
+  <section id="scene" aria-label="Festett kép">
+    <div id="load" aria-hidden="true"><i></i></div>
+    <div id="world" role="img" aria-label="Festett kép sok mindennel">
+      <canvas id="back"></canvas>
+      <canvas id="front"></canvas>
+      <div id="spot"></div>
+      <div id="hint"></div>
+      <div id="bubble"></div>
+    </div>
+  </section>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő kép" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start" role="region" aria-label="Kezdés">
+  <div class="card">
+    <h1>Hol táncol a kutyus?</h1>
+    <div class="demo" id="demo" aria-hidden="true"></div>
+    <p>Valahol a képen egy kutyus táncol a zenére. Keresd meg, és koppints rá!</p>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../rajz.js"></script>
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$;
+const INK = "#4a3b2f";
+
+/* ================= a kutyus =================
+   Saját rajz: lapos narancs test körvonal nélkül, csak a részletek vonalasak (szem, mosoly, karba tett mancsok).
+   Hosszú, lógó fülek; hosszú, lefelé lógó orr sötét orrheggyel; terpeszben álló, hajlított lábak; kis farok.
+   A talppont a (0,0); a kutyus kb. 150 egység magas. */
+function dogSVG(col, opt) {
+  opt = opt || {};
+  const sh = opt.shade || "rgba(120,60,0,.16)", Lw = (w) => 'stroke="#3a2a1d" stroke-width="' + w + '" fill="none" stroke-linecap="round" stroke-linejoin="round"', L = Lw(2.3);
+  const leg = 'M-13 -60C-24 -48-35 -31-37 -10L-38 -3L-24 -3C-24 -18-17 -31-5 -46Z';
+  const foot = 'M-42 0C-46 -5-43 -9-37 -9L-24 -8C-19 -6-19 0-23 1Z';
+  const eyes = opt.sleep ? '<path d="M-8 -131q3 2 5 0M3 -131q3 2 5 0" ' + L + '/>' : '<circle cx="-5" cy="-131" r="1.9" fill="#2a1d12"/><circle cx="5" cy="-131" r="1.9" fill="#2a1d12"/>';
+  return '<g data-p="legs"><path d="' + leg + '" fill="' + col + '"/><path d="' + foot + '" fill="' + col + '"/>' +
+    '<g transform="scale(-1 1)"><path d="' + leg + '" fill="' + col + '"/><path d="' + foot + '" fill="' + col + '"/></g>' +
+    '<path d="M-33 -12q4 -3 8 -1M33 -12q-4 -3 -8 -1" ' + Lw(1.6) + ' opacity=".55"/></g>' +
+    '<g data-p="body"><path d="M23 -60C33 -60 40 -66 39 -76" stroke="' + col + '" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+    '<path d="M-26 -54C-34 -80-27 -104-7 -110L7 -110C27 -104 34 -80 26 -54C19 -41-19 -41-26 -54Z" fill="' + col + '"/>' +
+    '<path d="M-20 -50C-10 -44 10 -44 20 -50C18 -45 6 -42 0 -42C-6 -42-18 -45-20 -50Z" fill="' + sh + '"/>' +
+    // karba tett mancsok: a bal kar a jobb fölött, kis kunkori mancsokkal
+    '<path d="M-23 -90C-16 -79-2 -76 14 -79" ' + L + '/><path d="M14 -79c5 -2 7 3 3 5c-3 1-6 0-6 -2" ' + Lw(1.9) + '/>' +
+    '<path d="M24 -84C17 -71 2 -68-14 -71" ' + L + '/><path d="M-14 -71c-5 -1-7 4-3 6c3 1 6 0 6 -2" ' + Lw(1.9) + '/>' +
+    '<g data-p="head">' +
+    '<path d="M-17 -112C-21 -134-11 -147 0 -147C11 -147 21 -134 17 -112C12 -106-12 -106-17 -112Z" fill="' + col + '"/>' +
+    // a hosszú, lelógó orr
+    '<path d="M-10 -120C-15 -102-13 -86-5 -81C3 -76 12 -81 12 -95C12 -106 10 -115 8 -121Z" fill="' + col + '"/>' +
+    '<path d="M-10 -116C-13 -101-11 -89-5 -84" ' + L + '/><path d="M-15 -107C-13 -100-9 -97-5 -99" ' + Lw(1.9) + '/>' + eyes +
+    '<ellipse cx="2.5" cy="-83" rx="6.2" ry="4.4" fill="#2a1d12"/><ellipse cx=".5" cy="-84.6" rx="2.2" ry="1.1" fill="#fff" opacity=".85"/>' +
+    '<g data-p="earL"><path d="M-11 -139C-26 -137-35 -119-33 -96C-32 -89-24 -89-23 -95C-22 -111-16 -124-6 -131Z" fill="' + col + '"/><path d="M-27 -100C-28 -112-24 -122-17 -128" ' + Lw(1.5) + ' opacity=".45"/></g>' +
+    '<g data-p="earR"><path d="M11 -139C26 -137 35 -119 33 -96C32 -89 24 -89 23 -95C22 -111 16 -124 6 -131Z" fill="' + col + '"/><path d="M27 -100C28 -112 24 -122 17 -128" ' + Lw(1.5) + ' opacity=".45"/></g>' +
+    '</g></g>' + (opt.sleep ? '<text x="22" y="-150" font-size="22" font-weight="900" fill="#fffdf7" stroke="' + INK + '" stroke-width="1.2" font-family="Nunito,sans-serif">z</text><text x="34" y="-168" font-size="16" font-weight="900" fill="#fffdf7" stroke="' + INK + '" stroke-width="1" font-family="Nunito,sans-serif">z</text>' : "");
+}
+const DOG_COL = "#f29a1e";
+
+// tánc: ütemre guggol és ringatózik, a fej oldalra billeg, a fülek lendülnek (kicsit késve)
+const dancers = new Set();
+function makeDancer(host) {
+  const svg = '<svg viewBox="-50 -160 100 165" aria-hidden="true">' + dogSVG(DOG_COL) + "</svg>";
+  host.innerHTML = svg;
+  const g = (p) => host.querySelector('[data-p="' + p + '"]');
+  const d = { host, legs: g("legs"), body: g("body"), head: g("head"), earL: g("earL"), earR: g("earR") };
+  dancers.add(d); return d;
+}
+function pose(d, t) {
+  // t: ütemben mért idő (1 = egy negyed)
+  const s = Math.sin(Math.PI * t), b = Math.pow(1 - Math.abs(s), 2.2); // b: guggolás az ütemre
+  const hs = Math.sin(Math.PI * (t - 0.14)), es = Math.sin(Math.PI * (t - 0.32));
+  d.legs.setAttribute("transform", "translate(" + (s * 1.5).toFixed(2) + " 0) scale(" + (1 + b * 0.07).toFixed(3) + " " + (1 - b * 0.11).toFixed(3) + ")");
+  d.body.setAttribute("transform", "translate(" + (s * 4).toFixed(2) + " " + (b * 7).toFixed(2) + ") rotate(" + (s * 6).toFixed(2) + " 0 -52)");
+  d.head.setAttribute("transform", "rotate(" + (hs * 14).toFixed(2) + " 0 -108) translate(0 -108) scale(1.14) translate(0 108)");
+  const e = (es * 26).toFixed(2);
+  d.earL.setAttribute("transform", "rotate(" + e + " -11 -137)");
+  d.earR.setAttribute("transform", "rotate(" + e + " 11 -137)");
+}
+function beatNow() {
+  const a = AC();
+  if (a && a.state === "running" && musicT0 != null) return (a.currentTime - musicT0) / BEAT;
+  return performance.now() / 1000 / BEAT;
+}
+function animate() {
+  const t = beatNow(); dancers.forEach((d) => { if (d.host.isConnected) pose(d, KIT.reduced ? t * 0.5 : t); else dancers.delete(d); });
+  requestAnimationFrame(animate);
+}
+
+/* ================= schrammli zene (saját dallam, WebAudio) =================
+   Bécsi kocsmazene hangszerelése: két hegedű (a második tercekkel alatta), kontragitár (basszus az ütemre,
+   akkord az ütemek között), harmonika-szerű „pah”. 2/4-es, vidám, kicsit ringó (swing) lüktetés. */
+const BPM = 112, BEAT = 60 / BPM;
+const AC = () => (KIT.audio ? KIT.audio() : null);
+let musicT0 = null, musicOn = false, nextBeat = 0, schedT = 0, bus = null, pan = null, lp = null;
+const mid = (m) => 440 * Math.pow(2, (m - 69) / 12);
+// G-dúr skála a második hegedűhöz (diatonikus terc lefelé)
+const GSC = [67, 69, 71, 72, 74, 76, 78];
+function thirdBelow(m) {
+  const pc = ((m - 67) % 12 + 12) % 12, oct = Math.floor((m - 67) / 12);
+  const idx = GSC.map((x) => x - 67).indexOf(pc); if (idx < 0) return m - 4;
+  const j = idx - 2; return j >= 0 ? 67 + oct * 12 + (GSC[j] - 67) : 67 + (oct - 1) * 12 + (GSC[j + 7] - 67);
+}
+// dallam: ütemenként 4 nyolcad; 0 = szünet, -1 = kitartás
+const N = { G3: 55, A3: 57, B3: 59, C4: 60, D4: 62, E4: 64, Fs4: 66, G4: 67, A4: 69, B4: 71, C5: 72, D5: 74, E5: 76, Fs5: 78, G5: 79, A5: 81 };
+const MEL = [
+  [N.D5, N.B4, N.G4, N.B4], [N.D5, -1, N.E5, N.D5], [N.C5, N.A4, N.Fs4, N.A4], [N.C5, -1, N.D5, N.C5],
+  [N.B4, N.G4, N.B4, N.D5], [N.G5, N.Fs5, N.E5, N.D5], [N.C5, N.E5, N.A4, N.Fs4], [N.G4, -1, 0, N.D5],
+  [N.E5, N.E5, N.D5, N.C5], [N.B4, -1, N.G4, -1], [N.A4, N.B4, N.C5, N.D5], [N.E5, -1, N.D5, -1],
+  [N.G5, N.Fs5, N.E5, N.D5], [N.C5, N.B4, N.A4, N.G4], [N.Fs4, N.A4, N.D5, N.C5], [N.B4, -1, N.G4, 0],
+];
+// akkord ütemenként (gyökhang, hármashangzat)
+const CH = { G: [43, [55, 59, 62]], C: [48, [55, 60, 64]], D7: [50, [54, 60, 62]], Am: [45, [57, 60, 64]] };
+const HAR = ["G", "G", "D7", "D7", "G", "G", "D7", "G", "C", "G", "D7", "C", "G", "C", "D7", "G"];
+function setupBus() {
+  const a = AC(); if (!a || bus) return;
+  bus = a.createGain(); bus.gain.value = 0.0001;
+  lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3800;
+  pan = a.createStereoPanner ? a.createStereoPanner() : null;
+  bus.connect(lp); if (pan) { lp.connect(pan); pan.connect(a.destination); } else lp.connect(a.destination);
+}
+function voice(type, f, t, dur, vol, o) {
+  const a = AC(); if (!a || !bus) return;
+  o = o || {};
+  const g = a.createGain(), osc = a.createOscillator(); osc.type = type; osc.frequency.value = f;
+  if (o.det) osc.detune.value = o.det;
+  if (o.vib) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = 5.6; lg.gain.value = f * 0.006; l.connect(lg); lg.connect(osc.frequency); l.start(t + 0.08); l.stop(t + dur + 0.1); }
+  const at = o.at || 0.02, rel = o.rel || 0.08;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + at);
+  if (o.pluck) g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  else { g.gain.setValueAtTime(vol * 0.85, t + Math.max(at, dur - rel)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + rel); }
+  let out = osc;
+  if (o.lp) { const f2 = a.createBiquadFilter(); f2.type = "lowpass"; f2.frequency.value = o.lp; f2.Q.value = o.q || 0.7; osc.connect(f2); out = f2; }
+  out.connect(g); g.connect(bus); osc.start(t); osc.stop(t + dur + rel + 0.05);
+}
+const violin = (m, t, d, v) => { voice("sawtooth", mid(m), t, d, v, { lp: 2600, q: 1.2, vib: 1, at: 0.035, rel: 0.09 }); voice("sawtooth", mid(m), t, d, v * 0.5, { lp: 2200, det: 7, at: 0.04, rel: 0.09 }); };
+const guitar = (m, t, v) => voice("triangle", mid(m), t, 0.45, v, { pluck: 1, at: 0.006, lp: 1400 });
+const squeeze = (ms, t, v) => ms.forEach((m) => { voice("square", mid(m), t, 0.16, v, { lp: 1500, at: 0.012, rel: 0.05 }); voice("square", mid(m), t, 0.16, v * 0.6, { lp: 1500, det: 9, at: 0.012, rel: 0.05 }); });
+let flourishAt = -1;
+function scheduleBeat(i, t) {
+  // i: az ütemek (negyedek) sorszáma a zene kezdete óta; 2 negyed = 1 ütem
+  if (window.GYJ_mute && GYJ_mute()) return;
+  const bar = Math.floor(i / 2) % 16, half = i % 2, ch = CH[HAR[bar]];
+  const sw = BEAT * 0.56; // kis ringás: a második nyolcad picit később jön
+  // kontragitár: basszus az ütemre (gyökhang, aztán kvint), akkord a „és”-re
+  guitar(half ? ch[0] + 7 : ch[0], t, 0.26);
+  squeeze(ch[1], t + sw, 0.035);
+  ch[1].forEach((m, k) => guitar(m, t + sw + k * 0.012, 0.07));
+  // dallam: a negyedhez tartozó két nyolcad
+  for (let e = 0; e < 2; e++) {
+    const k = half * 2 + e, m = MEL[bar][k]; if (m <= 0) continue;
+    let len = 1; for (let q = k + 1; q < 4 && MEL[bar][q] === -1; q++) len++;
+    const st = t + (e ? sw : 0), dur = len === 1 ? (e ? BEAT - sw : sw) * 0.92 : (len * BEAT / 2) * 0.95;
+    violin(m, st, dur, 0.075);
+    if (len > 1 || k === 0) violin(thirdBelow(m), st, dur, 0.04);
+  }
+  // megtalálás után: gyors, ujjongó futam a hegedűn
+  if (i === flourishAt) [N.G4, N.B4, N.D5, N.G5, N.B4 + 12, N.D5 + 12].forEach((m, k) => violin(m, t + k * BEAT / 4, BEAT / 4 * 0.9, 0.06));
+}
+function musicTick() {
+  const a = AC(); if (!a || !musicOn) return;
+  if (nextBeat < a.currentTime) { musicT0 = a.currentTime + 0.08 - beatIdx * BEAT; nextBeat = a.currentTime + 0.08; }
+  while (nextBeat < a.currentTime + 0.35) { scheduleBeat(beatIdx, nextBeat); beatIdx++; nextBeat += BEAT; }
+}
+let beatIdx = 0;
+function startMusic() {
+  const a = AC(); if (!a) return; setupBus(); if (musicOn) return;
+  musicOn = true; beatIdx = 0; nextBeat = a.currentTime + 0.12; musicT0 = nextBeat;
+  bus.gain.cancelScheduledValues(a.currentTime); bus.gain.setValueAtTime(0.0001, a.currentTime); bus.gain.exponentialRampToValueAtTime(1.6, a.currentTime + 1.2);
+  clearInterval(schedT); schedT = setInterval(musicTick, 90); musicTick();
+}
+function setPan(v) { const a = AC(); if (pan && a) pan.pan.setTargetAtTime(Math.max(-0.75, Math.min(0.75, v)), a.currentTime, 0.4); }
+function flourish() { flourishAt = beatIdx + 1; }
+
+/* ================= kézzel festett jelenet (SVG → vászon) ================= */
+let seed = 1;
+const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const R = (a, b) => a + rnd() * (b - a), RI = (a, b) => Math.floor(R(a, b + 1)), P = (arr) => arr[Math.floor(rnd() * arr.length)];
+const Sw = (w) => 'stroke="' + INK + '" stroke-width="' + w + '" stroke-linejoin="round" stroke-linecap="round"', S = Sw(3);
+const f1 = (n) => Math.round(n * 10) / 10;
+const SKIN = ["#f6d2b2", "#e8b28c", "#c98d63", "#9a6644", "#f2c9a0"];
+const HAIR = ["#3b2a1d", "#6b4527", "#c9893b", "#e8c46a", "#8b8b8b", "#2a2a35", "#a8462c"];
+const COAT = ["#d9574a", "#4f86c6", "#6ba35a", "#e3b23c", "#9b6bc0", "#e98bb0", "#3f9b9b", "#f0ede4", "#556070", "#c46d3a"];
+const PANTS = ["#3d4a66", "#5a4636", "#2f3a2f", "#7a6a8f", "#45608a"];
+const HOUSE = ["#f4d56a", "#f2a988", "#a9cfe0", "#cfe3b4", "#f6e3c4", "#e8b6c8", "#d9c4ef", "#f7c873", "#bde0d2"];
+const ROOF = ["#b5533c", "#8a4a35", "#6e7c8f", "#a8613f", "#5d6b58"];
+
+// egy rajzolt elem: w/h a befoglaló doboz a talppont körül (k = 1 méretben)
+function person(k) {
+  const kid = rnd() < 0.3, sk = P(SKIN), c = P(COAT), pa = P(PANTS), h = P(HAIR), sc = kid ? 0.68 : 1;
+  let s = '<g transform="scale(' + sc + ')">';
+  const extra = rnd();
+  if (extra < 0.16) s += '<path d="M24 -70L30 -205" stroke="' + INK + '" stroke-width="1.6"/><ellipse cx="30" cy="-228" rx="20" ry="24" fill="' + P(["#e8504a", "#f2c94c", "#5aa0e0", "#9be07a", "#e88bd0"]) + '" ' + S + '/><path d="M24 -235q3 -8 9 -9" stroke="#fff" stroke-width="4" fill="none" opacity=".7" stroke-linecap="round"/>';
+  s += '<rect x="-17" y="-58" width="13" height="56" rx="5" fill="' + pa + '" ' + S + '/><rect x="4" y="-58" width="13" height="56" rx="5" fill="' + pa + '" ' + S + '/>';
+  s += '<ellipse cx="-12" cy="-2" rx="11" ry="5" fill="#3a2a1d"/><ellipse cx="12" cy="-2" rx="11" ry="5" fill="#3a2a1d"/>';
+  s += '<path d="M-29 -96Q-40 -78-34 -60M29 -96Q40 -78 34 -60" stroke="' + INK + '" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M-29 -96Q-40 -78-34 -60M29 -96Q40 -78 34 -60" stroke="' + c + '" stroke-width="8" fill="none" stroke-linecap="round"/>';
+  s += '<circle cx="-34" cy="-58" r="5.5" fill="' + sk + '" ' + Sw(2) + '/><circle cx="34" cy="-58" r="5.5" fill="' + sk + '" ' + Sw(2) + '/>';
+  s += '<path d="M-26 -50Q-30 -102 0 -106Q30 -102 26 -50Z" fill="' + c + '" ' + S + '/>';
+  if (rnd() < 0.4) s += '<path d="M-22 -86H22" stroke="#fff" stroke-width="5" opacity=".55"/>';
+  s += '<circle cy="-124" r="19" fill="' + sk + '" ' + S + '/>';
+  const hs = rnd();
+  if (hs < 0.25) s += '<path d="M-20 -128Q-22 -152 0 -150Q22 -152 20 -128Q22 -112 26 -100Q20 -98 16 -104L14 -132Q0 -138-14 -132L-16 -104Q-20 -98-26 -100Q-22 -112-20 -128Z" fill="' + h + '" ' + Sw(2.4) + '/>';
+  else if (hs < 0.5) s += '<path d="M-20 -128Q-20 -148 0 -147Q20 -148 20 -128Q10 -138-20 -128Z" fill="' + h + '" ' + Sw(2.4) + '/>';
+  else if (hs < 0.72) s += '<path d="M-24 -132H24" stroke="' + INK + '" stroke-width="3"/><path d="M-22 -131Q-22 -156 0 -156Q22 -156 22 -131Z" fill="' + P(["#d9574a", "#4f86c6", "#3d4a66", "#e3b23c", "#6ba35a"]) + '" ' + S + '/><path d="M-32 -131H32" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>';
+  else s += '<path d="M-19 -130Q-16 -146 0 -145Q16 -146 19 -130Q8 -136 0 -134Q-8 -136-19 -130Z" fill="' + h + '" ' + Sw(2.4) + '/><circle cx="0" cy="-148" r="8" fill="' + h + '" ' + Sw(2.2) + '/>';
+  s += '<circle cx="-6" cy="-124" r="2.2" fill="' + INK + '"/><circle cx="6" cy="-124" r="2.2" fill="' + INK + '"/><path d="M-5 -115q5 4 10 0" stroke="' + INK + '" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  if (extra > 0.85) s += '<path d="M34 -60V-150" stroke="' + INK + '" stroke-width="3"/><path d="M-6 -150Q34 -196 74 -150Q64 -158 54 -150Q44 -158 34 -150Q24 -158 14 -150Q4 -158-6 -150Z" fill="' + P(["#d9574a", "#4f86c6", "#f2c94c", "#9b6bc0"]) + '" ' + S + '/>';
+  return { s: s + "</g>", w: 70 * sc, h: (extra < 0.16 ? 255 : 160) * sc };
+}
+function tree(k) {
+  const g = P(["#6fae4f", "#5c9e46", "#82bd5c", "#4f8f43"]), g2 = P(["#8ccc63", "#9fd36f", "#77b955"]);
+  let s = '<path d="M-10 0L-7 -120H7L10 0Z" fill="#8a5a36" ' + S + '/><path d="M-4 -70L-20 -96M4 -86L18 -108" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/><path d="M-4 -70L-20 -96M4 -86L18 -108" stroke="#8a5a36" stroke-width="2" stroke-linecap="round"/>';
+  const blobs = [[0, -165, 62], [-42, -130, 44], [42, -132, 46], [-22, -200, 40], [26, -196, 42]];
+  s += blobs.map((b) => '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + b[2] + '" fill="' + g + '" ' + S + '/>').join("");
+  s += blobs.map((b) => '<circle cx="' + (b[0] - b[2] * 0.25) + '" cy="' + (b[1] - b[2] * 0.3) + '" r="' + b[2] * 0.45 + '" fill="' + g2 + '" opacity=".7"/>').join("");
+  if (rnd() < 0.45) for (let i = 0; i < 6; i++) s += '<circle cx="' + f1(R(-60, 60)) + '" cy="' + f1(R(-215, -120)) + '" r="6" fill="' + P(["#e2463c", "#f2c94c", "#fff3f3"]) + '" stroke="' + INK + '" stroke-width="1.8"/>';
+  return { s, w: 190, h: 245 };
+}
+function pine(k) {
+  const g = P(["#3f7d4a", "#4f8a55", "#356d45"]);
+  let s = '<rect x="-8" y="-40" width="16" height="40" fill="#7a4f30" ' + S + '/>';
+  for (let i = 0; i < 4; i++) { const y = -36 - i * 44, w = 70 - i * 14; s += '<path d="M' + (-w) + ' ' + y + 'L0 ' + (y - 80) + 'L' + w + ' ' + y + 'Q0 ' + (y + 12) + ' ' + (-w) + ' ' + y + 'Z" fill="' + g + '" ' + S + '/>'; }
+  if (rnd() < 0.3) s += '<path d="M-30 -120l12 -10l14 8l10 -12l14 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/>';
+  return { s, w: 140, h: 250 };
+}
+function bush(k) {
+  const g = P(["#6fae4f", "#5c9e46", "#82bd5c"]), fl = P(["#e8504a", "#f2c94c", "#fff", "#e88bd0", "#9b6bc0"]);
+  let s = [[-36, -26, 30], [0, -40, 38], [38, -26, 30]].map((b) => '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + b[2] + '" fill="' + g + '" ' + S + '/>').join("");
+  s += '<path d="M-64 -2H64" stroke="' + INK + '" stroke-width="3"/>';
+  if (rnd() < 0.6) for (let i = 0; i < 7; i++) s += '<circle cx="' + f1(R(-58, 58)) + '" cy="' + f1(R(-62, -14)) + '" r="5" fill="' + fl + '" stroke="' + INK + '" stroke-width="1.6"/>';
+  return { s, w: 136, h: 80 };
+}
+function lamp() {
+  return { s: '<path d="M-14 0h28l-6 -14h-16z" fill="#3c4650" ' + S + '/><path d="M0 -14V-210" stroke="' + INK + '" stroke-width="9" stroke-linecap="round"/><path d="M0 -14V-210" stroke="#56626e" stroke-width="4"/><path d="M-16 -212h32l-6 -34h-20z" fill="#ffe9a6" ' + S + '/><path d="M-10 -246h20l-10 -12z" fill="#3c4650" ' + S + '/>', w: 40, h: 260 };
+}
+function bench() {
+  const c = P(["#8a5a36", "#4f7d55", "#a3493b"]);
+  return { s: '<path d="M-56 0v-34M56 0v-34M-50 -34v-36M50 -34v-36" stroke="' + INK + '" stroke-width="6" stroke-linecap="round"/><rect x="-62" y="-42" width="124" height="12" rx="4" fill="' + c + '" ' + S + '/><rect x="-58" y="-74" width="116" height="10" rx="4" fill="' + c + '" ' + S + '/><rect x="-58" y="-60" width="116" height="10" rx="4" fill="' + c + '" ' + S + '/>', w: 130, h: 80 };
+}
+function car() {
+  const c = P(["#d9574a", "#4f86c6", "#f2c94c", "#6ba35a", "#9b6bc0", "#f0ede4", "#3f9b9b"]);
+  const dir = rnd() < 0.5 ? 1 : -1;
+  let s = '<g transform="scale(' + dir + ' 1)"><path d="M-95 -22Q-98 -56-70 -60L-46 -62Q-30 -96 8 -96Q44 -96 58 -62L84 -58Q100 -52 98 -22Z" fill="' + c + '" ' + S + '/>';
+  s += '<path d="M-36 -64Q-24 -88 4 -88V-64Z" fill="#cfe6f4" ' + Sw(2.5) + '/><path d="M12 -88Q40 -88 48 -64H12Z" fill="#cfe6f4" ' + Sw(2.5) + '/>';
+  s += '<circle cx="-56" cy="-20" r="19" fill="#2f2f35" ' + S + '/><circle cx="-56" cy="-20" r="7" fill="#c9c9c9"/><circle cx="58" cy="-20" r="19" fill="#2f2f35" ' + S + '/><circle cx="58" cy="-20" r="7" fill="#c9c9c9"/>';
+  s += '<circle cx="92" cy="-44" r="6" fill="#ffe9a6" stroke="' + INK + '" stroke-width="2"/></g>';
+  return { s, w: 200, h: 100 };
+}
+function bus2() {
+  const c = P(["#e3b23c", "#d9574a", "#4f86c6"]);
+  let s = '<rect x="-150" y="-150" width="300" height="128" rx="18" fill="' + c + '" ' + S + '/>';
+  for (let i = 0; i < 5; i++) s += '<rect x="' + (-136 + i * 56) + '" y="-136" width="44" height="44" rx="6" fill="#cfe6f4" ' + Sw(2.5) + '/>';
+  for (let i = 0; i < 5; i++) if (rnd() < 0.6) s += '<circle cx="' + (-114 + i * 56) + '" cy="-110" r="10" fill="' + P(SKIN) + '" stroke="' + INK + '" stroke-width="2"/>';
+  s += '<path d="M-150 -70H150" stroke="#fff" stroke-width="7" opacity=".6"/><circle cx="-90" cy="-20" r="21" fill="#2f2f35" ' + S + '/><circle cx="90" cy="-20" r="21" fill="#2f2f35" ' + S + '/>';
+  return { s, w: 300, h: 155 };
+}
+function bike() {
+  const c = P(["#d9574a", "#4f86c6", "#6ba35a"]);
+  return { s: '<circle cx="-36" cy="-26" r="24" fill="none" ' + Sw(4) + '/><circle cx="36" cy="-26" r="24" fill="none" ' + Sw(4) + '/><path d="M-36 -26L-8 -26L14 -60L-18 -60Z M14 -60L36 -26 M-18 -60L-22 -70h-10 M14 -60l-2 -14h12" fill="none" stroke="' + c + '" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>', w: 120, h: 80 };
+}
+function cat(col) {
+  col = col || P(["#8b8b8b", "#3b3b3b", "#f2f2f2", "#c48a4a"]);
+  return { s: '<path d="M24 -6Q50 -10 44 -40" stroke="' + INK + '" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M24 -6Q50 -10 44 -40" stroke="' + col + '" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-22 0Q-30 -40-12 -54H12Q30 -40 22 0Z" fill="' + col + '" ' + S + '/><circle cy="-66" r="17" fill="' + col + '" ' + S + '/><path d="M-15 -74L-14 -92L-4 -80M15 -74L14 -92L4 -80" fill="' + col + '" ' + S + '/><circle cx="-6" cy="-68" r="2" fill="' + INK + '"/><circle cx="6" cy="-68" r="2" fill="' + INK + '"/>', w: 80, h: 95 };
+}
+function hydrant() { return { s: '<path d="M-14 0V-44Q-14 -60 0 -60Q14 -60 14 -44V0Z" fill="#d9574a" ' + S + '/><rect x="-22" y="-42" width="44" height="10" rx="4" fill="#d9574a" ' + S + '/><path d="M-18 0H18" stroke="' + INK + '" stroke-width="3"/>', w: 44, h: 62 }; }
+function pot() { const fl = P(["#e8504a", "#f2c94c", "#e88bd0", "#9b6bc0"]); let s = '<path d="M-24 0L-30 -40H30L24 0Z" fill="#c46d3a" ' + S + '/>'; for (let i = 0; i < 5; i++) { const x = -20 + i * 10, y = R(-78, -58); s += '<path d="M' + x + ' -40L' + x + ' ' + y + '" stroke="#4f8a55" stroke-width="3"/><circle cx="' + x + '" cy="' + y + '" r="7" fill="' + fl + '" stroke="' + INK + '" stroke-width="2"/>'; } return { s, w: 70, h: 86 }; }
+function bin() { return { s: '<path d="M-20 0L-24 -60H24L20 0Z" fill="#5a8a5a" ' + S + '/><rect x="-28" y="-68" width="56" height="10" rx="4" fill="#4a6f4a" ' + S + '/>', w: 56, h: 70 }; }
+function cow() {
+  return { s: '<path d="M-50 0V-36M-30 0V-36M30 0V-36M48 0V-36" stroke="' + INK + '" stroke-width="9" stroke-linecap="round"/><path d="M-50 0V-36M-30 0V-36M30 0V-36M48 0V-36" stroke="#f4efe6" stroke-width="4" stroke-linecap="round"/><rect x="-62" y="-90" width="124" height="60" rx="26" fill="#f4efe6" ' + S + '/><path d="M-30 -88q10 18-6 30q-14 4-18 -12M20 -60q16-6 22 12" fill="#3b2a1d"/><path d="M58 -78Q90 -96 92 -62Q94 -44 74 -44Q60 -46 58 -60Z" fill="#f4efe6" ' + S + '/><ellipse cx="82" cy="-50" rx="12" ry="8" fill="#f2b0a8" ' + Sw(2.4) + '/><circle cx="74" cy="-70" r="2.4" fill="' + INK + '"/><path d="M66 -86l-6 -10M82 -88l4 -10" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/><path d="M-62 -70Q-76 -60-74 -40" stroke="' + INK + '" stroke-width="3" fill="none"/>', w: 170, h: 100 };
+}
+function sheep() {
+  let s = '<path d="M-26 0V-24M-10 0V-24M12 0V-24M26 0V-24" stroke="' + INK + '" stroke-width="6" stroke-linecap="round"/>';
+  s += [[-24, -46], [-6, -56], [14, -54], [28, -42], [6, -36], [-16, -34]].map((b) => '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="17" fill="#fbf8f0" ' + S + '/>').join("");
+  s += '<ellipse cx="40" cy="-56" rx="13" ry="16" fill="#3b3b3b" ' + S + '/><circle cx="44" cy="-60" r="2" fill="#fff"/>';
+  return { s, w: 100, h: 76 };
+}
+function hay() { return { s: '<path d="M-56 0Q-60 -70 0 -76Q60 -70 56 0Z" fill="#e7c15b" ' + S + '/><path d="M-40 -20q20 -10 40 0t40 0M-36 -44q18 -8 36 0t36 0" stroke="#b98c2f" stroke-width="3" fill="none"/>', w: 120, h: 78 }; }
+function fence(w) {
+  w = w || 200; let s = '<path d="M' + (-w / 2) + ' -30H' + (w / 2) + 'M' + (-w / 2) + ' -56H' + (w / 2) + '" stroke="' + INK + '" stroke-width="9"/><path d="M' + (-w / 2) + ' -30H' + (w / 2) + 'M' + (-w / 2) + ' -56H' + (w / 2) + '" stroke="#fffaf0" stroke-width="5"/>';
+  for (let x = -w / 2 + 6; x <= w / 2; x += 26) s += '<path d="M' + (x - 7) + ' 0V-66L' + x + ' -76L' + (x + 7) + ' -66V0Z" fill="#fffaf0" ' + Sw(2.5) + '/>';
+  return { s, w, h: 78 };
+}
+function flowers() { let s = ""; for (let i = 0; i < 6; i++) { const x = R(-40, 40), y = R(-34, -14), c = P(["#e8504a", "#f2c94c", "#fff", "#e88bd0", "#9b6bc0", "#5aa0e0"]); s += '<path d="M' + f1(x) + ' 0V' + f1(y) + '" stroke="#4f8a55" stroke-width="3"/><circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="7" fill="' + c + '" stroke="' + INK + '" stroke-width="1.8"/><circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="2.4" fill="#f2c94c"/>'; } return { s, w: 96, h: 44 }; }
+function vhouse() {
+  const c = P(HOUSE), r = P(ROOF);
+  let s = '<rect x="-90" y="-120" width="180" height="120" fill="' + c + '" ' + S + '/><path d="M-106 -118L0 -200L106 -118Z" fill="' + r + '" ' + S + '/><rect x="40" y="-210" width="22" height="44" fill="#a3493b" ' + S + '/>';
+  s += '<rect x="-16" y="-70" width="34" height="70" rx="4" fill="#8a5a36" ' + S + '/><circle cx="10" cy="-34" r="3" fill="#f2c94c"/>';
+  s += '<rect x="-72" y="-96" width="40" height="36" fill="#cfe6f4" ' + S + '/><path d="M-52 -96v36M-72 -78h40" stroke="' + INK + '" stroke-width="2.5"/><rect x="36" y="-96" width="40" height="36" fill="#cfe6f4" ' + S + '/><path d="M56 -96v36M36 -78h40" stroke="' + INK + '" stroke-width="2.5"/>';
+  s += '<path d="M-72 -60h40M36 -60h40" stroke="' + INK + '" stroke-width="5"/>' + (rnd() < 0.6 ? '<path d="M-70 -64q10 -12 18 0t18 0" fill="#e8504a" stroke="#4f8a55" stroke-width="2"/>' : "");
+  return { s, w: 212, h: 212 };
+}
+function windmill() {
+  return { s: '<path d="M-40 0L-26 -170H26L40 0Z" fill="#f6e3c4" ' + S + '/><path d="M-30 -168Q0 -206 30 -168Z" fill="#a8613f" ' + S + '/><rect x="-12" y="-46" width="24" height="46" rx="10" fill="#8a5a36" ' + S + '/><g transform="translate(0 -170)"><path d="M0 0L-8 -110H8Z M0 0L110 -8V8Z M0 0L8 110H-8Z M0 0L-110 8V-8Z" fill="#fffaf0" ' + S + '/><circle r="8" fill="#8a5a36" ' + S + '/></g>', w: 220, h: 290 };
+}
+function duck() { return { s: '<path d="M-30 -14Q-30 0-6 0H18Q34 0 34 -18Q20 -10 8 -16Q-6 -24-30 -14Z" fill="#f4efe6" ' + S + '/><circle cx="20" cy="-30" r="11" fill="#3f8a5a" ' + S + '/><path d="M30 -30l12 2l-12 4z" fill="#f2a33a" ' + Sw(2) + '/><circle cx="22" cy="-32" r="1.8" fill="#fff"/>', w: 76, h: 42 }; }
+function ice() {
+  return { s: '<rect x="-60" y="-90" width="120" height="70" rx="10" fill="#f6e3c4" ' + S + '/><path d="M-60 -60h120" stroke="#e88bd0" stroke-width="8"/><circle cx="-36" cy="-14" r="14" fill="#2f2f35" ' + S + '/><circle cx="36" cy="-14" r="14" fill="#2f2f35" ' + S + '/><path d="M-50 -90V-160M50 -90V-160" stroke="' + INK + '" stroke-width="4"/><path d="M-70 -160Q0 -200 70 -160Z" fill="#e8504a" ' + S + '/><path d="M-30 -168Q-10 -190 0 -186" stroke="#fff" stroke-width="5" fill="none" opacity=".6"/><path d="M0 -90l-8 -16h16z" fill="#e7b46b" ' + Sw(2) + '/><circle cy="-112" r="9" fill="#f2b0c8" ' + Sw(2) + '/>', w: 150, h: 200 };
+}
+function tent() { const c = P(["#e3b23c", "#d9574a", "#4f86c6", "#6ba35a"]); return { s: '<path d="M-70 0L0 -100L70 0Z" fill="' + c + '" ' + S + '/><path d="M0 -100L-18 0H18Z" fill="#3b2a1d" ' + Sw(2.5) + '/><path d="M0 -100v-14" stroke="' + INK + '" stroke-width="3"/>', w: 150, h: 116 }; }
+function rock() { return { s: '<path d="M-44 0Q-52 -30-26 -44Q0 -60 26 -46Q52 -30 44 0Z" fill="#a39b90" ' + S + '/><path d="M-20 -36q14 -10 30 -4" stroke="#fff" stroke-width="4" opacity=".4" fill="none" stroke-linecap="round"/>', w: 100, h: 56 }; }
+function deer() { return { s: '<path d="M-30 0V-40M-18 0V-40M24 0V-40M34 0V-40" stroke="' + INK + '" stroke-width="7" stroke-linecap="round"/><path d="M-30 0V-40M-18 0V-40M24 0V-40M34 0V-40" stroke="#b77a45" stroke-width="3" stroke-linecap="round"/><ellipse cx="2" cy="-54" rx="44" ry="22" fill="#b77a45" ' + S + '/><path d="M36 -64L48 -100" stroke="' + INK + '" stroke-width="13" stroke-linecap="round"/><path d="M36 -64L48 -100" stroke="#b77a45" stroke-width="8" stroke-linecap="round"/><ellipse cx="56" cy="-104" rx="16" ry="10" fill="#b77a45" ' + S + '/><path d="M44 -112l-6 -24l-8 6M44 -136l8 -8M50 -112l6 -22l10 4" stroke="#6b4527" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="60" cy="-106" r="2" fill="' + INK + '"/><circle cx="-14" cy="-58" r="3" fill="#fff" opacity=".7"/><circle cx="4" cy="-62" r="3" fill="#fff" opacity=".7"/>', w: 130, h: 140 }; }
+function fire() { return { s: '<path d="M-30 -4L30 -14M-30 -14L30 -4" stroke="#6b4527" stroke-width="9" stroke-linecap="round"/><path d="M-16 -12Q-20 -40 0 -60Q4 -40 14 -46Q20 -28 14 -12Z" fill="#f2a33a" ' + S + '/><path d="M-6 -14Q-6 -30 2 -38Q6 -26 8 -14Z" fill="#f7e06a"/>', w: 70, h: 64 }; }
+function stall() {
+  const c = P(["#d9574a", "#4f86c6", "#6ba35a", "#9b6bc0"]);
+  let s = '<rect x="-80" y="-70" width="160" height="70" fill="#c9965e" ' + S + '/><path d="M-80 -150V-70M80 -150V-70" stroke="' + INK + '" stroke-width="5"/>';
+  for (let i = 0; i < 8; i++) s += '<path d="M' + (-90 + i * 22.5) + ' -150h22.5v20q-11 10-22.5 0z" fill="' + (i % 2 ? "#fffaf0" : c) + '" ' + Sw(2.4) + '/>';
+  for (let i = 0; i < 7; i++) s += '<circle cx="' + (-60 + i * 20) + '" cy="-80" r="9" fill="' + P(["#e8504a", "#f2c94c", "#9be07a", "#f2a33a"]) + '" stroke="' + INK + '" stroke-width="2"/>';
+  return { s, w: 190, h: 160 };
+}
+// mozdulatlan (nem táncoló) kutyák: más színben ülnek vagy alszanak – nagyoknál ezek között kell megtalálni a táncolót
+function stillDog(orange) {
+  const col = orange ? DOG_COL : P(["#b98a5e", "#8f6b4c", "#d8cfc2", "#6d6058", "#c9a46c"]), sleep = rnd() < 0.5;
+  return { s: '<g transform="rotate(' + f1(R(-8, 8)) + ' 0 -60)">' + dogSVG(col, { sleep }) + "</g>", w: 86, h: 160, still: { sleep } };
+}
+
+// festett kitöltések: sok áttetsző ecsetvonás a nagy foltokon
+function dabs(x0, y0, x1, y1, cols, n, wmin, wmax, op) {
+  let s = "";
+  for (let i = 0; i < n; i++) { const x = R(x0, x1), y = R(y0, y1), l = R(20, 70), a = R(-0.35, 0.35); s += '<path d="M' + f1(x) + " " + f1(y) + "l" + f1(Math.cos(a) * l) + " " + f1(Math.sin(a) * l) + '" stroke="' + P(cols) + '" stroke-width="' + f1(R(wmin, wmax)) + '" stroke-linecap="round" opacity="' + (op || 0.18) + '"/>'; }
+  return s;
+}
+function cloud(x, y, k) { return '<g transform="translate(' + f1(x) + " " + f1(y) + ") scale(" + f1(k) + ')">' + [[-40, 0, 30], [0, -16, 40], [42, -2, 30], [10, 10, 30]].map((b) => '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + b[2] + '" fill="#fffdf7"/>').join("") + "</g>"; }
+function sky(W, y1, c1, c2) {
+  let s = '<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs><rect width="' + W + '" height="' + y1 + '" fill="url(#sk)"/>';
+  s += dabs(0, 0, W, y1, ["#ffffff", c1, c2], Math.round(W / 14), 14, 30, 0.22);
+  s += '<circle cx="' + f1(W * R(0.12, 0.88)) + '" cy="' + f1(R(70, 130)) + '" r="44" fill="#ffd84a" stroke="#f2b33a" stroke-width="6"/>';
+  for (let i = 0; i < Math.max(2, W / 320); i++) s += cloud(R(40, W - 40), R(50, y1 * 0.55), R(0.7, 1.2));
+  for (let i = 0; i < 3; i++) { const x = R(40, W - 40), y = R(60, y1 * 0.6); s += '<path d="M' + f1(x) + " " + f1(y) + 'q8 -8 16 0q8 -8 16 0" stroke="' + INK + '" stroke-width="3" fill="none" stroke-linecap="round"/>'; }
+  return s;
+}
+
+/* ---------- a négy táj ---------- */
+// mindegyik ad: hátteret (fix rajz), zónákat (ahová elemek és a kutyus kerülhet), mélység-skálát, elemkészletet
+const SCENES = [
+  { name: "város", build(W) {
+      const hz = 600;
+      let s = sky(W, hz, "#a9d4f0", "#e7f2f4");
+      // távoli háztetők
+      for (let x = -20; x < W; x += R(60, 110)) { const h = R(120, 260); s += '<rect x="' + f1(x) + '" y="' + f1(hz - 60 - h) + '" width="' + f1(R(60, 110)) + '" height="' + f1(h + 60) + '" fill="#c9c3dd" opacity=".75"/>'; }
+      // homlokzatok egymás mellett
+      for (let x = -10; x < W;) {
+        const w = R(170, 250), h = R(260, 420), c = P(HOUSE), y = hz - h, fl = Math.floor((h - 90) / 80);
+        s += '<rect x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(h) + '" fill="' + c + '" ' + S + '/>';
+        s += dabs(x + 8, y + 8, x + w - 30, hz - 20, ["#ffffff", "#000000", c], Math.round(w * h / 9000), 8, 16, 0.07);
+        s += '<path d="M' + f1(x - 6) + " " + f1(y) + "h" + f1(w + 12) + '" stroke="' + INK + '" stroke-width="10" stroke-linecap="round"/><path d="M' + f1(x - 6) + " " + f1(y) + "h" + f1(w + 12) + '" stroke="' + P(ROOF) + '" stroke-width="5" stroke-linecap="round"/>';
+        const cols = Math.max(2, Math.floor(w / 62)), gap = w / cols;
+        for (let r = 0; r < fl; r++) for (let c2 = 0; c2 < cols; c2++) {
+          const wx = x + gap * c2 + gap / 2 - 18, wy = y + 30 + r * 80;
+          s += '<rect x="' + f1(wx) + '" y="' + f1(wy) + '" width="36" height="48" rx="4" fill="' + (rnd() < 0.2 ? "#ffe9a6" : "#cfe6f4") + '" ' + Sw(2.5) + '/><path d="M' + f1(wx + 18) + " " + f1(wy) + "v48M" + f1(wx) + " " + f1(wy + 24) + 'h36" stroke="' + INK + '" stroke-width="2"/>';
+          if (rnd() < 0.25) s += '<path d="M' + f1(wx - 4) + " " + f1(wy + 50) + "h44" + '" stroke="' + INK + '" stroke-width="6"/><path d="M' + f1(wx) + " " + f1(wy + 46) + 'q6 -10 12 0t12 0t12 0" fill="#e8504a" stroke="#4f8a55" stroke-width="2"/>';
+          if (rnd() < 0.05) s += '<g transform="translate(' + f1(wx + 18) + " " + f1(wy + 48) + ') scale(.42)">' + cat().s + "</g>";
+        }
+        // földszint: üzlet ponyvával vagy kapu
+        const aw = P(["#d9574a", "#4f86c6", "#6ba35a", "#e3b23c", "#9b6bc0"]);
+        if (rnd() < 0.7) {
+          const ax = x + 14, aw2 = w - 28, ay = hz - 92;
+          for (let i = 0; i < 6; i++) s += '<path d="M' + f1(ax + i * aw2 / 6) + " " + f1(ay) + "h" + f1(aw2 / 6) + "v22q" + f1(-aw2 / 12) + " 10 " + f1(-aw2 / 6) + ' 0z" fill="' + (i % 2 ? "#fffaf0" : aw) + '" ' + Sw(2.4) + '/>';
+          s += '<rect x="' + f1(ax + 6) + '" y="' + f1(ay + 26) + '" width="' + f1(aw2 * 0.55) + '" height="62" fill="#cfe6f4" ' + S + '/><rect x="' + f1(ax + aw2 * 0.66) + '" y="' + f1(ay + 26) + '" width="' + f1(aw2 * 0.28) + '" height="66" fill="#8a5a36" ' + S + '/>';
+        } else s += '<path d="M' + f1(x + w / 2 - 30) + " " + hz + "v-70q30 -30 60 0v70z" + '" fill="#8a5a36" ' + S + '/>';
+        x += w;
+      }
+      // járda, út, közeli járda
+      s += '<rect y="' + hz + '" width="' + W + '" height="70" fill="#d8d2c6"/>' + dabs(0, hz, W, hz + 70, ["#fff", "#b8b0a2"], W / 20, 8, 14, 0.25);
+      s += '<rect y="' + (hz + 70) + '" width="' + W + '" height="150" fill="#6f7178"/>' + dabs(0, hz + 74, W, hz + 216, ["#8a8d95", "#5d5f66"], W / 10, 10, 20, 0.3);
+      for (let x = 20; x < W; x += 120) s += '<rect x="' + x + '" y="' + (hz + 140) + '" width="64" height="9" rx="4" fill="#f4efe6" opacity=".85"/>';
+      s += '<rect y="' + (hz + 220) + '" width="' + W + '" height="' + (1000 - hz - 220) + '" fill="#e4ddcf"/><path d="M0 ' + (hz + 220) + "H" + W + '" stroke="' + INK + '" stroke-width="5"/>';
+      for (let x = 0; x < W; x += 70) s += '<path d="M' + x + " " + (hz + 220) + "l-30 " + (1000 - hz - 220) + '" stroke="#c9c0ae" stroke-width="2"/>';
+      s += dabs(0, hz + 224, W, 1000, ["#fff", "#c9c0ae"], W / 10, 10, 18, 0.25);
+      return s;
+    },
+    zones: [[612, 660, "back"], [700, 788, "road"], [830, 990, "near"]],
+    dogZones: [[618, 662], [836, 990]],
+    scale: (y) => 0.42 + 0.6 * (y - 600) / 400,
+    items: { back: [[person, 6], [tree, 2], [lamp, 2], [bench, 1], [bin, 1], [pot, 2], [hydrant, 1], [bike, 1], [cat, 1], [stall, 1]], road: [[car, 4], [bus2, 1], [bike, 1]], near: [[person, 6], [lamp, 1], [pot, 2], [bench, 1], [bush, 2], [hydrant, 1], [bin, 1], [cat, 1], [ice, 1]] },
+    density: 1.0,
+  },
+  { name: "falu", build(W) {
+      const hz = 430;
+      let s = sky(W, hz + 40, "#9fd0ec", "#f4ead2");
+      // távoli dombok
+      s += '<path d="M0 ' + (hz + 10) + "Q" + f1(W * 0.2) + " " + (hz - 70) + " " + f1(W * 0.42) + " " + (hz - 6) + "T" + f1(W * 0.8) + " " + (hz - 30) + "T" + W + " " + (hz) + "V" + (hz + 60) + 'H0Z" fill="#9fbf8a"/>';
+      s += '<path d="M0 ' + (hz + 30) + "Q" + f1(W * 0.3) + " " + (hz - 20) + " " + f1(W * 0.6) + " " + (hz + 20) + "T" + W + " " + (hz + 10) + "V1000H0Z" + '" fill="#a9cf7c" ' + S + '/>';
+      // mezőcsíkok
+      for (let i = 0; i < 6; i++) { const y = hz + 40 + i * 30; s += '<path d="M0 ' + y + "Q" + f1(W / 2) + " " + (y - 14) + " " + W + " " + y + "V" + (y + 30) + "Q" + f1(W / 2) + " " + (y + 16) + " 0 " + (y + 30) + 'Z" fill="' + P(["#c9db7a", "#e7d27a", "#9cc46c", "#b9d98a", "#d9c06a"]) + '" opacity=".75"/>'; }
+      s += dabs(0, hz + 30, W, 1000, ["#7fb35a", "#c6e08a", "#5f9a48"], W / 3, 8, 16, 0.22);
+      // patak
+      const ry = 700;
+      s += '<path d="M-10 ' + (ry - 30) + "C" + f1(W * 0.3) + " " + (ry - 70) + " " + f1(W * 0.6) + " " + (ry + 10) + " " + (W + 10) + " " + (ry - 40) + "V" + (ry + 30) + "C" + f1(W * 0.6) + " " + (ry + 70) + " " + f1(W * 0.3) + " " + (ry + 10) + " -10 " + (ry + 40) + 'Z" fill="#8fc6e2" ' + S + '/>';
+      s += dabs(0, ry - 40, W, ry + 30, ["#ffffff", "#bfe3f3"], W / 12, 4, 8, 0.5);
+      return s;
+    },
+    zones: [[470, 550, "far"], [550, 625, "mid"], [780, 990, "near"]],
+    dogZones: [[520, 620], [795, 990]],
+    scale: (y) => 0.36 + 0.66 * (y - 440) / 560,
+    items: { far: [[vhouse, 3], [tree, 3], [windmill, 1], [hay, 2], [cow, 1]], mid: [[tree, 3], [cow, 2], [sheep, 3], [hay, 1], [person, 1], [fence, 1]], near: [[sheep, 2], [cow, 1], [flowers, 4], [bush, 2], [fence, 2], [person, 2], [tree, 1], [cat, 1], [duck, 0]] },
+    density: 0.9,
+  },
+  { name: "park", build(W) {
+      const hz = 400;
+      let s = sky(W, hz + 20, "#b3dcef", "#f3f0dc");
+      // távoli fasor
+      for (let x = -30; x < W + 30; x += R(40, 70)) s += '<circle cx="' + f1(x) + '" cy="' + f1(hz - R(10, 40)) + '" r="' + f1(R(40, 60)) + '" fill="' + P(["#7aa866", "#88b571", "#6f9e5c"]) + '"/>';
+      s += '<rect y="' + hz + '" width="' + W + '" height="' + (1000 - hz) + '" fill="#9ccc6e"/>' + dabs(0, hz, W, 1000, ["#7fb35a", "#c6e08a", "#5f9a48", "#b5dc84"], W / 2.5, 8, 16, 0.22);
+      // kanyargó út
+      s += '<path d="M' + f1(W * 0.2) + " " + hz + "C" + f1(W * 0.1) + " 600 " + f1(W * 0.8) + " 700 " + f1(W * 0.45) + ' 1000" stroke="' + INK + '" stroke-width="92" fill="none"/><path d="M' + f1(W * 0.2) + " " + hz + "C" + f1(W * 0.1) + " 600 " + f1(W * 0.8) + " 700 " + f1(W * 0.45) + ' 1000" stroke="#eadcb8" stroke-width="84" fill="none"/>';
+      // tó
+      const px = W * (rnd() < 0.5 ? 0.24 : 0.74);
+      s += '<ellipse cx="' + f1(px) + '" cy="560" rx="' + f1(Math.min(W * 0.2, 200)) + '" ry="60" fill="#8fc6e2" ' + S + '/>' + '<path d="M' + f1(px - 60) + ' 550q20 -6 40 0M' + f1(px + 10) + ' 574q20 -6 40 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>';
+      for (let i = 0; i < 2; i++) s += '<g transform="translate(' + f1(px + R(-80, 80)) + " " + f1(R(552, 590)) + ') scale(.55)">' + duck().s + "</g>";
+      // virágágyás
+      s += '<ellipse cx="' + f1(W * 0.5) + '" cy="480" rx="80" ry="22" fill="#8a5a36" ' + S + '/>';
+      for (let i = 0; i < 14; i++) s += '<circle cx="' + f1(W * 0.5 + R(-66, 66)) + '" cy="' + f1(R(468, 490)) + '" r="7" fill="' + P(["#e8504a", "#f2c94c", "#fff", "#e88bd0"]) + '" stroke="' + INK + '" stroke-width="1.6"/>';
+      return s;
+    },
+    zones: [[430, 495, "far"], [630, 760, "mid"], [780, 990, "near"]],
+    dogZones: [[440, 495], [640, 990]],
+    scale: (y) => 0.36 + 0.66 * (y - 400) / 600,
+    items: { far: [[tree, 4], [person, 3], [bench, 1], [lamp, 1]], mid: [[person, 5], [tree, 2], [bench, 2], [ice, 1], [lamp, 1], [bush, 1], [bike, 1]], near: [[person, 4], [bush, 2], [flowers, 3], [bench, 1], [cat, 1], [bin, 1]] },
+    density: 1.0,
+  },
+  { name: "hegyek", build(W) {
+      const hz = 470;
+      let s = sky(W, hz, "#9cc9ea", "#efe6f2");
+      // hegyek hósipkával
+      for (let i = 0; i < Math.max(3, W / 260); i++) {
+        const x = R(-80, W + 80), h = R(200, 340), w = R(180, 300), top = hz - h;
+        s += '<path d="M' + f1(x - w) + " " + hz + "L" + f1(x) + " " + f1(top) + "L" + f1(x + w) + " " + hz + 'Z" fill="' + P(["#8fa1c2", "#9aa9c9", "#7f93b6"]) + '" ' + S + '/>';
+        s += '<path d="M' + f1(x - w * 0.28) + " " + f1(top + h * 0.28) + "L" + f1(x) + " " + f1(top) + "L" + f1(x + w * 0.28) + " " + f1(top + h * 0.28) + "l-20 14l-18 -12l-20 16l-22 -14Z" + '" fill="#fbfbff" ' + Sw(2.5) + '/>';
+      }
+      // tó
+      s += '<rect y="' + hz + '" width="' + W + '" height="90" fill="#86b8d8"/>' + dabs(0, hz + 6, W, hz + 84, ["#ffffff", "#b5d8ec"], W / 10, 4, 8, 0.45);
+      s += '<path d="M0 ' + (hz + 90) + "Q" + f1(W / 2) + " " + (hz + 70) + " " + W + " " + (hz + 90) + "V1000H0Z" + '" fill="#a6c97c" ' + S + '/>' + dabs(0, hz + 90, W, 1000, ["#7fb35a", "#c6e08a", "#5f9a48"], W / 3, 8, 16, 0.22);
+      return s;
+    },
+    zones: [[585, 700, "mid"], [700, 990, "near"]],
+    dogZones: [[600, 990]],
+    scale: (y) => 0.42 + 0.6 * (y - 570) / 430,
+    items: { mid: [[pine, 6], [vhouse, 1], [tent, 2], [deer, 1], [rock, 2], [person, 2]], near: [[pine, 2], [tent, 1], [fire, 1], [rock, 2], [person, 3], [flowers, 3], [bush, 1], [deer, 1], [sheep, 1]] },
+    density: 0.9,
+  },
+];
+
+/* ---------- egy kép összerakása ---------- */
+let world = { W: 1000, H: 1000 }, dog = null, decoys = [], gen = 0, round = 0, found = false, ad = KIT.adapt("kutyus", 4), lv = 0, nagy = false, hintN = 0, misses = 0;
+function compose() {
+  const sc = SCENES[round % SCENES.length], box = { width: $("scene").clientWidth, height: $("scene").clientHeight };
+  const asp = Math.max(0.46, Math.min(2.2, (box.width || 400) / (box.height || 700)));
+  const H = 1000, W = Math.round(H * asp);
+  seed = (Date.now() ^ (round * 7919)) | 0;
+  const back = sc.build(W);
+  // elemek a zónákban
+  const items = [];
+  const dens = sc.density * (nagy ? 1.15 + lv * 0.22 : 0.75 + lv * 0.12) * (W / 1000);
+  sc.zones.forEach((z) => {
+    const pool = sc.items[z[2]]; let tot = 0; pool.forEach((p) => (tot += p[1]));
+    const n = Math.round(pool.reduce((a, p) => a + p[1], 0) * dens);
+    for (let i = 0; i < n; i++) {
+      let r = rnd() * tot, fn = pool[0][0]; for (const p of pool) { if ((r -= p[1]) < 0) { fn = p[0]; break; } }
+      const y = R(z[0], z[1]), k = sc.scale(y) * R(0.92, 1.08), d = fn(k);
+      items.push({ x: R(-20, W + 20), y, k, d });
+    }
+  });
+  // a kutyus helye és mérete (a kicsiknek nagyobb, nagyoknál a szinttel egyre kisebb; de sosem kisebb ~48 px-nél)
+  const pxPerU = (box.height || 700) / H;
+  const dz = P(sc.dogZones), dy = R(dz[0], dz[1]), dk = sc.scale(dy);
+  const base = (nagy ? [120, 108, 98, 90, 84] : [175, 160, 148, 136, 126])[lv];
+  const dh = Math.max(base * dk * 1.05, 52 / pxPerU), dw = dh * 0.62;
+  const dx = R(Math.max(dw, 50 / pxPerU), W - Math.max(dw, 50 / pxPerU));
+  // mozdulatlan kutyák (csalik): nagyoknál, a szinttel több; a magasabb szinten narancssárga is
+  decoys = [];
+  const nDec = nagy ? Math.min(4, 1 + lv) : lv >= 3 ? 1 : 0;
+  for (let i = 0; i < nDec; i++) {
+    const z = P(sc.dogZones), y = R(z[0], z[1]), k = sc.scale(y) * 1.05, d = stillDog(nagy && lv >= 2 && i === 0);
+    const hh = Math.max(base * k, 52 / pxPerU) / 150;
+    let x = R(60, W - 60); if (Math.abs(x - dx) < dw * 2.2) x = (x + W / 2) % W;
+    const it = { x, y, k: hh, d, dec: true }; items.push(it); decoys.push(it);
+  }
+  // elöl lévő (a kutyusnál közelebbi) elemek: ami nagyon eltakarná, kimarad (kicsiknél semmi sem takarhatja)
+  const dbox = [dx - dw / 2, dy - dh, dx + dw / 2, dy];
+  const allow = nagy ? [0, 0.12, 0.2, 0.28, 0.33][lv] : 0;
+  const keep = items.filter((it) => {
+    if (it.y <= dy) return true;
+    const b = [it.x - it.d.w * it.k / 2, it.y - it.d.h * it.k, it.x + it.d.w * it.k / 2, it.y];
+    const ox = Math.max(0, Math.min(b[2], dbox[2]) - Math.max(b[0], dbox[0])), oy = Math.max(0, Math.min(b[3], dbox[3]) - Math.max(b[1], dbox[1]));
+    return (ox * oy) / (dw * dh) <= allow;
+  });
+  // a kutyus közvetlen környékén ne álljon csali (ne legyen összetéveszthető)
+  keep.sort((a, b) => a.y - b.y);
+  const draw = (list) => list.map((it) => '<g transform="translate(' + f1(it.x) + " " + f1(it.y) + ") scale(" + it.k.toFixed(3) + ')">' + it.d.s + "</g>").join("");
+  const backItems = keep.filter((it) => it.y <= dy), frontItems = keep.filter((it) => it.y > dy);
+  const flt = '<filter id="paint" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="' + RI(1, 99) + '" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>' +
+    '<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="' + RI(1, 99) + '"/><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 .9 0 0 0 -.33"/></filter>';
+  const svgBack = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '"><defs>' + flt + '</defs><g filter="url(#paint)">' + back + draw(backItems) + '</g><rect width="' + W + '" height="' + H + '" filter="url(#grain)" opacity=".55"/></svg>';
+  const svgFront = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '"><defs>' + flt + '</defs><g filter="url(#paint)">' + draw(frontItems) + "</g></svg>";
+  return { W, H, svgBack, svgFront, dog: { x: dx, y: dy, h: dh, w: dw }, decoys: decoys.filter((d) => keep.includes(d)).map((d) => ({ x: d.x, y: d.y, h: d.d.h * d.k, w: d.d.w * d.k, sleep: d.d.still.sleep })), name: sc.name };
+}
+function paint(cv, svg, W, H) {
+  return new Promise((res) => {
+    const dpr = Math.min(2, devicePixelRatio || 1), r = $("world").getBoundingClientRect();
+    cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+    const img = new Image();
+    img.onload = () => { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(img, 0, 0, cv.width, cv.height); res(); };
+    img.onerror = () => res();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+}
+let cur = null;
+function fit() {
+  if (!cur) return;
+  const box = { width: $("scene").clientWidth, height: $("scene").clientHeight }, wv = $("world");
+  const k = Math.max(box.width / cur.W, box.height / cur.H); // kitölti a keretet (a széleken legfeljebb pár százalék vágódik le)
+  const w = cur.W * k, h = cur.H * k;
+  wv.style.width = w + "px"; wv.style.height = h + "px"; wv.style.left = (box.width - w) / 2 + "px"; wv.style.top = (box.height - h) / 2 + "px";
+}
+addEventListener("resize", () => { const l = innerWidth > innerHeight * 1.15; document.documentElement.classList.toggle("land", l); fit(); if (cur) { paint($("back"), cur.svgBack, cur.W, cur.H); paint($("front"), cur.svgFront, cur.W, cur.H); } });
+
+async function newRound() {
+  const g = ++gen; found = false; misses = 0; hintN = 0; $("next").hidden = true;
+  nagy = KIT.age() === "nagy"; lv = ad.level(); ad.start();
+  document.documentElement.classList.toggle("land", innerWidth > innerHeight * 1.15);
+  $("world").classList.remove("on"); $("spot").classList.remove("on"); hideHint(); $("bubble").classList.remove("on");
+  $("world").querySelectorAll(".dog,.tapr").forEach((e) => e.remove());
+  await KIT.wait(40); if (g !== gen) return;
+  cur = compose(); fit();
+  await Promise.all([paint($("back"), cur.svgBack, cur.W, cur.H), paint($("front"), cur.svgFront, cur.W, cur.H)]);
+  if (g !== gen) return;
+  const el = KIT.el("div", "dog"); el.id = "dog"; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", "Táncoló kutyus");
+  el.style.left = (cur.dog.x / cur.W * 100) + "%"; el.style.top = (cur.dog.y / cur.H * 100) + "%"; el.style.height = (cur.dog.h / cur.H * 100) + "%";
+  el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); foundIt(); } });
+  $("world").insertBefore(el, $("front")); makeDancer(el);
+  $("world").setAttribute("aria-label", "Festett kép: " + cur.name);
+  $("world").classList.add("on"); $("load").hidden = true;
+  setPan((cur.dog.x / cur.W - 0.5) * 1.6);
+  if (round === 0 || !nagy) setTimeout(() => { if (g === gen && !found) KIT.say(nagy ? "Hol táncol a kutyus? Figyeld, melyik mozog! Hallgasd, honnan szól a zene!" : "Hol táncol a kutyus? Keresd meg!"); }, 400);
+  else setTimeout(() => { if (g === gen && !found) KIT.say("Hol táncol most a kutyus?"); }, 400);
+}
+
+/* ---------- koppintás ---------- */
+function toU(e) { const r = $("world").getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cur.W, y: (e.clientY - r.top) / r.height * cur.H, ppu: r.width / cur.W, rx: e.clientX - r.left, ry: e.clientY - r.top }; }
+$("world").addEventListener("pointerdown", (e) => {
+  if (!cur || found || !$("world").classList.contains("on")) return;
+  const u = toU(e), d = cur.dog;
+  // a kutyus körül nagyvonalú találati terület (ujjnyi, legalább ~34 px sugár)
+  const cx = d.x, cy = d.y - d.h * 0.5, rr = Math.max(d.h * 0.55, 34 / u.ppu);
+  if (Math.hypot((u.x - cx) * 1.15, u.y - cy) < rr) { foundIt(); return; }
+  const dc = cur.decoys.find((q) => Math.abs(u.x - q.x) < Math.max(q.w * 0.55, 26 / u.ppu) && u.y < q.y + 10 && u.y > q.y - q.h);
+  misses++; ad.miss(); KIT.sfx.hmm();
+  const r = KIT.el("div", "tapr"); r.style.left = u.rx + "px"; r.style.top = u.ry + "px"; $("world").appendChild(r); setTimeout(() => r.remove(), 800);
+  if (dc) { bubble(dc.x, dc.y - dc.h, dc.sleep ? "Zzz…" : "Ez nem táncol!"); KIT.say(dc.sleep ? "Ez a kutyus alszik. Keresd azt, amelyik táncol!" : "Ez a kutyus csak üldögél. Keresd azt, amelyik táncol!"); return; }
+  if (misses % (nagy ? 4 : 2) === 0) hint();
+});
+function bubble(x, y, txt) {
+  const b = $("bubble"); b.textContent = txt; b.style.left = (x / cur.W * 100) + "%"; b.style.top = (y / cur.H * 100) + "%"; b.classList.add("on");
+  clearTimeout(bubble.t); bubble.t = setTimeout(() => b.classList.remove("on"), 1800);
+}
+function hint() {
+  if (found || !cur) return;
+  hintN++; ad.help();
+  const d = cur.dog, h = $("hint"), r = $("world").getBoundingClientRect(), ppu = r.width / cur.W;
+  // egyre kisebb kör; a közepe nem pont a kutyuson van, hogy maradjon mit keresni
+  const rad = Math.max(d.h * 0.9, [0.42, 0.3, 0.2, 0.13][Math.min(3, hintN - 1)] * cur.H);
+  const off = Math.max(0, rad - d.h * 0.7) * 0.55, a = Math.random() * Math.PI * 2;
+  const cx = Math.max(rad * 0.4, Math.min(cur.W - rad * 0.4, d.x + Math.cos(a) * off)), cy = Math.max(rad * 0.4, Math.min(cur.H - rad * 0.4, d.y - d.h / 2 + Math.sin(a) * off));
+  h.style.width = h.style.height = (rad * 2 * ppu) + "px"; h.style.left = (cx / cur.W * 100) + "%"; h.style.top = (cy / cur.H * 100) + "%";
+  h.classList.add("on");
+  KIT.say(hintN === 1 ? "Itt valahol táncol!" : "Nézd meg itt jobban!");
+}
+function hideHint() { $("hint").classList.remove("on"); }
+
+function foundIt() {
+  if (found || !cur) return; found = true; const g = gen;
+  hideHint(); $("bubble").classList.remove("on");
+  const el = $("dog"), r = $("world").getBoundingClientRect(), d = cur.dog;
+  const sp = $("spot"); sp.style.setProperty("--sx", (d.x / cur.W * 100) + "%"); sp.style.setProperty("--sy", ((d.y - d.h / 2) / cur.H * 100) + "%"); sp.style.setProperty("--sr", Math.max(70, d.h * r.height / cur.H * 0.85) + "px");
+  sp.classList.add("on"); el.classList.add("found");
+  // a kutyus a takaró elemek elé jön
+  KIT.sfx.win(); flourish();
+  const er = el.getBoundingClientRect();
+  KIT.celebrate(er.left + er.width / 2, er.top, ["csillag", "sziv_sarga", "csillag", "margareta", "sziv_zold"]);
+  KIT.say(KIT.pick(["Megvan! Itt táncol a kutyus!", "Ügyes! Megtaláltad a táncoló kutyust!", "Hurrá! Megvan a kutyus!"]));
+  ad.done(misses === 0 && hintN === 0 ? "great" : hintN >= 2 || misses >= 5 ? "hard" : "ok");
+  setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 2400);
+}
+
+// tétlenségnél: egy segítő kör abban a részben, ahol a kutyus van
+KIT.onIdle(() => { if ($("start").hidden && !found && cur) hint(); }, 14000);
+
+$("next").addEventListener("click", () => { round++; newRound(); });
+$("play").addEventListener("click", () => { $("start").hidden = true; startMusic(); newRound(); });
+KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });
+makeDancer($("demo").appendChild(KIT.el("div", "dog")));
+animate();
+// a játék a háttérben elnémul; visszatérve onnan folytatja
+document.addEventListener("visibilitychange", () => { if (!document.hidden && musicOn) musicTick(); });
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>
