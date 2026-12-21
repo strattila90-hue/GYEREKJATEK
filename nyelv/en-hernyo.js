@@ -23,3 +23,13 @@ GYJ_EN.re([
   [/^Folytatás: (\d+)\. kert$/, "Continue: garden $1"]
 ]);
 GYJ_EN({ "kert": "garden" });
+
+// különleges hernyók
+GYJ_EN({
+  "Nézd, egy arany hernyó! Ha kiengeded, magával hívja az összes szabad hernyót.": "Look, a golden caterpillar! If you let it out, it calls all the free caterpillars along with it.",
+  "Ez a barna hernyó ásni tud: akkor is kijut, ha valaki útban van.": "This brown caterpillar can dig: it gets out even if someone is in the way.",
+  "A szivárványhernyó, ha kimászik, a körülötte lévő hernyókat mind pillangóvá varázsolja!": "When the rainbow caterpillar crawls out, it turns all the caterpillars around it into butterflies!",
+  "A barna hernyó átás a föld alatt!": "The brown caterpillar digs right under the ground!", "Ásás! A barna hernyót senki nem állíthatja meg.": "Digging! Nobody can stop the brown caterpillar.",
+  "Az arany hernyó magával hívta a szabad hernyókat!": "The golden caterpillar called the free caterpillars along!", "Arany hernyó: mindenki, aki szabad, utána!": "Golden caterpillar: everyone who's free, follow it!",
+  "Szivárványvarázslat! A szomszédaiból is pillangó lett!": "Rainbow magic! Its neighbours turned into butterflies too!"
+});
