@@ -10,7 +10,7 @@ GYJ_EN({
   "Hol táncol a kutyus? Keresd meg!": "Where is the dog dancing? Find it!", "Hol táncol most a kutyus?": "Where is the dog dancing now?",
   "Zzz…": "Zzz…", "Ez nem táncol!": "Not dancing!",
   "Ez a kutyus alszik. Keresd azt, amelyik táncol!": "This dog is asleep. Look for the one that is dancing!",
-  "Ez a kutyus csak üldögél. Keresd azt, amelyik táncol!": "This dog is just sitting. Look for the one that is dancing!",
+  "Ez a kutyus csak nézelődik. Keresd azt, amelyik táncol!": "This dog is just looking around. Look for the one that is dancing!",
   "Itt valahol táncol!": "It's dancing somewhere around here!", "Nézd meg itt jobban!": "Look closer here!",
   "Megvan! Itt táncol a kutyus!": "Found it! Here's the dancing dog!", "Ügyes! Megtaláltad a táncoló kutyust!": "Well done! You found the dancing dog!", "Hurrá! Megvan a kutyus!": "Hooray! You found the dog!"
 });
