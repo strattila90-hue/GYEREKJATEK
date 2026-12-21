@@ -50,7 +50,7 @@ GYJ_EN({
   // a játékok nevei (a kezdőlapon és a játékokon belül is)
   "Álmos macik": "Sleepy Bears", "Évszakfa": "Season Tree", "Állatzenekar": "Animal Band", "Állatkórház": "Animal Hospital", "Rendrakás": "Tidy Up", "Gyűrűpiramis": "Ring Stack", "Kirakó": "Jigsaw", "Kütyütábla": "Busy Board",
   "Cicajelmez": "Kitty Costume", "Hernyókert": "Caterpillar Garden", "Baktat a kis katica": "Little Ladybug's Journey", "Magból erdő": "Feed&Seed",
-  "Tükörtó": "Mirror Lake", "Árnyékkereső": "Shadow Match", "Számoló Mókus": "Counting Squirrel", "Mintasor": "Pattern Beads", "Párkereső": "Memory Pairs",
+  "Tükörtó": "Mirror Lake", "Hol táncol a kutyus?": "Where's the Dancing Dog?", "Árnyékkereső": "Shadow Match", "Számoló Mókus": "Counting Squirrel", "Mintasor": "Pattern Beads", "Párkereső": "Memory Pairs",
   "Brekike": "Brekike the Frog", "Jó éjt, állatok!": "Good Night, Animals!", "Főzőcske": "Play Kitchen", "Tekergő": "Wiggle Snake", "Dalos Kert": "Singing Garden",
   "Ugri Béka": "Hoppy Frog", "Grimasz Baba": "Funny Face Baby", "Színes formák": "Colourful Shapes",
   // színek és formák (több játék is használja)

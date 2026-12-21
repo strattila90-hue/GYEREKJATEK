@@ -234,6 +234,6 @@ module.exports = async function play(browser, report) {
     R(`Katica: nyomva halad, elengedve áll, felborulás, felszállás, folytatás, hazaérés ${w}×${h}`, log.length === 0, log.join('; '), p); await p.context().close();
   }
   }
-  // Az öt új játék (Álmos macik, Rendrakás, Gyűrűpiramis, Kirakó, Kütyütábla): saját végigjátszásuk a tests/uj/ mappában, 4 kijelzőméreten
-  if (part !== '1') for (const g of ['macik', 'rendrakas', 'piramis', 'kirako', 'kutyutabla']) await require('./uj/' + g)(browser, R, { BASE, phone, center, drag });
+  // Az új játékok (Álmos macik, Rendrakás, Gyűrűpiramis, Kirakó, Kütyütábla, Hol táncol a kutyus?): saját végigjátszásuk a tests/uj/ mappában, 4 kijelzőméreten
+  if (part !== '1') for (const g of ['macik', 'rendrakas', 'piramis', 'kirako', 'kutyutabla', 'kutyus']) await require('./uj/' + g)(browser, R, { BASE, phone, center, drag });
 };
