@@ -121,6 +121,8 @@ html.land #lvp{grid-column:auto;width:56px}
 (() => {
 "use strict";
 const $ = KIT.$;
+let spBusy = 0; // amíg egy különleges hernyó bemutatása szól, más mondat nem vágja félbe
+const say = (t, m) => { if (performance.now() < spBusy) return; KIT.say(t, m); };
 const cv = $("cv"), ctx = cv.getContext("2d");
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // fel, jobbra, le, balra
 // hernyószínek: test, világos csík, sötét körvonal
@@ -405,20 +407,28 @@ function newLevel() {
   const g = gen;
   setTimeout(() => {
     if (g !== gen) return;
-    if (level === 1) KIT.say(nagy ? "Koppints a hernyókra! Arra másznak, amerre néznek. Kit engedsz ki először?" : "Koppints egy hernyóra! Arra mászik ki, amerre néz.");
-    else if (level % 10 === 0 && nagy) KIT.say(level + ". kert: ez egy óriáskert!");
-    else KIT.say(KIT.pick(["Új kert!", "Itt is vannak hernyók!", "Segíts nekik kimászni!", level + ". kert"]));
+    if (level === 1) say(nagy ? "Koppints a hernyókra! Arra másznak, amerre néznek. Kit engedsz ki először?" : "Koppints egy hernyóra! Arra mászik ki, amerre néz.");
+    else if (level % 10 === 0 && nagy) say(level + ". kert: ez egy óriáskert!");
+    else say(KIT.pick(["Új kert!", "Itt is vannak hernyók!", "Segíts nekik kimászni!", level + ". kert"]));
   }, 450);
-  if (level <= 2) setTimeout(() => { if (g === gen && !won) showHint(); }, nagy ? 4500 : 2600);
+  if (level <= 2) setTimeout(() => { if (g === gen && !won && !introHint()) showHint(); }, nagy ? 4500 : 2600);
   // az első találkozáskor bemutatjuk a különleges hernyót (kertenként legfeljebb egyet)
   const SPT = { arany: "Nézd, egy arany hernyó! Ha kiengeded, magával hívja az összes szabad hernyót.", barna: "Ez a barna hernyó ásni tud: akkor is kijut, ha valaki útban van.", szivarvany: "A szivárványhernyó, ha kimászik, a körülötte lévő hernyókat mind pillangóvá varázsolja!" };
-  const newSp = Object.keys(SPT).find((t) => L.arrows.some((a) => a.sp === t) && KIT.store("gyj_hernyo_sp_" + t) !== "1");
-  if (newSp) setTimeout(() => { if (g !== gen || won) return; KIT.store("gyj_hernyo_sp_" + newSp, "1"); const a = L.arrows.find((b) => b.sp === newSp && b.state === "idle"); if (a) { hint = { a, until: nowS() + 4 }; ensureVisible(a); } KIT.say(SPT[newSp], true); }, 3200);
+  const newSp = Object.keys(SPT).filter((t) => L.arrows.some((a) => a.sp === t) && KIT.store("gyj_hernyo_sp_" + t) !== "1");
+  // minden új fajtát külön bemutatunk, egymás után; csak akkor számít látottnak, ha a mondat tényleg elhangzott
+  newSp.forEach((t, i) => setTimeout(() => {
+    if (g !== gen || won) return;
+    const a = L.arrows.find((b) => b.sp === t && b.state === "idle");
+    if (a) { hint = { a, until: nowS() + 5.5, intro: true }; ensureVisible(a); }
+    spBusy = 0; KIT.say(SPT[t], true); spBusy = performance.now() + 6500;
+    setTimeout(() => { try { if (g === gen && speechSynthesis.speaking) KIT.store("gyj_hernyo_sp_" + t, "1"); } catch (_) {} }, 700);
+  }, 3200 + i * 7500));
+  if (newSp) setTimeout(() => { if (g !== gen || won) return; KIT.store("gyj_hernyo_sp_" + newSp, "1"); const a = L.arrows.find((b) => b.sp === newSp && b.state === "idle"); if (a) { hint = { a, until: nowS() + 4 }; ensureVisible(a); } say(SPT[newSp], true); }, 3200);
   // nagy kertnél (apró mezők) megmutatjuk, hogy két ujjal lehet nagyítani
   pinchHelp = null;
   if (zoomable() && cs0 < 30 && KIT.store("gyj_hernyo_zoom") !== "1") {
     pinchHelp = { t0: T + intro.wd + intro.hold + intro.fly + 0.3, dur: 3.2 };
-    setTimeout(() => { if (g === gen && !won) KIT.say("Két ujjal nagyíthatod a kertet!"); }, (pinchHelp.t0 - T) * 1000);
+    setTimeout(() => { if (g === gen && !won) say("Két ujjal nagyíthatod a kertet!"); }, (pinchHelp.t0 - T) * 1000);
   }
 }
 
@@ -617,7 +627,7 @@ function drawCaterpillar(a, T, lod) {
   if (a.sp === "arany" && lod >= 1) {
     ctx.fillStyle = "#fffbe0";
     for (let j = 0; j < pos.length; j += 2) {
-      const k = Math.sin(T * 5 + j * 1.7); if (k < 0.3) continue;
+      const k = KIT.reduced ? 0.8 : Math.sin(T * 5 + j * 1.7); if (k < 0.3) continue;
       const sz = r * 0.55 * k, [x, y] = pos[j], X = x + r * 0.9 * Math.cos(j * 2.3), Y = y - r * 0.9 * Math.abs(Math.sin(j * 2.3));
       ctx.beginPath(); ctx.moveTo(X, Y - sz); ctx.lineTo(X + sz * 0.3, Y - sz * 0.3); ctx.lineTo(X + sz, Y); ctx.lineTo(X + sz * 0.3, Y + sz * 0.3); ctx.lineTo(X, Y + sz); ctx.lineTo(X - sz * 0.3, Y + sz * 0.3); ctx.lineTo(X - sz, Y); ctx.lineTo(X - sz * 0.3, Y - sz * 0.3); ctx.closePath(); ctx.fill();
     }
@@ -758,10 +768,10 @@ function draw(T) {
   ctx.drawImage(board.c, ox - BM * cs, oy - BM * cs, board.c.width / board.bs * cs, board.c.height / board.bs * cs);
   // nyertes virágok a kertben
   flowers.forEach((f) => { const k = clamp((T - f.t0) / 0.5, 0, 1); if (k > 0) { const [x, y] = gp(f.gx, f.gy); flower(ctx, x, y, f.r * cs * (KIT.reduced ? 1 : 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2)), f.c, f.rot + T * 0.2); } });
-  if (hint && hint.until > T && hint.a.state === "idle") drawRay(hint.a, T);
+  if (hint && !hint.intro && hint.until > T && hint.a.state === "idle") drawRay(hint.a, T);
   const lod = cs >= 26 ? 2 : cs >= 12 ? 1 : 0;
   // a mozgók legfelül; a képernyőn kívüli álló hernyókat nem rajzoljuk
-  L.arrows.forEach((a) => { if (a.state === "idle" && inView(a)) drawCaterpillar(a, T, lod); });
+  L.arrows.forEach((a) => { if (a.state === "idle" && inView(a)) drawCaterpillar(a, T, a.sp ? Math.max(1, lod) : lod); });
   L.arrows.forEach((a) => { if (a.state === "bump" || a.state === "go") drawCaterpillar(a, T, Math.max(1, lod)); });
   sparks.forEach((p) => { ctx.globalAlpha = clamp(p.life, 0, 1); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); });
   ctx.globalAlpha = 1;
@@ -853,8 +863,8 @@ function finish(a, T) {
   updProgress();
   const n = L.arrows.length, left = n - cleared;
   // biztatás útközben
-  if (n >= 8 && !said.half && cleared >= n / 2) { said.half = 1; KIT.say(KIT.pick(["Már a felénél jársz!", "Félúton vagy, ügyes!"])); }
-  else if (n >= 8 && !said.few && left === 3) { said.few = 1; KIT.say("Már csak három!"); }
+  if (n >= 8 && !said.half && cleared >= n / 2) { said.half = 1; say(KIT.pick(["Már a felénél jársz!", "Félúton vagy, ügyes!"])); }
+  else if (n >= 8 && !said.few && left === 3) { said.few = 1; say("Már csak három!"); }
   if (a.sp === "arany") goldWave(a);
   if (a.sp === "szivarvany") rainbow(a, T);
   if (L.arrows.every((b) => b.state === "gone")) win();
@@ -871,14 +881,14 @@ function vanish(b, T) {
 function goldWave(a) {
   const f = L.arrows.filter((b) => b !== a && b.state === "idle" && !firstBlock(b));
   f.forEach(launch);
-  if (f.length) { KIT.sfx.snap(2); KIT.say(KIT.pick(["Az arany hernyó magával hívta a szabad hernyókat!", "Arany hernyó: mindenki, aki szabad, utána!"])); }
+  if (f.length) { KIT.sfx.snap(2); say(KIT.pick(["Az arany hernyó magával hívta a szabad hernyókat!", "Arany hernyó: mindenki, aki szabad, utána!"])); }
 }
 // szivárványhernyó: a körülötte (két mezőn belül) fekvő hernyók mind pillangóvá válnak
 function rainbow(a, T) {
   const near = (b) => b.cells.some(([x, y]) => a.cells.some(([u, v]) => Math.abs(x - u) <= 2 && Math.abs(y - v) <= 2));
-  const f = L.arrows.filter((b) => b !== a && b.state === "idle" && near(b));
+  const f = L.arrows.filter((b) => b !== a && (b.state === "idle" || b.state === "bump") && near(b));
   f.forEach((b) => vanish(b, T));
-  if (f.length) { updProgress(); KIT.sfx.win(); KIT.say("Szivárványvarázslat! A szomszédaiból is pillangó lett!"); }
+  if (f.length) { updProgress(); KIT.sfx.win(); say("Szivárványvarázslat! A szomszédaiból is pillangó lett!"); }
 }
 function bonk(a, T) {
   const b = L.arrows[a.blocker]; if (b) { b.surprise = T + 0.7; }
@@ -904,14 +914,14 @@ function tapArrow(a) {
   const blk = firstBlock(a);
   if (!blk || a.sp === "barna") {
     // a barna hernyó akkor is kijut, ha valaki útban van: átás a föld alatt
-    if (blk) { a.dig = true; KIT.say(KIT.pick(["A barna hernyó átás a föld alatt!", "Ásás! A barna hernyót senki nem állíthatja meg."])); }
+    if (blk) { a.dig = true; say(KIT.pick(["A barna hernyó átás a föld alatt!", "Ásás! A barna hernyót senki nem állíthatja meg."])); }
     launch(a);
     KIT.note(523, 0, 0.25, 0.12); KIT.note(659, 0.06, 0.3, 0.1);
     bumps = 0;
   } else {
     a.state = "bump"; a.phase = 0; a.v = 3; a.blocker = blk.id; a.bumpT = blk.k + 0.32;
     bumps++; miss++;
-    if (bumps === 1 && Math.random() < 0.5) KIT.say(KIT.pick(["Hoppá! Valaki útban van.", "Ott egy másik hernyó!", "Előbb a másiknak kell kimásznia."]));
+    if (bumps === 1 && Math.random() < 0.5) say(KIT.pick(["Hoppá! Valaki útban van.", "Ott egy másik hernyó!", "Előbb a másiknak kell kimásznia."]));
     if (bumps >= (nagy ? 3 : 2)) { bumps = 0; const g = gen; setTimeout(() => { if (g === gen) showHint(); }, 700); }
   }
 }
@@ -1004,6 +1014,7 @@ cv.addEventListener("keydown", (e) => {
 cv.addEventListener("blur", () => { kSel = null; });
 
 /* ---------- segítség ---------- */
+function introHint() { return hint && hint.intro && hint.until > nowS(); }
 function freeArrows() { return L ? L.arrows.filter((a) => a.state === "idle" && (a.sp === "barna" || !firstBlock(a))) : []; }
 function showHint() {
   if (won || !L) return;
@@ -1011,7 +1022,7 @@ function showHint() {
   const vis = all.filter(inView), pool = vis.length ? vis : all, a = pool[Math.floor(Math.random() * pool.length)];
   hint = { a, until: nowS() + 3.5 }; ensureVisible(a);
 }
-KIT.onIdle(() => { if ($("start").hidden && !won) showHint(); }, 9000);
+KIT.onIdle(() => { if ($("start").hidden && !won && !introHint()) showHint(); }, 9000);
 $("hintb").addEventListener("click", () => { if (!L || won) return; hintsUsed++; showHint(); KIT.note(KIT.PENTA[5], 0, 0.3, 0.08); });
 $("fitb").addEventListener("click", () => { if (L) fitView(true); });
 
@@ -1039,7 +1050,7 @@ function win() {
   setTimeout(() => {
     if (g !== gen) return;
     KIT.sfx.win(); KIT.celebrate(null, null, ["pillango", "virag", "csillag", "pillango", "margareta", "sziv_zold"]);
-    KIT.say(stars === 3 ? KIT.pick(["Hibátlan! Minden hernyóból pillangó lett!", "Hurrá! Egyszer sem koccantak össze!", "Tökéletes! Három csillag!"])
+    say(stars === 3 ? KIT.pick(["Hibátlan! Minden hernyóból pillangó lett!", "Hurrá! Egyszer sem koccantak össze!", "Tökéletes! Három csillag!"])
       : KIT.pick(["Ügyes! Kiürült a kert!", "Szép munka! Nézd, mennyi pillangó!", "Megcsináltad!"]));
   }, 500);
   setTimeout(() => { if (g === gen) showWin(stars, secs, st); }, 1500);
