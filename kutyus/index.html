@@ -647,7 +647,7 @@ function hideHint() { $("hint").classList.remove("on"); }
 function foundOne(q) {
   if (found || !cur || q.got) return;
   q.got = true; hintN = 0; misses = 0; hideHint();
-  q.el.classList.add("found"); counter();
+  q.el.classList.add("found"); q.el.style.zIndex = 6; counter(); // a megtalált kutyus a takarás elé jön
   const l = left(), er = q.el.getBoundingClientRect();
   if (l.length) {
     KIT.sfx.snap(3 - l.length); panLeft();
@@ -661,7 +661,7 @@ function foundOne(q) {
   KIT.sfx.win(); flourish();
   KIT.celebrate(er.left + er.width / 2, er.top, ["csillag", "sziv_sarga", "csillag", "margareta", "sziv_zold"]);
   KIT.say(KIT.pick(["Hurrá! Megtaláltad mind a három táncoló kutyust!", "Ügyes! Megvan mind a három kutyus!"]));
-  ad.done(hintAll === 0 ? "great" : hintAll >= 3 ? "hard" : "ok");
+  ad.done(hintAll === 0 && ad.misses() < 3 ? "great" : hintAll >= 3 || ad.misses() >= 8 ? "hard" : "ok");
   setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 2400);
 }
 
