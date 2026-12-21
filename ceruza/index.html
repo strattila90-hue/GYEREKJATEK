@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<script src="../nyelv.js"></script>
+<title>Varázsceruza</title>
+<meta name="description" content="Varázsceruza: rajzold meg a képet egyetlen vonallal! Minden vonalon csak egyszer mehet a ceruza. Sátor, csillag, hal, házikó, hajó, rakéta, fenyőfa, ajándék, ikerház, csillagok. Nyugodt, pontozás nélkül.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f6f0e4">
+<style>
+/* Rajzlap: pontok és halvány szaggatott vonalak; a ceruza a vonalakon csúszik, mindegyiken egyszer mehet végig. */
+body{background:linear-gradient(180deg,#f6f0e4 0%,#efe6d4 100%)}
+#stage{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;box-sizing:border-box;gap:10px;
+  padding:calc(env(safe-area-inset-top,0px) + 92px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(12px,env(safe-area-inset-left,0px))}
+@media (orientation:landscape) and (max-height:600px){#stage{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-left:96px;padding-right:96px;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) auto}}
+#board{min-height:0;min-width:0;position:relative}
+#pic{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;overflow:visible}
+#pic .gd{stroke:#bfae94;stroke-width:2.6;stroke-dasharray:.1 4.2;stroke-linecap:round;fill:none}
+#pic .ln0{stroke:#4a3b2f;stroke-width:8;stroke-linecap:round;fill:none}
+#pic .ln{stroke-width:5.2;stroke-linecap:round;fill:none}
+#pic .tip{stroke:#e9bf63;stroke-width:9;stroke-linecap:round;opacity:.0;animation:tip 1s ease-in-out 3}
+@keyframes tip{50%{opacity:.85}}
+#pic .nd{fill:#fffdf7;stroke:#4a3b2f;stroke-width:1.6}
+#pic .glow{fill:#e9bf63;opacity:.55;transform-box:fill-box;transform-origin:center;animation:glow 1.3s ease-in-out infinite}
+@keyframes glow{50%{transform:scale(1.35);opacity:.25}}
+#fill{opacity:0;transition:opacity .8s ease}
+#fill.on{opacity:1}
+#done.fade{opacity:.15;transition:opacity .5s ease}
+#pen{pointer-events:none;transition:opacity .2s}
+#bar{display:flex;gap:14px;justify-content:center;align-items:center}
+#again{width:84px;height:84px;padding:0;border-radius:28px}
+#again svg{width:62%;height:62%}
+#name{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);padding:6px 22px;border-radius:999px;background:var(--paper);border:3px solid var(--ink);font-size:26px;font-weight:900;white-space:nowrap;pointer-events:none}
+#next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
+#next svg{width:70px;height:70px;margin-left:10px}
+#start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(246,240,228,.96)}
+#start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
+#start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
+#start p{margin:0;max-width:440px;font-size:19px;line-height:1.4;color:var(--ink2)}
+#play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
+#play svg{width:76px;height:76px;margin-left:12px}
+@media (prefers-reduced-motion:reduce){#pic .glow,#pic .tip{animation:none}#pic .tip{opacity:.7}#fill,#done.fade{transition:none}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Varázsceruza">
+  <section id="board" aria-label="Rajzlap">
+    <svg id="pic" viewBox="-12 -28 124 138" aria-hidden="true">
+      <g id="fill"></g><g id="guide"></g><g id="done"></g><g id="live"></g><g id="hint"></g><g id="nodes"></g>
+      <g id="pen" opacity="0"><g transform="rotate(32) scale(.85)"><path d="M0 0l-3.4-7h6.8z" fill="#f3d9b1" stroke="#4a3b2f" stroke-width="1.2" stroke-linejoin="round"/><path d="M0 0l-1.3-2.7h2.6z" fill="#4a3b2f"/><path d="M-3.4-7h6.8v-15h-6.8z" fill="#e9bf63" stroke="#4a3b2f" stroke-width="1.2" stroke-linejoin="round"/><path d="M-3.4-22h6.8v-4.5a2 2 0 0 0-2-2h-2.8a2 2 0 0 0-2 2z" fill="#e8a9a3" stroke="#4a3b2f" stroke-width="1.2" stroke-linejoin="round"/></g></g>
+    </svg>
+    <div id="name" hidden></div>
+  </section>
+  <nav id="bar" aria-label="Eszközök">
+    <button class="kit-btn" id="again" type="button" aria-label="Újrakezdés">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#4a3b2f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 3.5v4.5h4.5"/></svg>
+    </button>
+  </nav>
+</main>
+<button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
+  <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+</button>
+<div id="start" role="region" aria-label="Kezdés">
+  <div class="card">
+    <h1>Varázsceruza</h1>
+    <p>Rajzold meg a képet egyetlen vonallal!</p>
+    <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
+      <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="../rajz.js"></script>
+<script src="../kit.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = KIT.$, NS = "http://www.w3.org/2000/svg";
+/* ---------- képek: pontok (0..100), élek (pontpárok), kitöltés a kész képhez ----------
+   Mind egy vonallal megrajzolható: legfeljebb két páratlan fokú pontja van (ha kettő, onnan kell indulni). */
+// a nehéz képeknél a vonalak metszéspontjai is pontok (ott is dönteni kell, merre tovább)
+function net(pts, segs) {
+  const p = pts.map((q) => q.slice()), on = segs.map(() => []);
+  const node = (x, y) => { let i = p.findIndex((q) => Math.hypot(q[0] - x, q[1] - y) < 0.5); if (i < 0) { p.push([x, y]); i = p.length - 1; } return i; };
+  segs.forEach(([a, b], i) => segs.forEach(([c, d], j) => {
+    if (j <= i) return;
+    const [x1, y1] = p[a], [x2, y2] = p[b], [x3, y3] = p[c], [x4, y4] = p[d], den = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3);
+    if (Math.abs(den) < 1e-9) return;
+    const t = ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / den, u = ((x3 - x1) * (y2 - y1) - (y3 - y1) * (x2 - x1)) / den;
+    if (t < 0.01 || t > 0.99 || u < 0.01 || u > 0.99) return;
+    const k = node(x1 + t * (x2 - x1), y1 + t * (y2 - y1)); on[i].push(k); on[j].push(k);
+  }));
+  const e = [];
+  segs.forEach(([a, b], i) => { const s = [a, ...on[i], b].sort((m, n) => Math.hypot(p[m][0] - p[a][0], p[m][1] - p[a][1]) - Math.hypot(p[n][0] - p[a][0], p[n][1] - p[a][1])); for (let k = 1; k < s.length; k++) e.push([s[k - 1], s[k]]); });
+  return { p, e };
+}
+const pent = [0, 1, 2, 3, 4].map((k) => { const a = (-90 + k * 72) * Math.PI / 180; return [50 + 48 * Math.cos(a), 54 + 48 * Math.sin(a)]; });
+const otszog = net(pent, [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [0, 2], [2, 4], [4, 1], [1, 3], [3, 0]]);
+const hatagu = net([[50, 2], [92, 75], [8, 75], [50, 98], [8, 25], [92, 25]], [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3]]);
+const star = [0, 1, 2, 3, 4].map((k) => { const a = (-90 + k * 72) * Math.PI / 180; return [50 + 46 * Math.cos(a), 54 + 46 * Math.sin(a)]; });
+const P = {
+  sator: { n: "sátor", c: "#d98a6c", p: [[14, 84], [50, 16], [86, 84]], e: [[0, 1], [1, 2], [2, 0]], f: [[[0, 1, 2], "#f7d2c8"]] },
+  csillag: { n: "csillag", c: "#e0a92e", p: star, e: [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]], f: [[[0, 2, 4, 1, 3], "#f8e3a3"]] },
+  boritek: { n: "boríték", c: "#6f9cbc", p: [[8, 24], [92, 24], [92, 80], [8, 80], [50, 54]], e: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [4, 1]], f: [[[0, 1, 2, 3], "#d6e6f1"], [[0, 4, 1], "#fffdf7"]] },
+  sarkany: { n: "sárkány", c: "#d06a5a", p: [[50, 4], [80, 40], [50, 96], [20, 40], [50, 40]], e: [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 1]], f: [[[0, 1, 2, 3], "#f7d2c8"]] },
+  hal: { n: "hal", c: "#5b8db0", p: [[94, 50], [62, 22], [62, 78], [32, 50], [6, 24], [6, 76]], e: [[0, 1], [1, 3], [3, 2], [2, 0], [3, 4], [4, 5], [5, 3]], f: [[[0, 1, 3, 2], "#cfe4f2"], [[3, 4, 5], "#a9cce3"]] },
+  haziko: { n: "házikó", c: "#c0704f", p: [[16, 94], [84, 94], [84, 46], [16, 46], [50, 6]], e: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3], [2, 4], [3, 4]], f: [[[0, 1, 2, 3], "#f6dfc4"], [[3, 2, 4], "#e8a9a3"]] },
+  hajo: { n: "hajó", c: "#a8774f", p: [[4, 66], [50, 66], [96, 66], [78, 90], [22, 90], [50, 6], [86, 58]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [1, 5], [5, 6], [6, 1]], f: [[[0, 2, 3, 4], "#e3c3a0"], [[5, 6, 1], "#fff2c4"]] },
+  pillango: { n: "pillangó", c: "#8a6fb8", p: [[50, 22], [50, 50], [50, 84], [6, 12], [12, 88], [94, 12], [88, 88]], e: [[1, 3], [3, 4], [4, 1], [1, 5], [5, 6], [6, 1], [0, 1], [1, 2]], f: [[[1, 3, 4], "#ddd6ef"], [[1, 5, 6], "#f7d2c8"]] },
+  raketa: { n: "rakéta", c: "#6f9cbc", p: [[50, 2], [36, 28], [64, 28], [36, 58], [64, 58], [36, 80], [64, 80], [16, 92], [84, 92], [50, 98]],
+    e: [[0, 1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 6], [5, 6], [3, 7], [7, 5], [4, 8], [8, 6], [5, 9], [9, 6]],
+    f: [[[0, 2, 4, 6, 5, 3, 1], "#e6f0f7"], [[3, 7, 5], "#f7d2c8"], [[4, 8, 6], "#f7d2c8"], [[5, 9, 6], "#f8e3a3"]] },
+  fenyo: { n: "fenyőfa", c: "#4f8a52", p: [[50, 2], [30, 30], [41, 30], [18, 58], [35, 58], [6, 84], [43, 84], [57, 84], [94, 84], [65, 58], [82, 58], [59, 30], [70, 30], [43, 98], [57, 98]],
+    e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 0], [6, 13], [13, 14], [14, 7]],
+    f: [[[0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12], "#cfe6c3"], [[6, 13, 14, 7], "#d9b38c"]] },
+  ajandek: { n: "ajándék", c: "#d06a5a", p: [[12, 36], [50, 36], [88, 36], [88, 66], [88, 96], [12, 96], [12, 66], [24, 8], [24, 30], [76, 8], [76, 30]],
+    e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0], [6, 3], [1, 7], [7, 8], [8, 1], [1, 9], [9, 10], [10, 1]],
+    f: [[[0, 2, 4, 5], "#cfe4f2"], [[1, 7, 8], "#f7d2c8"], [[1, 9, 10], "#f7d2c8"]] },
+  ikerhaz: { n: "ikerház", c: "#c0704f", p: [[4, 94], [50, 94], [96, 94], [4, 52], [50, 52], [96, 52], [27, 14], [73, 14]],
+    e: [[0, 1], [1, 2], [0, 3], [2, 5], [3, 4], [4, 5], [0, 4], [1, 3], [1, 5], [2, 4], [3, 6], [6, 4], [4, 7], [7, 5]],
+    f: [[[0, 2, 5, 3], "#f6dfc4"], [[3, 4, 6], "#e8a9a3"], [[4, 5, 7], "#e8a9a3"]] },
+  otszog: { n: "csillagablak", c: "#8a6fb8", p: otszog.p, e: otszog.e, f: [[[0, 1, 2, 3, 4], "#ddd6ef"], [[0, 2, 4, 1, 3], "#f8e3a3"]] },
+  hatagu: { n: "hatágú csillag", c: "#e0a92e", p: hatagu.p, e: hatagu.e, f: [[[0, 1, 2], "#f8e3a3"], [[3, 4, 5], "#f8e3a3"]] },
+};
+// láthatatlan nehézség: szintenként ezekből a képekből választ
+const POOL = {
+  kicsi: [["sator", "csillag"], ["hal", "sarkany", "boritek"], ["haziko", "hajo", "pillango"]],
+  // nagyok (5–7 év): a házikótól a sok kereszteződéses csillagokig
+  nagy: [["haziko", "hajo", "pillango", "sarkany"], ["raketa", "fenyo", "ajandek"], ["ikerhaz", "ajandek", "otszog"], ["otszog", "hatagu", "ikerhaz"]],
+};
+const AD = { kicsi: KIT.adapt("ceruza", 2), nagy: KIT.adapt("ceruza", 3) };
+const ad = () => AD[KIT.age()];
+
+const svg = $("pic"), G = { fill: $("fill"), guide: $("guide"), done: $("done"), live: $("live"), hint: $("hint"), nodes: $("nodes") }, pen = $("pen");
+const mk = (tag, at, par) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (par) par.appendChild(e); return e; };
+const line = (a, b, cls, par, col) => { const e = mk("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: cls }, par); if (col) e.setAttribute("stroke", col); return e; };
+
+let pic = null, key = "", deg = [], odd = [], used = [], path = [], cur = -1, busy = true, won = false, showStart = false, gen = 0;
+let live0 = null, live1 = null, drag = null, last = null;
+
+function choose() {
+  const lv = ad().level(), list = POOL[KIT.age()][lv].filter((k) => k !== key);
+  return KIT.pick(list.length ? list : POOL[KIT.age()][lv]);
+}
+function load(k) {
+  gen++; key = k; pic = P[k]; won = false; busy = false; drag = null;
+  deg = pic.p.map(() => 0); pic.e.forEach(([a, b]) => { deg[a]++; deg[b]++; });
+  odd = deg.map((d, i) => (d % 2 ? i : -1)).filter((i) => i >= 0);
+  showStart = KIT.age() === "kicsi";
+  Object.values(G).forEach((g) => (g.innerHTML = ""));
+  G.fill.classList.remove("on");
+  pic.f.forEach(([pts, col]) => mk("polygon", { points: pts.map((i) => pic.p[i].join(",")).join(" "), fill: col, stroke: "none" }, G.fill));
+  pic.e.forEach(([a, b]) => line(pic.p[a], pic.p[b], "gd", G.guide));
+  pic.p.forEach((q, i) => mk("circle", { cx: q[0], cy: q[1], r: 3.4, class: "nd", "data-i": i }, G.nodes));
+  $("name").hidden = true; $("next").hidden = true;
+  ad().start(); reset(true);
+}
+// a rajz törlése: minden vonal újra szabad, a ceruza még nincs letéve
+function reset(quiet) {
+  used = pic.e.map(() => false); path = []; cur = -1; drag = null;
+  G.done.innerHTML = ""; G.done.classList.remove("fade"); G.live.innerHTML = ""; G.hint.innerHTML = ""; live0 = live1 = null;
+  pen.setAttribute("opacity", "0");
+  if (showStart) glowStart();
+  if (!quiet) KIT.sfx.back();
+}
+const startNode = () => (odd.length ? odd[0] : 0);
+function glowStart() {
+  G.hint.innerHTML = "";
+  const s = odd.length ? odd : [startNode()];
+  s.forEach((i) => mk("circle", { cx: pic.p[i][0], cy: pic.p[i][1], r: 7.5, class: "glow" }, G.hint));
+}
+function penAt(x, y) { pen.setAttribute("transform", "translate(" + x + " " + y + ")"); pen.setAttribute("opacity", "1"); }
+
+/* ---------- a ceruza vezetése: az ujj a szabad vonalak egyikén csúszik az aktuális ponttól ---------- */
+const TOL = () => (KIT.age() === "kicsi" ? 13 : 11), SNAP = 6.5;
+function toSvg(e) { const m = svg.getScreenCTM(); if (!m) return null; const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const r = pt.matrixTransform(m.inverse()); return [r.x, r.y]; }
+function nearestNode(q, max) {
+  let best = -1, bd = max;
+  pic.p.forEach((n, i) => { const d = Math.hypot(n[0] - q[0], n[1] - q[1]); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+function step(q) {
+  for (let guard = 0; guard < 30; guard++) {
+    const A = pic.p[cur]; let best = null;
+    if (Math.hypot(q[0] - A[0], q[1] - A[1]) < 3) { showLive(null); return; }
+    pic.e.forEach(([a, b], i) => {
+      if (used[i] || (a !== cur && b !== cur)) return;
+      const o = a === cur ? b : a, B = pic.p[o], vx = B[0] - A[0], vy = B[1] - A[1], L2 = vx * vx + vy * vy;
+      const t = ((q[0] - A[0]) * vx + (q[1] - A[1]) * vy) / L2; if (t <= 0) return;
+      const tc = Math.min(1, t), px = A[0] + vx * tc, py = A[1] + vy * tc, d = Math.hypot(q[0] - px, q[1] - py);
+      if (d > TOL()) return;
+      if (!best || d < best.d) best = { i, o, tc, px, py, d, len: Math.sqrt(L2) };
+    });
+    if (!best) { showLive(null); return; }
+    if (best.tc >= 1 - SNAP / best.len) { commit(best.i, best.o); if (won || busy) return; continue; }
+    showLive([best.px, best.py]); return;
+  }
+}
+function showLive(q) {
+  if (!q) { if (live0) { live0.remove(); live1.remove(); live0 = live1 = null; } if (cur >= 0) penAt(pic.p[cur][0], pic.p[cur][1]); return; }
+  const A = pic.p[cur];
+  if (!live0) { live0 = line(A, q, "ln0", G.live); live1 = line(A, q, "ln", G.live, pic.c); }
+  for (const l of [live0, live1]) { l.setAttribute("x1", A[0]); l.setAttribute("y1", A[1]); l.setAttribute("x2", q[0]); l.setAttribute("y2", q[1]); }
+  penAt(q[0], q[1]);
+}
+function commit(i, o) {
+  used[i] = true; path.push(i); G.hint.innerHTML = "";
+  const A = pic.p[cur], B = pic.p[o];
+  const g = mk("g", {}, G.done); line(A, B, "ln0", g); line(A, B, "ln", g, pic.c);
+  cur = o; showLive(null);
+  KIT.note(KIT.PENTA[Math.min(KIT.PENTA.length - 1, 1 + (path.length % 9))], 0, 0.35, 0.13);
+  if (path.length === pic.e.length) return win();
+  if (!pic.e.some(([a, b], j) => !used[j] && (a === cur || b === cur))) stuck();
+}
+function stuck() {
+  busy = true; drag = null; ad().miss(); showStart = true; const g = gen;
+  KIT.sfx.hmm(); KIT.say("Hoppá, elakadt a ceruza! Próbáljuk újra!", true);
+  setTimeout(() => G.done.classList.add("fade"), 700);
+  setTimeout(() => { if (g !== gen) return; busy = false; reset(true); }, 1700);
+}
+function win() {
+  busy = true; won = true; drag = null; ad().done(); const g = gen;
+  pen.setAttribute("opacity", "0"); G.fill.classList.add("on");
+  KIT.sfx.win(); KIT.squish($("board"));
+  const r = svg.getBoundingClientRect();
+  KIT.celebrate(r.left + r.width / 2, r.top + r.height * 0.5, ["csillag", "sziv_sarga", "csillag", "sziv_zold", "csillag"]);
+  $("name").textContent = pic.n[0].toUpperCase() + pic.n.slice(1); $("name").hidden = false;
+  KIT.say("Kész " + (/^[aáeéiíoóöőuúüű]/i.test(pic.n) ? "az " : "a ") + pic.n + "!", true);
+  setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1600);
+}
+
+svg.addEventListener("pointerdown", (e) => {
+  if (busy || won || drag || (e.pointerType === "mouse" && e.button !== 0)) return;
+  const q = toSvg(e); if (!q) return;
+  if (cur < 0) {
+    const n = nearestNode(q, 14); if (n < 0) return;
+    // ha a képnek két „kezdőpontja” van, és a kicsik (vagy egy elakadás után bárki) máshonnan indulnak: megmutatjuk, honnan
+    if (odd.length && showStart && !odd.includes(n)) { KIT.sfx.hmm(); KIT.say("Innen kezdd!"); glowStart(); return; }
+    cur = n; G.hint.innerHTML = ""; KIT.sfx.pick(); penAt(pic.p[n][0], pic.p[n][1]);
+  }
+  // felemelt ujj után a ceruzánál kell folytatni (nem lehet a vonal túlsó végére koppintva rajzolni)
+  else if (Math.hypot(q[0] - pic.p[cur][0], q[1] - pic.p[cur][1]) > 16) { KIT.sfx.back(); return; }
+  drag = e.pointerId; last = q;
+  try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+  step(q);
+});
+svg.addEventListener("pointermove", (e) => {
+  if (drag !== e.pointerId || busy || won) return;
+  const q = toSvg(e); if (!q) return;
+  // gyors húzásnál a köztes pontokat is végigjárjuk, hogy egy pont se maradjon ki
+  const n = Math.max(1, Math.ceil(Math.hypot(q[0] - last[0], q[1] - last[1]) / 2));
+  for (let k = 1; k <= n && drag === e.pointerId && !busy && !won; k++) step([last[0] + (q[0] - last[0]) * k / n, last[1] + (q[1] - last[1]) * k / n]);
+  last = q;
+});
+// az ujj felemelése nem baj: a ceruza ott vár, ahol abbahagyta
+const up = (e) => { if (drag !== e.pointerId) return; drag = null; if (!busy && !won) showLive(null); };
+svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+
+$("again").addEventListener("click", () => { KIT.squish($("again")); if (busy || won || !path.length && cur < 0) return; if (path.length) ad().miss(); reset(false); });
+$("next").addEventListener("click", () => { $("next").hidden = true; load(choose()); });
+$("play").addEventListener("click", () => {
+  $("start").hidden = true; load(choose());
+  KIT.say("Húzd végig a ceruzát az összes vonalon! Mindegyiken csak egyszer mehetsz.", true);
+});
+
+/* ---------- segítség tétlenségnél: honnan induljon, vagy merre menjen tovább ---------- */
+function solve(at, u) {
+  if (u.every(Boolean)) return [];
+  for (let i = 0; i < pic.e.length; i++) {
+    const [a, b] = pic.e[i]; if (u[i] || (a !== at && b !== at)) continue;
+    u[i] = true; const r = solve(a === at ? b : a, u); u[i] = false;
+    if (r) return [i].concat(r);
+  }
+  return null;
+}
+// a tesztekhez: egy helyes folytatás a mostani állapotból
+window.__ceruza = { keys: () => Object.keys(P), load: (k) => load(k), plan: () => { if (!pic) return null; const from = cur < 0 ? startNode() : cur; return { from, edges: solve(from, cur < 0 ? pic.e.map(() => false) : used.slice()), pts: pic.p, e: pic.e, key }; } };
+KIT.onIdle(() => {
+  if (!$("start").hidden || busy || won || drag) return;
+  ad().help();
+  if (cur < 0) { showStart = true; glowStart(); KIT.say("Innen kezdd!"); return; }
+  const r = solve(cur, used.slice());
+  if (!r) { KIT.wiggle($("again")); KIT.say("Kezdjük újra?"); return; }
+  const [a, b] = pic.e[r[0]]; G.hint.innerHTML = ""; line(pic.p[a], pic.p[b], "tip", G.hint);
+});
+
+KIT.init({ onAge: () => { if ($("start").hidden) load(choose()); } });
+})();
+</script>
+<script src="../update.js"></script>
+<script src="../gyerekzar.js"></script>
+</body>
+</html>

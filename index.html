@@ -108,6 +108,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .t-furdes .age { background: #d6e6f1; }
 .t-evszak .age, .t-korhaz .age { background: #d9e8cf; }
 .t-zenekar .age, .t-kutyus .age { background: #f7d2c8; }
+.t-ceruza .age { background: #f6dfc4; }
 .t-rendrakas .age, .t-kirako .age { background: #f6dfc4; }
 .t-piramis .age { background: #d9e8cf; }
 .t-katica .age { background: #f7d2c8; }
@@ -330,13 +331,24 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
     <button class="cat" type="button" data-cat="esti" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M27 29.5A13 13 0 0 1 17.5 6a13.5 13.5 0 1 0 16 16.8 13 13 0 0 1-6.5 6.7z" fill="#f8d65c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 6l1.2 2.8L34 10l-2.8 1.2L30 14l-1.2-2.8L26 10l2.8-1.2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2" stroke-linejoin="round"/></svg></span>Esti nyugi</button>
   </nav>
   <section class="games" aria-label="Játékok">
+    <a class="tile t-ceruza" href="ceruza/">
+      <div class="art cs" data-cs="ceruza" aria-hidden="true"></div>
+      <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <div class="body">
+        <div>
+          <h2>Varázsceruza</h2>
+          <p>Rajzold meg a képet egyetlen vonallal, a ceruza felemelése nélkül!</p>
+        </div>
+        <span class="age">3–7 év<small>&nbsp;</small></span>
+      </div>
+    </a>
     <a class="tile t-kutyus" href="kutyus/">
       <div class="art cs" data-cs="kutyus" aria-hidden="true"></div>
       <span class="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.5l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>Új</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
       <div class="body">
         <div>
           <h2>Hol táncol a kutyus?</h2>
-          <p>Valahol a festett városban vagy tájban egy kutyus táncol a zenére. Keresd meg!</p>
+          <p>Három kutyus táncol a festett képen: egy nagy, egy közepes és egy egészen pici. Keresd meg mindet!</p>
         </div>
         <span class="age">3–7 év<small>&nbsp;</small></span>
       </div>
@@ -723,9 +735,9 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   const SKILLS = [
     { n: "Számolás", d: "mennyiség, számok", g: ["szamolo", "kigyo", "ugri-beka", "brekike"], ic: SKI('<rect x="5" y="5" width="30" height="30" rx="8" fill="#ffd166"/><circle cx="14" cy="14" r="3" fill="#4a3b2f" stroke="none"/><circle cx="26" cy="14" r="3" fill="#4a3b2f" stroke="none"/><circle cx="20" cy="20" r="3" fill="#4a3b2f" stroke="none"/><circle cx="14" cy="26" r="3" fill="#4a3b2f" stroke="none"/><circle cx="26" cy="26" r="3" fill="#4a3b2f" stroke="none"/>') },
     { n: "Színek és formák", d: "felismerés, párosítás", g: ["szin-forma", "macik", "cica", "minta"], ic: SKI('<circle cx="14" cy="15" r="9" fill="#ff8a7a"/><rect x="20" y="19" width="15" height="15" rx="3" fill="#7fc8ff"/><path d="M8 34l6-10 6 10z" fill="#8fd16f"/>') },
-    { n: "Logika", d: "minták, szabályok, sorrend", g: ["minta", "hernyo", "cica", "tukorto", "arnyek"], ic: SKI('<circle cx="10" cy="20" r="5" fill="#ff9ab8"/><circle cx="20" cy="20" r="5" fill="#7fc8ff"/><circle cx="30" cy="20" r="5" fill="#ff9ab8"/><path d="M8 32h24" stroke-dasharray="3 4"/><path d="M30 8l2 3 3 .5-2.2 2 .6 3.2-3-1.6-3 1.6.6-3.2-2.2-2 3-.5z" fill="#ffd166" stroke-width="1.8"/>') },
+    { n: "Logika", d: "minták, szabályok, sorrend", g: ["minta", "hernyo", "cica", "tukorto", "arnyek", "ceruza"], ic: SKI('<circle cx="10" cy="20" r="5" fill="#ff9ab8"/><circle cx="20" cy="20" r="5" fill="#7fc8ff"/><circle cx="30" cy="20" r="5" fill="#ff9ab8"/><path d="M8 32h24" stroke-dasharray="3 4"/><path d="M30 8l2 3 3 .5-2.2 2 .6 3.2-3-1.6-3 1.6.6-3.2-2.2-2 3-.5z" fill="#ffd166" stroke-width="1.8"/>') },
     { n: "Emlékezet", d: "figyelem, párkeresés", g: ["parkereso", "kutyus"], ic: SKI('<rect x="5" y="8" width="13" height="18" rx="3" fill="#b9a3f5"/><rect x="22" y="14" width="13" height="18" rx="3" fill="#fffdf7"/><circle cx="28.5" cy="23" r="3.5" fill="#ffd166"/>') },
-    { n: "Finommotorika", d: "pontos húzás, illesztés", g: ["kirako", "piramis", "kutyutabla", "konyha", "katica", "evszak"], ic: SKI('<path d="M14 34V17a3 3 0 0 1 6 0v8-12a3 3 0 0 1 6 0v12-9a3 3 0 0 1 6 0v12c0 7-4 11-10 11h-2c-4 0-6-2-8-5l-5-7a3 3 0 0 1 5-3z" fill="#f3d3a8"/>') },
+    { n: "Finommotorika", d: "pontos húzás, illesztés", g: ["kirako", "piramis", "kutyutabla", "konyha", "katica", "evszak", "ceruza"], ic: SKI('<path d="M14 34V17a3 3 0 0 1 6 0v8-12a3 3 0 0 1 6 0v12-9a3 3 0 0 1 6 0v12c0 7-4 11-10 11h-2c-4 0-6-2-8-5l-5-7a3 3 0 0 1 5-3z" fill="#f3d3a8"/>') },
     { n: "Térlátás", d: "tükrözés, árnyék, útvonal", g: ["tukorto", "arnyek", "kirako", "katica", "hernyo"], ic: SKI('<path d="M20 5v30" stroke-dasharray="3 3"/><path d="M17 11L7 27h10z" fill="#7fc8ff"/><path d="M23 11l10 16H23z" fill="#cfe9fb"/>') },
     { n: "Rend és csoportosítás", d: "mi hová tartozik", g: ["rendrakas", "brekike", "konyha"], ic: SKI('<path d="M6 16h28v16a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#e3b27a"/><path d="M4 11h32v5H4z" fill="#c98a55"/><path d="M15 22h10"/>') },
     { n: "Zene és ritmus", d: "hangok, dallam, utánzás", g: ["dalos-kert", "zenekar", "grimasz-baba", "kutyus"], ic: SKI('<path d="M15 30V9l18-4v21" /><circle cx="11" cy="30" r="5" fill="#ff9ab8"/><circle cx="29" cy="26" r="5" fill="#ff9ab8"/>') },
@@ -878,7 +890,7 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   const key = (t) => t.querySelector("[data-cs]").dataset.cs;
   // Válogatás: minden játék egy vagy több csoportban (a sorrend nem változik, hogy a gyerek megtalálja a megszokott helyén)
   const CATS = {
-    gondol: ["kutyus", "evszak", "macik", "rendrakas", "kirako", "cica", "hernyo", "tukorto", "arnyek", "minta", "parkereso", "ugri-beka"],
+    gondol: ["ceruza", "kutyus", "evszak", "macik", "rendrakas", "kirako", "cica", "hernyo", "tukorto", "arnyek", "minta", "parkereso", "ugri-beka"],
     szam: ["piramis", "szamolo", "szin-forma", "minta", "arnyek", "kirako"],
     zene: ["kutyus", "zenekar", "dalos-kert", "minta", "ugri-beka", "kigyo", "grimasz-baba"],
     jatszo: ["korhaz", "furdes", "brekike", "konyha", "katica", "feed-seed", "kutyutabla", "kigyo", "grimasz-baba"],

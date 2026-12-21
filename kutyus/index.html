@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
 <title>Hol táncol a kutyus?</title>
-<meta name="description" content="Hol táncol a kutyus? Kézzel festett városban és tájban kell megtalálni a schrammli zenére táncoló kutyust.">
+<meta name="description" content="Hol táncol a kutyus? Kézzel festett városban és tájban kell megtalálni a schrammli zenére táncoló három kutyust: egy nagyot, egy közepeset és egy nagyon kicsit.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -15,7 +15,8 @@
 <style>
 /* Hol táncol a kutyus? – keresős játék. Egy kézzel festett jelenetben (város, falu, park, hegyek) valahol
    egy narancssárga kutyus táncol schrammli zenére: lógó fülek, lelógó orr, karba tett mancsok, terpeszben ringatózik.
-   Meg kell keresni és rákoppintani. Nincs időzítő, nincs pont; a zene abból az irányból szól, ahol a kutyus van. */
+   Három kutyus táncol rajta: egy nagy, egy közepes és egy nagyon kicsi; mindet meg kell keresni és rákoppintani.
+   Nincs időzítő, nincs pont; a zene abból az irányból szól, ahol még ki nem talált kutyus van. */
 #stage{position:fixed;inset:0;display:flex;box-sizing:border-box;
   padding:calc(env(safe-area-inset-top,0px) + 92px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
 html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
@@ -32,6 +33,11 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-l
   background:radial-gradient(circle at var(--sx,50%) var(--sy,50%),rgba(0,0,0,0) 0 var(--sr,80px),rgba(40,28,18,.55) calc(var(--sr,80px) + 40px))}
 #spot.on{opacity:1}
 .dog.found{z-index:6;animation:hop .55s cubic-bezier(.3,1.4,.5,1) 2}
+.dog.found svg{filter:drop-shadow(0 0 3px #fff6c8) drop-shadow(0 0 7px #ffd84a)}
+/* számláló fent középen: nagy, közepes és pici kutyus sziluettje; a megtalált kiszíneződik */
+#cnt{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 22px);left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px;padding:6px 14px;border-radius:22px;background:rgba(255,253,247,.85);border:3px solid rgba(74,59,47,.35);pointer-events:none}
+html.land #cnt{left:calc(env(safe-area-inset-left,0px) + 14px);top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:none;flex-direction:column;align-items:center}
+#cnt i{display:block;aspect-ratio:100/165;opacity:.35;filter:grayscale(1)}#cnt i.on{opacity:1;filter:none}#cnt i svg{display:block;width:100%;height:100%}
 @keyframes hop{0%,100%{transform:translate(-50%,-100%) scale(1)}45%{transform:translate(-50%,-118%) scale(1.18)}}
 /* rossz helyre koppintás: kis gyűrű, semmi bántó */
 .tapr{position:absolute;z-index:7;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:4px solid rgba(255,253,247,.95);box-shadow:0 0 0 2px rgba(74,59,47,.5);pointer-events:none;animation:tapr .7s ease-out forwards}
@@ -41,8 +47,6 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-l
   transform:translate(-50%,-50%);opacity:0;transition:opacity .6s ease,width 1.2s ease,height 1.2s ease,left 1.2s ease,top 1.2s ease}
 #hint.on{opacity:1;animation:hintb 1.8s ease-in-out infinite}
 @keyframes hintb{50%{box-shadow:0 0 0 3px rgba(74,59,47,.45),inset 0 0 60px rgba(255,236,160,.8)}}
-#bubble{position:absolute;z-index:8;transform:translate(-50%,-100%);background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:6px 12px;font-weight:900;font-size:18px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 0 var(--ink);opacity:0;transition:opacity .3s}
-#bubble.on{opacity:1}
 #load{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
 #load i{width:48px;height:48px;border-radius:50%;border:6px solid rgba(74,59,47,.18);border-top-color:var(--ochre);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -52,15 +56,16 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-l
 #start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
 #start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
 #start p{margin:0;max-width:340px;font-weight:700;color:var(--ink2);font-size:18px;line-height:1.35}
-#start .demo{width:84px;height:139px;position:relative}
-#start .demo .dog{left:50%;top:100%;height:100%}
+#start .demo{width:150px;height:139px;position:relative}
+#start .demo .dog{top:100%}
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
 @media (prefers-reduced-motion:reduce){.dog.found,#hint.on{animation:none}#world{transition:none}}
 </style>
 </head>
 <body>
-<main id="stage" aria-label="Hol táncol a kutyus? Keresd meg a táncoló kutyust">
+<div id="cnt" aria-hidden="true"></div>
+<main id="stage" aria-label="Hol táncol a kutyus? Keresd meg mind a három táncoló kutyust">
   <section id="scene" aria-label="Festett kép">
     <div id="load" aria-hidden="true"><i></i></div>
     <div id="world" role="img" aria-label="Festett kép sok mindennel">
@@ -68,7 +73,6 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-l
       <canvas id="front"></canvas>
       <div id="spot"></div>
       <div id="hint"></div>
-      <div id="bubble"></div>
     </div>
   </section>
 </main>
@@ -79,7 +83,7 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-l
   <div class="card">
     <h1>Hol táncol a kutyus?</h1>
     <div class="demo" id="demo" aria-hidden="true"></div>
-    <p>Valahol a képen egy kutyus táncol a zenére. Keresd meg, és koppints rá!</p>
+    <p>A képen három kutyus táncol: egy nagy, egy közepes és egy egészen pici. Keresd meg mindet!</p>
     <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
       <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
     </button>
@@ -127,25 +131,14 @@ const DOG_COL = "#f29a1e";
 
 // tánc: ütemre guggol és ringatózik, a fej oldalra billeg, a fülek lendülnek (kicsit késve)
 const dancers = new Set();
-function makeDancer(host, col, idle, sleep) {
-  const svg = '<svg viewBox="-50 -160 100 165" aria-hidden="true">' + dogSVG(col || DOG_COL, { sleep }) + "</svg>";
+function makeDancer(host, col) {
+  const svg = '<svg viewBox="-50 -160 100 165" aria-hidden="true">' + dogSVG(col || DOG_COL, {}) + "</svg>";
   host.innerHTML = svg;
   const g = (p) => host.querySelector('[data-p="' + p + '"]');
-  const d = { host, legs: g("legs"), body: g("body"), head: g("head"), earL: g("earL"), earR: g("earR"), idle, sleep, ph: Math.random() * 40, sp: 0.7 + Math.random() * 0.6 };
+  const d = { host, legs: g("legs"), body: g("body"), head: g("head"), earL: g("earL"), earR: g("earR"), ph: Math.random() * 40, sp: 0.7 + Math.random() * 0.6 };
   dancers.add(d); return d;
 }
-// a csali kutyák nem táncolnak, de mocorognak (lassan nézelődnek, a fülük rándul, lélegeznek) – így nem a mozgás árulja el a táncolót
-function idlePose(d, t) {
-  const u = (t * d.sp + d.ph) / 4, br = Math.sin(u * 5) * (d.sleep ? 1.6 : 1);
-  const look = d.sleep ? 0 : Math.sin(u * 1.3) * 9 + Math.sin(u * 3.1) * 3, tw = d.sleep ? 0 : Math.max(0, Math.sin(u * 2.3) - 0.85) * 90;
-  d.legs.setAttribute("transform", "");
-  d.body.setAttribute("transform", "translate(0 " + (br * 0.8).toFixed(2) + ") rotate(" + (d.sleep ? -6 : look * 0.15).toFixed(2) + " 0 -52)");
-  d.head.setAttribute("transform", "rotate(" + (d.sleep ? 18 : look).toFixed(2) + " 0 -108) translate(0 -108) scale(1.14) translate(0 108)");
-  d.earL.setAttribute("transform", "rotate(" + (look * 0.6 + tw).toFixed(2) + " -11 -137)");
-  d.earR.setAttribute("transform", "rotate(" + (look * 0.6).toFixed(2) + " 11 -137)");
-}
 function pose(d, t) {
-  if (d.idle) { idlePose(d, t); return; }
   // t: ütemben mért idő (1 = egy negyed)
   const s = Math.sin(Math.PI * t), b = Math.pow(1 - Math.abs(s), 2.2); // b: guggolás az ütemre
   const hs = Math.sin(Math.PI * (t - 0.14)), es = Math.sin(Math.PI * (t - 0.32));
@@ -386,11 +379,6 @@ function stall() {
   for (let i = 0; i < 7; i++) s += '<circle cx="' + (-60 + i * 20) + '" cy="-80" r="9" fill="' + P(["#e8504a", "#f2c94c", "#9be07a", "#f2a33a"]) + '" stroke="' + INK + '" stroke-width="2"/>';
   return { s, w: 190, h: 160 };
 }
-// mozdulatlan (nem táncoló) kutyák: más színben ülnek vagy alszanak – nagyoknál ezek között kell megtalálni a táncolót
-function stillDog(orange) {
-  const col = orange ? DOG_COL : P(["#b98a5e", "#8f6b4c", "#d8cfc2", "#6d6058", "#c9a46c", "#e0a24a"]), sleep = rnd() < 0.35;
-  return { w: 86, h: 160, col, sleep };
-}
 
 // festett kitöltések: sok áttetsző ecsetvonás a nagy foltokon
 function dabs(x0, y0, x1, y1, cols, n, wmin, wmax, op) {
@@ -520,7 +508,7 @@ const SCENES = [
 ];
 
 /* ---------- egy kép összerakása ---------- */
-let world = { W: 1000, H: 1000 }, dog = null, decoys = [], gen = 0, round = 0, found = false, ad = KIT.adapt("kutyus", 4), lv = 0, nagy = false, hintN = 0, misses = 0;
+let world = { W: 1000, H: 1000 }, gen = 0, round = 0, found = false, ad = KIT.adapt("kutyus", 4), lv = 0, nagy = false, hintN = 0, hintAll = 0, misses = 0;
 function compose() {
   const sc = SCENES[round % SCENES.length], box = { width: $("scene").clientWidth, height: $("scene").clientHeight };
   const asp = Math.max(0.46, Math.min(2.2, (box.width || 400) / (box.height || 700)));
@@ -539,40 +527,41 @@ function compose() {
       items.push({ x: R(-20, W + 20), y, k, d });
     }
   });
-  // a kutyus helye és mérete (a kicsiknek nagyobb, nagyoknál a szinttel egyre kisebb; de sosem kisebb ~48 px-nél)
+  // három táncoló kutyus: nagy, közepes és nagyon kicsi (a pici a kép távolabbi részén). A szinttel mind kisebb és jobban eltakart.
   const pxPerU = (box.height || 700) / H;
-  // nagyoknál inkább a távolabbi (kisebb) részen táncol
-  const dz = nagy && rnd() < 0.6 ? sc.dogZones[0] : P(sc.dogZones), dy = R(dz[0], dz[1]), dk = sc.scale(dy);
-  const base = (nagy ? [96, 86, 78, 70, 64] : [140, 128, 118, 108, 100])[lv], minPx = nagy ? 44 : 54;
-  const dh = Math.max(base * dk * 1.05, minPx / pxPerU), dw = dh * 0.62;
-  const dx = R(Math.max(dw, 50 / pxPerU), W - Math.max(dw, 50 / pxPerU));
-  // csali kutyák: nem táncolnak, de mocorognak; nagyoknál több, köztük ugyanolyan narancssárgák is
-  decoys = [];
-  const nDec = (nagy ? [3, 4, 5, 6, 6] : [1, 1, 2, 2, 3])[lv], nOr = nagy ? Math.min(nDec, 1 + (lv >> 1)) : lv >= 2 ? 1 : 0;
-  for (let i = 0; i < nDec * 20 && decoys.length < nDec; i++) {
-    const z = P(sc.dogZones), y = R(z[0], z[1]), k = sc.scale(y) * 1.05, hh = Math.max(base * k * 1.05, minPx / pxPerU), ww = hh * 0.62;
-    const x = R(ww, W - ww);
-    if (Math.abs(x - dx) < (dw + ww) * 0.9 && Math.abs(y - dy) < Math.max(dh, hh)) continue; // ne álljon a kutyus mellett
-    if (decoys.some((q) => Math.abs(q.x - x) < (q.w + ww) * 0.7 && Math.abs(q.y - y) < Math.max(q.h, hh) * 0.8)) continue;
-    const d = stillDog(decoys.length < nOr); decoys.push({ x, y, h: hh, w: ww, col: d.col, sleep: d.sleep });
+  const base = (nagy ? [100, 92, 86, 80, 74] : [150, 140, 130, 120, 112])[lv], SZ = [1, 0.58, 0.3], minPx = nagy ? [46, 30, 17] : [70, 50, 34];
+  const dogs = [];
+  for (const si of [2, 1, 0]) {
+    for (let t = 0; t < 80; t++) {
+      // a nagy elöl a zsúfolt előtérben, a pici hátul, a közepes bárhol
+      const Z = sc.dogZones, z = si === 2 ? Z[0] : si === 0 ? Z[Z.length - 1] : P(Z), half = (z[1] - z[0]) * 0.5;
+      const y = si === 2 ? R(z[0], z[0] + half) : si === 0 && Z.length === 1 ? R(z[0] + half, z[1]) : R(z[0], z[1]);
+      // a méretkülönbség mindig látszik: mindegyik legalább másfélszer akkora, mint a nála kisebb
+      const h = Math.max(base * sc.scale(y) * SZ[si] * 1.05, minPx[si] / pxPerU, dogs.length ? dogs[dogs.length - 1].h * 1.5 : 0), w = h * 0.62, m = Math.max(w, 50 / pxPerU), x = R(m, W - m);
+      // egymástól messze, hogy ne egy helyen legyenek
+      if (t < 70 && dogs.some((q) => Math.abs(q.x - x) < W * 0.25 + (q.w + w) / 2)) continue;
+      dogs.push({ x, y, h, w, s: si }); break;
+    }
   }
+  dogs.sort((a, b) => a.s - b.s); // 0 = nagy, 1 = közepes, 2 = pici
+  const split = dogs[2].y; // a pici kutyus valódi takarást kap: az előtte lévő elemek az előtérbe kerülnek
   // takarás: ami túlságosan eltakarná a kutyust, kimarad (kicsiknél csak kicsit takarhatja)
   const cover = (it, x, y, w, h) => { const b = [it.x - it.d.w * it.k / 2, it.y - it.d.h * it.k, it.x + it.d.w * it.k / 2, it.y];
     const ox = Math.max(0, Math.min(b[2], x + w / 2) - Math.max(b[0], x - w / 2)), oy = Math.max(0, Math.min(b[3], y) - Math.max(b[1], y - h)); return (ox * oy) / (w * h); };
-  const allow = (nagy ? [0.25, 0.3, 0.36, 0.42, 0.48] : [0.08, 0.12, 0.16, 0.2, 0.24])[lv];
-  const keep = items.filter((it) => {
-    if (it.y > dy && cover(it, dx, dy, dw, dh) > allow) return false;
-    // a csali kutyák élő elemek a kutyus rétegében: ami rossz oldalra kerülne (mögötte lévő, mégis elé rajzolódna, vagy fordítva), kimarad
-    return !decoys.some((q) => (it.y > dy) !== (it.y > q.y) && cover(it, q.x, q.y, q.w, q.h) > 0.02);
-  });
+  const allow = (nagy ? [0.3, 0.36, 0.42, 0.48, 0.52] : [0.08, 0.12, 0.16, 0.2, 0.24])[lv];
+  const keep = items.filter((it) => dogs.every((q) => {
+    if (it.y > q.y && cover(it, q.x, q.y, q.w, q.h) > allow) return false;
+    // a kutyusok élő elemek egy rétegben: ami rossz oldalra kerülne (mögötte lévő, mégis elé rajzolódna, vagy fordítva), kimarad
+    return (it.y > split) === (it.y > q.y) || cover(it, q.x, q.y, q.w, q.h) <= 0.02;
+  }));
   keep.sort((a, b) => a.y - b.y);
   const draw = (list) => list.map((it) => '<g transform="translate(' + f1(it.x) + " " + f1(it.y) + ") scale(" + it.k.toFixed(3) + ')">' + it.d.s + "</g>").join("");
-  const backItems = keep.filter((it) => it.y <= dy), frontItems = keep.filter((it) => it.y > dy);
+  const backItems = keep.filter((it) => it.y <= split), frontItems = keep.filter((it) => it.y > split);
   const flt = '<filter id="paint" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="' + RI(1, 99) + '" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>' +
     '<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="' + RI(1, 99) + '"/><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 .9 0 0 0 -.33"/></filter>';
   const svgBack = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '"><defs>' + flt + '</defs><g filter="url(#paint)">' + back + draw(backItems) + '</g><rect width="' + W + '" height="' + H + '" filter="url(#grain)" opacity=".55"/></svg>';
   const svgFront = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '"><defs>' + flt + '</defs><g filter="url(#paint)">' + draw(frontItems) + "</g></svg>";
-  return { W, H, svgBack, svgFront, dog: { x: dx, y: dy, h: dh, w: dw }, decoys, name: sc.name };
+  return { W, H, svgBack, svgFront, dogs, name: sc.name };
 }
 function paint(cv, svg, W, H) {
   return new Promise((res) => {
@@ -594,75 +583,85 @@ function fit() {
 }
 addEventListener("resize", () => { const l = innerWidth > innerHeight * 1.15; document.documentElement.classList.toggle("land", l); fit(); if (cur) { paint($("back"), cur.svgBack, cur.W, cur.H); paint($("front"), cur.svgFront, cur.W, cur.H); } });
 
+const SIZE = ["nagy", "közepes", "pici"];
+const left = () => cur ? cur.dogs.filter((q) => !q.got) : [];
+// a zene abból az irányból szól, ahol még ki nem talált kutyus van (a legkisebb felől)
+function panLeft() { const l = left(); if (l.length) setPan((l[l.length - 1].x / cur.W - 0.5) * (nagy ? 0.7 : 1.4)); }
+function counter() {
+  $("cnt").innerHTML = cur.dogs.map((q) => '<i class="' + (q.got ? "on" : "") + '" style="height:' + [46, 32, 20][q.s] + 'px"><svg viewBox="-50 -160 100 165">' + dogSVG(DOG_COL, {}) + "</svg></i>").join("");
+}
 async function newRound() {
-  const g = ++gen; found = false; misses = 0; hintN = 0; $("next").hidden = true;
+  const g = ++gen; found = false; misses = 0; hintN = 0; hintAll = 0; $("next").hidden = true;
   nagy = KIT.age() === "nagy"; lv = ad.level(); ad.start();
   document.documentElement.classList.toggle("land", innerWidth > innerHeight * 1.15);
-  $("world").classList.remove("on"); $("spot").classList.remove("on"); hideHint(); $("bubble").classList.remove("on");
+  $("world").classList.remove("on"); $("spot").classList.remove("on"); hideHint();
   $("world").querySelectorAll(".dog,.tapr").forEach((e) => e.remove());
   await KIT.wait(40); if (g !== gen) return;
   cur = compose(); fit();
   await Promise.all([paint($("back"), cur.svgBack, cur.W, cur.H), paint($("front"), cur.svgFront, cur.W, cur.H)]);
   if (g !== gen) return;
-  const el = KIT.el("div", "dog"); el.id = "dog"; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", "Táncoló kutyus");
-  el.style.left = (cur.dog.x / cur.W * 100) + "%"; el.style.top = (cur.dog.y / cur.H * 100) + "%"; el.style.height = (cur.dog.h / cur.H * 100) + "%";
-  el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); foundIt(); } });
-  cur.decoys.forEach((q) => {
-    const e = KIT.el("div", "dog dec"); e.style.left = (q.x / cur.W * 100) + "%"; e.style.top = (q.y / cur.H * 100) + "%"; e.style.height = (q.h / cur.H * 100) + "%";
-    e.style.zIndex = q.y > cur.dog.y ? 3 : 1; $("world").insertBefore(e, $("front")); makeDancer(e, q.col, true, q.sleep);
+  const split = cur.dogs[2].y;
+  cur.dogs.forEach((q, i) => {
+    const el = KIT.el("div", "dog"); el.id = "dog" + i; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", "Táncoló kutyus");
+    el.style.left = (q.x / cur.W * 100) + "%"; el.style.top = (q.y / cur.H * 100) + "%"; el.style.height = (q.h / cur.H * 100) + "%";
+    el.style.zIndex = q.y > split ? 3 : 2;
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); foundOne(q); } });
+    q.el = el; q.got = false; $("world").insertBefore(el, $("front")); makeDancer(el);
   });
-  $("world").insertBefore(el, $("front")); makeDancer(el);
+  counter(); panLeft();
   $("world").setAttribute("aria-label", "Festett kép: " + cur.name);
   $("world").classList.add("on"); $("load").hidden = true;
-  setPan((cur.dog.x / cur.W - 0.5) * (nagy ? 0.7 : 1.4));
-  if (round === 0 || !nagy) setTimeout(() => { if (g === gen && !found) KIT.say(nagy ? "Hol táncol a kutyus? Figyeld, melyik mozog! Hallgasd, honnan szól a zene!" : "Hol táncol a kutyus? Keresd meg!"); }, 400);
-  else setTimeout(() => { if (g === gen && !found) KIT.say("Hol táncol most a kutyus?"); }, 400);
+  setTimeout(() => { if (g === gen && !found) KIT.say(round === 0 ? "Három kutyus táncol a képen: egy nagy, egy közepes és egy egészen pici. Keresd meg mindet!" : "Hol táncolnak most a kutyusok?"); }, 400);
 }
 
 /* ---------- koppintás ---------- */
 function toU(e) { const r = $("world").getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cur.W, y: (e.clientY - r.top) / r.height * cur.H, ppu: r.width / cur.W, rx: e.clientX - r.left, ry: e.clientY - r.top }; }
 $("world").addEventListener("pointerdown", (e) => {
   if (!cur || found || !$("world").classList.contains("on")) return;
-  const u = toU(e), d = cur.dog;
-  // a kutyus körül nagyvonalú találati terület (ujjnyi, legalább ~34 px sugár)
-  const cx = d.x, cy = d.y - d.h * 0.5, rr = Math.max(d.h * 0.55, 34 / u.ppu);
-  if (Math.hypot((u.x - cx) * 1.15, u.y - cy) < rr) { foundIt(); return; }
-  const dc = cur.decoys.find((q) => Math.abs(u.x - q.x) < Math.max(q.w * 0.55, 26 / u.ppu) && u.y < q.y + 10 && u.y > q.y - q.h);
+  const u = toU(e);
+  // találati terület: a kutyus körül egy kicsit nagyobb (a picinél is legalább ujjnyi, ~24–30 px sugár)
+  let best = null, bd = 1e9;
+  cur.dogs.forEach((q) => {
+    const cx = q.x, cy = q.y - q.h * 0.5, rr = Math.max(q.h * 0.55, (nagy ? 24 : 30) / u.ppu), d = Math.hypot((u.x - cx) * 1.15, u.y - cy);
+    if (d < rr && d < bd) { bd = d; best = q; }
+  });
+  if (best) { if (!best.got) foundOne(best); return; }
   misses++; ad.miss(); KIT.sfx.hmm();
   const r = KIT.el("div", "tapr"); r.style.left = u.rx + "px"; r.style.top = u.ry + "px"; $("world").appendChild(r); setTimeout(() => r.remove(), 800);
-  if (dc) { bubble(dc.x, dc.y - dc.h, dc.sleep ? "Zzz…" : "Ez nem táncol!"); KIT.say(dc.sleep ? "Ez a kutyus alszik. Keresd azt, amelyik táncol!" : "Ez a kutyus csak nézelődik. Keresd azt, amelyik táncol!"); }
   if (misses % (nagy ? 6 : 3) === 0) hint();
 });
-function bubble(x, y, txt) {
-  const b = $("bubble"); b.textContent = txt; b.style.left = (x / cur.W * 100) + "%"; b.style.top = (y / cur.H * 100) + "%"; b.classList.add("on");
-  clearTimeout(bubble.t); bubble.t = setTimeout(() => b.classList.remove("on"), 1800);
-}
 function hint() {
-  if (found || !cur) return;
-  hintN++; ad.help();
-  const d = cur.dog, h = $("hint"), r = $("world").getBoundingClientRect(), ppu = r.width / cur.W;
-  // egyre kisebb kör; a közepe nem pont a kutyuson van, hogy maradjon mit keresni
+  const l = left(); if (found || !cur || !l.length) return;
+  hintN++; hintAll++; ad.help();
+  const d = l[0], h = $("hint"), r = $("world").getBoundingClientRect(), ppu = r.width / cur.W;
+  // egyre kisebb kör a legnagyobb még meg nem talált kutyus körül; a közepe nem pont rajta van, hogy maradjon mit keresni
   const rad = Math.max(d.h * 0.9, [0.42, 0.3, 0.2, 0.13][Math.min(3, hintN - 1)] * cur.H);
   const off = Math.max(0, rad - d.h * 0.7) * 0.55, a = Math.random() * Math.PI * 2;
   const cx = Math.max(rad * 0.4, Math.min(cur.W - rad * 0.4, d.x + Math.cos(a) * off)), cy = Math.max(rad * 0.4, Math.min(cur.H - rad * 0.4, d.y - d.h / 2 + Math.sin(a) * off));
   h.style.width = h.style.height = (rad * 2 * ppu) + "px"; h.style.left = (cx / cur.W * 100) + "%"; h.style.top = (cy / cur.H * 100) + "%";
   h.classList.add("on");
-  KIT.say(hintN === 1 ? "Itt valahol táncol!" : "Nézd meg itt jobban!");
+  KIT.say(hintN === 1 ? "Itt valahol táncol egy!" : "Nézd meg itt jobban!");
 }
 function hideHint() { $("hint").classList.remove("on"); }
 
-function foundIt() {
-  if (found || !cur) return; found = true; const g = gen;
-  hideHint(); $("bubble").classList.remove("on");
-  const el = $("dog"), r = $("world").getBoundingClientRect(), d = cur.dog;
-  const sp = $("spot"); sp.style.setProperty("--sx", (d.x / cur.W * 100) + "%"); sp.style.setProperty("--sy", ((d.y - d.h / 2) / cur.H * 100) + "%"); sp.style.setProperty("--sr", Math.max(70, d.h * r.height / cur.H * 0.85) + "px");
-  sp.classList.add("on"); el.classList.add("found");
-  // a kutyus a takaró elemek elé jön
+function foundOne(q) {
+  if (found || !cur || q.got) return;
+  q.got = true; hintN = 0; misses = 0; hideHint();
+  q.el.classList.add("found"); q.el.style.zIndex = 6; counter(); // a megtalált kutyus a takarás elé jön
+  const l = left(), er = q.el.getBoundingClientRect();
+  if (l.length) {
+    KIT.sfx.snap(3 - l.length); panLeft();
+    KIT.celebrate(er.left + er.width / 2, er.top, ["csillag", "sziv_sarga"]);
+    KIT.say("Megvan a " + SIZE[q.s] + " kutyus! " + (l.length === 2 ? "Még kettő táncol valahol." : "Már csak egy van hátra!"));
+    return;
+  }
+  found = true; const g = gen, r = $("world").getBoundingClientRect();
+  const sp = $("spot"); sp.style.setProperty("--sx", (q.x / cur.W * 100) + "%"); sp.style.setProperty("--sy", ((q.y - q.h / 2) / cur.H * 100) + "%"); sp.style.setProperty("--sr", Math.max(70, q.h * r.height / cur.H * 0.85) + "px");
+  sp.classList.add("on"); cur.dogs.forEach((d) => { d.el.classList.remove("found"); void d.el.offsetWidth; d.el.classList.add("found"); });
   KIT.sfx.win(); flourish();
-  const er = el.getBoundingClientRect();
   KIT.celebrate(er.left + er.width / 2, er.top, ["csillag", "sziv_sarga", "csillag", "margareta", "sziv_zold"]);
-  KIT.say(KIT.pick(["Megvan! Itt táncol a kutyus!", "Ügyes! Megtaláltad a táncoló kutyust!", "Hurrá! Megvan a kutyus!"]));
-  ad.done(misses === 0 && hintN === 0 ? "great" : hintN >= 2 || misses >= 5 ? "hard" : "ok");
+  KIT.say(KIT.pick(["Hurrá! Megtaláltad mind a három táncoló kutyust!", "Ügyes! Megvan mind a három kutyus!"]));
+  ad.done(hintAll === 0 && ad.misses() < 3 ? "great" : hintAll >= 3 || ad.misses() >= 8 ? "hard" : "ok");
   setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 2400);
 }
 
@@ -674,7 +673,7 @@ KIT.onIdle(() => { if ($("start").hidden && !found && cur && ++idleN >= (nagy ? 
 $("next").addEventListener("click", () => { round++; newRound(); });
 $("play").addEventListener("click", () => { $("start").hidden = true; startMusic(); newRound(); });
 KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });
-makeDancer($("demo").appendChild(KIT.el("div", "dog")));
+[[34, 100], [88, 62], [128, 32]].forEach(([x, h]) => { const e = KIT.el("div", "dog"); e.style.left = x + "px"; e.style.height = h + "%"; makeDancer($("demo").appendChild(e)); });
 animate();
 // a játék a háttérben elnémul; visszatérve onnan folytatja
 document.addEventListener("visibilitychange", () => { if (!document.hidden && musicOn) musicTick(); });
