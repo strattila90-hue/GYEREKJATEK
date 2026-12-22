@@ -11,11 +11,13 @@ GYJ_EN({
   "Hol táncol a kutyus? Keresd meg!": "Where is the dog dancing? Find it!", "Hol táncol most a kutyus?": "Where is the dog dancing now?",
   "Itt valahol táncol egy!": "One is dancing somewhere around here!", "Nézd meg itt jobban!": "Look closer here!",
   "Három kutyus táncol a képen: egy nagy, egy közepes és egy egészen pici. Keresd meg mindet!": "Three dogs are dancing in the picture: a big one, a middle-sized one and a tiny one. Find them all!",
+  "pálya": "level", "12 pálya van": "There are 12 levels", "Hurrá! Végigjártad mind a 12 pályát!": "Hooray! You finished all 12 levels!",
   "Hol táncolnak most a kutyusok?": "Where are the dogs dancing now?",
   "Megvan a nagy kutyus! Még kettő táncol valahol.": "You found the big dog! Two more are dancing somewhere.", "Megvan a közepes kutyus! Még kettő táncol valahol.": "You found the middle-sized dog! Two more are dancing somewhere.", "Megvan a pici kutyus! Még kettő táncol valahol.": "You found the tiny dog! Two more are dancing somewhere.",
   "Megvan a nagy kutyus! Már csak egy van hátra!": "You found the big dog! Just one more to go!", "Megvan a közepes kutyus! Már csak egy van hátra!": "You found the middle-sized dog! Just one more to go!", "Megvan a pici kutyus! Már csak egy van hátra!": "You found the tiny dog! Just one more to go!",
   "Két ujjal nagyíthatod a képet!": "You can zoom in on the picture with two fingers!", "Hurrá! Megtaláltad mind a három táncoló kutyust!": "Hooray! You found all three dancing dogs!", "Ügyes! Megvan mind a három kutyus!": "Well done! You found all three dogs!"
 });
 GYJ_EN.re([
+  [/^(\d+)\. pálya\. Hol táncolnak most a kutyusok\?$/, "Level $1. Where are the dogs dancing now?"],
   [/^Festett kép: (.+)$/, function (_, n) { return "Painted picture: " + window.GYJ_t(n); }]
 ]);

@@ -15,7 +15,7 @@
 <style>
 /* Hol táncol a kutyus? – keresős játék. Egy kézzel festett jelenetben (város, falu, park, hegyek) valahol
    egy narancssárga kutyus táncol schrammli zenére: lógó fülek, lelógó orr, karba tett mancsok, terpeszben ringatózik.
-   Három kutyus táncol rajta: egy nagy, egy közepes és egy nagyon kicsi; mindet meg kell keresni és rákoppintani.
+   12 pálya van. Házakban, tetőkön, fák mögött és táncoló emberek között három kutyus táncol: egy nagy, egy közepes és egy nagyon kicsi; mindet meg kell keresni és rákoppintani.
    Nincs időzítő, nincs pont; a zene abból az irányból szól, ahol még ki nem talált kutyus van. */
 #stage{position:fixed;inset:0;display:flex;box-sizing:border-box;
   padding:calc(env(safe-area-inset-top,0px) + 92px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
@@ -29,6 +29,9 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-l
 #front{z-index:4}
 .dog{position:absolute;z-index:2;aspect-ratio:100/165;transform:translate(-50%,-100%);pointer-events:none;outline:none}
 .dog svg{display:block;width:100%;height:100%;overflow:visible}
+/* táncoló emberek: ugyanabban a rétegben, hogy a mozgás ne árulja el a kutyust */
+.folk{position:absolute;z-index:2;aspect-ratio:120/175;transform:translate(-50%,-100%);pointer-events:none}
+.folk svg{display:block;width:100%;height:100%;overflow:visible}
 .dog:focus-visible{outline:4px solid var(--sky-d);outline-offset:4px;border-radius:12px}
 /* megtalálva: a jelenet elsötétül, csak a kutyus körül marad fény; a kutyus előrejön és ugrál */
 #spot{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .7s ease;
@@ -40,6 +43,19 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-l
 #cnt{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 22px);left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px;padding:6px 14px;border-radius:22px;background:rgba(255,253,247,.85);border:3px solid rgba(74,59,47,.35);pointer-events:none}
 html.land #cnt{left:calc(env(safe-area-inset-left,0px) + 14px);top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:none;flex-direction:column;align-items:center}
 #cnt i{display:block;aspect-ratio:100/165;opacity:.35;filter:grayscale(1)}#cnt i.on{opacity:1;filter:none}#cnt i svg{display:block;width:100%;height:100%}
+/* hányadik pálya a hányból */
+#cnt:empty{display:none}
+#cnt #pal{align-self:center;text-align:center;font-weight:900;font-size:20px;line-height:1;white-space:nowrap;color:var(--ink)}
+#cnt #pal small{display:block;font-size:12px;font-weight:800;color:var(--ink2);margin-bottom:3px}
+/* a pályák sora a kezdőlapon: a kész pályák színesek, a mostani nagyobb */
+#dots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:300px;margin:0;padding:0;list-style:none}
+#dots li{width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:3px solid rgba(74,59,47,.35);display:grid;place-items:center;font-weight:900;font-size:15px;color:var(--ink2);background:#fffdf7}
+#dots li.done{background:var(--sage);border-color:var(--ink);color:var(--ink)}
+#dots li.now{background:var(--ochre);border-color:var(--ink);color:var(--ink);transform:scale(1.18)}
+#start .demo{zoom:.45}
+@media (min-width:700px) and (min-height:561px){#dots{max-width:520px}}
+@media (max-height:860px){#start .demo{display:none}}
+@media (max-height:560px){#start .card{gap:8px;padding:8px}#start h1{font-size:30px}#start p{font-size:15px;max-width:520px}#start .demo{display:none}#dots{max-width:200px}#dots li{width:26px;height:26px;font-size:12px}#play{width:92px;height:92px}#play svg{width:46px;height:46px}}
 @keyframes hop{0%,100%{transform:translate(-50%,-100%) scale(1)}45%{transform:translate(-50%,-118%) scale(1.18)}}
 /* rossz helyre koppintás: kis gyűrű, semmi bántó */
 .tapr{position:absolute;z-index:7;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:4px solid rgba(255,253,247,.95);box-shadow:0 0 0 2px rgba(74,59,47,.5);pointer-events:none;animation:tapr .7s ease-out forwards}
@@ -86,6 +102,7 @@ html.land #cnt{left:calc(env(safe-area-inset-left,0px) + 14px);top:auto;bottom:c
     <h1>Hol táncol a kutyus?</h1>
     <div class="demo" id="demo" aria-hidden="true"></div>
     <p>A képen három kutyus táncol: egy nagy, egy közepes és egy egészen pici. Keresd meg mindet!</p>
+    <ol id="dots" aria-label="12 pálya van"></ol>
     <button class="kit-btn" id="play" type="button" aria-label="Játék indítása">
       <svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2.2" stroke-linejoin="round"/></svg>
     </button>
@@ -140,7 +157,23 @@ function makeDancer(host, col) {
   const d = { host, legs: g("legs"), body: g("body"), head: g("head"), earL: g("earL"), earR: g("earR"), ph: Math.random() * 40, sp: 0.7 + Math.random() * 0.6 };
   dancers.add(d); return d;
 }
+// táncoló ember: feltartott kézzel ringatózik, ugyanarra a zenére
+function makeFolk(host, art) {
+  host.innerHTML = '<svg viewBox="-60 -170 120 175" aria-hidden="true">' + art + "</svg>";
+  const g = (p) => host.querySelector('[data-p="' + p + '"]');
+  dancers.add({ host, folk: true, legs: g("legs"), body: g("body"), head: g("head"), armL: g("armL"), armR: g("armR"), off: Math.random() < 0.5 ? 0 : 1 });
+}
+function poseFolk(d, t) {
+  t += d.off;
+  const s = Math.sin(Math.PI * t), b = Math.pow(1 - Math.abs(s), 2.2), a = Math.sin(Math.PI * (t - 0.2)) * 22;
+  d.legs.setAttribute("transform", "translate(" + (s * 2).toFixed(2) + " 0) scale(1 " + (1 - b * 0.1).toFixed(3) + ")");
+  d.body.setAttribute("transform", "translate(" + (s * 4).toFixed(2) + " " + (b * 6).toFixed(2) + ") rotate(" + (s * 7).toFixed(2) + " 0 -52)");
+  d.head.setAttribute("transform", "rotate(" + (a * 0.5).toFixed(2) + " 0 -106)");
+  d.armL.setAttribute("transform", "rotate(" + a.toFixed(2) + " -26 -92)");
+  d.armR.setAttribute("transform", "rotate(" + a.toFixed(2) + " 26 -92)");
+}
 function pose(d, t) {
+  if (d.folk) return poseFolk(d, t);
   // t: ütemben mért idő (1 = egy negyed)
   const s = Math.sin(Math.PI * t), b = Math.pow(1 - Math.abs(s), 2.2); // b: guggolás az ütemre
   const hs = Math.sin(Math.PI * (t - 0.14)), es = Math.sin(Math.PI * (t - 0.32));
@@ -262,24 +295,27 @@ const ROOF = ["#b5533c", "#8a4a35", "#6e7c8f", "#a8613f", "#5d6b58"];
 // waldo: a nagyok zsúfolt, „Hol van Waldo?”-szerű képe (sok apró ember, sok narancssárga, ami összetéveszthető a kutyussal)
 let waldo = false;
 // egy rajzolt elem: w/h a befoglaló doboz a talppont körül (k = 1 méretben)
-function person(k) {
-  const kid = rnd() < 0.3, sk = P(SKIN), c = waldo && rnd() < 0.14 ? P(["#ef942a", "#f29a1e", "#f5a623"]) : P(COAT), pa = P(PANTS), h = P(HAIR), sc = kid ? 0.68 : 1;
+// dance: táncoló változat (feltartott karok, külön mozgatható részek, lufi és esernyő nélkül)
+function person(k, dance) {
+  const kid = !dance && rnd() < 0.3, sk = P(SKIN), c = waldo && rnd() < 0.14 ? P(["#ef942a", "#f29a1e", "#f5a623"]) : P(COAT), pa = P(PANTS), h = P(HAIR), sc = kid ? 0.68 : 1;
   let s = '<g transform="scale(' + sc + ')">';
-  const extra = rnd();
+  const extra = dance ? 0.5 : rnd(), part = (n) => dance ? '<g data-p="' + n + '">' : "", end = dance ? "</g>" : "";
   if (extra < 0.16) s += '<path d="M24 -70L30 -205" stroke="' + INK + '" stroke-width="1.6"/><ellipse cx="30" cy="-228" rx="20" ry="24" fill="' + P(["#e8504a", "#f2c94c", "#5aa0e0", "#9be07a", "#e88bd0", "#f29a1e", "#f29a1e"]) + '" ' + S + '/><path d="M24 -235q3 -8 9 -9" stroke="#fff" stroke-width="4" fill="none" opacity=".7" stroke-linecap="round"/>';
-  s += '<rect x="-17" y="-58" width="13" height="56" rx="5" fill="' + pa + '" ' + S + '/><rect x="4" y="-58" width="13" height="56" rx="5" fill="' + pa + '" ' + S + '/>';
+  s += part("legs") + '<rect x="-17" y="-58" width="13" height="56" rx="5" fill="' + pa + '" ' + S + '/><rect x="4" y="-58" width="13" height="56" rx="5" fill="' + pa + '" ' + S + '/>';
   s += '<ellipse cx="-12" cy="-2" rx="11" ry="5" fill="#3a2a1d"/><ellipse cx="12" cy="-2" rx="11" ry="5" fill="#3a2a1d"/>';
-  s += '<path d="M-29 -96Q-40 -78-34 -60M29 -96Q40 -78 34 -60" stroke="' + INK + '" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M-29 -96Q-40 -78-34 -60M29 -96Q40 -78 34 -60" stroke="' + c + '" stroke-width="8" fill="none" stroke-linecap="round"/>';
-  s += '<circle cx="-34" cy="-58" r="5.5" fill="' + sk + '" ' + Sw(2) + '/><circle cx="34" cy="-58" r="5.5" fill="' + sk + '" ' + Sw(2) + '/>';
+  s += end + part("body");
+  if (dance) [["armL", -1], ["armR", 1]].forEach(([n, d]) => { const a = "M" + 24 * d + " -92Q" + 44 * d + " -98 " + 42 * d + " -126"; s += part(n) + '<path d="' + a + '" stroke="' + INK + '" stroke-width="13" fill="none" stroke-linecap="round"/><path d="' + a + '" stroke="' + c + '" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="' + 42 * d + '" cy="-130" r="6" fill="' + sk + '" ' + Sw(2) + "/>" + end; });
+  else s += '<path d="M-29 -96Q-40 -78-34 -60M29 -96Q40 -78 34 -60" stroke="' + INK + '" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M-29 -96Q-40 -78-34 -60M29 -96Q40 -78 34 -60" stroke="' + c + '" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="-34" cy="-58" r="5.5" fill="' + sk + '" ' + Sw(2) + '/><circle cx="34" cy="-58" r="5.5" fill="' + sk + '" ' + Sw(2) + '/>';
   s += '<path d="M-26 -50Q-30 -102 0 -106Q30 -102 26 -50Z" fill="' + c + '" ' + S + '/>';
   if (rnd() < 0.4) s += '<path d="M-22 -86H22" stroke="#fff" stroke-width="5" opacity=".55"/>';
-  s += '<circle cy="-124" r="19" fill="' + sk + '" ' + S + '/>';
+  s += part("head") + '<circle cy="-124" r="19" fill="' + sk + '" ' + S + '/>';
   const hs = rnd();
   if (hs < 0.25) s += '<path d="M-20 -128Q-22 -152 0 -150Q22 -152 20 -128Q22 -112 26 -100Q20 -98 16 -104L14 -132Q0 -138-14 -132L-16 -104Q-20 -98-26 -100Q-22 -112-20 -128Z" fill="' + h + '" ' + Sw(2.4) + '/>';
   else if (hs < 0.5) s += '<path d="M-20 -128Q-20 -148 0 -147Q20 -148 20 -128Q10 -138-20 -128Z" fill="' + h + '" ' + Sw(2.4) + '/>';
   else if (hs < 0.72) s += '<path d="M-24 -132H24" stroke="' + INK + '" stroke-width="3"/><path d="M-22 -131Q-22 -156 0 -156Q22 -156 22 -131Z" fill="' + P(["#d9574a", "#4f86c6", "#3d4a66", "#e3b23c", "#6ba35a"]) + '" ' + S + '/><path d="M-32 -131H32" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>';
   else s += '<path d="M-19 -130Q-16 -146 0 -145Q16 -146 19 -130Q8 -136 0 -134Q-8 -136-19 -130Z" fill="' + h + '" ' + Sw(2.4) + '/><circle cx="0" cy="-148" r="8" fill="' + h + '" ' + Sw(2.2) + '/>';
   s += '<circle cx="-6" cy="-124" r="2.2" fill="' + INK + '"/><circle cx="6" cy="-124" r="2.2" fill="' + INK + '"/><path d="M-5 -115q5 4 10 0" stroke="' + INK + '" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  s += end + end;
   if (extra > 0.85) s += '<path d="M34 -60V-150" stroke="' + INK + '" stroke-width="3"/><path d="M-6 -150Q34 -196 74 -150Q64 -158 54 -150Q44 -158 34 -150Q24 -158 14 -150Q4 -158-6 -150Z" fill="' + P(["#d9574a", "#4f86c6", "#f2c94c", "#9b6bc0"]) + '" ' + S + '/>';
   return { s: s + "</g>", w: 70 * sc, h: (extra < 0.16 ? 255 : 160) * sc };
 }
@@ -402,6 +438,8 @@ function sky(W, y1, c1, c2) {
 
 /* ---------- a négy táj ---------- */
 // mindegyik ad: hátteret (fix rajz), zónákat (ahová elemek és a kutyus kerülhet), mélység-skálát, elemkészletet
+// WALLS: a város homlokzatai (ide kerülhet ablakos, erkélyes és tetőn táncoló kutyus)
+let WALLS = [];
 const SCENES = [
   { name: "város", hz: 600, hzW: 440, build(W, hz) {
       let s = sky(W, hz, "#a9d4f0", "#e7f2f4");
@@ -409,8 +447,9 @@ const SCENES = [
       for (let x = -20; x < W; x += R(60, 110)) { const h = R(120, 260); s += '<rect x="' + f1(x) + '" y="' + f1(hz - 60 - h) + '" width="' + f1(R(60, 110)) + '" height="' + f1(h + 60) + '" fill="#c9c3dd" opacity=".75"/>'; }
       // homlokzatok egymás mellett
       for (let x = -10; x < W;) {
-        const w = R(170, 250), h = R(260, 420), c = P(HOUSE), y = hz - h, fl = Math.floor((h - 90) / 80);
+        const w = R(170, 250), h = waldo ? R(190, 330) : R(260, 420), c = P(HOUSE), y = hz - h, fl = Math.floor((h - 90) / 80);
         s += '<rect x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(h) + '" fill="' + c + '" ' + S + '/>';
+        WALLS.push({ x0: x, x1: x + w, top: y, bot: hz - 98 });
         s += dabs(x + 8, y + 8, x + w - 30, hz - 20, ["#ffffff", "#000000", c], Math.round(w * h / 9000), 8, 16, 0.07);
         s += '<path d="M' + f1(x - 6) + " " + f1(y) + "h" + f1(w + 12) + '" stroke="' + INK + '" stroke-width="10" stroke-linecap="round"/><path d="M' + f1(x - 6) + " " + f1(y) + "h" + f1(w + 12) + '" stroke="' + P(ROOF) + '" stroke-width="5" stroke-linecap="round"/>';
         const cols = Math.max(2, Math.floor(w / 62)), gap = w / cols;
@@ -509,14 +548,82 @@ const SCENES = [
   },
 ];
 
+/* ---------- búvóhelyek ----------
+   „haz”: nyitott ablak, erkély vagy ajtó; „teto”: háztető, kémény mellett; „fa”: fa és bokor mögött; „tomeg”: táncoló emberek közt.
+   A rajz a táncoshoz méretezett: talppontja (0,0), magassága 100 egység. hat = mögötte, elo = előtte lévő rajz,
+   b = befoglaló doboz a talpponthoz képest (100-as egységben). */
+const DRAPE = ["#d9574a", "#4f86c6", "#6ba35a", "#9b6bc0", "#e98bb0", "#f2c94c"];
+function opening(kind) {
+  const dark = P(["#6b4f3a", "#7d5f8a", "#ffe0a0", "#4d6277"]), sh = P(["#6ba35a", "#4f86c6", "#8a5a36", "#3f9b9b"]);
+  let hat = "", elo = "";
+  const shutter = (y, h) => [-76, 46].map((x) => '<rect x="' + x + '" y="' + y + '" width="30" height="' + h + '" fill="' + sh + '" ' + S + '/><path d="M' + (x + 6) + " " + (y + 14) + "h18M" + (x + 6) + " " + (y + 28) + "h18M" + (x + 6) + " " + (y + 42) + 'h18" stroke="' + INK + '" stroke-width="2" opacity=".6"/>').join("");
+  const curtain = (h) => { const c = P(DRAPE), d = rnd() < 0.5 ? 1 : -1; return '<path d="M' + 46 * d + " -110H" + 10 * d + "Q" + 14 * d + " " + (-110 + h * 0.5) + " " + 30 * d + " " + (-110 + h) + "H" + 46 * d + 'Z" fill="' + c + '" ' + S + "/>"; };
+  if (kind === "ablak") {
+    hat = '<rect x="-46" y="-110" width="92" height="76" fill="' + dark + '" ' + Sw(5) + "/>" + shutter(-110, 76);
+    if (nagy && rnd() < 0.6) elo += curtain(74);
+    elo += '<rect x="-52" y="-42" width="104" height="16" rx="3" fill="#8a5a36" ' + S + "/>";
+    for (let i = 0; i < 8; i++) elo += '<circle cx="' + (-44 + i * 12.5) + '" cy="' + f1(R(-50, -42)) + '" r="6.5" fill="' + (i % 2 ? "#5c9e46" : P(["#e8504a", "#f2c94c", "#e88bd0"])) + '" ' + Sw(1.8) + "/>";
+  } else if (kind === "erkely") {
+    hat = '<rect x="-46" y="-110" width="92" height="110" fill="' + dark + '" ' + Sw(5) + "/>" + shutter(-110, 108);
+    if (nagy && rnd() < 0.6) elo += curtain(108);
+    for (let x = -60; x <= 60; x += 15) elo += '<path d="M' + x + ' 0V-38" ' + Sw(4) + "/>";
+    elo += '<path d="M-64 -38H64" ' + Sw(7) + '/><rect x="-68" y="-3" width="136" height="12" fill="#d8d2c6" ' + S + "/>";
+  } else { // ajtó, alul kis fél kapuval
+    hat = '<rect x="-46" y="-112" width="92" height="112" fill="' + dark + '" ' + Sw(5) + "/>";
+    if (nagy && rnd() < 0.5) elo += curtain(110);
+    elo += '<rect x="-46" y="-36" width="92" height="36" fill="' + sh + '" ' + S + '/><path d="M-23 -34V-2M0 -34V-2M23 -34V-2" ' + Sw(2) + "/>";
+  }
+  return { hat, elo };
+}
+function chimney() { const x = P([-1, 1]) * R(26, 34), w = nagy ? 34 : 26; return '<rect x="' + f1(x - w / 2) + '" y="-52" width="' + w + '" height="56" fill="#a3493b" ' + S + '/><path d="M' + f1(x - w / 2) + " -34h" + w + "M" + f1(x - w / 2) + " -16h" + w + "M" + f1(x) + " -52v18M" + f1(x - 7) + ' -34v18" stroke="' + INK + '" stroke-width="2" opacity=".6"/><rect x="' + f1(x - w / 2 - 4) + '" y="-60" width="' + (w + 8) + '" height="10" fill="#8a4a35" ' + S + "/>"; }
+function hide(kind, wall, h) {
+  if (kind === "haz") {
+    const v = wall ? P(["ablak", "erkely"]) : P(["ablak", "ajto"]), o = opening(v); let b = [-78, -114, 78, 12];
+    if (!wall) {
+      // különálló ház a nyílás köré
+      const c = P(HOUSE), d = P([-1, 1]), cx = d * 38;
+      o.hat = '<rect x="' + (cx - 122) + '" y="-138" width="244" height="138" fill="' + c + '" ' + S + '/><rect x="' + (cx + d * 60 - 22) + '" y="-96" width="44" height="44" fill="#cfe6f4" ' + S + '/><path d="M' + (cx + d * 60) + " -96v44M" + (cx + d * 60 - 22) + ' -74h44" ' + Sw(2.5) + '/><path d="M' + (cx - 138) + " -136L" + (cx - 84) + " -204H" + (cx + 84) + "L" + (cx + 138) + ' -136Z" fill="' + P(ROOF) + '" ' + S + "/>" + o.hat;
+      b = [cx - 140, -206, cx + 140, 4];
+    }
+    return { hat: o.hat, elo: o.elo, b, clip: v === "ablak" };
+  }
+  if (kind === "teto") {
+    if (wall) return { hat: "", elo: chimney(), b: [-52, -114, 52, 6] };
+    let hat = '<rect x="-88" y="54" width="176" height="78" fill="' + P(HOUSE) + '" ' + S + '/><path d="M-106 58L-62 0H62L106 58Z" fill="' + P(ROOF) + '" ' + S + "/>";
+    hat += '<rect x="-16" y="80" width="32" height="52" fill="#8a5a36" ' + S + "/>" + [-66, 36].map((x) => '<rect x="' + x + '" y="78" width="30" height="28" fill="#cfe6f4" ' + S + "/>").join("");
+    return { hat, elo: chimney(), b: [-108, -114, 108, 134], up: 132 };
+  }
+  if (kind === "fa") {
+    const d = P([-1, 1]), hill = cur0 === "hegyek", t = hill ? pine() : tree(), bu = bush(), k = hill ? 0.72 : 1.05;
+    // kicsiknél a törzs és a bokor csak a szélét takarja, nagyoknál a közepét is
+    const tx = d * (hill ? (nagy ? 30 : 42) : (nagy ? 8 : 20)), bx = -d * (nagy ? 16 : 34), kb = nagy ? 0.62 : 0.45;
+    const elo = '<g transform="translate(' + tx + " 0) scale(" + k + ')">' + t.s + '</g><g transform="translate(' + bx + " 3) scale(" + kb + ')">' + bu.s + "</g>";
+    return { hat: "", elo, b: [Math.min(tx - t.w * k / 2, bx - 68 * kb), -t.h * k, Math.max(tx + t.w * k / 2, bx + 68 * kb), 4] };
+  }
+  return { hat: "", elo: "", b: [-31, -100, 31, 0] };
+}
+let cur0 = "";
+
+/* ---------- pályák: 12 van, korosztályonként megjegyzi, hol tart a gyerek ---------- */
+const PALYAK = 12, palKey = () => "gyj_kutyus_palya_" + KIT.age();
+const getPal = () => { const n = parseInt(KIT.store(palKey()), 10); return n >= 1 && n <= PALYAK ? n : 1; };
+let pal = 1;
+function dots() { const n = getPal(); let h = ""; for (let i = 1; i <= PALYAK; i++) h += '<li class="' + (i < n ? "done" : i === n ? "now" : "") + '">' + i + "</li>"; $("dots").innerHTML = h; }
+
 /* ---------- egy kép összerakása ---------- */
 let world = { W: 1000, H: 1000 }, gen = 0, round = 0, found = false, ad = KIT.adapt("kutyus", 4), lv = 0, nagy = false, hintN = 0, hintAll = 0, misses = 0;
+const ov = (A, B) => A[0] < B[2] && A[2] > B[0] && A[1] < B[3] && A[3] > B[1];
+const dbox = (q) => [q.x - q.w / 2, q.y - q.h, q.x + q.w / 2, q.y];
 function compose() {
-  const sc = SCENES[round % SCENES.length], box = { width: $("scene").clientWidth, height: $("scene").clientHeight };
+  // ha a három kutyus nem fér el szépen, újrarakjuk a képet; a végén már egyszerű helyekre
+  let c; for (let t = 0; t < 12; t++) { c = compose1(t > 8); if (c.dogs.length === 3) break; } return c;
+}
+function compose1(simple) {
+  const sc = SCENES[(pal - 1) % SCENES.length], box = { width: $("scene").clientWidth, height: $("scene").clientHeight };
   const asp = Math.max(0.46, Math.min(2.2, (box.width || 400) / (box.height || 700)));
   const H = 1000, W = Math.round(H * asp);
-  seed = (Date.now() ^ (round * 7919)) | 0;
-  waldo = nagy;
+  seed = (Date.now() ^ (round * 7919) ^ Math.floor(Math.random() * 1e9)) | 0;
+  waldo = nagy; WALLS = []; cur0 = sc.name;
   // a nagyok képe zsúfolt: alacsonyabb horizont (kevés ég), apróbb és sokkal több szereplő
   const hz = waldo ? sc.hzW : sc.hz, Z = sc.zones(hz), DZ = sc.dogZones(hz), scale = (y) => sc.scale(y, hz) * (waldo ? 0.42 : 1);
   const back = sc.build(W, hz);
@@ -536,49 +643,102 @@ function compose() {
   // három táncoló kutyus: nagy, közepes és nagyon kicsi. A szinttel mind kisebb és jobban eltakart.
   const pxPerU = (box.height || 700) / H;
   const base = (nagy ? [100, 92, 86, 80, 74] : [150, 140, 130, 120, 112])[lv], SZ = [1, 0.58, 0.3], minPx = waldo ? [36, 24, 16] : [70, 50, 34];
-  const dogs = [], gap = Math.min(W, H) * (waldo ? 0.18 : 0.12);
+  const dogs = [], movers = [], gap = Math.min(W, H) * (waldo ? 0.18 : 0.12);
+  // egy táncos elhelyezése a megadott búvóhelyen; hOf(z) a mérete az adott mélységben
+  const spot = (kind, zr, hOf, g2, crowd) => {
+    const wall = (kind === "haz" || kind === "teto") && WALLS.length ? P(WALLS) : null;
+    const z = wall ? hz : zr(), h = hOf(z), u = h / 100; if (!h) return null;
+    const w = h * 0.62, m = Math.max(w, 50 / pxPerU), d = hide(kind, wall, h);
+    let x = R(m, W - m), y = z - (d.up || 0) * u;
+    if (wall) {
+      // a zsalu is a saját házán maradjon; keskeny háznál középre kerül
+      const e = kind === "haz" ? Math.max(h * 0.55, Math.min(h * 0.8, (wall.x1 - wall.x0) / 2)) : h * 0.55, a = Math.max(m, wall.x0 + e), b = Math.min(W - m, wall.x1 - e); if (a > b + 0.01) return null;
+      x = R(a, b);
+      if (kind === "teto") y = wall.top - 3; else { const y0 = wall.top + h * 1.22, y1 = wall.bot - h * 0.1; if (y0 > y1) return null; y = R(y0, y1); }
+    }
+    if (y - h * 1.04 < (waldo && kind === "tomeg" ? hz - 40 : 8)) return null;
+    const q = { x, y, z, h, w, kind, clip: d.clip, own: [] };
+    q.foot = [x + d.b[0] * u, y + d.b[1] * u, x + d.b[2] * u, y + d.b[3] * u];
+    // a búvóhelyek soha nem kerülnek egymásra, és a kutyusok nincsenek egy csomóban
+    if (movers.some((o) => ov(q.foot, o.foot))) return null;
+    if (!crowd && dogs.some((o) => Math.abs(o.x - x) < (o.w + w) / 2 + g2 && Math.abs((o.y - o.h / 2) - (y - h / 2)) < (o.h + h) / 2 + g2)) return null;
+    if (d.hat) q.own.push({ x, y: z - 0.01, ty: y, k: u, d: { s: d.hat }, own: 1, back: 1, b: q.foot });
+    if (d.elo) q.own.push({ x, y: z + 0.01, ty: y, k: u, d: { s: d.elo }, own: 1, b: q.foot });
+    return q;
+  };
+  // minden képen három különböző fajta helyen táncolnak
+  const kinds = ["haz", "teto", "fa", "tomeg"]; for (let i = 3; i > 0; i--) { const j = RI(0, i); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
   for (const si of [2, 1, 0]) {
+    const kind = simple ? "tomeg" : kinds[si], prev = dogs.length ? dogs[dogs.length - 1].h * 1.5 : 0;
     for (let t = 0; t < 400; t++) {
       // kicsiknél a nagy elöl, a pici hátul; a nagyoknál bárhol lehetnek
       const z = waldo ? P(DZ) : si === 2 ? DZ[0] : si === 0 ? DZ[DZ.length - 1] : P(DZ), half = (z[1] - z[0]) * 0.5;
-      const y = waldo ? R(z[0], z[1]) : si === 2 ? R(z[0], z[0] + half) : si === 0 && DZ.length === 1 ? R(z[0] + half, z[1]) : R(z[0], z[1]);
+      const zr = () => waldo ? R(z[0], z[1]) : si === 2 ? R(z[0], z[0] + half) : si === 0 && DZ.length === 1 ? R(z[0] + half, z[1]) : R(z[0], z[1]);
       // a méretkülönbség mindig látszik: mindegyik legalább másfélszer akkora, mint a nála kisebb
       // nagyoknál a kutyus akkora, mint a körülötte állóké lenne: ott áll, ahol ez a mérete természetes
-      const nat = waldo ? 160 * scale(y) * [0.78, 0.5, 0.3][si] * (1 - lv * 0.04) : base * scale(y) * SZ[si] * 1.05;
-      // fekvő képernyőn a tömeg kisebb: ha sehol sem lenne elég nagy, a kép alján (a legnagyobbak között) áll
-      const natMax = 160 * scale(990) * [0.78, 0.5, 0.3][si] * (1 - lv * 0.04);
-      if (waldo && t < 300 && nat < Math.min(minPx[si] / pxPerU * 0.85, natMax * 0.9)) continue;
-      const h = Math.max(nat, minPx[si] / pxPerU, dogs.length ? dogs[dogs.length - 1].h * 1.5 : 0), w = h * 0.62, m = Math.max(w, 50 / pxPerU), x = R(m, W - m);
-      if (y - h < (waldo ? hz - 40 : 0)) continue;
-      // soha nem kerülnek egymásra, és nincsenek egy csomóban (a távolságot csak a sokadik próbálkozás után engedjük)
-      const g2 = t < 300 ? gap : 0;
-      if (dogs.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + g2 && Math.abs((q.y - q.h / 2) - (y - h / 2)) < (q.h + h) / 2 + g2)) continue;
-      dogs.push({ x, y, h, w, s: si }); break;
+      const hOf = (y) => {
+        const nat = waldo ? 160 * scale(y) * [0.78, 0.5, 0.3][si] * (1 - lv * 0.04) : base * scale(y) * SZ[si] * (kind === "haz" || kind === "teto" ? 0.8 : 1.05);
+        // fekvő képernyőn a tömeg kisebb: ha sehol sem lenne elég nagy, a kép alján (a legnagyobbak között) áll
+        const natMax = 160 * scale(990) * [0.78, 0.5, 0.3][si] * (1 - lv * 0.04);
+        if (waldo && kind === "tomeg" && t < 300 && nat < Math.min(minPx[si] / pxPerU * 0.85, natMax * 0.9)) return 0;
+        return Math.max(nat, minPx[si] / pxPerU, prev);
+      };
+      const q = spot(kind, zr, hOf, t < 300 ? gap : 0);
+      if (q) { q.s = si; dogs.push(q); movers.push(q); break; }
     }
   }
+  if (dogs.length < 3) return { dogs };
   dogs.sort((a, b) => a.s - b.s); // 0 = nagy, 1 = közepes, 2 = pici
-  // takarás: ami túlságosan eltakarná a kutyust, kimarad (kicsiknél csak kicsit takarhatja)
   const box2 = (it) => [it.x - it.d.w * it.k / 2, it.y - it.d.h * it.k, it.x + it.d.w * it.k / 2, it.y];
-  const dbox = (q) => [q.x - q.w / 2, q.y - q.h, q.x + q.w / 2, q.y];
-  const ov = (A, B) => A[0] < B[2] && A[2] > B[0] && A[1] < B[3] && A[3] > B[1];
-  const cover = (it, q) => { const b = box2(it), d = dbox(q);
+  const cover = (b, q) => { const d = dbox(q);
     const ox = Math.max(0, Math.min(b[2], d[2]) - Math.max(b[0], d[0])), oy = Math.max(0, Math.min(b[3], d[3]) - Math.max(b[1], d[1])); return (ox * oy) / (q.w * q.h); };
-  const allow = waldo ? [0.4, 0.44, 0.48, 0.52, 0.56][lv] : (nagy ? [0.3, 0.36, 0.42, 0.48, 0.52] : [0.08, 0.12, 0.16, 0.2, 0.24])[lv];
-  const keep = items.filter((it) => dogs.every((q) => !(it.y > q.y && cover(it, q) > allow)));
+  // takarás: ami túlságosan eltakarná a kutyust, kimarad (kicsiknél csak kicsit takarhatja). Akit már a búvóhelye is takar, azt más alig.
+  const allow = waldo ? [0.4, 0.44, 0.48, 0.52, 0.56][lv] : [0.08, 0.12, 0.16, 0.2, 0.24][lv];
+  dogs.forEach((q) => { q.max = allow * (q.kind === "tomeg" ? 1 : 0.3); q.cov = 0; });
+  const covers = (b, y) => {
+    const c = dogs.map((q) => (y > q.z ? cover(b, q) : 0));
+    if (c.some((v, i) => v && dogs[i].cov + v > dogs[i].max)) return true;
+    c.forEach((v, i) => { dogs[i].cov += v; }); return false;
+  };
+  // táncoló emberek az ablakokban, a tetőkön, a fák mögött is
+  const nSpot = simple ? 0 : waldo ? 3 + (lv > 2 ? 1 : 0) : 1 + (lv > 1 ? 1 : 0);
+  const folk = [], addFolk = (q) => { q.art = person(1, true).s; folk.push(q); movers.push(q); };
+  for (let i = 0; i < nSpot; i++) {
+    const kind = ["haz", "teto", "fa"][(i + pal) % 3], hh = P(dogs).h * R(0.9, 1.15);
+    for (let t = 0; t < 60; t++) {
+      const z = P(DZ), q = spot(kind, () => R(z[0], z[1]), () => hh, 0, true);
+      if (q && !covers(q.foot, q.z)) { addFolk(q); break; }
+    }
+  }
+  // és a tömegben: párosával a kutyusok mellett, meg szerteszét; a pályákkal egyre többen
+  const nCrowd = Math.min(26, Math.round((waldo ? 9 + lv * 2 : 4 + lv) * Math.max(0.8, Math.min(1.6, W / 1000)) + Math.floor((pal - 1) / 3) * (waldo ? 2 : 1)));
+  for (let i = 0; i < nCrowd; i++) for (let t = 0; t < 40; t++) {
+    const near = i < 6 && dogs[i % 3].kind !== "teto" && t < 25 ? dogs[i % 3] : null, zz = P(DZ);
+    const z = near ? near.z + R(-0.25, 0.25) * near.h : R(zz[0], zz[1]), h = near ? near.h * R(0.95, 1.25) : Math.max(160 * scale(z) * R(0.8, 1.05), (waldo ? 16 : 30) / pxPerU), w = h * 0.5;
+    const x = near ? near.x + P([-1, 1]) * near.h * R(0.7, 1.7) : R(w, W - w), b = [x - w / 2, z - h, x + w / 2, z];
+    if (x < w / 2 || x > W - w / 2 || z > 992 || z < hz + 5) continue;
+    if (movers.some((o) => o.own.some((a) => ov(b, a.b) && !(a.back && z > a.y && !o.own.some((e) => !e.back && ov(b, e.b)))))) continue;
+    if (folk.some((o) => cover(b, o) > 0.3) || covers(b, z)) continue;
+    addFolk({ x, y: z, z, h, w, kind: "tomeg", own: [], foot: b }); break;
+  }
+  const keep = items.filter((it) => { it.b = box2(it); return !covers(it.b, it.y) && folk.every((q) => !(it.y > q.z && cover(it.b, q) > 0.5)); });
+  movers.forEach((q) => keep.push(...q.own));
   keep.sort((a, b) => a.y - b.y);
-  keep.forEach((it) => { it.b = box2(it); });
-  // két réteg: ami egy kutyus előtt áll, az előtérbe kerül, és vele minden, ami azt (lejjebb állva) takarja.
-  // Ami így egy kutyus elé kerülne, holott mögötte áll, kimarad. Így minden kutyus jó helyen van a tömegben.
+  // két réteg: ami egy táncos előtt áll, az előtérbe kerül, és vele minden, ami azt (lejjebb állva) takarja.
+  // Ami így egy táncos elé kerülne, holott mögötte áll, kimarad. Így mindenki jó helyen van a tömegben.
   const front = [];
-  keep.forEach((it) => { it.f = dogs.some((q) => it.y > q.y && ov(it.b, dbox(q))) || front.some((f) => ov(it.b, f.b)); if (it.f) front.push(it); });
-  const ok = (it) => !it.f || !dogs.some((q) => it.y <= q.y && ov(it.b, dbox(q)));
-  const draw = (list) => list.map((it) => '<g transform="translate(' + f1(it.x) + " " + f1(it.y) + ") scale(" + it.k.toFixed(3) + ')">' + it.d.s + "</g>").join("");
+  keep.forEach((it) => {
+    if (it.back) { front.forEach((f) => { if (!f.own && ov(f.b, it.b)) f.drop = true; }); return; } // a ház mögül semmi sem lóg a ház elé
+    it.f = !!it.own || movers.some((q) => it.y > q.z && ov(it.b, dbox(q))) || front.some((f) => ov(it.b, f.b)); if (it.f) front.push(it);
+  });
+  const ok = (it) => it.own || (!it.drop && !movers.some((q) => it.y <= q.z && ov(it.b, dbox(q))));
+  const draw = (list) => list.map((it) => '<g transform="translate(' + f1(it.x) + " " + f1(it.ty === undefined ? it.y : it.ty) + ") scale(" + it.k.toFixed(3) + ')">' + it.d.s + "</g>").join("");
   const backItems = keep.filter((it) => !it.f), frontItems = keep.filter((it) => it.f && ok(it));
   const flt = '<filter id="paint" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="' + RI(1, 99) + '" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>' +
     '<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="' + RI(1, 99) + '"/><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 .9 0 0 0 -.33"/></filter>';
   const svgBack = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '"><defs>' + flt + '</defs><g filter="url(#paint)">' + back + draw(backItems) + '</g><rect width="' + W + '" height="' + H + '" filter="url(#grain)" opacity=".55"/></svg>';
   const svgFront = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '"><defs>' + flt + '</defs><g filter="url(#paint)">' + draw(frontItems) + "</g></svg>";
-  return { W, H, svgBack, svgFront, dogs, name: sc.name };
+  return { W, H, svgBack, svgFront, dogs, folk, name: sc.name };
 }
 function paint(cv, svg, W, H) {
   return new Promise((res) => {
@@ -650,28 +810,37 @@ const left = () => cur ? cur.dogs.filter((q) => !q.got) : [];
 // a zene abból az irányból szól, ahol még ki nem talált kutyus van (a legkisebb felől)
 function panLeft() { const l = left(); if (l.length) setPan((l[l.length - 1].x / cur.W - 0.5) * (nagy ? 0.7 : 1.4)); }
 function counter() {
-  $("cnt").innerHTML = cur.dogs.map((q) => '<i class="' + (q.got ? "on" : "") + '" style="height:' + [46, 32, 20][q.s] + 'px"><svg viewBox="-50 -160 100 165">' + dogSVG(DOG_COL, {}) + "</svg></i>").join("");
+  $("cnt").innerHTML = '<b id="pal"><small>pálya</small><span>' + pal + " / " + PALYAK + "</span></b>" + cur.dogs.map((q) => '<i class="' + (q.got ? "on" : "") + '" style="height:' + [46, 32, 20][q.s] + 'px"><svg viewBox="-50 -160 100 165">' + dogSVG(DOG_COL, {}) + "</svg></i>").join("");
 }
 async function newRound() {
   const g = ++gen; found = false; misses = 0; hintN = 0; hintAll = 0; $("next").hidden = true;
-  nagy = KIT.age() === "nagy"; lv = ad.level(); ad.start();
+  nagy = KIT.age() === "nagy"; pal = getPal(); lv = ad.level(); ad.start();
   document.documentElement.classList.toggle("land", innerWidth > innerHeight * 1.15);
   $("world").classList.remove("on"); $("spot").classList.remove("on"); hideHint();
-  $("world").querySelectorAll(".dog,.tapr").forEach((e) => e.remove());
+  $("world").querySelectorAll(".dog,.folk,.tapr").forEach((e) => e.remove());
   await KIT.wait(40); if (g !== gen) return;
   cur = compose(); fit();
   await Promise.all([paint($("back"), cur.svgBack, cur.W, cur.H), paint($("front"), cur.svgFront, cur.W, cur.H)]);
   if (g !== gen) return;
   cur.dogs.forEach((q, i) => {
-    const el = KIT.el("div", "dog"); el.id = "dog" + i; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", "Táncoló kutyus");
+    const el = KIT.el("div", "dog"); el.id = "dog" + i; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", "Táncoló kutyus"); el.dataset.hely = q.kind;
+    if (q.clip) el.style.clipPath = "inset(-30% -30% 34% -30%)"; // ablakban csak a felsőteste látszik
     el.style.left = (q.x / cur.W * 100) + "%"; el.style.top = (q.y / cur.H * 100) + "%"; el.style.height = (q.h / cur.H * 100) + "%";
     el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); foundOne(q); } });
-    q.el = el; q.got = false; $("world").insertBefore(el, $("front")); makeDancer(el);
+    q.el = el; q.got = false; makeDancer(el);
   });
+  cur.folk.forEach((q) => {
+    const el = q.el = KIT.el("div", "folk"); el.setAttribute("aria-hidden", "true"); el.dataset.hely = q.kind;
+    el.style.left = (q.x / cur.W * 100) + "%"; el.style.top = (q.y / cur.H * 100) + "%"; el.style.height = (q.h / cur.H * 100) + "%";
+    if (q.clip) el.style.clipPath = "inset(-30% -30% 34% -30%)";
+    makeFolk(el, q.art);
+  });
+  // aki közelebb áll, az kerül előrébb
+  cur.dogs.concat(cur.folk).sort((a, b) => a.z - b.z).forEach((q) => $("world").insertBefore(q.el, $("front")));
   counter(); panLeft();
   $("world").setAttribute("aria-label", "Festett kép: " + cur.name);
   $("world").classList.add("on"); $("load").hidden = true;
-  setTimeout(() => { if (g === gen && !found) KIT.say(round === 0 ? "Három kutyus táncol a képen: egy nagy, egy közepes és egy egészen pici. Keresd meg mindet!" : "Hol táncolnak most a kutyusok?"); }, 400);
+  setTimeout(() => { if (g === gen && !found) KIT.say(round === 0 ? "Három kutyus táncol a képen: egy nagy, egy közepes és egy egészen pici. Keresd meg mindet!" : pal + ". pálya. Hol táncolnak most a kutyusok?"); }, 400);
   if (nagy && !zoomTold) setTimeout(() => { if (g === gen && !found && !zoomTold) KIT.say("Két ujjal nagyíthatod a képet!"); }, 6500);
 }
 
@@ -708,7 +877,7 @@ function hideHint() { $("hint").classList.remove("on"); }
 function foundOne(q) {
   if (found || !cur || q.got) return;
   q.got = true; hintN = 0; misses = 0; hideHint();
-  q.el.classList.add("found"); q.el.style.zIndex = 6; counter(); // a megtalált kutyus a takarás elé jön
+  q.el.classList.add("found"); q.el.style.zIndex = 6; q.el.style.clipPath = ""; counter(); // a megtalált kutyus a takarás elé jön
   const l = left(), er = q.el.getBoundingClientRect();
   if (l.length) {
     KIT.sfx.snap(3 - l.length); panLeft();
@@ -721,7 +890,8 @@ function foundOne(q) {
   sp.classList.add("on"); cur.dogs.forEach((d) => { d.el.classList.remove("found"); void d.el.offsetWidth; d.el.classList.add("found"); });
   KIT.sfx.win(); flourish();
   KIT.celebrate(er.left + er.width / 2, er.top, ["csillag", "sziv_sarga", "csillag", "margareta", "sziv_zold"]);
-  KIT.say(KIT.pick(["Hurrá! Megtaláltad mind a három táncoló kutyust!", "Ügyes! Megvan mind a három kutyus!"]));
+  const last = pal === PALYAK; KIT.store(palKey(), String(last ? 1 : pal + 1)); // a következő pálya; a 12. után elölről
+  KIT.say(last ? "Hurrá! Végigjártad mind a 12 pályát!" : KIT.pick(["Hurrá! Megtaláltad mind a három táncoló kutyust!", "Ügyes! Megvan mind a három kutyus!"]));
   ad.done(hintAll === 0 && ad.misses() < 3 ? "great" : hintAll >= 3 || ad.misses() >= 8 ? "hard" : "ok");
   setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 2400);
 }
@@ -733,7 +903,8 @@ KIT.onIdle(() => { if ($("start").hidden && !found && cur && ++idleN >= (nagy ? 
 
 $("next").addEventListener("click", () => { round++; newRound(); });
 $("play").addEventListener("click", () => { $("start").hidden = true; startMusic(); newRound(); });
-KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });
+dots();
+KIT.init({ onAge: () => { dots(); if ($("start").hidden) { round = 0; newRound(); } } });
 [[34, 100], [88, 62], [128, 32]].forEach(([x, h]) => { const e = KIT.el("div", "dog"); e.style.left = x + "px"; e.style.height = h + "%"; makeDancer($("demo").appendChild(e)); });
 animate();
 // a játék a háttérben elnémul; visszatérve onnan folytatja
