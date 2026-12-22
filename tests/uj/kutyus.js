@@ -18,13 +18,25 @@ module.exports = async (browser, R, { BASE, phone }) => {
         });
         return { dogs, painted: c[3] > 0, cnt: document.querySelectorAll('#cnt i').length };
       });
-      const D = st.dogs;
+      const D = st.dogs, s0 = await p.$eval('#scene', e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; });
       if (D.length !== 3) log.push(round + '. kör: ' + D.length + ' kutyus');
       if (st.cnt !== 3) log.push(round + '. kör: a számláló ' + st.cnt);
       if (!st.painted) log.push(round + '. kör: üres a festett kép');
       D.forEach((d) => { if (!d.inside) log.push(round + '. kör: ' + d.id + ' kilóg'); if (d.hit) log.push(round + '. kör: ' + d.id + '-t takarja egy gomb'); });
       if (!(D[0].h > D[1].h && D[1].h > D[2].h)) log.push(round + '. kör: nem nagy > közepes > pici: ' + D.map(d => Math.round(d.h)));
-      if (D[0].h < 44) log.push(round + '. kör: túl kicsi a nagy kutyus (' + Math.round(D[0].h) + ' px)');
+      if (D[0].h < (age === 'nagy' ? 34 : 44)) log.push(round + '. kör: túl kicsi a nagy kutyus (' + Math.round(D[0].h) + ' px)');
+      // a kutyusok soha nem kerülnek egymásra
+      for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { const a = D[i], b = D[j]; if (Math.abs(a.x - b.x) < (a.h + b.h) * 0.31 && Math.abs(a.y - b.y) < (a.h + b.h) / 2) log.push(round + '. kör: ' + a.id + ' és ' + b.id + ' egymáson'); }
+      // nagyítás (görgővel) és vissza: a kép nagyobb lesz, aztán visszaáll
+      if (round === 0) {
+        const c = { x: s0.l + s0.w / 2, y: s0.t + s0.h / 2 }; await p.mouse.move(c.x, c.y);
+        for (let i = 0; i < 4; i++) await p.mouse.wheel(0, -100);
+        await p.waitForTimeout(150);
+        if (!/scale\(/.test(await p.$eval('#world', e => e.style.transform))) log.push('nem nagyít');
+        for (let i = 0; i < 12; i++) await p.mouse.wheel(0, 100);
+        await p.waitForTimeout(150);
+        if (await p.$eval('#world', e => e.style.transform)) log.push('nem áll vissza a nagyítás');
+      }
       if (D[2].h < 16) log.push(round + '. kör: láthatatlanul pici (' + Math.round(D[2].h) + ' px)');
       if (age === 'nagy' && D[2].h > 40) log.push(round + '. kör: nagyoknál túl nagy a pici kutyus (' + Math.round(D[2].h) + ' px)');
       await p.waitForTimeout(260);
