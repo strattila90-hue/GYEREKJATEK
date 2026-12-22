@@ -21,7 +21,9 @@
   padding:calc(env(safe-area-inset-top,0px) + 92px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
 html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
 #scene{position:relative;flex:1;min-width:0;min-height:0;border:4px solid var(--ink);border-radius:30px;overflow:hidden;box-shadow:0 7px 0 var(--ink);background:#e9dfcb}
-#world{position:absolute;left:0;top:0;touch-action:manipulation;cursor:pointer;opacity:0;transition:opacity .5s ease}
+#world{position:absolute;left:0;top:0;cursor:pointer;opacity:0;transition:opacity .5s ease;transform-origin:0 0}
+#world.ease{transition:opacity .5s ease,transform .5s ease}
+#scene{touch-action:none}
 #world.on{opacity:1}
 #world canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #front{z-index:4}
@@ -257,9 +259,11 @@ const PANTS = ["#3d4a66", "#5a4636", "#2f3a2f", "#7a6a8f", "#45608a"];
 const HOUSE = ["#f4d56a", "#f2a988", "#a9cfe0", "#cfe3b4", "#f6e3c4", "#e8b6c8", "#d9c4ef", "#f7c873", "#bde0d2"];
 const ROOF = ["#b5533c", "#8a4a35", "#6e7c8f", "#a8613f", "#5d6b58"];
 
+// waldo: a nagyok zsúfolt, „Hol van Waldo?”-szerű képe (sok apró ember, sok narancssárga, ami összetéveszthető a kutyussal)
+let waldo = false;
 // egy rajzolt elem: w/h a befoglaló doboz a talppont körül (k = 1 méretben)
 function person(k) {
-  const kid = rnd() < 0.3, sk = P(SKIN), c = P(COAT), pa = P(PANTS), h = P(HAIR), sc = kid ? 0.68 : 1;
+  const kid = rnd() < 0.3, sk = P(SKIN), c = waldo && rnd() < 0.14 ? P(["#ef942a", "#f29a1e", "#f5a623"]) : P(COAT), pa = P(PANTS), h = P(HAIR), sc = kid ? 0.68 : 1;
   let s = '<g transform="scale(' + sc + ')">';
   const extra = rnd();
   if (extra < 0.16) s += '<path d="M24 -70L30 -205" stroke="' + INK + '" stroke-width="1.6"/><ellipse cx="30" cy="-228" rx="20" ry="24" fill="' + P(["#e8504a", "#f2c94c", "#5aa0e0", "#9be07a", "#e88bd0", "#f29a1e", "#f29a1e"]) + '" ' + S + '/><path d="M24 -235q3 -8 9 -9" stroke="#fff" stroke-width="4" fill="none" opacity=".7" stroke-linecap="round"/>';
@@ -331,7 +335,7 @@ function bike() {
   return { s: '<circle cx="-36" cy="-26" r="24" fill="none" ' + Sw(4) + '/><circle cx="36" cy="-26" r="24" fill="none" ' + Sw(4) + '/><path d="M-36 -26L-8 -26L14 -60L-18 -60Z M14 -60L36 -26 M-18 -60L-22 -70h-10 M14 -60l-2 -14h12" fill="none" stroke="' + c + '" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>', w: 120, h: 80 };
 }
 function cat(col) {
-  col = col || P(["#8b8b8b", "#3b3b3b", "#f2f2f2", "#c48a4a", "#f29a1e", "#ef942a"]);
+  col = col || (waldo && rnd() < 0.4 ? "#f29a1e" : null) || P(["#8b8b8b", "#3b3b3b", "#f2f2f2", "#c48a4a", "#f29a1e", "#ef942a"]);
   return { s: '<path d="M24 -6Q50 -10 44 -40" stroke="' + INK + '" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M24 -6Q50 -10 44 -40" stroke="' + col + '" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-22 0Q-30 -40-12 -54H12Q30 -40 22 0Z" fill="' + col + '" ' + S + '/><circle cy="-66" r="17" fill="' + col + '" ' + S + '/><path d="M-15 -74L-14 -92L-4 -80M15 -74L14 -92L4 -80" fill="' + col + '" ' + S + '/><circle cx="-6" cy="-68" r="2" fill="' + INK + '"/><circle cx="6" cy="-68" r="2" fill="' + INK + '"/>', w: 80, h: 95 };
 }
 function hydrant() { return { s: '<path d="M-14 0V-44Q-14 -60 0 -60Q14 -60 14 -44V0Z" fill="#d9574a" ' + S + '/><rect x="-22" y="-42" width="44" height="10" rx="4" fill="#d9574a" ' + S + '/><path d="M-18 0H18" stroke="' + INK + '" stroke-width="3"/>', w: 44, h: 62 }; }
@@ -399,8 +403,7 @@ function sky(W, y1, c1, c2) {
 /* ---------- a négy táj ---------- */
 // mindegyik ad: hátteret (fix rajz), zónákat (ahová elemek és a kutyus kerülhet), mélység-skálát, elemkészletet
 const SCENES = [
-  { name: "város", build(W) {
-      const hz = 600;
+  { name: "város", hz: 600, hzW: 440, build(W, hz) {
       let s = sky(W, hz, "#a9d4f0", "#e7f2f4");
       // távoli háztetők
       for (let x = -20; x < W; x += R(60, 110)) { const h = R(120, 260); s += '<rect x="' + f1(x) + '" y="' + f1(hz - 60 - h) + '" width="' + f1(R(60, 110)) + '" height="' + f1(h + 60) + '" fill="#c9c3dd" opacity=".75"/>'; }
@@ -416,6 +419,8 @@ const SCENES = [
           s += '<rect x="' + f1(wx) + '" y="' + f1(wy) + '" width="36" height="48" rx="4" fill="' + (rnd() < 0.2 ? "#ffe9a6" : "#cfe6f4") + '" ' + Sw(2.5) + '/><path d="M' + f1(wx + 18) + " " + f1(wy) + "v48M" + f1(wx) + " " + f1(wy + 24) + 'h36" stroke="' + INK + '" stroke-width="2"/>';
           if (rnd() < 0.25) s += '<path d="M' + f1(wx - 4) + " " + f1(wy + 50) + "h44" + '" stroke="' + INK + '" stroke-width="6"/><path d="M' + f1(wx) + " " + f1(wy + 46) + 'q6 -10 12 0t12 0t12 0" fill="#e8504a" stroke="#4f8a55" stroke-width="2"/>';
           if (rnd() < 0.05) s += '<g transform="translate(' + f1(wx + 18) + " " + f1(wy + 48) + ') scale(.42)">' + cat().s + "</g>";
+          // zsúfolt képen az ablakokból emberek néznek ki
+          else if (waldo && rnd() < 0.3) s += '<path d="M' + f1(wx + 6) + " " + f1(wy + 48) + "q12 -20 24 0z" + '" fill="' + P(COAT) + '" ' + Sw(1.8) + '/><circle cx="' + f1(wx + 18) + '" cy="' + f1(wy + 24) + '" r="8" fill="' + P(SKIN) + '" ' + Sw(1.8) + '/>';
         }
         // földszint: üzlet ponyvával vagy kapu
         const aw = P(["#d9574a", "#4f86c6", "#6ba35a", "#e3b23c", "#9b6bc0"]);
@@ -435,14 +440,13 @@ const SCENES = [
       s += dabs(0, hz + 224, W, 1000, ["#fff", "#c9c0ae"], W / 10, 10, 18, 0.25);
       return s;
     },
-    zones: [[612, 660, "back"], [700, 788, "road"], [830, 990, "near"]],
-    dogZones: [[618, 662], [836, 990]],
-    scale: (y) => 0.42 + 0.6 * (y - 600) / 400,
+    zones: (hz) => [[hz + 12, hz + 60, "back"], [hz + 100, hz + 188, "road"], [hz + 230, 990, "near"]],
+    dogZones: (hz) => [[hz + 18, hz + 62], [hz + 236, 990]],
+    scale: (y, hz) => 0.42 + 0.6 * (y - hz) / (1000 - hz),
     items: { back: [[person, 6], [tree, 2], [lamp, 2], [bench, 1], [bin, 1], [pot, 2], [hydrant, 1], [bike, 1], [cat, 1], [stall, 1]], road: [[car, 4], [bus2, 1], [bike, 1]], near: [[person, 6], [lamp, 1], [pot, 2], [bench, 1], [bush, 2], [hydrant, 1], [bin, 1], [cat, 1], [ice, 1]] },
     density: 1.0,
   },
-  { name: "falu", build(W) {
-      const hz = 430;
+  { name: "falu", hz: 430, hzW: 250, build(W, hz) {
       let s = sky(W, hz + 40, "#9fd0ec", "#f4ead2");
       // távoli dombok
       s += '<path d="M0 ' + (hz + 10) + "Q" + f1(W * 0.2) + " " + (hz - 70) + " " + f1(W * 0.42) + " " + (hz - 6) + "T" + f1(W * 0.8) + " " + (hz - 30) + "T" + W + " " + (hz) + "V" + (hz + 60) + 'H0Z" fill="#9fbf8a"/>';
@@ -451,42 +455,40 @@ const SCENES = [
       for (let i = 0; i < 6; i++) { const y = hz + 40 + i * 30; s += '<path d="M0 ' + y + "Q" + f1(W / 2) + " " + (y - 14) + " " + W + " " + y + "V" + (y + 30) + "Q" + f1(W / 2) + " " + (y + 16) + " 0 " + (y + 30) + 'Z" fill="' + P(["#c9db7a", "#e7d27a", "#9cc46c", "#b9d98a", "#d9c06a"]) + '" opacity=".75"/>'; }
       s += dabs(0, hz + 30, W, 1000, ["#7fb35a", "#c6e08a", "#5f9a48"], W / 3, 8, 16, 0.22);
       // patak
-      const ry = 700;
+      const ry = hz + 270;
       s += '<path d="M-10 ' + (ry - 30) + "C" + f1(W * 0.3) + " " + (ry - 70) + " " + f1(W * 0.6) + " " + (ry + 10) + " " + (W + 10) + " " + (ry - 40) + "V" + (ry + 30) + "C" + f1(W * 0.6) + " " + (ry + 70) + " " + f1(W * 0.3) + " " + (ry + 10) + " -10 " + (ry + 40) + 'Z" fill="#8fc6e2" ' + S + '/>';
       s += dabs(0, ry - 40, W, ry + 30, ["#ffffff", "#bfe3f3"], W / 12, 4, 8, 0.5);
       return s;
     },
-    zones: [[470, 550, "far"], [550, 625, "mid"], [780, 990, "near"]],
-    dogZones: [[520, 620], [795, 990]],
-    scale: (y) => 0.36 + 0.66 * (y - 440) / 560,
+    zones: (hz) => [[hz + 40, hz + 120, "far"], [hz + 120, hz + 195, "mid"], [hz + 350, 990, "near"]],
+    dogZones: (hz) => [[hz + 90, hz + 190], [hz + 365, 990]],
+    scale: (y, hz) => 0.36 + 0.66 * (y - hz - 10) / (990 - hz),
     items: { far: [[vhouse, 3], [tree, 3], [windmill, 1], [hay, 2], [cow, 1]], mid: [[tree, 3], [cow, 2], [sheep, 3], [hay, 1], [person, 1], [fence, 1]], near: [[sheep, 2], [cow, 1], [flowers, 4], [bush, 2], [fence, 2], [person, 2], [tree, 1], [cat, 1], [duck, 0]] },
     density: 0.9,
   },
-  { name: "park", build(W) {
-      const hz = 400;
+  { name: "park", hz: 400, hzW: 220, build(W, hz) {
       let s = sky(W, hz + 20, "#b3dcef", "#f3f0dc");
       // távoli fasor
       for (let x = -30; x < W + 30; x += R(40, 70)) s += '<circle cx="' + f1(x) + '" cy="' + f1(hz - R(10, 40)) + '" r="' + f1(R(40, 60)) + '" fill="' + P(["#7aa866", "#88b571", "#6f9e5c"]) + '"/>';
       s += '<rect y="' + hz + '" width="' + W + '" height="' + (1000 - hz) + '" fill="#9ccc6e"/>' + dabs(0, hz, W, 1000, ["#7fb35a", "#c6e08a", "#5f9a48", "#b5dc84"], W / 2.5, 8, 16, 0.22);
       // kanyargó út
-      s += '<path d="M' + f1(W * 0.2) + " " + hz + "C" + f1(W * 0.1) + " 600 " + f1(W * 0.8) + " 700 " + f1(W * 0.45) + ' 1000" stroke="' + INK + '" stroke-width="92" fill="none"/><path d="M' + f1(W * 0.2) + " " + hz + "C" + f1(W * 0.1) + " 600 " + f1(W * 0.8) + " 700 " + f1(W * 0.45) + ' 1000" stroke="#eadcb8" stroke-width="84" fill="none"/>';
+      s += '<path d="M' + f1(W * 0.2) + " " + hz + "C" + f1(W * 0.1) + " " + (hz + 200) + " " + f1(W * 0.8) + " " + (hz + 300) + " " + f1(W * 0.45) + ' 1000" stroke="' + INK + '" stroke-width="92" fill="none"/><path d="M' + f1(W * 0.2) + " " + hz + "C" + f1(W * 0.1) + " " + (hz + 200) + " " + f1(W * 0.8) + " " + (hz + 300) + " " + f1(W * 0.45) + ' 1000" stroke="#eadcb8" stroke-width="84" fill="none"/>';
       // tó
       const px = W * (rnd() < 0.5 ? 0.24 : 0.74);
-      s += '<ellipse cx="' + f1(px) + '" cy="560" rx="' + f1(Math.min(W * 0.2, 200)) + '" ry="60" fill="#8fc6e2" ' + S + '/>' + '<path d="M' + f1(px - 60) + ' 550q20 -6 40 0M' + f1(px + 10) + ' 574q20 -6 40 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>';
-      for (let i = 0; i < 2; i++) s += '<g transform="translate(' + f1(px + R(-80, 80)) + " " + f1(R(552, 590)) + ') scale(.55)">' + duck().s + "</g>";
+      s += '<ellipse cx="' + f1(px) + '" cy="' + (hz + 160) + '" rx="' + f1(Math.min(W * 0.2, 200)) + '" ry="60" fill="#8fc6e2" ' + S + '/>' + '<path d="M' + f1(px - 60) + ' ' + (hz + 150) + 'q20 -6 40 0M' + f1(px + 10) + ' ' + (hz + 174) + 'q20 -6 40 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>';
+      for (let i = 0; i < 2; i++) s += '<g transform="translate(' + f1(px + R(-80, 80)) + " " + f1(R(hz + 152, hz + 190)) + ') scale(.55)">' + duck().s + "</g>";
       // virágágyás
-      s += '<ellipse cx="' + f1(W * 0.5) + '" cy="480" rx="80" ry="22" fill="#8a5a36" ' + S + '/>';
-      for (let i = 0; i < 14; i++) s += '<circle cx="' + f1(W * 0.5 + R(-66, 66)) + '" cy="' + f1(R(468, 490)) + '" r="7" fill="' + P(["#e8504a", "#f2c94c", "#fff", "#e88bd0"]) + '" stroke="' + INK + '" stroke-width="1.6"/>';
+      s += '<ellipse cx="' + f1(W * 0.5) + '" cy="' + (hz + 80) + '" rx="80" ry="22" fill="#8a5a36" ' + S + '/>';
+      for (let i = 0; i < 14; i++) s += '<circle cx="' + f1(W * 0.5 + R(-66, 66)) + '" cy="' + f1(R(hz + 68, hz + 90)) + '" r="7" fill="' + P(["#e8504a", "#f2c94c", "#fff", "#e88bd0"]) + '" stroke="' + INK + '" stroke-width="1.6"/>';
       return s;
     },
-    zones: [[430, 495, "far"], [630, 760, "mid"], [780, 990, "near"]],
-    dogZones: [[440, 495], [640, 990]],
-    scale: (y) => 0.36 + 0.66 * (y - 400) / 600,
+    zones: (hz) => [[hz + 30, hz + 95, "far"], [hz + 230, hz + 360, "mid"], [hz + 380, 990, "near"]],
+    dogZones: (hz) => [[hz + 40, hz + 95], [hz + 240, 990]],
+    scale: (y, hz) => 0.36 + 0.66 * (y - hz) / (1000 - hz),
     items: { far: [[tree, 4], [person, 3], [bench, 1], [lamp, 1]], mid: [[person, 5], [tree, 2], [bench, 2], [ice, 1], [lamp, 1], [bush, 1], [bike, 1]], near: [[person, 4], [bush, 2], [flowers, 3], [bench, 1], [cat, 1], [bin, 1]] },
     density: 1.0,
   },
-  { name: "hegyek", build(W) {
-      const hz = 470;
+  { name: "hegyek", hz: 470, hzW: 300, build(W, hz) {
       let s = sky(W, hz, "#9cc9ea", "#efe6f2");
       // hegyek hósipkával
       for (let i = 0; i < Math.max(3, W / 260); i++) {
@@ -499,9 +501,9 @@ const SCENES = [
       s += '<path d="M0 ' + (hz + 90) + "Q" + f1(W / 2) + " " + (hz + 70) + " " + W + " " + (hz + 90) + "V1000H0Z" + '" fill="#a6c97c" ' + S + '/>' + dabs(0, hz + 90, W, 1000, ["#7fb35a", "#c6e08a", "#5f9a48"], W / 3, 8, 16, 0.22);
       return s;
     },
-    zones: [[585, 700, "mid"], [700, 990, "near"]],
-    dogZones: [[600, 990]],
-    scale: (y) => 0.42 + 0.6 * (y - 570) / 430,
+    zones: (hz) => [[hz + 115, hz + 230, "mid"], [hz + 230, 990, "near"]],
+    dogZones: (hz) => [[hz + 130, 990]],
+    scale: (y, hz) => 0.42 + 0.6 * (y - hz - 100) / (900 - hz),
     items: { mid: [[pine, 6], [vhouse, 1], [tent, 2], [deer, 1], [rock, 2], [person, 2]], near: [[pine, 2], [tent, 1], [fire, 1], [rock, 2], [person, 3], [flowers, 3], [bush, 1], [deer, 1], [sheep, 1]] },
     density: 0.9,
   },
@@ -514,49 +516,64 @@ function compose() {
   const asp = Math.max(0.46, Math.min(2.2, (box.width || 400) / (box.height || 700)));
   const H = 1000, W = Math.round(H * asp);
   seed = (Date.now() ^ (round * 7919)) | 0;
-  const back = sc.build(W);
+  waldo = nagy;
+  // a nagyok képe zsúfolt: alacsonyabb horizont (kevés ég), apróbb és sokkal több szereplő
+  const hz = waldo ? sc.hzW : sc.hz, Z = sc.zones(hz), DZ = sc.dogZones(hz), scale = (y) => sc.scale(y, hz) * (waldo ? 0.42 : 1);
+  const back = sc.build(W, hz);
   // elemek a zónákban
   const items = [];
   const dens = sc.density * (nagy ? 1.55 + lv * 0.25 : 1.25 + lv * 0.15) * (W / 1000);
-  sc.zones.forEach((z) => {
-    const pool = sc.items[z[2]]; let tot = 0; pool.forEach((p) => (tot += p[1]));
-    const n = Math.round(pool.reduce((a, p) => a + p[1], 0) * dens);
-    for (let i = 0; i < n; i++) {
-      let r = rnd() * tot, fn = pool[0][0]; for (const p of pool) { if ((r -= p[1]) < 0) { fn = p[0]; break; } }
-      const y = R(z[0], z[1]), k = sc.scale(y) * R(0.92, 1.08), d = fn(k);
-      items.push({ x: R(-20, W + 20), y, k, d });
-    }
+  Z.forEach((z) => {
+    const pool = sc.items[z[2]].map(([fn, n]) => [fn, waldo && fn === person ? n * 3 : n]); let tot = 0; pool.forEach((p) => (tot += p[1]));
+    const pick = () => { let r = rnd() * tot; for (const p of pool) { if ((r -= p[1]) < 0) return p[0]; } return pool[0][0]; };
+    const add = () => { const fn = pick(), y = R(z[0], z[1]), k = scale(y) * R(0.92, 1.08), d = fn(k); items.push({ x: R(-20, W + 20), y, k, d }); return d.w * k * d.h * k; };
+    if (waldo) {
+      // addig rakunk, amíg a sáv többszörösen tele nem lesz (tömeg, egymást takaró alakok)
+      let cov = 0; const need = W * (z[1] - z[0]) * (1.5 + lv * 0.2);
+      for (let i = 0; cov < need && i < 900; i++) cov += add();
+    } else { const n = Math.round(tot * dens); for (let i = 0; i < n; i++) add(); }
   });
-  // három táncoló kutyus: nagy, közepes és nagyon kicsi (a pici a kép távolabbi részén). A szinttel mind kisebb és jobban eltakart.
+  // három táncoló kutyus: nagy, közepes és nagyon kicsi. A szinttel mind kisebb és jobban eltakart.
   const pxPerU = (box.height || 700) / H;
-  const base = (nagy ? [100, 92, 86, 80, 74] : [150, 140, 130, 120, 112])[lv], SZ = [1, 0.58, 0.3], minPx = nagy ? [46, 30, 17] : [70, 50, 34];
-  const dogs = [];
+  const base = (nagy ? [100, 92, 86, 80, 74] : [150, 140, 130, 120, 112])[lv], SZ = [1, 0.58, 0.3], minPx = waldo ? [36, 24, 16] : [70, 50, 34];
+  const dogs = [], gap = Math.min(W, H) * (waldo ? 0.18 : 0.12);
   for (const si of [2, 1, 0]) {
-    for (let t = 0; t < 80; t++) {
-      // a nagy elöl a zsúfolt előtérben, a pici hátul, a közepes bárhol
-      const Z = sc.dogZones, z = si === 2 ? Z[0] : si === 0 ? Z[Z.length - 1] : P(Z), half = (z[1] - z[0]) * 0.5;
-      const y = si === 2 ? R(z[0], z[0] + half) : si === 0 && Z.length === 1 ? R(z[0] + half, z[1]) : R(z[0], z[1]);
+    for (let t = 0; t < 400; t++) {
+      // kicsiknél a nagy elöl, a pici hátul; a nagyoknál bárhol lehetnek
+      const z = waldo ? P(DZ) : si === 2 ? DZ[0] : si === 0 ? DZ[DZ.length - 1] : P(DZ), half = (z[1] - z[0]) * 0.5;
+      const y = waldo ? R(z[0], z[1]) : si === 2 ? R(z[0], z[0] + half) : si === 0 && DZ.length === 1 ? R(z[0] + half, z[1]) : R(z[0], z[1]);
       // a méretkülönbség mindig látszik: mindegyik legalább másfélszer akkora, mint a nála kisebb
-      const h = Math.max(base * sc.scale(y) * SZ[si] * 1.05, minPx[si] / pxPerU, dogs.length ? dogs[dogs.length - 1].h * 1.5 : 0), w = h * 0.62, m = Math.max(w, 50 / pxPerU), x = R(m, W - m);
-      // egymástól messze, hogy ne egy helyen legyenek
-      if (t < 70 && dogs.some((q) => Math.abs(q.x - x) < W * 0.25 + (q.w + w) / 2)) continue;
+      // nagyoknál a kutyus akkora, mint a körülötte állóké lenne: ott áll, ahol ez a mérete természetes
+      const nat = waldo ? 160 * scale(y) * [0.78, 0.5, 0.3][si] * (1 - lv * 0.04) : base * scale(y) * SZ[si] * 1.05;
+      // fekvő képernyőn a tömeg kisebb: ha sehol sem lenne elég nagy, a kép alján (a legnagyobbak között) áll
+      const natMax = 160 * scale(990) * [0.78, 0.5, 0.3][si] * (1 - lv * 0.04);
+      if (waldo && t < 300 && nat < Math.min(minPx[si] / pxPerU * 0.85, natMax * 0.9)) continue;
+      const h = Math.max(nat, minPx[si] / pxPerU, dogs.length ? dogs[dogs.length - 1].h * 1.5 : 0), w = h * 0.62, m = Math.max(w, 50 / pxPerU), x = R(m, W - m);
+      if (y - h < (waldo ? hz - 40 : 0)) continue;
+      // soha nem kerülnek egymásra, és nincsenek egy csomóban (a távolságot csak a sokadik próbálkozás után engedjük)
+      const g2 = t < 300 ? gap : 0;
+      if (dogs.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + g2 && Math.abs((q.y - q.h / 2) - (y - h / 2)) < (q.h + h) / 2 + g2)) continue;
       dogs.push({ x, y, h, w, s: si }); break;
     }
   }
   dogs.sort((a, b) => a.s - b.s); // 0 = nagy, 1 = közepes, 2 = pici
-  const split = dogs[2].y; // a pici kutyus valódi takarást kap: az előtte lévő elemek az előtérbe kerülnek
   // takarás: ami túlságosan eltakarná a kutyust, kimarad (kicsiknél csak kicsit takarhatja)
-  const cover = (it, x, y, w, h) => { const b = [it.x - it.d.w * it.k / 2, it.y - it.d.h * it.k, it.x + it.d.w * it.k / 2, it.y];
-    const ox = Math.max(0, Math.min(b[2], x + w / 2) - Math.max(b[0], x - w / 2)), oy = Math.max(0, Math.min(b[3], y) - Math.max(b[1], y - h)); return (ox * oy) / (w * h); };
-  const allow = (nagy ? [0.3, 0.36, 0.42, 0.48, 0.52] : [0.08, 0.12, 0.16, 0.2, 0.24])[lv];
-  const keep = items.filter((it) => dogs.every((q) => {
-    if (it.y > q.y && cover(it, q.x, q.y, q.w, q.h) > allow) return false;
-    // a kutyusok élő elemek egy rétegben: ami rossz oldalra kerülne (mögötte lévő, mégis elé rajzolódna, vagy fordítva), kimarad
-    return (it.y > split) === (it.y > q.y) || cover(it, q.x, q.y, q.w, q.h) <= 0.02;
-  }));
+  const box2 = (it) => [it.x - it.d.w * it.k / 2, it.y - it.d.h * it.k, it.x + it.d.w * it.k / 2, it.y];
+  const dbox = (q) => [q.x - q.w / 2, q.y - q.h, q.x + q.w / 2, q.y];
+  const ov = (A, B) => A[0] < B[2] && A[2] > B[0] && A[1] < B[3] && A[3] > B[1];
+  const cover = (it, q) => { const b = box2(it), d = dbox(q);
+    const ox = Math.max(0, Math.min(b[2], d[2]) - Math.max(b[0], d[0])), oy = Math.max(0, Math.min(b[3], d[3]) - Math.max(b[1], d[1])); return (ox * oy) / (q.w * q.h); };
+  const allow = waldo ? [0.4, 0.44, 0.48, 0.52, 0.56][lv] : (nagy ? [0.3, 0.36, 0.42, 0.48, 0.52] : [0.08, 0.12, 0.16, 0.2, 0.24])[lv];
+  const keep = items.filter((it) => dogs.every((q) => !(it.y > q.y && cover(it, q) > allow)));
   keep.sort((a, b) => a.y - b.y);
+  keep.forEach((it) => { it.b = box2(it); });
+  // két réteg: ami egy kutyus előtt áll, az előtérbe kerül, és vele minden, ami azt (lejjebb állva) takarja.
+  // Ami így egy kutyus elé kerülne, holott mögötte áll, kimarad. Így minden kutyus jó helyen van a tömegben.
+  const front = [];
+  keep.forEach((it) => { it.f = dogs.some((q) => it.y > q.y && ov(it.b, dbox(q))) || front.some((f) => ov(it.b, f.b)); if (it.f) front.push(it); });
+  const ok = (it) => !it.f || !dogs.some((q) => it.y <= q.y && ov(it.b, dbox(q)));
   const draw = (list) => list.map((it) => '<g transform="translate(' + f1(it.x) + " " + f1(it.y) + ") scale(" + it.k.toFixed(3) + ')">' + it.d.s + "</g>").join("");
-  const backItems = keep.filter((it) => it.y <= split), frontItems = keep.filter((it) => it.y > split);
+  const backItems = keep.filter((it) => !it.f), frontItems = keep.filter((it) => it.f && ok(it));
   const flt = '<filter id="paint" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="' + RI(1, 99) + '" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>' +
     '<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="' + RI(1, 99) + '"/><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 .9 0 0 0 -.33"/></filter>';
   const svgBack = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '"><defs>' + flt + '</defs><g filter="url(#paint)">' + back + draw(backItems) + '</g><rect width="' + W + '" height="' + H + '" filter="url(#grain)" opacity=".55"/></svg>';
@@ -565,7 +582,9 @@ function compose() {
 }
 function paint(cv, svg, W, H) {
   return new Promise((res) => {
-    const dpr = Math.min(2, devicePixelRatio || 1), r = $("world").getBoundingClientRect();
+    const r = { width: $("world").offsetWidth, height: $("world").offsetHeight };
+    // nagyítható képnél élesebb raszter (de legfeljebb kb. 6 millió képpont rétegenként)
+    const dpr = Math.min(Math.min(2, devicePixelRatio || 1) * (zmax() > 1 ? 2 : 1), Math.sqrt(6e6 / Math.max(1, r.width * r.height)));
     cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
     const img = new Image();
     img.onload = () => { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(img, 0, 0, cv.width, cv.height); res(); };
@@ -580,7 +599,50 @@ function fit() {
   const k = Math.max(box.width / cur.W, box.height / cur.H); // kitölti a keretet (a széleken legfeljebb pár százalék vágódik le)
   const w = cur.W * k, h = cur.H * k;
   wv.style.width = w + "px"; wv.style.height = h + "px"; wv.style.left = (box.width - w) / 2 + "px"; wv.style.top = (box.height - h) / 2 + "px";
+  view(1, 0, 0);
 }
+
+/* ---------- nagyítás és húzás (két ujjal nagyít, egy ujjal húzza a nagyított képet) ---------- */
+const zmax = () => (nagy ? 3 : 2);
+let zm = 1, tx = 0, ty = 0;
+function view(z, x, y, ease) {
+  const wv = $("world"), bw = $("scene").clientWidth, bh = $("scene").clientHeight, L0 = wv.offsetLeft, T0 = wv.offsetTop;
+  zm = Math.max(1, Math.min(zmax(), z));
+  tx = Math.max(bw - zm * wv.offsetWidth - L0, Math.min(-L0, x)); ty = Math.max(bh - zm * wv.offsetHeight - T0, Math.min(-T0, y));
+  if (zm === 1) { tx = 0; ty = 0; }
+  wv.classList.toggle("ease", !!ease);
+  wv.style.transform = zm === 1 ? "" : "translate(" + tx + "px," + ty + "px) scale(" + zm + ")";
+}
+// a nagyítás a megadott (keret-koordinátájú) pont körül történik
+function zoomAt(z, fx, fy) { const wv = $("world"), k = Math.max(1, Math.min(zmax(), z)) / zm, L0 = wv.offsetLeft, T0 = wv.offsetTop; view(zm * k, fx - L0 - (fx - L0 - tx) * k, fy - T0 - (fy - T0 - ty) * k); }
+const ptrs = new Map(); let pinch = null, moved = false;
+const sp = (e) => { const r = $("scene").getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+$("scene").addEventListener("pointerdown", (e) => {
+  const p = sp(e); ptrs.set(e.pointerId, { x: p.x, y: p.y, x0: p.x, y0: p.y });
+  if (ptrs.size === 1) moved = false;
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: zm, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; moved = true; }
+});
+$("scene").addEventListener("pointermove", (e) => {
+  const q = ptrs.get(e.pointerId); if (!q) return;
+  const p = sp(e), dx = p.x - q.x, dy = p.y - q.y; q.x = p.x; q.y = p.y;
+  if (ptrs.size >= 2 && pinch) {
+    const [a, b] = [...ptrs.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    view(zm, tx + mx - pinch.mx, ty + my - pinch.my); pinch.mx = mx; pinch.my = my;
+    zoomAt(pinch.z0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0, mx, my);
+    if (!zoomTold) { zoomTold = true; KIT.store("gyj_kutyus_zoom", "1"); }
+    return;
+  }
+  if (!moved && Math.hypot(q.x - q.x0, q.y - q.y0) > 14) moved = true;
+  if (moved && zm > 1) view(zm, tx + dx, ty + dy);
+});
+const lift = (e) => {
+  const was = ptrs.has(e.pointerId); ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (was && e.type === "pointerup" && !moved && !ptrs.size) tapAt(e);
+};
+$("scene").addEventListener("pointerup", lift); $("scene").addEventListener("pointercancel", lift);
+$("scene").addEventListener("wheel", (e) => { e.preventDefault(); const p = sp(e); zoomAt(zm * (e.deltaY < 0 ? 1.15 : 1 / 1.15), p.x, p.y); }, { passive: false });
+let zoomTold = KIT.store("gyj_kutyus_zoom") === "1";
 addEventListener("resize", () => { const l = innerWidth > innerHeight * 1.15; document.documentElement.classList.toggle("land", l); fit(); if (cur) { paint($("back"), cur.svgBack, cur.W, cur.H); paint($("front"), cur.svgFront, cur.W, cur.H); } });
 
 const SIZE = ["nagy", "közepes", "pici"];
@@ -600,11 +662,9 @@ async function newRound() {
   cur = compose(); fit();
   await Promise.all([paint($("back"), cur.svgBack, cur.W, cur.H), paint($("front"), cur.svgFront, cur.W, cur.H)]);
   if (g !== gen) return;
-  const split = cur.dogs[2].y;
   cur.dogs.forEach((q, i) => {
     const el = KIT.el("div", "dog"); el.id = "dog" + i; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", "Táncoló kutyus");
     el.style.left = (q.x / cur.W * 100) + "%"; el.style.top = (q.y / cur.H * 100) + "%"; el.style.height = (q.h / cur.H * 100) + "%";
-    el.style.zIndex = q.y > split ? 3 : 2;
     el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); foundOne(q); } });
     q.el = el; q.got = false; $("world").insertBefore(el, $("front")); makeDancer(el);
   });
@@ -612,11 +672,12 @@ async function newRound() {
   $("world").setAttribute("aria-label", "Festett kép: " + cur.name);
   $("world").classList.add("on"); $("load").hidden = true;
   setTimeout(() => { if (g === gen && !found) KIT.say(round === 0 ? "Három kutyus táncol a képen: egy nagy, egy közepes és egy egészen pici. Keresd meg mindet!" : "Hol táncolnak most a kutyusok?"); }, 400);
+  if (nagy && !zoomTold) setTimeout(() => { if (g === gen && !found && !zoomTold) KIT.say("Két ujjal nagyíthatod a képet!"); }, 6500);
 }
 
 /* ---------- koppintás ---------- */
 function toU(e) { const r = $("world").getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cur.W, y: (e.clientY - r.top) / r.height * cur.H, ppu: r.width / cur.W, rx: e.clientX - r.left, ry: e.clientY - r.top }; }
-$("world").addEventListener("pointerdown", (e) => {
+function tapAt(e) {
   if (!cur || found || !$("world").classList.contains("on")) return;
   const u = toU(e);
   // találati terület: a kutyus körül egy kicsit nagyobb (a picinél is legalább ujjnyi, ~24–30 px sugár)
@@ -627,13 +688,13 @@ $("world").addEventListener("pointerdown", (e) => {
   });
   if (best) { if (!best.got) foundOne(best); return; }
   misses++; ad.miss(); KIT.sfx.hmm();
-  const r = KIT.el("div", "tapr"); r.style.left = u.rx + "px"; r.style.top = u.ry + "px"; $("world").appendChild(r); setTimeout(() => r.remove(), 800);
+  const r = KIT.el("div", "tapr"); r.style.left = u.rx / zm + "px"; r.style.top = u.ry / zm + "px"; $("world").appendChild(r); setTimeout(() => r.remove(), 800);
   if (misses % (nagy ? 6 : 3) === 0) hint();
-});
+}
 function hint() {
   const l = left(); if (found || !cur || !l.length) return;
-  hintN++; hintAll++; ad.help();
-  const d = l[0], h = $("hint"), r = $("world").getBoundingClientRect(), ppu = r.width / cur.W;
+  hintN++; hintAll++; ad.help(); view(1, 0, 0, true);
+  const d = l[0], h = $("hint"), ppu = $("world").offsetWidth / cur.W;
   // egyre kisebb kör a legnagyobb még meg nem talált kutyus körül; a közepe nem pont rajta van, hogy maradjon mit keresni
   const rad = Math.max(d.h * 0.9, [0.42, 0.3, 0.2, 0.13][Math.min(3, hintN - 1)] * cur.H);
   const off = Math.max(0, rad - d.h * 0.7) * 0.55, a = Math.random() * Math.PI * 2;
@@ -655,7 +716,7 @@ function foundOne(q) {
     KIT.say("Megvan a " + SIZE[q.s] + " kutyus! " + (l.length === 2 ? "Még kettő táncol valahol." : "Már csak egy van hátra!"));
     return;
   }
-  found = true; const g = gen, r = $("world").getBoundingClientRect();
+  found = true; const g = gen, r = { height: $("world").offsetHeight };
   const sp = $("spot"); sp.style.setProperty("--sx", (q.x / cur.W * 100) + "%"); sp.style.setProperty("--sy", ((q.y - q.h / 2) / cur.H * 100) + "%"); sp.style.setProperty("--sr", Math.max(70, q.h * r.height / cur.H * 0.85) + "px");
   sp.classList.add("on"); cur.dogs.forEach((d) => { d.el.classList.remove("found"); void d.el.offsetWidth; d.el.classList.add("found"); });
   KIT.sfx.win(); flourish();
