@@ -5,7 +5,7 @@
 //    és ha 20 másodpercig senki nem érinti a képernyőt (vagy az app háttérből visszajön), magától frissít.
 // 4) window.GYJ_forceUpdate(): kézi frissítés (törli a gyorsítótárat és újratölt) a szülői gombokhoz.
 (function () {
-  var VERSION = "2026.12.22b";
+  var VERSION = "2026.12.23";
   window.GYJ_VERSION = VERSION;
   var base = new URL(".", document.currentScript.src).href;
 
@@ -13,7 +13,7 @@
     var go = function () { var u = new URL(location.href); u.searchParams.set("v", Date.now()); location.replace(u.href); };
     if (navigator.onLine === false) { location.reload(); return; }
     var jobs = [];
-    try { if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })); } catch (e) {}
+    try { if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf("gyerekjatek-") === 0; }).map(function (k) { return caches.delete(k); })); })); } catch (e) {}
     try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.update().catch(function () {}); })); })); } catch (e) {}
     Promise.all(jobs).catch(function () {}).then(go, go);
     setTimeout(go, 2500);

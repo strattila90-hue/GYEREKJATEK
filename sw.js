@@ -1,5 +1,5 @@
 // Gyerekjáték – offline gyorsítótár az egész platformhoz
-const CACHE = "gyerekjatek-v89";
+const CACHE = "gyerekjatek-v90";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png",
   "./katica/", "./katica/index.html", "./ugri-beka/", "./ugri-beka/index.html", "./grimasz-baba/", "./grimasz-baba/index.html", "./szin-forma/", "./szin-forma/index.html",
   "./brekike/", "./brekike/index.html",
@@ -13,7 +13,7 @@ self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k.startsWith("gyerekjatek-")).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // Hálózat először, böngésző-gyorsítótár nélkül (mindig a legfrissebb verzió); offline esetén a mentett példány
 function fresh(req) {

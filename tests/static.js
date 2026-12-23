@@ -15,6 +15,12 @@ module.exports = async function staticChecks(report) {
   const ver = (fs.readFileSync(path.join(ROOT, 'update.js'), 'utf8').match(/VERSION = "([^"]+)"/) || [])[1];
   report('static', 'update.js VERSION és sw.js CACHE megvan', !!ver && /const CACHE = "gyerekjatek-v\d+"/.test(sw), 'VERSION=' + ver);
 
+  // frissítés: a github.io címen az összes app tára közös helyen van – csak a saját régi tárat törölheti
+  const ev = {}, del = [];
+  new Function('self', 'caches', sw)({ addEventListener: (k, f) => { ev[k] = f; }, clients: { claim() {} } }, { keys: async () => ['gyerekjatek-v1', 'sere-pixel-v4.3.1', 'kaja-v140'], delete: async k => { del.push(k); } });
+  await new Promise(ok => ev.activate({ waitUntil: p => p.then(ok) }));
+  report('static', 'sw.js: frissítéskor csak a saját régi tárát törli', del.join() === 'gyerekjatek-v1', del.join(', '));
+
   // nyelv: a közös szótár, az angol manifest és minden szótár szintaktikailag hibátlan
   const nyProbs = [];
   for (const f of ['nyelv.js', 'nyelv/en.js', 'manifest-en.webmanifest']) if (!coreSet.has(f)) nyProbs.push('nincs az offline listában: ' + f);
