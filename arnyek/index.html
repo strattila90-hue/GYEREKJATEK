@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <title>Árnyékkereső</title>
 <meta name="description" content="Árnyékkereső: párosítsd a képeket az árnyékukkal. Nyugodt, pontozás nélküli játék 2–7 éveseknek.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -16,7 +17,7 @@
 /* Két nyugodt sáv: fent a halvány „fal” az árnyékokkal, lent a fű a színes tárgyakkal. Fekvő képernyőn egymás mellett. */
 #stage{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;
   padding:calc(env(safe-area-inset-top,0px) + 96px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(14px,env(safe-area-inset-left,0px))}
-.band{flex:1;display:grid;place-content:center;gap:14px;border-radius:36px;border:4px solid var(--ink);position:relative}
+.band{flex:1;display:grid;place-content:center;gap:14px;border-radius:36px;border:2px solid var(--ink);position:relative}
 #wall{background:linear-gradient(180deg,#eaf2f7,#dce9f1);box-shadow:inset 0 -10px 0 rgba(111,156,188,.15)}
 #grass{background:linear-gradient(180deg,#d7e6c8,#c4d9b2);box-shadow:inset 0 10px 0 rgba(255,255,255,.25)}
 html.land #stage{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
@@ -26,7 +27,7 @@ html.land #stage{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px
 .slot .sh{filter:brightness(0) opacity(.3);transition:filter .5s ease}
 .slot.done{background:rgba(255,253,247,.85);border:3px solid var(--sage-d)}
 .slot.done .sh{filter:none}
-.obj{background:var(--paper);border:4px solid var(--ink);box-shadow:0 6px 0 rgba(74,59,47,.85);z-index:2}
+.obj{background:var(--paper);border:2px solid var(--ink);box-shadow:0 6px 0 rgba(74,59,47,.85);z-index:2}
 .obj.gone{visibility:hidden}
 /* koppintós mód: a kiválasztott kép kiemelkedik, az árnyékok halványan „hívogatnak” */
 .obj.sel{transform:translateY(-10px) scale(1.08);box-shadow:0 0 0 6px var(--ochre),0 14px 0 rgba(74,59,47,.6);transition:transform .2s ease,box-shadow .2s ease}

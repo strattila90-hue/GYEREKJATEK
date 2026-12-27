@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <title>Hernyókert</title>
 <meta name="description" content="Hernyókert: koppints a hernyóra, és kimászik arra, amerre néz. Több száz, egyre nagyobb, mindig megoldható kert; két ujjal nagyítható; minden kimászott hernyóból pillangó lesz.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -20,13 +21,13 @@
 html,body{background:#e4f2d6}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer;outline:none}
 #lvl{position:fixed;z-index:40;top:calc(env(safe-area-inset-top,0px) + 18px);left:50%;transform:translateX(-50%);
-  background:var(--paper);border:4px solid var(--ink);border-radius:999px;box-shadow:0 5px 0 var(--ink);padding:3px 16px 4px 10px;
+  background:var(--paper);border:2px solid var(--ink);border-radius:999px;box-shadow:0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34);padding:3px 16px 4px 10px;
   font:900 20px var(--font);white-space:nowrap;pointer-events:none;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:4px}
 #lvc{display:block;width:40px;height:40px;transition:opacity .25s}
 body:has(#start:not([hidden])) #lvl,body:has(#start:not([hidden])) #hintb{visibility:hidden} /* a kezdőképernyőn még nincs szintszám: üres „kert” felirat helyett nem látszik */
 #lvl .k{line-height:1}
 #lvp{grid-column:1 / span 2;height:8px;border-radius:99px;background:rgba(74,59,47,.13);overflow:hidden;margin:1px 2px 3px}
-#lvp u{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7cc85a,#ffd23f);transition:width .35s ease}
+#lvp u{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#77c551,#edc951);transition:width .35s ease}
 html.land #lvl{left:calc(env(safe-area-inset-left,0px) + 12px);transform:none;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);grid-template-columns:auto;justify-items:center;padding:8px 10px;border-radius:24px}
 html.land #lvp{grid-column:auto;width:56px}
 .hb{position:fixed;z-index:35;right:calc(env(safe-area-inset-right,0px) + 14px);width:72px;height:72px;padding:0;border-radius:50%;display:grid;place-items:center}
@@ -35,7 +36,7 @@ html.land #lvp{grid-column:auto;width:56px}
 #fitb{bottom:calc(env(safe-area-inset-bottom,0px) + 18px);right:calc(env(safe-area-inset-right,0px) + 100px)}
 #win{position:fixed;inset:0;z-index:45;display:grid;place-items:safe center;padding:56px 16px 16px;box-sizing:border-box;overflow:auto;background:rgba(48,72,36,.32)}
 #win[hidden]{display:none}
-#win .wc{position:relative;width:min(360px,92vw);box-sizing:border-box;background:var(--paper);border:4px solid var(--ink);border-radius:32px;box-shadow:0 8px 0 var(--ink);
+#win .wc{position:relative;width:min(360px,92vw);box-sizing:border-box;background:var(--paper);border:2px solid var(--ink);border-radius:32px;box-shadow:0 4px 0 rgba(91,64,50,.38),0 12px 16px -4px rgba(66,48,30,.34);
   padding:62px 18px 20px;text-align:center;animation:wpop .5s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes wpop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
 #win .st{position:absolute;left:50%;top:-50px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:2px}
@@ -49,7 +50,7 @@ html.land #lvp{grid-column:auto;width:56px}
 #win .rows{display:grid;gap:7px;background:rgba(74,59,47,.06);border-radius:20px;padding:12px 16px;margin:0 0 12px;font:800 18px var(--font);color:var(--ink2);text-align:left}
 #win .rows div{display:flex;justify-content:space-between;gap:10px}
 #win .rows b{color:var(--ink);font-weight:900}
-#wbadge{display:inline-block;margin:0 0 12px;padding:7px 16px;border-radius:999px;border:3px solid var(--ink);background:linear-gradient(#ffe680,#ffc93a);font:900 18px var(--font);animation:spop .5s .6s cubic-bezier(.2,1.8,.4,1) both}
+#wbadge{display:inline-block;margin:0 0 12px;padding:7px 16px;border-radius:999px;border:2px solid var(--ink);background:linear-gradient(#ffe680,#ecc04d);font:900 18px var(--font);animation:spop .5s .6s cubic-bezier(.2,1.8,.4,1) both}
 #wbadge[hidden]{display:none}
 #wnext2{margin:0 0 12px;font:800 15px var(--font);color:var(--sage-d)}
 #next{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin:0 auto;padding:10px 28px;border-radius:999px;background:var(--sage);font:900 24px var(--font)}
@@ -58,7 +59,7 @@ html.land #lvp{grid-column:auto;width:56px}
 #start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
 #start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
 #start p{margin:0;max-width:340px;font-weight:700;color:var(--ink2);font-size:18px;line-height:1.35}
-#start .demo{position:relative;width:170px;height:120px;border-radius:30px;border:4px solid var(--ink);background:linear-gradient(180deg,#d9efc4,#bfe0a1);display:flex;align-items:center;justify-content:center;gap:6px;
+#start .demo{position:relative;width:170px;height:120px;border-radius:30px;border:2px solid var(--ink);background:linear-gradient(180deg,#d9efc4,#bfe0a1);display:flex;align-items:center;justify-content:center;gap:6px;
   font-size:48px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;overflow:hidden}
 #start .demo .fly{animation:fly 2.4s ease-in-out infinite}
 @keyframes fly{0%,100%{transform:translateY(4px) rotate(-6deg)}50%{transform:translateY(-10px) rotate(8deg)}}
@@ -120,6 +121,7 @@ html.land #lvp{grid-column:auto;width:56px}
 <script>
 (() => {
 "use strict";
+FESTO.vaszon = true; // vékony, meleg körvonal a vászonra rajzolt figurákon is
 const $ = KIT.$;
 let spBusy = 0; // amíg egy különleges hernyó bemutatása szól, más mondat nem vágja félbe
 const say = (t, m) => { if (performance.now() < spBusy) return; KIT.say(t, m); };
@@ -127,12 +129,12 @@ const cv = $("cv"), ctx = cv.getContext("2d");
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // fel, jobbra, le, balra
 // hernyószínek: test, világos csík, sötét körvonal
 const PAL = [
-  { b: "#7cc85a", l: "#a8df8c", d: "#3f7a2a" }, { b: "#ffad4a", l: "#ffcf8f", d: "#b86a16" },
-  { b: "#5db8ee", l: "#9dd6f7", d: "#256f9f" }, { b: "#f483b2", l: "#f9b9d3", d: "#b2467a" },
-  { b: "#ae8cee", l: "#d2c0f6", d: "#6a49ad" }, { b: "#ffd23f", l: "#ffe485", d: "#b58f0c" },
-  { b: "#ff7f73", l: "#ffb1a9", d: "#b8433a" }, { b: "#4fcdb8", l: "#93e3d6", d: "#1d8c7c" },
+  { b: "#77c551", l: "#a0dc81", d: "#3f7528" }, { b: "#f0ac59", l: "#ffcf8f", d: "#af6a1f" },
+  { b: "#62b7e9", l: "#9dd6f7", d: "#256f9f" }, { b: "#ec8bb3", l: "#f4bed4", d: "#aa4e7a" },
+  { b: "#ae8cee", l: "#d2c0f6", d: "#6a49ad" }, { b: "#edc951", l: "#ffe485", d: "#aa8917" },
+  { b: "#fc8f76", l: "#ffbaa9", d: "#b8503a" }, { b: "#4fcdb8", l: "#93e3d6", d: "#1d8c7c" },
   // különleges hernyók (8–10): arany, barna, szivárvány
-  { b: "#f5b50a", l: "#ffe066", d: "#8a5a00" }, { b: "#8d5f38", l: "#b98a5e", d: "#4f3219" }, { b: "#f6f1ff", l: "#ffffff", d: "#6a49ad" },
+  { b: "#d7a828", l: "#f8dc6d", d: "#875903" }, { b: "#8d5f38", l: "#b98a5e", d: "#4f3219" }, { b: "#f6f1ff", l: "#ffffff", d: "#6a49ad" },
 ];
 const NPAL = 8; // a hétköznapi színek száma
 const SPI = { arany: 8, barna: 9, szivarvany: 10 };
@@ -510,7 +512,7 @@ function flower(c, x, y, r, petal, rot) {
   c.save(); c.translate(x, y); c.rotate(rot || 0);
   c.fillStyle = petal;
   for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(0, -r * 0.62, r * 0.42, r * 0.6, 0, 0, Math.PI * 2); c.fill(); c.rotate(Math.PI * 2 / 5); }
-  c.fillStyle = "#ffd54a"; c.beginPath(); c.arc(0, 0, r * 0.38, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#f0cd59"; c.beginPath(); c.arc(0, 0, r * 0.38, 0, Math.PI * 2); c.fill();
   c.fillStyle = "rgba(160,100,20,.35)"; c.beginPath(); c.arc(r * 0.08, r * 0.1, r * 0.18, 0, Math.PI * 2); c.fill();
   c.restore();
 }
@@ -521,16 +523,18 @@ function drawBackground() {
   const g = c.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, "#e3f3fa"); g.addColorStop(0.35, "#eef7e2"); g.addColorStop(1, "#cfe8b8");
   c.fillStyle = g; c.fillRect(0, 0, W, H);
+  FESTO.img("ret", () => { if (bg) bg = drawBackground(); });
+  if (FESTO.rajzol(c, "ret", 0, 0, W, H, H * 0.3)) return b;
   c.fillStyle = "rgba(150,200,120,.28)";
   c.beginPath(); c.ellipse(W * 0.2, H * 1.02, W * 0.75, H * 0.3, 0, 0, Math.PI * 2); c.fill();
   c.fillStyle = "rgba(120,180,100,.22)";
   c.beginPath(); c.ellipse(W * 0.9, H * 1.05, W * 0.7, H * 0.26, 0, 0, Math.PI * 2); c.fill();
   const R = rng(L.seedFlowers);
   for (let i = 0; i < 9; i++) { c.fillStyle = "rgba(255,255,255," + (0.12 + R() * 0.18) + ")"; c.beginPath(); c.arc(R() * W, R() * H * 0.55, 20 + R() * 60, 0, Math.PI * 2); c.fill(); }
-  const pet = ["#f7a9c4", "#ffffff", "#c9b3f2", "#ffcf7a", "#9fd3f5"];
+  const pet = ["#f1afc6", "#ffffff", "#c9b3f2", "#fdcf7c", "#9fd3f5"];
   for (let i = 0; i < 26; i++) {
     const x = R() * W, y = H * 0.18 + R() * H * 0.82;
-    c.strokeStyle = "#7bab5e"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 4, y + 10, x + 1, y + 20); c.stroke();
+    c.strokeStyle = "#75a757"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 4, y + 10, x + 1, y + 20); c.stroke();
     flower(c, x, y, 7 + R() * 6, pet[Math.floor(R() * pet.length)], R() * 3);
   }
   c.strokeStyle = "rgba(95,150,70,.55)"; c.lineWidth = 2; c.lineCap = "round";
@@ -551,8 +555,9 @@ function drawBoard(bs) {
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (M(x, y)) cells.push([x, y]);
   const pass = (fill, e) => { c.fillStyle = fill; c.beginPath(); cells.forEach(([x, y]) => cellPath(c, x, y, e, rad)); c.fill(); };
   c.save(); c.translate(0, 0.11); pass("rgba(60,90,40,.18)", 0.1); c.restore();
-  pass("#5f8f4a", 0.085);
-  pass("#a9d88a", 0);
+  pass("#5c8947", 0.085);
+  pass("#a0d47f", 0);
+  { const kp = FESTO.img("fold", () => { board = null; }); if (kp.complete && kp.naturalWidth) { c.save(); c.beginPath(); cells.forEach(([x, y]) => cellPath(c, x, y, 0.01, rad)); c.clip(); const q = Math.max(cols, rows); c.drawImage(kp, 0, 0, q, q); c.restore(); } }
   const dotR = 0.06;
   c.fillStyle = "rgba(255,255,255,.16)"; c.beginPath(); cells.forEach(([x, y]) => { if ((x + y) % 2) cellPath(c, x, y, 0, rad); }); c.fill();
   c.fillStyle = "rgba(80,140,50,.07)"; c.beginPath(); cells.forEach(([x, y]) => { if (!((x + y) % 2)) cellPath(c, x, y, 0, rad); }); c.fill();
@@ -651,7 +656,7 @@ function drawCaterpillar(a, T, lod) {
   }
   if (a.sp === "arany" && lod >= 1) { // korona a fején
     const kw = headR * 0.75, ky = HY - headR * 0.78, kh = headR * 0.62;
-    ctx.fillStyle = "#ffd84a"; ctx.strokeStyle = C.d; ctx.lineWidth = Math.max(1.2, cs * 0.035);
+    ctx.fillStyle = "#f0d059"; ctx.strokeStyle = C.d; ctx.lineWidth = Math.max(1.2, cs * 0.035);
     ctx.beginPath(); ctx.moveTo(HX - kw, ky); ctx.lineTo(HX - kw, ky - kh); ctx.lineTo(HX - kw * 0.45, ky - kh * 0.5); ctx.lineTo(HX, ky - kh * 1.15); ctx.lineTo(HX + kw * 0.45, ky - kh * 0.5); ctx.lineTo(HX + kw, ky - kh); ctx.lineTo(HX + kw, ky); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   ctx.fillStyle = C.d; ctx.beginPath(); ctx.arc(HX, HY, headR + ow, 0, Math.PI * 2); ctx.fill();
@@ -678,7 +683,7 @@ function drawCaterpillar(a, T, lod) {
     ctx.fillStyle = "rgba(255,120,120,.38)";
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(cx0 + s * headR * 0.66, cy0 + headR * 0.22, headR * 0.15, 0, Math.PI * 2); ctx.fill(); }
     ctx.strokeStyle = "#3a2c22"; ctx.lineWidth = Math.max(1.4, cs * 0.032);
-    if (surprised) { ctx.fillStyle = "#7a3b32"; ctx.beginPath(); ctx.ellipse(cx0, cy0 + headR * 0.38, headR * 0.12, headR * 0.15, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (surprised) { ctx.fillStyle = "#7a4232"; ctx.beginPath(); ctx.ellipse(cx0, cy0 + headR * 0.38, headR * 0.12, headR * 0.15, 0, 0, Math.PI * 2); ctx.fill(); }
     else { ctx.beginPath(); ctx.arc(cx0, cy0 + headR * 0.08, headR * 0.32, Math.PI * 0.25, Math.PI * 0.75); ctx.stroke(); }
   }
   ctx.restore();
@@ -1027,12 +1032,12 @@ $("hintb").addEventListener("click", () => { if (!L || won) return; hintsUsed++;
 $("fitb").addEventListener("click", () => { if (L) fitView(true); });
 
 /* ---------- győzelem, jutalom és következő kert ---------- */
-const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="#ffcf3a" stroke="#b5800c" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="#ecc54d" stroke="#aa7c17" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 function win() {
   won = true; const g = gen, T = nowS();
   const R = rng(L.seedFlowers + 3), cells = [];
   for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (M(x, y)) cells.push([x, y]);
-  const pet = ["#f7a9c4", "#ffffff", "#c9b3f2", "#ffcf7a", "#9fd3f5", "#ff9e8f"];
+  const pet = ["#f1afc6", "#ffffff", "#c9b3f2", "#fdcf7c", "#9fd3f5", "#ffa98f"];
   const n = Math.min(cells.length, 6 + Math.floor(cells.length / 5), 140);
   for (let i = 0; i < n; i++) {
     const [x, y] = cells.splice(Math.floor(R() * cells.length), 1)[0];

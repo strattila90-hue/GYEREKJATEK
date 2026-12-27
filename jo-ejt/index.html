@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <title>Jó éjt, állatok!</title>
 <meta name="description" content="Jó éjt, állatok! Esti altatós játék: kapcsold le a lámpát, és az állatok sorban elalszanak.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -22,7 +23,7 @@
   --night: #0d1233;
   --ink: #1b1f45;
   --moon: #ffe9a8;
-  --warm: #ffcf6b;
+  --warm: #f9cd71;
   --cream: #fff6e4;
   --font: "Nunito", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
   --u: 1px;
@@ -229,7 +230,7 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(2.4rem, 8vw, 4.2rem); line-he
   </button>
   <div class="ui" id="prog" aria-hidden="true"></div>
   <button class="ui round gyj-tool" id="snd" type="button" aria-label="Zene be/ki">
-    <svg viewBox="0 0 48 48" fill="none" stroke="#4a3b2f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 34V12l20-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="33" cy="30" r="5"/><path class="x" d="M6 6l36 36" stroke="#d9705f"/></svg>
+    <svg viewBox="0 0 48 48" fill="none" stroke="#4a3b2f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 34V12l20-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="33" cy="30" r="5"/><path class="x" d="M6 6l36 36" stroke="#d97c5f"/></svg>
   </button>
   <button class="ui round" id="next" type="button" aria-label="Tovább a következő állathoz">
     <svg viewBox="0 0 48 48" fill="none" stroke="#ffe9a8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 24h20M26 14l10 10-10 10"/></svg>
@@ -240,7 +241,7 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(2.4rem, 8vw, 4.2rem); line-he
     <div class="cottage" id="cotIntro"><img src="img/haz.jpg" alt="" fetchpriority="high"></div>
     <div class="shade"></div>
     <a class="round back" href="../" aria-label="Vissza a játékokhoz" data-gyj-home>
-      <svg viewBox="0 0 48 48" fill="none" stroke="#1b1f45" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 23 24 8l17 15"/><path d="M12 20v19h24V20" fill="#fff6d8"/><path d="M20 39V29h8v10" fill="#ff9a3c"/></svg>
+      <svg viewBox="0 0 48 48" fill="none" stroke="#1b1f45" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 23 24 8l17 15"/><path d="M12 20v19h24V20" fill="#fff6d8"/><path d="M20 39V29h8v10" fill="#ec9b4f"/></svg>
     </a>
     <div class="panel">
       <h1>Jó éjt, állatok!</h1>
@@ -298,9 +299,9 @@ const eyesO = (pts, s, col = "#2a1d14") => `<g class="eo">` + pts.map(([x, y]) =
   `<g class="eye"><ellipse cx="${x}" cy="${y}" rx="${s * .8}" ry="${s}" fill="${col}"/><circle cx="${x + s * .28}" cy="${y - s * .38}" r="${s * .33}" fill="#fff"/><circle cx="${x - s * .26}" cy="${y + s * .4}" r="${s * .13}" fill="#fff" opacity=".7"/></g>`).join("") + `</g>`;
 const eyesC = (pts, s, col = "#3a2a20") => `<g class="ec" fill="none" stroke="${col}" stroke-width="${(s * .3).toFixed(1)}" stroke-linecap="round">` +
   pts.map(([x, y]) => `<path d="M${x - s} ${y} Q${x} ${y + s * .85} ${x + s} ${y}"/>`).join("") + `</g>`;
-const cheeks = (pts, r, c = "#f08f8f") => pts.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .6}" fill="${c}" opacity=".42"/>`).join("");
+const cheeks = (pts, r, c = "#f0998f") => pts.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .6}" fill="${c}" opacity=".42"/>`).join("");
 const smile = (x, y, w, col, sw = 3.2) => `<path class="smile" d="M${x - w} ${y} Q${x} ${y + w * .8} ${x + w} ${y}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`;
-const yawn = (x, y, r, c = "#7a2f35") => `<ellipse class="yawn" cx="${x}" cy="${y}" rx="${r * .72}" ry="${r}" fill="${c}"/>`;
+const yawn = (x, y, r, c = "#7a312f") => `<ellipse class="yawn" cx="${x}" cy="${y}" rx="${r * .72}" ry="${r}" fill="${c}"/>`;
 const shadow = (cx, w) => `<ellipse cx="${cx}" cy="372" rx="${w}" ry="16" fill="#050816" opacity=".38"/>`;
 const rnd = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const whiskers = (x, y, col = "#fff8ee") => `<g stroke="${col}" stroke-width="1.6" stroke-linecap="round" opacity=".75" fill="none">
@@ -325,16 +326,16 @@ function barany() {
    <g class="tailw"><circle cx="366" cy="282" r="22" fill="${W}"/></g>
    <g class="bodyg">${fleece}<ellipse cx="238" cy="300" rx="128" ry="64" fill="${W}"/><g fill="none" stroke="#cfc0a6" stroke-width="2.4" stroke-linecap="round" opacity=".8">${curls}</g></g>
    <g class="head" style="--hs:translate(14px,56px) rotate(-7deg)">
-    <g class="ear" style="--es:rotate(14deg)"><ellipse cx="95" cy="214" rx="34" ry="14" transform="rotate(20 95 214)" fill="#ecdcc5"/><ellipse cx="97" cy="215" rx="22" ry="7" transform="rotate(20 97 215)" fill="#f2b9ad"/></g>
-    <g class="ear" style="--es:rotate(-14deg)"><ellipse cx="205" cy="214" rx="34" ry="14" transform="rotate(-20 205 214)" fill="#ecdcc5"/><ellipse cx="203" cy="215" rx="22" ry="7" transform="rotate(-20 203 215)" fill="#f2b9ad"/></g>
+    <g class="ear" style="--es:rotate(14deg)"><ellipse cx="95" cy="214" rx="34" ry="14" transform="rotate(20 95 214)" fill="#ecdcc5"/><ellipse cx="97" cy="215" rx="22" ry="7" transform="rotate(20 97 215)" fill="#f2c0ad"/></g>
+    <g class="ear" style="--es:rotate(-14deg)"><ellipse cx="205" cy="214" rx="34" ry="14" transform="rotate(-20 205 214)" fill="#ecdcc5"/><ellipse cx="203" cy="215" rx="22" ry="7" transform="rotate(-20 203 215)" fill="#f2c0ad"/></g>
     <g fill="none" stroke="url(#bH)" stroke-width="11" stroke-linecap="round"><path d="M126 176c-14-24-40-22-40-4 0 12 14 14 18 6"/><path d="M174 176c14-24 40-22 40-4 0 12-14 14-18 6"/></g>
     <g fill="none" stroke="#8a6c45" stroke-width="2" opacity=".6"><path d="M112 160l-4 9M98 162l3 9M188 160l4 9M202 162l-3 9"/></g>
     <ellipse cx="150" cy="224" rx="50" ry="60" fill="url(#bFace)"/>
     ${tuft}
     ${eyesO([[131, 224], [169, 224]], 8.5)}${eyesC([[131, 226], [169, 226]], 9)}
     ${cheeks([[116, 247], [184, 247]], 10)}
-    <path d="M141 254q9 7 18 0q-9 11-18 0z" fill="#e79a98"/>
-    ${smile(150, 266, 9, "#8c5c4c")}${yawn(150, 268, 9)}
+    <path d="M141 254q9 7 18 0q-9 11-18 0z" fill="#e7a298"/>
+    ${smile(150, 266, 9, "#8c624c")}${yawn(150, 268, 9)}
    </g>
    <g class="paws"><ellipse cx="118" cy="358" rx="32" ry="16" fill="${W}"/><ellipse cx="186" cy="361" rx="32" ry="15" fill="${W}"/><ellipse cx="104" cy="365" rx="14" ry="8" fill="#5b4d45"/><ellipse cx="172" cy="367" rx="14" ry="8" fill="#5b4d45"/></g>
   </g>`;
@@ -345,7 +346,7 @@ function malac() {
   const r = rnd(3); let curls = "";
   for (let k = 0; k < 34; k++) { const x = 120 + r() * 240, y = 245 + r() * 105; if (((x - 240) / 125) ** 2 + ((y - 300) / 66) ** 2 > .85) continue; curls += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q5 -9 10 0 q5 9 10 0"/>`; }
   let fcurls = ""; for (let k = 0; k < 9; k++) { const x = 112 + k * 9.5, y = 168 + Math.abs(k - 4) * 3; fcurls += `<circle cx="${x}" cy="${y}" r="9" fill="url(#mF)"/>`; }
-  return `<defs>${rg("mF", "#f6e6c2", "#d6b27a")}${rg("mS", "#f8c9b6", "#dd9a84")}</defs>
+  return `<defs>${rg("mF", "#f6e6c2", "#d6b27a")}${rg("mS", "#f8d0b6", "#dda384")}</defs>
   ${shadow(232, 150)}
   <g class="whole">
    <g class="tailw"><path d="M360 282c18-6 22 12 8 14-12 2-10-14 4-16" fill="none" stroke="#d2ac72" stroke-width="7" stroke-linecap="round"/></g>
@@ -353,15 +354,15 @@ function malac() {
    <g class="head" style="--hs:translate(12px,52px) rotate(-6deg)">
     <circle cx="150" cy="215" r="70" fill="url(#mF)"/>
     ${fcurls}
-    <g class="ear" style="--es:rotate(10deg)"><path d="M98 160c-20 6-26 34-18 56 12-6 30-24 40-44z" fill="#e8cd98"/><path d="M98 172c-10 6-12 22-8 34 8-6 16-16 22-28z" fill="#f0b9a4" opacity=".7"/></g>
-    <g class="ear" style="--es:rotate(-10deg)"><path d="M202 160c20 6 26 34 18 56-12-6-30-24-40-44z" fill="#e8cd98"/><path d="M202 172c10 6 12 22 8 34-8-6-16-16-22-28z" fill="#f0b9a4" opacity=".7"/></g>
+    <g class="ear" style="--es:rotate(10deg)"><path d="M98 160c-20 6-26 34-18 56 12-6 30-24 40-44z" fill="#e8cd98"/><path d="M98 172c-10 6-12 22-8 34 8-6 16-16 22-28z" fill="#f0c1a4" opacity=".7"/></g>
+    <g class="ear" style="--es:rotate(-10deg)"><path d="M202 160c20 6 26 34 18 56-12-6-30-24-40-44z" fill="#e8cd98"/><path d="M202 172c10 6 12 22 8 34-8-6-16-16-22-28z" fill="#f0c1a4" opacity=".7"/></g>
     ${eyesO([[123, 210], [177, 210]], 8)}${eyesC([[123, 212], [177, 212]], 9)}
     ${cheeks([[108, 240], [192, 240]], 11)}
-    <ellipse cx="150" cy="246" rx="31" ry="22" fill="url(#mS)" stroke="#c98a76" stroke-width="2"/>
-    <ellipse cx="140" cy="246" rx="5" ry="8" fill="#8f5545"/><ellipse cx="160" cy="246" rx="5" ry="8" fill="#8f5545"/>
-    ${smile(150, 274, 10, "#8c5c4c")}${yawn(150, 278, 8)}
+    <ellipse cx="150" cy="246" rx="31" ry="22" fill="url(#mS)" stroke="#c99276" stroke-width="2"/>
+    <ellipse cx="140" cy="246" rx="5" ry="8" fill="#8f5c45"/><ellipse cx="160" cy="246" rx="5" ry="8" fill="#8f5c45"/>
+    ${smile(150, 274, 10, "#8c624c")}${yawn(150, 278, 8)}
    </g>
-   <g class="paws"><ellipse cx="120" cy="360" rx="28" ry="14" fill="url(#mF)"/><ellipse cx="185" cy="362" rx="28" ry="14" fill="url(#mF)"/><path d="M104 366h14v8h-14zM170 368h14v7h-14z" fill="#6b5044"/></g>
+   <g class="paws"><ellipse cx="120" cy="360" rx="28" ry="14" fill="url(#mF)"/><ellipse cx="185" cy="362" rx="28" ry="14" fill="url(#mF)"/><path d="M104 366h14v8h-14zM170 368h14v7h-14z" fill="#6b5444"/></g>
   </g>`;
 }
 
@@ -373,8 +374,8 @@ function borju() {
    <g class="tailw"><path d="M360 290c20 10 24 40 18 62" fill="none" stroke="#bdb7ad" stroke-width="7" stroke-linecap="round"/><ellipse cx="378" cy="356" rx="9" ry="14" fill="#3c3633"/></g>
    <g class="bodyg"><ellipse cx="240" cy="298" rx="132" ry="70" fill="url(#gB)"/><ellipse cx="300" cy="320" rx="60" ry="30" fill="#a9a399" opacity=".35"/></g>
    <g class="head" style="--hs:translate(12px,54px) rotate(-6deg)">
-    <g class="ear" style="--es:rotate(16deg)"><ellipse cx="84" cy="196" rx="36" ry="15" transform="rotate(14 84 196)" fill="#cfcac1"/><ellipse cx="86" cy="197" rx="24" ry="8" transform="rotate(14 86 197)" fill="#e7bdb2" opacity=".8"/></g>
-    <g class="ear" style="--es:rotate(-16deg)"><ellipse cx="216" cy="196" rx="36" ry="15" transform="rotate(-14 216 196)" fill="#cfcac1"/><ellipse cx="214" cy="197" rx="24" ry="8" transform="rotate(-14 214 197)" fill="#e7bdb2" opacity=".8"/></g>
+    <g class="ear" style="--es:rotate(16deg)"><ellipse cx="84" cy="196" rx="36" ry="15" transform="rotate(14 84 196)" fill="#cfcac1"/><ellipse cx="86" cy="197" rx="24" ry="8" transform="rotate(14 86 197)" fill="#e7c2b2" opacity=".8"/></g>
+    <g class="ear" style="--es:rotate(-16deg)"><ellipse cx="216" cy="196" rx="36" ry="15" transform="rotate(-14 216 196)" fill="#cfcac1"/><ellipse cx="214" cy="197" rx="24" ry="8" transform="rotate(-14 214 197)" fill="#e7c2b2" opacity=".8"/></g>
     <path d="M124 166c-8-14-20-18-30-14 10 2 16 8 18 18zM176 166c8-14 20-18 30-14-10 2-16 8-18 18z" fill="#efe3c6" stroke="#b9a888" stroke-width="1.5"/>
     <ellipse cx="150" cy="214" rx="58" ry="68" fill="url(#gH)"/>
     <g fill="#d6d1c8"><circle cx="138" cy="152" r="11"/><circle cx="152" cy="148" r="12"/><circle cx="166" cy="153" r="10"/></g>
@@ -395,11 +396,11 @@ function tyuk() {
   for (let k = 0; k < 46; k++) { const x = 140 + r() * 170, y = 220 + r() * 140; if (((x - 225) / 105) ** 2 + ((y - 290) / 82) ** 2 > .9) continue; sp += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l5 5 l5 -5"/>`; }
   const chick = (x, y, flip, cs) => `<g class="chick" style="--cs:${cs}"><g transform="translate(${x} ${y}) scale(${flip} 1)">
     <ellipse cx="0" cy="0" rx="28" ry="24" fill="url(#cY)"/><circle cx="-12" cy="-22" r="17" fill="url(#cY)"/>
-    <path d="M-28 -22l-10 4 10 3z" fill="#f2992d"/>
+    <path d="M-28 -22l-10 4 10 3z" fill="#df9740"/>
     <g class="eo"><circle cx="-16" cy="-26" r="3.6" fill="#2a1d14"/><circle cx="-15" cy="-27.4" r="1.2" fill="#fff"/></g>
     <path class="ec" d="M-21 -25q5 4 10 0" stroke="#5a4320" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <path d="M6 -6q10 6 16 -2" stroke="#e8b934" stroke-width="3" fill="none" stroke-linecap="round"/></g></g>`;
-  return `<defs>${rg("hB", "#b4aea6", "#5f5a55")}${rg("cY", "#fff3a6", "#f5c935")}${lg("hT", "#4a4642", "#2e2b29")}</defs>
+    <path d="M6 -6q10 6 16 -2" stroke="#dab242" stroke-width="3" fill="none" stroke-linecap="round"/></g></g>`;
+  return `<defs>${rg("hB", "#b4aea6", "#5f5a55")}${rg("cY", "#fff3a6", "#e3bf47")}${lg("hT", "#4a4642", "#2e2b29")}</defs>
   ${shadow(220, 160)}
   <g class="whole">
    <g class="tailw"><path d="M290 250c20-60 50-74 70-70-12 16-14 34-6 50 8-18 26-26 40-22-14 14-18 42-30 62-20 18-60 20-74-20z" fill="url(#hT)"/></g>
@@ -408,11 +409,11 @@ function tyuk() {
     <path d="M190 292c30-24 92-22 112 16-22 34-86 40-112-16z" fill="#6a655f" opacity=".75"/>
     <g fill="none" stroke="#efeae2" stroke-width="2.4" opacity=".7"><path d="M212 300q20 10 40 0M222 318q20 10 40 0M234 284q20 10 40 0"/></g></g>
    <g class="head" style="--hs:translate(26px,40px) rotate(14deg)">
-    <path d="M128 168c-2-18 10-24 16-14 2-14 16-16 18-2 6-12 20-6 14 10z" fill="#e2463c"/>
+    <path d="M128 168c-2-18 10-24 16-14 2-14 16-16 18-2 6-12 20-6 14 10z" fill="#d75e47"/>
     <circle cx="152" cy="196" r="44" fill="url(#hB)"/>
     <g fill="none" stroke="#f1ece3" stroke-width="2.2" stroke-linecap="round" opacity=".8"><path d="M130 216l4 4 4-4M160 224l4 4 4-4M176 206l4 4 4-4"/></g>
-    ${eyesO([[136, 190], [168, 190]], 7, "#3a1f12")}${eyesC([[136, 192], [168, 192]], 8)}
-    <path d="M140 204l12 18 12-18z" fill="#f2b23a"/><path d="M146 222c0 12 12 12 12 0z" fill="#e2463c"/>
+    ${eyesO([[136, 190], [168, 190]], 7, "#3a2312")}${eyesC([[136, 192], [168, 192]], 8)}
+    <path d="M140 204l12 18 12-18z" fill="#e2ad4a"/><path d="M146 222c0 12 12 12 12 0z" fill="#d75e47"/>
     ${cheeks([[124, 208], [180, 208]], 7)}
    </g>
    ${chick(92, 344, 1, "translate(56px,-6px) scale(.92)")}${chick(342, 350, -1, "translate(-40px,-4px) scale(.92)")}
@@ -421,7 +422,7 @@ function tyuk() {
 
 function liba() {
   // Fehér liba: alváskor a fejét a hátára hajtja
-  return `<defs>${rg("lB", "#ffffff", "#d6dbe4")}${lg("lO", "#ffb24a", "#ef7f1a")}</defs>
+  return `<defs>${rg("lB", "#ffffff", "#d6dbe4")}${lg("lO", "#f0b059", "#d78032")}</defs>
   ${shadow(238, 150)}
   <g class="whole">
    <g class="tailw"><path d="M352 280c22-12 34-8 40 2-10 2-18 10-22 20z" fill="#e7ebf1"/></g>
@@ -431,7 +432,7 @@ function liba() {
    <g class="head" style="--hs:rotate(78deg) translate(-6px,-14px) scale(.96)">
     <path d="M172 306c-28-24-36-70-24-122" fill="none" stroke="url(#lB)" stroke-width="46" stroke-linecap="round"/>
     <ellipse cx="150" cy="168" rx="38" ry="36" fill="url(#lB)"/>
-    <path d="M150 176c-20 0-22 26 0 38 22-12 20-38 0-38z" fill="url(#lO)"/><circle cx="150" cy="180" r="5" fill="#c8601a" opacity=".6"/>
+    <path d="M150 176c-20 0-22 26 0 38 22-12 20-38 0-38z" fill="url(#lO)"/><circle cx="150" cy="180" r="5" fill="#bb6227" opacity=".6"/>
     ${eyesO([[132, 162], [168, 162]], 6.5)}${eyesC([[132, 164], [168, 164]], 7.5)}
     ${cheeks([[122, 182], [178, 182]], 7)}
    </g>
@@ -461,8 +462,8 @@ function puli() {
     ${eyesO([[128, 222], [172, 222]], 8.5, "#140f0d")}${eyesC([[128, 224], [172, 224]], 9, "#8c8077")}
     <g fill="none" stroke-width="11" stroke-linecap="round">${fringe}</g>
     <ellipse cx="150" cy="252" rx="15" ry="11" fill="#0e0b0a"/><ellipse cx="146" cy="248" rx="5" ry="3" fill="#777" opacity=".8"/>
-    <path class="aw" d="M144 266q6 16 12 0z" fill="#e97f8d"/>
-    ${smile(150, 266, 10, "#6d625c")}${yawn(150, 270, 9, "#8a2f3a")}
+    <path class="aw" d="M144 266q6 16 12 0z" fill="#e97f82"/>
+    ${smile(150, 266, 10, "#6d625c")}${yawn(150, 270, 9, "#8a2f31")}
    </g>
    <g class="paws"><ellipse cx="118" cy="358" rx="30" ry="16" fill="#2c2826"/><ellipse cx="186" cy="361" rx="30" ry="15" fill="#2c2826"/><g stroke="#3d3835" stroke-width="5" stroke-linecap="round"><path d="M100 360v10M114 360v12M128 360v10M170 362v10M184 362v12M198 362v10"/></g></g>
   </g>`;
@@ -470,21 +471,21 @@ function puli() {
 
 function cica() {
   // Vörös cirmos cica
-  return `<defs>${rg("kB", "#ffc27c", "#d97b33")}${rg("kW", "#fffaf1", "#f0dcc6")}</defs>
+  return `<defs>${rg("kB", "#fec27d", "#ce7c3e")}${rg("kW", "#fffaf1", "#f0dcc6")}</defs>
   ${shadow(236, 150)}
   <g class="whole">
-   <g class="tailw" style="--ts:rotate(30deg) translate(-40px,26px)"><path d="M352 330c40 4 46-40 20-60" fill="none" stroke="#e48d44" stroke-width="22" stroke-linecap="round"/><g fill="none" stroke="#b9612a" stroke-width="5"><path d="M378 300l16 -4M382 318l16 2"/></g></g>
+   <g class="tailw" style="--ts:rotate(30deg) translate(-40px,26px)"><path d="M352 330c40 4 46-40 20-60" fill="none" stroke="#db8e4d" stroke-width="22" stroke-linecap="round"/><g fill="none" stroke="#b5622e" stroke-width="5"><path d="M378 300l16 -4M382 318l16 2"/></g></g>
    <g class="bodyg"><ellipse cx="240" cy="304" rx="124" ry="66" fill="url(#kB)"/>
-    <g fill="none" stroke="#bd6428" stroke-width="7" stroke-linecap="round" opacity=".7"><path d="M230 244q8 22 0 44M262 242q8 24 0 48M294 248q8 22 0 42M326 260q6 16 0 32"/></g></g>
+    <g fill="none" stroke="#b7652e" stroke-width="7" stroke-linecap="round" opacity=".7"><path d="M230 244q8 22 0 44M262 242q8 24 0 48M294 248q8 22 0 42M326 260q6 16 0 32"/></g></g>
    <g class="head" style="--hs:translate(14px,58px) rotate(-8deg)">
-    <g class="ear" style="--es:rotate(-10deg)"><path d="M96 190l6-62 50 40z" fill="#e4873c"/><path d="M106 178l4-34 26 22z" fill="#f4b3a8"/></g>
-    <g class="ear" style="--es:rotate(10deg)"><path d="M204 190l-6-62-50 40z" fill="#e4873c"/><path d="M194 178l-4-34-26 22z" fill="#f4b3a8"/></g>
+    <g class="ear" style="--es:rotate(-10deg)"><path d="M96 190l6-62 50 40z" fill="#d98847"/><path d="M106 178l4-34 26 22z" fill="#f4bba8"/></g>
+    <g class="ear" style="--es:rotate(10deg)"><path d="M204 190l-6-62-50 40z" fill="#d98847"/><path d="M194 178l-4-34-26 22z" fill="#f4bba8"/></g>
     <ellipse cx="150" cy="214" rx="68" ry="58" fill="url(#kB)"/>
-    <g fill="none" stroke="#bd6428" stroke-width="5" stroke-linecap="round" opacity=".7"><path d="M140 160v16M150 158v18M160 160v16"/></g>
+    <g fill="none" stroke="#b7652e" stroke-width="5" stroke-linecap="round" opacity=".7"><path d="M140 160v16M150 158v18M160 160v16"/></g>
     <ellipse cx="150" cy="244" rx="38" ry="26" fill="url(#kW)"/>
     ${eyesO([[124, 212], [176, 212]], 9.5, "#2a3a1a")}${eyesC([[124, 214], [176, 214]], 10)}
-    <path d="M143 236h14l-7 8z" fill="#e98b8f"/>
-    ${smile(150, 252, 8, "#8c5c4c", 2.6)}${yawn(150, 254, 8)}
+    <path d="M143 236h14l-7 8z" fill="#e9908b"/>
+    ${smile(150, 252, 8, "#8c624c", 2.6)}${yawn(150, 254, 8)}
     ${cheeks([[110, 236], [190, 236]], 9)}${whiskers(150, 244)}
    </g>
    <g class="paws"><ellipse cx="122" cy="360" rx="28" ry="14" fill="url(#kW)"/><ellipse cx="184" cy="362" rx="28" ry="14" fill="url(#kW)"/></g>
@@ -507,8 +508,8 @@ function suni() {
   <g class="whole">
    <g class="bodyg"><ellipse cx="236" cy="310" rx="140" ry="72" fill="url(#sB)"/>${sp}<g fill="#e9d6b4" opacity=".8">${tips}</g></g>
    <g class="head" style="--hs:translate(18px,34px) rotate(-10deg)">
-    <g class="ear" style="--es:rotate(-20deg)"><circle cx="112" cy="232" r="15" fill="#c9a57a"/><circle cx="112" cy="232" r="8" fill="#e8b3a2"/></g>
-    <g class="ear" style="--es:rotate(20deg)"><circle cx="188" cy="232" r="15" fill="#c9a57a"/><circle cx="188" cy="232" r="8" fill="#e8b3a2"/></g>
+    <g class="ear" style="--es:rotate(-20deg)"><circle cx="112" cy="232" r="15" fill="#c9a57a"/><circle cx="112" cy="232" r="8" fill="#e8baa2"/></g>
+    <g class="ear" style="--es:rotate(20deg)"><circle cx="188" cy="232" r="15" fill="#c9a57a"/><circle cx="188" cy="232" r="8" fill="#e8baa2"/></g>
     <path d="M90 268c0-40 30-54 60-54s60 14 60 54c0 20-26 30-38 40-8 6-14 18-22 18s-14-12-22-18c-12-10-38-20-38-40z" fill="url(#sF)"/>
     ${eyesO([[128, 262], [172, 262]], 7.5, "#160f0a")}${eyesC([[128, 264], [172, 264]], 8.5)}
     <ellipse cx="150" cy="320" rx="11" ry="9" fill="#1a1210"/><circle cx="146" cy="317" r="3" fill="#fff" opacity=".6"/>
@@ -521,13 +522,13 @@ function suni() {
 
 function roka() {
   // Róka: alváskor a dús farkát maga elé teríti
-  return `<defs>${rg("rB", "#f59a52", "#c4541c")}${rg("rW", "#ffffff", "#efe2d4")}${lg("rT", "#e47a33", "#c4541c", 1, 0)}</defs>
+  return `<defs>${rg("rB", "#eb9b5c", "#b95827")}${rg("rW", "#ffffff", "#efe2d4")}${lg("rT", "#d67d41", "#b95827", 1, 0)}</defs>
   ${shadow(236, 156)}
   <g class="whole">
    <g class="bodyg"><ellipse cx="244" cy="304" rx="126" ry="66" fill="url(#rB)"/></g>
    <g class="head" style="--hs:translate(16px,58px) rotate(-8deg)">
-    <g class="ear" style="--es:rotate(-12deg)"><path d="M92 196l4-80 56 50z" fill="#d9662a"/><path d="M98 180l4-48 30 30z" fill="#2a1d16"/></g>
-    <g class="ear" style="--es:rotate(12deg)"><path d="M208 196l-4-80-56 50z" fill="#d9662a"/><path d="M202 180l-4-48-30 30z" fill="#2a1d16"/></g>
+    <g class="ear" style="--es:rotate(-12deg)"><path d="M92 196l4-80 56 50z" fill="#cc6a37"/><path d="M98 180l4-48 30 30z" fill="#2a1d16"/></g>
+    <g class="ear" style="--es:rotate(12deg)"><path d="M208 196l-4-80-56 50z" fill="#cc6a37"/><path d="M202 180l-4-48-30 30z" fill="#2a1d16"/></g>
     <path d="M78 200c0-36 34-52 72-52s72 16 72 52c0 22-30 34-46 52-10 12-18 22-26 22s-16-10-26-22c-16-18-46-30-46-52z" fill="url(#rB)"/>
     <path d="M86 214c18 4 42 14 52 40l12 20 12-20c10-26 34-36 52-40-8 18-30 28-44 48-8 12-14 22-20 22s-12-10-20-22c-14-20-36-30-44-48z" fill="url(#rW)"/>
     ${eyesO([[124, 204], [176, 204]], 8.5, "#2a170c")}${eyesC([[124, 206], [176, 206]], 9.5)}
@@ -551,12 +552,12 @@ function nyuszi() {
    <g class="tailw"><circle cx="352" cy="296" r="22" fill="url(#nW)"/></g>
    <g class="bodyg"><ellipse cx="244" cy="306" rx="116" ry="64" fill="url(#nB)"/></g>
    <g class="head" style="--hs:translate(14px,54px) rotate(-6deg)">
-    <g class="ear" style="--es:rotate(-62deg) translate(-6px,30px)"><path d="M128 162c-26-50-30-110-6-118 22-6 30 60 26 116z" fill="url(#nB)"/><path d="M130 150c-14-40-16-84-4-90 10-2 14 46 12 88z" fill="#efb8a6"/></g>
-    <g class="ear" style="--es:rotate(62deg) translate(6px,30px)"><path d="M172 162c26-50 30-110 6-118-22-6-30 60-26 116z" fill="url(#nB)"/><path d="M170 150c14-40 16-84 4-90-10-2-14 46-12 88z" fill="#efb8a6"/></g>
+    <g class="ear" style="--es:rotate(-62deg) translate(-6px,30px)"><path d="M128 162c-26-50-30-110-6-118 22-6 30 60 26 116z" fill="url(#nB)"/><path d="M130 150c-14-40-16-84-4-90 10-2 14 46 12 88z" fill="#efbfa6"/></g>
+    <g class="ear" style="--es:rotate(62deg) translate(6px,30px)"><path d="M172 162c26-50 30-110 6-118-22-6-30 60-26 116z" fill="url(#nB)"/><path d="M170 150c14-40 16-84 4-90-10-2-14 46-12 88z" fill="#efbfa6"/></g>
     <ellipse cx="150" cy="218" rx="62" ry="56" fill="url(#nB)"/>
     <ellipse cx="150" cy="246" rx="34" ry="22" fill="url(#nW)"/>
     ${eyesO([[126, 210], [174, 210]], 9, "#24160c")}${eyesC([[126, 212], [174, 212]], 9.5)}
-    <path d="M142 236q8-6 16 0l-8 8z" fill="#e79a98"/>
+    <path d="M142 236q8-6 16 0l-8 8z" fill="#e7a298"/>
     <path class="smile" d="M150 244v6m0 0q-6 6-12 2m12-2q6 6 12 2" fill="none" stroke="#7a5a40" stroke-width="2.6" stroke-linecap="round"/>${yawn(150, 256, 7)}
     ${cheeks([[114, 236], [186, 236]], 9)}${whiskers(150, 244, "#f6efe4")}
    </g>
@@ -568,7 +569,7 @@ function ozike() {
   // Őzgida fehér pöttyökkel
   const r = rnd(21); let sp = "";
   for (let k = 0; k < 22; k++) { const x = 170 + r() * 190, y = 262 + r() * 40; sp += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(4 + r() * 3).toFixed(1)}" ry="${(3 + r() * 2).toFixed(1)}" fill="#fff5e4" opacity=".9"/>`; }
-  return `<defs>${rg("oB", "#dc9a5a", "#a8662c")}${rg("oW", "#fff8ee", "#ecdcc6")}</defs>
+  return `<defs>${rg("oB", "#db9a5b", "#a8662c")}${rg("oW", "#fff8ee", "#ecdcc6")}</defs>
   ${shadow(236, 152)}
   <g class="whole">
    <g class="tailw"><ellipse cx="362" cy="284" rx="12" ry="18" fill="#fff6ea"/></g>
@@ -591,7 +592,7 @@ function golya() {
   // Gólya a fészkében: alváskor a csőrét a mellébe dugja
   const r = rnd(4); let twigs = "";
   for (let k = 0; k < 30; k++) { const x = 70 + r() * 270, y = 318 + r() * 46, l = 30 + r() * 50, a = (r() - .5) * .6; twigs += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l${(Math.cos(a) * l).toFixed(0)} ${(Math.sin(a) * l).toFixed(0)}" stroke="${r() > .5 ? "#7a5634" : "#5c3f25"}"/>`; }
-  return `<defs>${rg("gW", "#ffffff", "#d9dde6")}${lg("gN", "#8a6440", "#4c3420")}${lg("gR", "#f0663a", "#c9381c", 1, 1)}</defs>
+  return `<defs>${rg("gW", "#ffffff", "#d9dde6")}${lg("gN", "#8a6440", "#4c3420")}${lg("gR", "#e17d49", "#bc4f29", 1, 1)}</defs>
   ${shadow(205, 170)}
   <g class="whole">
    <g class="bodyg"><path d="M150 270c10-58 80-74 140-50 40 16 64 50 70 82-50 20-140 26-200 6z" fill="url(#gW)"/>
@@ -603,7 +604,7 @@ function golya() {
     <path d="M152 140l-92 50 6 6 92-40z" fill="url(#gR)"/>
     <g class="eo"><g class="eye"><circle cx="168" cy="128" r="7" fill="#1a1210"/><circle cx="170" cy="125" r="2.4" fill="#fff"/></g></g>
     <path class="ec" d="M161 128q7 6 14 0" fill="none" stroke="#2c2522" stroke-width="3" stroke-linecap="round"/>
-    <ellipse cx="180" cy="148" rx="8" ry="5" fill="#f08f8f" opacity=".42"/>
+    <ellipse cx="180" cy="148" rx="8" ry="5" fill="#f0998f" opacity=".42"/>
    </g>
    <g class="paws"><path d="M54 330c30 34 270 38 300 0 10 20-10 44-150 46S44 352 54 330z" fill="url(#gN)"/><g stroke-width="5" stroke-linecap="round" fill="none">${twigs}</g></g>
   </g>`;
@@ -619,14 +620,14 @@ function bagoly() {
    <g class="paws"><path d="M110 300h200l10 72H100z" fill="url(#oS)"/><ellipse cx="210" cy="300" rx="100" ry="18" fill="#a98560"/><ellipse cx="210" cy="300" rx="70" ry="11" fill="none" stroke="#7a5a3c" stroke-width="3"/><ellipse cx="210" cy="300" rx="38" ry="6" fill="none" stroke="#7a5a3c" stroke-width="3"/></g>
    <g class="bodyg"><ellipse cx="210" cy="246" rx="86" ry="74" fill="url(#oW2)"/><g fill="#f2e6d0" opacity=".85">${sp}</g>
     <path d="M128 226c-12 40 0 70 20 80 6-40 0-66-20-80zM292 226c12 40 0 70-20 80-6-40 0-66 20-80z" fill="#4e3826"/>
-    <path d="M182 300c-4 8 8 8 6 0M214 302c-4 8 8 8 6 0M232 300c-4 8 8 8 6 0" stroke="#d9a440" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+    <path d="M182 300c-4 8 8 8 6 0M214 302c-4 8 8 8 6 0M232 300c-4 8 8 8 6 0" stroke="#d2a247" stroke-width="5" fill="none" stroke-linecap="round"/></g>
    <g class="head" style="--hs:translate(4px,10px) rotate(10deg)">
     <ellipse cx="210" cy="168" rx="80" ry="64" fill="url(#oW2)"/>
     <g fill="#f2e6d0" opacity=".85"><circle cx="170" cy="126" r="4"/><circle cx="196" cy="116" r="3.5"/><circle cx="226" cy="116" r="3.5"/><circle cx="252" cy="126" r="4"/></g>
     <ellipse cx="180" cy="172" rx="34" ry="32" fill="url(#oF)"/><ellipse cx="240" cy="172" rx="34" ry="32" fill="url(#oF)"/>
     <path d="M150 142q30 -16 56 10M270 142q-30 -16 -56 10" stroke="#f6efe2" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <g class="eo"><g class="eye"><circle cx="182" cy="172" r="20" fill="#f5c32c"/><circle cx="182" cy="174" r="11" fill="#1a1210"/><circle cx="187" cy="168" r="4" fill="#fff"/></g>
-     <g class="eye"><circle cx="238" cy="172" r="20" fill="#f5c32c"/><circle cx="238" cy="174" r="11" fill="#1a1210"/><circle cx="243" cy="168" r="4" fill="#fff"/></g></g>
+    <g class="eo"><g class="eye"><circle cx="182" cy="172" r="20" fill="#e1b940"/><circle cx="182" cy="174" r="11" fill="#1a1210"/><circle cx="187" cy="168" r="4" fill="#fff"/></g>
+     <g class="eye"><circle cx="238" cy="172" r="20" fill="#e1b940"/><circle cx="238" cy="174" r="11" fill="#1a1210"/><circle cx="243" cy="168" r="4" fill="#fff"/></g></g>
     ${eyesC([[182, 174], [238, 174]], 17, "#5a3f2a")}
     <path d="M202 190l8 18 8-18z" fill="#d8c08a"/>
     ${cheeks([[160, 200], [260, 200]], 9)}
@@ -668,14 +669,14 @@ function kid() {
     <circle cx="0" cy="-22" r="27" fill="url(#kT)"/><ellipse cx="0" cy="-12" rx="12" ry="9" fill="url(#kTb)"/><ellipse cx="0" cy="-16" rx="4.2" ry="3.4" fill="#2a1d14"/>
     <path d="M-5 -8q5 4 10 0" stroke="#2a1d14" stroke-width="2" fill="none" stroke-linecap="round"/>
     <circle cx="-9" cy="-27" r="3.2" fill="#2a1d14"/><circle cx="9" cy="-27" r="3.2" fill="#2a1d14"/><circle cx="-8" cy="-28" r="1" fill="#fff"/><circle cx="10" cy="-28" r="1" fill="#fff"/>
-    <path d="M-14 -2l14 10 14-10-4 12h-20z" fill="#ff8fb1" stroke="#c75c80" stroke-width="2"/>
+    <path d="M-14 -2l14 10 14-10-4 12h-20z" fill="#ff8fb1" stroke="#bf6483" stroke-width="2"/>
     <ellipse cx="-24" cy="44" rx="10" ry="8" fill="url(#kT)"/><ellipse cx="24" cy="44" rx="10" ry="8" fill="url(#kT)"/>
    </g>
    <!-- a hátsó kar keze a macin -->
    ${hand(116, 290, -20)}
    <!-- nyak, fej -->
    <rect x="138" y="170" width="24" height="26" rx="8" fill="#f0b994"/>
-   <circle cx="88" cy="128" r="14" fill="url(#kS)"/><circle cx="212" cy="128" r="14" fill="url(#kS)"/><circle cx="88" cy="129" r="7" fill="#f2a98c" opacity=".6"/><circle cx="212" cy="129" r="7" fill="#f2a98c" opacity=".6"/>
+   <circle cx="88" cy="128" r="14" fill="url(#kS)"/><circle cx="212" cy="128" r="14" fill="url(#kS)"/><circle cx="88" cy="129" r="7" fill="#f2b38c" opacity=".6"/><circle cx="212" cy="129" r="7" fill="#f2b38c" opacity=".6"/>
    <circle cx="150" cy="122" r="62" fill="url(#kS)"/>
    <path d="M92 110c4-34 30-50 58-50s54 16 58 50c-10-10-20-14-30-14 4 6 4 12 2 16-8-10-20-16-32-16 2 6 0 12-4 16-6-10-16-16-28-16-10 0-18 4-24 14z" fill="url(#kH)"/>
    <!-- hálósapka bojttal -->
@@ -690,15 +691,15 @@ function kid() {
    ${cheeks([[112, 146], [188, 146]], 11)}
    <g fill="#d99a7a" opacity=".55"><circle cx="106" cy="138" r="1.6"/><circle cx="114" cy="134" r="1.6"/><circle cx="186" cy="134" r="1.6"/><circle cx="194" cy="138" r="1.6"/></g>
    <path d="M147 136q3 4 6 0" stroke="#d99a7a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-   ${smile(150, 152, 10, "#a35a4c")}${yawn(150, 156, 9)}
+   ${smile(150, 152, 10, "#a3634c")}${yawn(150, 156, 9)}
    <!-- integető kar: a vállpont (196, 206) a testen belül van, ekörül fordul -->
    <g class="arm-w">${sleeve("M190 210 Q222 236 228 270")}${hand(229, 284, -10)}</g>
   </g>`;
 }
 /* ───────────── Lámpák (240×420-as doboz, talp y=410) ───────────── */
-const glowDefs = `<radialGradient id="glw"><stop offset="0" stop-color="#ffdc8a" stop-opacity=".95"/><stop offset=".35" stop-color="#ffc560" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>`;
+const glowDefs = `<radialGradient id="glw"><stop offset="0" stop-color="#ffdc8a" stop-opacity=".95"/><stop offset=".35" stop-color="#f6c369" stop-opacity=".45"/><stop offset="1" stop-color="#efb057" stop-opacity="0"/></radialGradient>`;
 function lantern() {
-  return `<defs>${lg("ln1", "#8a6a3a", "#4e3a1e")}<radialGradient id="ln2"><stop offset="0" stop-color="#fff6c8"/><stop offset=".6" stop-color="#ffd25c"/><stop offset="1" stop-color="#e88a1e"/></radialGradient></defs>
+  return `<defs>${lg("ln1", "#8a6a3a", "#4e3a1e")}<radialGradient id="ln2"><stop offset="0" stop-color="#fff6c8"/><stop offset=".6" stop-color="#f5ce66"/><stop offset="1" stop-color="#d48932"/></radialGradient></defs>
   <path d="M86 92q34-60 68 0" fill="none" stroke="#3a2c18" stroke-width="7"/>
   <path d="M70 110h100l-10 26H80z" fill="url(#ln1)"/><rect x="104" y="96" width="32" height="16" rx="4" fill="#4e3a1e"/>
   <ellipse cx="120" cy="230" rx="62" ry="94" fill="#2b3550" opacity=".55"/>
@@ -710,7 +711,7 @@ function lantern() {
   <ellipse cx="120" cy="408" rx="96" ry="8" fill="#050816" opacity=".35"/>`;
 }
 function mushroom() {
-  return `<defs>${rg("mu1", "#ff7a62", "#b8281c")}${lg("mu2", "#fff6df", "#e6d2ae")}<radialGradient id="mu3"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#ffd27a"/></radialGradient></defs>
+  return `<defs>${rg("mu1", "#f78e6a", "#b03d24")}${lg("mu2", "#fff6df", "#e6d2ae")}<radialGradient id="mu3"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#fdd27c"/></radialGradient></defs>
   <path d="M86 230c-6 80-14 140-22 176h112c-8-36-16-96-22-176z" fill="url(#mu2)"/>
   <g class="lit"><path d="M86 230c-6 80-14 140-22 176h112c-8-36-16-96-22-176z" fill="url(#mu3)" opacity=".9"/>
    <g fill="#fff8d6"><circle cx="104" cy="300" r="6"/><circle cx="132" cy="330" r="5"/><circle cx="116" cy="370" r="6"/><circle cx="140" cy="270" r="4"/></g></g>
@@ -722,7 +723,7 @@ function mushroom() {
 function jar() {
   const flies = [[100, 240], [140, 270], [118, 310], [150, 220], [92, 330], [134, 348]].map(([x, y], i) =>
     `<g class="ff" style="animation-delay:${(-i * .7).toFixed(1)}s"><circle cx="${x}" cy="${y}" r="10" fill="#fff3a0" opacity=".45"/><circle cx="${x}" cy="${y}" r="4.5" fill="#fffce0"/></g>`).join("");
-  return `<defs>${lg("ja1", "#c9e2ff", "#7fa3d4", 1, 0)}<radialGradient id="ja2"><stop offset="0" stop-color="#fff3b8" stop-opacity=".9"/><stop offset="1" stop-color="#ffd25c" stop-opacity=".25"/></radialGradient></defs>
+  return `<defs>${lg("ja1", "#c9e2ff", "#7fa3d4", 1, 0)}<radialGradient id="ja2"><stop offset="0" stop-color="#fff3b8" stop-opacity=".9"/><stop offset="1" stop-color="#f5ce66" stop-opacity=".25"/></radialGradient></defs>
   <path d="M60 200c0-20 10-30 20-34h80c10 4 20 14 20 34v176c0 20-14 30-30 30H90c-16 0-30-10-30-30z" fill="url(#ja1)" opacity=".35"/>
   <g class="lit"><path d="M64 206c0-18 10-26 18-30h76c8 4 18 12 18 30v168c0 18-12 28-28 28H92c-16 0-28-10-28-28z" fill="url(#ja2)"/>${flies}</g>
   <g class="unlit" fill="#8a8f6a" opacity=".6"><circle cx="110" cy="390" r="3"/><circle cx="128" cy="392" r="3"/><circle cx="96" cy="388" r="2.6"/></g>
@@ -755,8 +756,8 @@ function switchSVG() {
   <g class="press">
    <circle cx="90" cy="100" r="62" fill="#a86f3a"/>
    <g class="btn-on"><circle cx="90" cy="100" r="54" fill="url(#sw2)"/>
-    <g stroke="#f0a92a" stroke-width="5" stroke-linecap="round"><path d="M90 52v-8M60 64l-6-6M120 64l6-6M50 96h-8M130 96h8"/></g>
-    <path d="M90 62c-20 0-32 14-32 30 0 12 8 18 12 26 2 4 2 8 2 10h36c0-2 0-6 2-10 4-8 12-14 12-26 0-16-12-30-32-30z" fill="#ffd23a" stroke="#d89418" stroke-width="3"/>
+    <g stroke="#dda43d" stroke-width="5" stroke-linecap="round"><path d="M90 52v-8M60 64l-6-6M120 64l6-6M50 96h-8M130 96h8"/></g>
+    <path d="M90 62c-20 0-32 14-32 30 0 12 8 18 12 26 2 4 2 8 2 10h36c0-2 0-6 2-10 4-8 12-14 12-26 0-16-12-30-32-30z" fill="#ecc84d" stroke="#c68f2a" stroke-width="3"/>
     <path d="M74 132h32M77 140h26M82 148h16" stroke="#8a6a44" stroke-width="5" stroke-linecap="round"/>
     <circle cx="81" cy="92" r="3.4" fill="#6a4a1e"/><circle cx="99" cy="92" r="3.4" fill="#6a4a1e"/><path d="M82 104q8 7 16 0" stroke="#6a4a1e" stroke-width="3" fill="none" stroke-linecap="round"/></g>
    <g class="btn-off"><circle cx="90" cy="100" r="54" fill="url(#sw3)"/>
@@ -769,26 +770,26 @@ function switchSVG() {
 /* ───────────── Talaj ───────────── */
 function groundSVG(kind) {
   const r = rnd(kind === "wild" ? 17 : 29); let fl = "";
-  const cols = kind === "wild" ? ["#9a82e0", "#b49aea", "#7f6bd0", "#f2f0ff", "#d79be0"] : ["#f09ac0", "#ffd36a", "#b9a0ef", "#ffffff", "#f6b27a"];
+  const cols = kind === "wild" ? ["#9a82e0", "#b49aea", "#7f6bd0", "#f2f0ff", "#d3a0db"] : ["#eaa0c1", "#f9d170", "#b9a0ef", "#ffffff", "#f6b27a"];
   for (let k = 0; k < 70; k++) { const x = r() * 1000, y = 40 + r() * 150, c = cols[k % cols.length]; fl += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(2 + r() * 3.5).toFixed(1)}" fill="${c}" opacity="${(.55 + r() * .4).toFixed(2)}"/>`; }
   let gr = ""; for (let k = 0; k < 90; k++) { const x = r() * 1000, h = 14 + r() * 30; gr += `<path d="M${x.toFixed(0)} 60q${(r() * 8 - 4).toFixed(0)} -${(h / 2).toFixed(0)} ${(r() * 10 - 5).toFixed(0)} -${h.toFixed(0)}"/>`; }
   // gazdagabb előtér: százszorszépek, lóhere, kavicsok, kis gombák, magas fűcsomók a szélén
   let daisy = ""; for (let k = 0; k < 16; k++) { const x = 20 + r() * 960, y = 70 + r() * 105, sc = .6 + r() * .6, c = kind === "wild" ? "#d9d2ff" : "#ffffff";
     let pet = ""; for (let q = 0; q < 8; q++) pet += `<ellipse cx="0" cy="-7" rx="2.6" ry="6" transform="rotate(${q * 45})" fill="${c}"/>`;
-    daisy += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${sc.toFixed(2)})"><path d="M0 4q-2 14 1 26" stroke="#3f6a3a" stroke-width="2.4" fill="none"/>${pet}<circle r="3.6" fill="#ffd25c"/></g>`; }
+    daisy += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${sc.toFixed(2)})"><path d="M0 4q-2 14 1 26" stroke="#406638" stroke-width="2.4" fill="none"/>${pet}<circle r="3.6" fill="#f5ce66"/></g>`; }
   let clover = ""; for (let k = 0; k < 10; k++) { const x = r() * 1000, y = 90 + r() * 90;
-    clover += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})" fill="#4f8a46" opacity=".85"><circle cx="-5" cy="0" r="5.5"/><circle cx="5" cy="0" r="5.5"/><circle cx="0" cy="-8" r="5.5"/><path d="M0 2q2 8 -2 14" stroke="#3f6a3a" stroke-width="2" fill="none"/></g>`; }
+    clover += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})" fill="#508443" opacity=".85"><circle cx="-5" cy="0" r="5.5"/><circle cx="5" cy="0" r="5.5"/><circle cx="0" cy="-8" r="5.5"/><path d="M0 2q2 8 -2 14" stroke="#406638" stroke-width="2" fill="none"/></g>`; }
   let peb = ""; for (let k = 0; k < 12; k++) { const x = r() * 1000, y = 110 + r() * 75, w = 6 + r() * 10;
     peb += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${w.toFixed(1)}" ry="${(w * .6).toFixed(1)}" fill="#5c6670" opacity=".8"/><ellipse cx="${(x - w * .25).toFixed(0)}" cy="${(y - w * .2).toFixed(0)}" rx="${(w * .4).toFixed(1)}" ry="${(w * .2).toFixed(1)}" fill="#a9b3bd" opacity=".5"/>`; }
   let shroom = ""; for (const x of [70 + r() * 60, 880 + r() * 80]) { const y = 120 + r() * 40;
-    shroom += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><path d="M-4 0h8l-1 -16h-6z" fill="#f3e6cf"/><path d="M-16 -14q16 -22 32 0z" fill="#c7402e"/><circle cx="-6" cy="-18" r="2.4" fill="#fff"/><circle cx="5" cy="-20" r="2" fill="#fff"/></g>`; }
+    shroom += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><path d="M-4 0h8l-1 -16h-6z" fill="#f3e6cf"/><path d="M-16 -14q16 -22 32 0z" fill="#c05335"/><circle cx="-6" cy="-18" r="2.4" fill="#fff"/><circle cx="5" cy="-20" r="2" fill="#fff"/></g>`; }
   let tall = ""; for (const x0 of [0, 940]) for (let k = 0; k < 9; k++) { const x = x0 + r() * 60, h = 50 + r() * 70;
     tall += `<path d="M${x.toFixed(0)} 190q${(r() * 16 - 8).toFixed(0)} -${(h / 2).toFixed(0)} ${(r() * 24 - 12).toFixed(0)} -${h.toFixed(0)}"/>`; }
-  return `<defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${kind === "wild" ? "#24402e" : "#2b4a28"}"/><stop offset="1" stop-color="#0d1a14"/></linearGradient>
-   <radialGradient id="pool" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset=".6" stop-color="#ffc560" stop-opacity=".18"/><stop offset="1" stop-color="#ffc560" stop-opacity="0"/></radialGradient></defs>
+  return `<defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${kind === "wild" ? "#24402e" : "#2c4726"}"/><stop offset="1" stop-color="#0d1a14"/></linearGradient>
+   <radialGradient id="pool" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset=".6" stop-color="#f6c369" stop-opacity=".18"/><stop offset="1" stop-color="#f6c369" stop-opacity="0"/></radialGradient></defs>
   <path d="M0 64C160 40 300 30 500 44s360 12 500-6V190H0z" fill="url(#gd)"/>
   <ellipse class="pool" cx="${isPortrait() ? 840 : 760}" cy="70" rx="300" ry="60" fill="url(#pool)"/>
-  <g stroke="#3f6a3a" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8" transform="translate(0 2)">${gr}</g>${fl}${peb}${clover}${daisy}${shroom}
+  <g stroke="#406638" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8" transform="translate(0 2)">${gr}</g>${fl}${peb}${clover}${daisy}${shroom}
   <g stroke="#1c3320" stroke-width="5" stroke-linecap="round" fill="none">${tall}</g>`;
 }
 
@@ -873,7 +874,7 @@ function bedroomSVG() {
     <path d="M86 98c4-46 40-64 72-62 32 4 54 26 66 58 10 26 18 40 34 50-18 4-32-10-40-30-34-6-90-10-132-16z" fill="#6474d4"/>
     <path d="M86 96q66-14 140 0" stroke="#fff6e4" stroke-width="13" stroke-linecap="round" fill="none"/><circle cx="262" cy="148" r="14" fill="#fff6e4"/>
     ${eyesO([[128, 126], [172, 126]], 7.5)}${eyesC([[128, 128], [172, 128]], 8)}
-    ${cheeks([[112, 146], [188, 146]], 10)}${smile(150, 152, 10, "#a35a4c")}${yawn(150, 156, 9)}
+    ${cheeks([[112, 146], [188, 146]], 10)}${smile(150, 152, 10, "#a3634c")}${yawn(150, 156, 9)}
    </g></g></svg>
    <g class="bodyg"><path d="M250 700c120-30 300-20 420 10v120H230c-30-60-20-110 20-130z" fill="url(#bl)"/>${bstars}
     <path d="M250 700c-30 20-36 60-24 96" stroke="#fff6e4" stroke-width="16" fill="none" stroke-linecap="round"/></g>

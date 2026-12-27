@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <title>Kütyütábla</title>
 <meta name="description" content="Kütyütábla: fa tábla kapcsolóval, csengővel, tekerővel, cipzárral, kis ajtóval és lámpával. Szabad, nyugodt ok-okozat játék 1–4 éveseknek, pontozás nélkül.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -15,10 +16,10 @@
 <style>
 /* Szoba fala (táblánként más tapéta), rajta egy nagy, csavarozott fa kütyütábla. */
 #stage{position:fixed;inset:0;touch-action:none;transition:background-color .4s ease;
-  background-color:#f6e7c8;background-image:radial-gradient(rgba(201,140,80,.16) 3px,transparent 3.5px),radial-gradient(rgba(201,140,80,.1) 3px,transparent 3.5px);background-size:44px 44px;background-position:0 0,22px 22px}
-#stage.w-auto{background-color:#dcebf3;background-image:repeating-linear-gradient(90deg,rgba(111,156,188,.12) 0 22px,transparent 22px 44px)}
-#stage.w-allatok{background-color:#e3eed3;background-image:radial-gradient(rgba(110,143,106,.18) 3px,transparent 3.5px),radial-gradient(rgba(110,143,106,.1) 3px,transparent 3.5px)}
-#stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12%;background:repeating-linear-gradient(90deg,transparent 0 120px,rgba(120,80,40,.14) 120px 123px),linear-gradient(180deg,#e2b673,#d6a45f);border-top:4px solid rgba(74,59,47,.25)}
+  background:#f6e7c8 url(../hatter/fal.webp) center/cover;background-blend-mode:multiply}
+#stage.w-auto{background-color:#d3e6f0}
+#stage.w-allatok{background-color:#dcebc4}
+#stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12%;background:url(../hatter/asztal.webp) 50% 100%/max(100%,700px) auto;border-top:4px solid rgba(74,59,47,.25)}
 #board{position:absolute;z-index:2;box-sizing:border-box;border-style:solid;border-color:#b07a45;border-radius:30px;
   background-color:#e6bd84;background-size:100% 100%;
   box-shadow:0 0 0 4px var(--ink),0 12px 0 4px rgba(74,59,47,.55),inset 0 0 0 3px rgba(74,59,47,.22),inset 0 8px 18px rgba(255,255,255,.18);
@@ -28,7 +29,7 @@
 .screw{position:absolute;width:16px;height:16px;pointer-events:none}
 .screw svg{display:block;width:100%;height:100%}
 #plaque{position:absolute;left:50%;transform:translateX(-50%);height:32px;box-sizing:border-box;padding:0 14px;display:flex;align-items:center;gap:10px;
-  background:linear-gradient(180deg,#fff3d6,#f6e0b0);border:3px solid var(--ink);border-radius:12px;box-shadow:0 3px 0 rgba(74,59,47,.6);
+  background:linear-gradient(180deg,#fff3d6,#f6e0b0);border:2px solid var(--ink);border-radius:12px;box-shadow:0 3px 0 rgba(74,59,47,.6);
   font:900 18px var(--font);color:var(--ink);white-space:nowrap;pointer-events:none;z-index:3}
 #plaque .dots{display:flex;gap:5px}
 #plaque .dots i{width:9px;height:9px;border-radius:50%;border:2px solid var(--ink);background:#fffdf7}
@@ -43,7 +44,7 @@
 @keyframes blink{0%,93%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
 /* villanykapcsoló */
 .k-glass{transition:fill .2s ease}
-[data-on="1"] .k-glass{fill:#ffe172}
+[data-on="1"] .k-glass{fill:#fbdf76}
 .k-rays{opacity:0;transition:opacity .25s ease}
 [data-on="1"] .k-rays{opacity:1}
 .k-awake{opacity:0}
@@ -52,7 +53,7 @@
 .k-knob{transition:transform .18s cubic-bezier(.3,1.5,.5,1)}
 [data-on="1"] .k-knob{transform:translateX(24px)}
 .k-track{transition:fill .2s ease}
-[data-on="1"] .k-track{fill:#bfe3a8}
+[data-on="1"] .k-track{fill:#b6df9c}
 /* csengő */
 .ring .c-swing{animation:ring 1.1s ease-out}
 .ring .c-clap{animation:ring2 1.1s ease-out}
@@ -93,7 +94,7 @@
 /* közlekedési lámpa */
 .s-lens{transition:fill .2s ease}
 .s-glow,.s-face{opacity:0;transition:opacity .25s ease}
-[data-s="0"] .s-L0 .s-lens{fill:#ff7466}[data-s="1"] .s-L1 .s-lens{fill:#ffd34d}[data-s="2"] .s-L2 .s-lens{fill:#63d47e}
+[data-s="0"] .s-L0 .s-lens{fill:#f8886d}[data-s="1"] .s-L1 .s-lens{fill:#f1cc5b}[data-s="2"] .s-L2 .s-lens{fill:#59d160}
 [data-s="0"] .s-L0 .s-glow,[data-s="1"] .s-L1 .s-glow,[data-s="2"] .s-L2 .s-glow,[data-s="0"] .s-L0 .s-face,[data-s="1"] .s-L1 .s-face,[data-s="2"] .s-L2 .s-face{opacity:1}
 /* lapozó gomb: saját rajzolt nyíl */
 #next{position:fixed;z-index:30;width:76px;height:76px;min-width:0;min-height:0;padding:0;border-radius:50%;background:var(--ochre);
@@ -118,7 +119,7 @@ html.land #next{left:auto;margin-left:0;top:auto;right:calc(env(safe-area-inset-
   </div>
 </main>
 <button class="kit-btn" id="next" type="button" aria-label="Következő tábla" data-kit-nosnd>
-  <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 19.5q0-2 2-2h15.5V10q0-2.6 2.2-1.4l15 13.2q1.6 1.4 0 2.8l-15 13.2q-2.2 1.2-2.2-1.4v-7.6H9q-2 0-2-2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round"/><path d="M11 22.5h13" stroke="#e9bf63" stroke-width="2.4" stroke-linecap="round"/></svg>
+  <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 19.5q0-2 2-2h15.5V10q0-2.6 2.2-1.4l15 13.2q1.6 1.4 0 2.8l-15 13.2q-2.2 1.2-2.2-1.4v-7.6H9q-2 0-2-2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round"/><path d="M11 22.5h13" stroke="#e7be65" stroke-width="2.4" stroke-linecap="round"/></svg>
 </button>
 <div id="start" role="region" aria-label="Kezdés">
   <div class="card">
@@ -225,7 +226,7 @@ function eyes(cx, y, gap, r) {
   const e = (x) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/><circle cx="' + (x + r * 0.12) + '" cy="' + (y + r * 0.15) + '" r="' + (r * 0.6) + '" fill="' + INK + '"/><circle cx="' + (x + r * 0.32) + '" cy="' + (y - r * 0.25) + '" r="' + (r * 0.24) + '" fill="#fff"/>';
   return '<g class="blink" style="transform-origin:' + cx + "px " + y + "px;animation-delay:" + (-(uid++ * 1.7) % 5).toFixed(1) + 's">' + e(cx - gap / 2) + e(cx + gap / 2) + "</g>";
 }
-function cheeks(cx, y, gap, rx) { rx = rx || 6; return '<ellipse cx="' + (cx - gap / 2) + '" cy="' + y + '" rx="' + rx + '" ry="' + rx * 0.62 + '" fill="#ef9a8f" opacity=".75"/><ellipse cx="' + (cx + gap / 2) + '" cy="' + y + '" rx="' + rx + '" ry="' + rx * 0.62 + '" fill="#ef9a8f" opacity=".75"/>'; }
+function cheeks(cx, y, gap, rx) { rx = rx || 6; return '<ellipse cx="' + (cx - gap / 2) + '" cy="' + y + '" rx="' + rx + '" ry="' + rx * 0.62 + '" fill="#efa48f" opacity=".75"/><ellipse cx="' + (cx + gap / 2) + '" cy="' + y + '" rx="' + rx + '" ry="' + rx * 0.62 + '" fill="#efa48f" opacity=".75"/>'; }
 function smile(cx, y, w) { w = w || 7; return '<path d="M' + (cx - w) + " " + y + "q" + w + " " + w * 0.85 + " " + 2 * w + ' 0" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round"/>'; }
 function starPath(cx, cy, R, r) {
   let d = "";
@@ -250,7 +251,7 @@ G.kapcsolo = (o) => ({
     let rays = "";
     for (let i = 0; i < 8; i++) { const a = pol(100, 60, 44, i * 45), b = pol(100, 60, 54, i * 45); if (i === 4) continue; rays += "M" + a[0].toFixed(1) + " " + a[1].toFixed(1) + "L" + b[0].toFixed(1) + " " + b[1].toFixed(1); }
     return '<svg viewBox="0 0 200 200">' + plate(14, 14, 172, 172, o.plate) +
-      '<g class="k-rays"><circle cx="100" cy="62" r="42" fill="#fff3b0" opacity=".9"/><path d="' + rays + '" stroke="#f2b632" stroke-width="6" stroke-linecap="round"/></g>' +
+      '<g class="k-rays"><circle cx="100" cy="62" r="42" fill="#fff3b0" opacity=".9"/><path d="' + rays + '" stroke="#e0af44" stroke-width="6" stroke-linecap="round"/></g>' +
       '<path class="k-glass" d="M100 24c-21 0-35 15-35 33 0 12 6 20 12 27 4 5 6 9 6 14h34c0-5 2-9 6-14 6-7 12-15 12-27 0-18-14-33-35-33z" fill="#eef1f2" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
       '<path d="M76 48q3-10 13-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/>' +
       '<g class="k-sleep" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"><path d="M80 60q6 5 12 0M108 60q6 5 12 0"/></g>' +
@@ -287,7 +288,7 @@ G.csengo = (o) => ({
     return '<svg viewBox="0 0 200 200">' + plate(14, 14, 172, 172, o.plate) +
       '<rect x="60" y="24" width="80" height="18" rx="9" fill="#c98a52" stroke="' + INK + '" stroke-width="4.5"/>' + screw(72, 33) + screw(128, 33) +
       '<g class="c-swing" style="transform-origin:100px 42px">' +
-      '<g class="c-clap" style="transform-origin:100px 60px"><path d="M100 60v86" stroke="' + INK + '" stroke-width="5"/><circle cx="100" cy="150" r="12" fill="#c98a3a" stroke="' + INK + '" stroke-width="4.5"/></g>' +
+      '<g class="c-clap" style="transform-origin:100px 60px"><path d="M100 60v86" stroke="' + INK + '" stroke-width="5"/><circle cx="100" cy="150" r="12" fill="#c5893e" stroke="' + INK + '" stroke-width="4.5"/></g>' +
       '<circle cx="100" cy="50" r="9" fill="none" stroke="' + INK + '" stroke-width="5"/>' +
       '<path d="M100 56c-27 0-41 22-41 48v18c0 9-12 11-14 20h110c-2-9-14-11-14-20v-18c0-26-14-48-41-48z" fill="' + o.bell + '" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
       '<path d="M45 142h110" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/><path d="M48 136h104" stroke="#fff" stroke-width="3" opacity=".35" stroke-linecap="round"/>' +
@@ -308,12 +309,12 @@ G.csengo = (o) => ({
 G.tekero = (o) => ({
   w: 1, label: "Tekerő gomb színes koronggal", hint: "Tekerd körbe!",
   svg() {
-    const C = o.colors || ["#ef8a7a", "#f3c45a", "#9fd08a", "#7fb8e0", "#b9a2dd", "#f2a65a"];
+    const C = o.colors || ["#ef967a", "#ecc161", "#98cc80", "#7fb8e0", "#b9a2dd", "#eba661"];
     let s = "", dots = "", grip = "";
     C.forEach((c, i) => { s += '<path d="' + sector(100, 106, 68, i * 60, (i + 1) * 60) + '" fill="' + c + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>'; const d = pol(100, 106, 54, i * 60 + 30); dots += '<circle cx="' + d[0].toFixed(1) + '" cy="' + d[1].toFixed(1) + '" r="5" fill="#fffdf7" opacity=".85"/>'; });
     for (let i = 0; i < 10; i++) { const d = pol(100, 106, 31, i * 36); grip += '<circle cx="' + d[0].toFixed(1) + '" cy="' + d[1].toFixed(1) + '" r="6" fill="#fffdf7" stroke="' + INK + '" stroke-width="3"/>'; }
     return '<svg viewBox="0 0 200 200">' + plate(14, 14, 172, 172, o.plate) +
-      '<path d="M100 36l-10-14h20z" fill="#e0574f" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M100 36l-10-14h20z" fill="#db6954" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
       '<g class="t-rot" style="transform-origin:100px 106px"><circle cx="100" cy="106" r="70" fill="' + INK + '"/>' + s + dots + grip +
       '<circle cx="100" cy="106" r="29" fill="#fffdf7" stroke="' + INK + '" stroke-width="4.5"/>' + eyes(100, 102, 18, 5.5) + cheeks(100, 112, 30, 4) + smile(100, 113, 5) +
       '<path d="M100 77v-1" stroke="' + INK + '" stroke-width="7" stroke-linecap="round"/></g></svg>';
@@ -355,8 +356,8 @@ G.ajto = (o) => ({
       '<g clip-path="url(#' + id + ')"><g class="d-pet"></g></g>' +
       '<rect x="136" y="130" width="18" height="16" rx="3" fill="#c7ccd3" stroke="' + INK + '" stroke-width="3"/>' +
       '<g class="d-door" style="transform-origin:64px 140px">' + door +
-      '<g class="d-bolt"><rect x="106" y="133" width="44" height="10" rx="5" fill="#c7ccd3" stroke="' + INK + '" stroke-width="3"/><circle cx="114" cy="128" r="7" fill="#e7b24a" stroke="' + INK + '" stroke-width="3"/></g>' +
-      '<circle cx="124" cy="158" r="5" fill="#e7b24a" stroke="' + INK + '" stroke-width="3"/></g></svg>';
+      '<g class="d-bolt"><rect x="106" y="133" width="44" height="10" rx="5" fill="#c7ccd3" stroke="' + INK + '" stroke-width="3"/><circle cx="114" cy="128" r="7" fill="#dfaf52" stroke="' + INK + '" stroke-width="3"/></g>' +
+      '<circle cx="124" cy="158" r="5" fill="#dfaf52" stroke="' + INK + '" stroke-width="3"/></g></svg>';
   },
   setup(el, api, svg) {
     el.dataset.on = "0"; let k = Math.floor(Math.random() * o.animals.length), acted = false;
@@ -387,14 +388,14 @@ G.cipzar = (o) => ({
     return '<svg viewBox="0 0 200 200"><defs><clipPath id="' + id + '">' + pouch + "</clipPath></defs>" +
       '<rect x="34" y="27" width="140" height="164" rx="28" fill="rgba(74,45,20,.26)"/>' +
       '<rect x="30" y="20" width="140" height="164" rx="28" fill="#4b3f6b"/>' + sky +
-      '<g class="z-star" style="transform-origin:100px 76px"><path d="' + starPath(100, 76, 32, 15) + '" fill="#ffd84d" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' + eyes(100, 74, 14, 4.2) + smile(100, 83, 4) + "</g>" +
+      '<g class="z-star" style="transform-origin:100px 76px"><path d="' + starPath(100, 76, 32, 15) + '" fill="#f1d05b" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' + eyes(100, 74, 14, 4.2) + smile(100, 83, 4) + "</g>" +
       '<g clip-path="url(#' + id + ')"><path class="z-L" fill="' + o.fabric + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/><path class="z-R" fill="' + o.fabric + '" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' +
       '<path class="z-tL" fill="none" stroke="#f3e7c9" stroke-width="7" stroke-dasharray="3 3"/><path class="z-tR" fill="none" stroke="#f3e7c9" stroke-width="7" stroke-dasharray="3 3"/>' +
       '<path class="z-shut" fill="none" stroke="#f3e7c9" stroke-width="12" stroke-dasharray="3 3"/>' +
       '<rect x="38" y="28" width="124" height="148" rx="22" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6" opacity=".55"/></g>' +
       '<rect x="30" y="20" width="140" height="164" rx="28" fill="none" stroke="' + INK + '" stroke-width="5"/>' +
       '<rect x="92" y="150" width="16" height="8" rx="3" fill="#c7ccd3" stroke="' + INK + '" stroke-width="2.5"/>' +
-      '<g class="z-pull"><rect x="89" y="0" width="22" height="16" rx="5" fill="#e7b24a" stroke="' + INK + '" stroke-width="3.5"/><rect x="92" y="13" width="16" height="30" rx="8" fill="#e7b24a" stroke="' + INK + '" stroke-width="3.5"/><circle cx="100" cy="34" r="4" fill="' + INK + '"/></g></svg>';
+      '<g class="z-pull"><rect x="89" y="0" width="22" height="16" rx="5" fill="#dfaf52" stroke="' + INK + '" stroke-width="3.5"/><rect x="92" y="13" width="16" height="30" rx="8" fill="#dfaf52" stroke="' + INK + '" stroke-width="3.5"/><circle cx="100" cy="34" r="4" fill="' + INK + '"/></g></svg>';
   },
   setup(el, api, svg) {
     el.dataset.on = "0";
@@ -572,7 +573,7 @@ const HOUR = ["tizenkettő", "egy", "kettő", "három", "négy", "öt", "hat", "
 G.ora = (o) => ({
   w: 1, label: "Óra mutatóval", hint: "Forgasd a mutatót!",
   svg() {
-    const C = ["#ef8a7a", "#f3c45a", "#9fd08a", "#7fb8e0", "#b9a2dd", "#f2a65a"]; let marks = "";
+    const C = ["#ef967a", "#ecc161", "#98cc80", "#7fb8e0", "#b9a2dd", "#eba661"]; let marks = "";
     for (let h = 0; h < 12; h++) {
       const p = pol(100, 112, 44, h * 30);
       marks += h % 3 === 0 ? '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 6.5).toFixed(1) + '" text-anchor="middle" font-family="Nunito,Arial Rounded MT Bold,system-ui,sans-serif" font-weight="900" font-size="19" fill="' + INK + '">' + (h || 12) + "</text>"
@@ -586,7 +587,7 @@ G.ora = (o) => ({
       '<circle cx="100" cy="112" r="70" fill="' + o.rim + '" stroke="' + INK + '" stroke-width="5"/><circle cx="100" cy="112" r="57" fill="#fffdf7" stroke="' + INK + '" stroke-width="3.5"/>' + marks +
       '<g class="o-hand o-h" style="transform-origin:100px 112px"><path d="M100 112V88" stroke="' + INK + '" stroke-width="11" stroke-linecap="round"/><path d="M100 112V88" stroke="' + o.hour + '" stroke-width="5" stroke-linecap="round"/></g>' +
       '<g class="o-hand o-m" style="transform-origin:100px 112px"><path d="M100 112V74" stroke="' + INK + '" stroke-width="9" stroke-linecap="round"/><path d="M100 112V74" stroke="' + o.min + '" stroke-width="4" stroke-linecap="round"/></g>' +
-      '<g class="o-sec" style="transform-origin:100px 112px"><path d="M100 120V72" stroke="#e0574f" stroke-width="2.5" stroke-linecap="round"/></g>' +
+      '<g class="o-sec" style="transform-origin:100px 112px"><path d="M100 120V72" stroke="#db6954" stroke-width="2.5" stroke-linecap="round"/></g>' +
       '<circle cx="100" cy="112" r="7" fill="' + o.bell + '" stroke="' + INK + '" stroke-width="3.5"/></svg>';
   },
   setup(el, api, svg) {
@@ -609,7 +610,7 @@ G.ora = (o) => ({
 });
 
 // Közlekedési lámpa: a megérintett lámpa világít (piros, sárga, zöld)
-const LAMPS = [["piros", "#8a5550"], ["sárga", "#8a7a4e"], ["zöld", "#4f7a5a"]], LIT = ["#ff7466", "#ffd34d", "#63d47e"];
+const LAMPS = [["piros", "#8a5b50"], ["sárga", "#8a7a4e"], ["zöld", "#4c754f"]], LIT = ["#f8886d", "#f1cc5b", "#59d160"];
 G.lampa = (o) => ({
   w: 1, label: "Közlekedési lámpa", hint: "Melyik lámpa világítson?",
   svg() {
@@ -647,33 +648,33 @@ G.lampa = (o) => ({
 const BOARDS = [
   { id: "haz", name: "Ház", wood: ["#e8c08a", "#c7955c", "#b07a45"], deco: ["virag", "nap", "sziv"],
     items: [
-      ["kapcsolo", { plate: "#fbf3e2", acc: "#e9897a" }],
-      ["csengo", { plate: "#a9cce3", bell: "#f4c84f" }],
-      ["ajto", { style: "haz", roof: "#d9705f", wall: "#f6e3c0", door: "#8fc0a0", animals: ["cica", "kutya", "nyuszi", "mokus", "bagoly"] }],
-      ["ora", { rim: "#e8a9a3", bell: "#f3c74f", hour: "#d9705f", min: "#5b8fd1" }],
-      ["zar", { plate: "#c3b4d9", body: "#f3c74f", key: "#8fc0e6" }],
-      ["cipzar", { fabric: "#e8a07f" }],
-      ["gombok", { plate: "#fff4dc", colors: [["piros", "#ef6f62", "#b9483e"], ["sárga", "#f6cd4f", "#c89b26"], ["kék", "#5fa2dd", "#3d76ad"]] }],
+      ["kapcsolo", { plate: "#fbf3e2", acc: "#e9947a" }],
+      ["csengo", { plate: "#a9cce3", bell: "#eac359" }],
+      ["ajto", { style: "haz", roof: "#d97c5f", wall: "#f6e3c0", door: "#86bb8d", animals: ["cica", "kutya", "nyuszi", "mokus", "bagoly"] }],
+      ["ora", { rim: "#e8b0a3", bell: "#e9c259", hour: "#d97c5f", min: "#5b8fd1" }],
+      ["zar", { plate: "#c3b4d9", body: "#e9c259", key: "#8fc0e6" }],
+      ["cipzar", { fabric: "#e8aa7f" }],
+      ["gombok", { plate: "#fff4dc", colors: [["piros", "#eb7f66", "#b9543e"], ["sárga", "#ebc75a", "#bf972f"], ["kék", "#5fa2dd", "#3d76ad"]] }],
     ] },
   { id: "auto", name: "Autó", wood: ["#efcf9c", "#d2a46a", "#b8834c"], deco: ["auto", "felho", "nap"],
     items: [
-      ["gombok", { plate: "#e3eef5", colors: [["zöld", "#68c06a", "#3f8f45"], ["narancs", "#f39a4a", "#c46c22"], ["lila", "#a98bd6", "#7b5cae"]] }],
-      ["kormany", { plate: "#b9d7ea", ring: "#6c7280", hub: "#e9897a" }],
+      ["gombok", { plate: "#e3eef5", colors: [["zöld", "#68bd60", "#41893c"], ["narancs", "#e89b55", "#bb6d2b"], ["lila", "#a98bd6", "#7b5cae"]] }],
+      ["kormany", { plate: "#b9d7ea", ring: "#6c7280", hub: "#e9947a" }],
       ["lampa", { box: "#59606b", plate: "#f6d98c" }],
       ["tekero", { plate: "#c3b4d9" }],
       ["kapcsolo", { plate: "#fbf3e2", acc: "#5b8fd1" }],
-      ["zar", { plate: "#a8c3a0", body: "#e9897a", key: "#f3c74f" }],
-      ["csengo", { plate: "#f3c1b5", bell: "#c9d2db" }],
+      ["zar", { plate: "#a2be97", body: "#e9947a", key: "#e9c259" }],
+      ["csengo", { plate: "#f3c7b5", bell: "#c9d2db" }],
     ] },
   { id: "allatok", name: "Állatok", wood: ["#ddb07a", "#b9864f", "#9c6a3a"], deco: ["virag", "fa", "margareta"],
     items: [
-      ["ajto", { style: "pajta", roof: "#8f5d45", wall: "#e6735f", door: "#d0584a", animals: ["tehen", "malac", "barany", "kakas", "kacsa", "beka", "lo", "kecske"] }],
-      ["csengo", { plate: "#a8c3a0", bell: "#e7b24a" }],
-      ["tekero", { plate: "#f6e3c0", colors: ["#9fd08a", "#f3c45a", "#ef8a7a", "#7fb8e0", "#f2a65a", "#b9a2dd"] }],
-      ["cipzar", { fabric: "#8fc0a0" }],
-      ["kormany", { plate: "#f3c1b5", ring: "#63ad62", hub: "#f3c74f" }],
-      ["ora", { rim: "#9fd08a", bell: "#e9897a", hour: "#8f5d45", min: "#5b8fd1" }],
-      ["abakusz", { frame: "#d9a46a", colors: [["piros", "#ef7f73"], ["sárga", "#f4c65a"], ["kék", "#7db4e3"]] }],
+      ["ajto", { style: "pajta", roof: "#8f6445", wall: "#e48261", door: "#ce664c", animals: ["tehen", "malac", "barany", "kakas", "kacsa", "beka", "lo", "kecske"] }],
+      ["csengo", { plate: "#a2be97", bell: "#dfaf52" }],
+      ["tekero", { plate: "#f6e3c0", colors: ["#98cc80", "#ecc161", "#ef967a", "#7fb8e0", "#eba661", "#b9a2dd"] }],
+      ["cipzar", { fabric: "#86bb8d" }],
+      ["kormany", { plate: "#f3c7b5", ring: "#64a95b", hub: "#e9c259" }],
+      ["ora", { rim: "#98cc80", bell: "#e9947a", hour: "#8f6445", min: "#5b8fd1" }],
+      ["abakusz", { frame: "#d9a46a", colors: [["piros", "#ef8b73"], ["sárga", "#edc361"], ["kék", "#7db4e3"]] }],
     ] },
 ];
 

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <title>Évszakfa</title>
 <meta name="description" content="Évszakfa: egy fa egy éve. Tavasszal kivirágzik, nyáron almát szedünk, ősszel levelet gyűjtünk, télen hóembert építünk. Nyugodt, pontozás nélkül.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -15,17 +16,16 @@
 <style>
 /* Egy fa a négy évszakban. Fent az évszak-kerék, középen a fa, lent a föld (kosár, levélkupac, hóember helye).
    Az elemek (rügy, alma, levél, hógolyó) HTML-elemek a rajzolt fa fölött, a helyüket a layout() számolja. */
-body{transition:background-color 1.4s ease;background-color:#e3f1f7}
-body.s0{background-color:#e3f1f7}body.s1{background-color:#d6ecf7}body.s2{background-color:#f3e6d3}body.s3{background-color:#dfe7ef}
+#festo-hatter{transition:background-image 1.4s ease}
 #scene{position:fixed;left:0;right:0;bottom:0;top:0;overflow:hidden}
-#ground{position:absolute;left:0;right:0;bottom:0;height:var(--g);border-top:4px solid rgba(74,59,47,.55);transition:background-color 1.4s ease;background:#bfe0a0}
-body.s1 #ground{background-color:#a8d48a}body.s2 #ground{background-color:#dcc48e}body.s3 #ground{background-color:#f6f9fc}
+#ground{position:absolute;left:0;right:0;bottom:0;height:var(--g);pointer-events:none}
+#tree img{display:block;width:100%;height:100%;-webkit-user-drag:none}
 #tree{position:absolute;width:var(--t);height:var(--t);transition:opacity .45s ease}
 #tree svg{width:100%;height:100%;display:block;overflow:visible}
 #tree.fade{opacity:.15}
 #wheel{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 22px);left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
 #wheel i{width:44px;height:44px;border-radius:50%;background:rgba(255,253,247,.7);border:3px solid rgba(74,59,47,.35);display:grid;place-items:center;transition:transform .35s,background .35s}
-#wheel i svg{width:74%;height:74%}#wheel i.d{background:#c9e6bb;border-color:var(--ink)}#wheel i.c{background:#fffdf7;border-color:var(--ink);transform:scale(1.22)}
+#wheel i svg{width:74%;height:74%}#wheel i.d{background:#c0e2af;border-color:var(--ink)}#wheel i.c{background:#fffdf7;border-color:var(--ink);transform:scale(1.22)}
 @media (max-width:360px){#wheel{gap:4px;top:calc(env(safe-area-inset-top,0px) + 92px)}#wheel i{width:32px;height:32px}}
 .it{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);z-index:6;touch-action:none;cursor:pointer;
   transition:left .9s cubic-bezier(.4,.1,.5,1),top .9s cubic-bezier(.5,0,.7,1.1),opacity .4s,transform .3s}
@@ -37,7 +37,7 @@ body.s1 #ground{background-color:#a8d48a}body.s2 #ground{background-color:#dcc48
 #flakes{position:absolute;inset:0;pointer-events:none;z-index:4}
 #flakes b{position:absolute;top:-20px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid rgba(110,140,170,.35);animation:fall linear infinite}
 @keyframes fall{to{transform:translateY(110vh) translateX(30px)}}
-#quiz{position:fixed;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 20px;background:rgba(255,253,247,.96);border:4px solid var(--ink);border-radius:32px;box-shadow:0 6px 0 var(--ink);max-width:calc(100vw - 28px);box-sizing:border-box}
+#quiz{position:fixed;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 20px;background:rgba(255,253,247,.96);border:2px solid var(--ink);border-radius:32px;box-shadow:0 3px 0 rgba(91,64,50,.38),0 9px 12px -3px rgba(66,48,30,.34);max-width:calc(100vw - 28px);box-sizing:border-box}
 #quiz .q{display:flex;align-items:center;gap:10px}
 #quiz .q i{width:64px;height:64px;display:grid;place-items:center}#quiz .q i svg{width:100%;height:100%}
 #quiz .q b{font-size:40px;font-weight:900;color:var(--ink2)}
@@ -87,34 +87,18 @@ const INK = "#4a3b2f";
 const SEASON = ["tavasz", "nyar", "osz", "tel"];
 const SNAME = ["tavasz", "nyár", "ősz", "tél"], SART = ["a tavasz", "a nyár", "az ősz", "a tél"];
 const SICON = () => [rajz("tulipan"), rajz("nap"), rajz("level"), rajz("hopehely")];
-function treeSVG(s) {
-  const crowns = [[100, 70, 46], [62, 92, 34], [138, 92, 34], [76, 54, 30], [124, 54, 30], [100, 104, 30]];
-  const fill = ["#cfe9b4", "#8cc97a", "#f0b35a", null][s];
-  let o = '<svg viewBox="0 0 200 200" aria-hidden="true">';
-  // törzs és ágak
-  o += '<path d="M86 200c4-30 6-54 4-84h20c-2 30 0 54 4 84z" fill="#a8774f" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>';
-  const br = "M100 128L60 90M100 122L142 86M100 120V60M84 108L50 112M116 106L152 110M66 96L58 70M136 92L146 66";
-  o += '<path d="' + br + '" stroke="' + INK + '" stroke-width="13" stroke-linecap="round" fill="none"/><path d="' + br + '" stroke="#a8774f" stroke-width="6" stroke-linecap="round" fill="none"/>';
-  if (fill) {
-    o += crowns.map((c) => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="' + INK + '" stroke="' + INK + '" stroke-width="10"/>').join("");
-    o += crowns.map((c, i) => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="' + (s === 2 && i % 2 ? "#e48a52" : fill) + '"/>').join("");
-    // halvány fényfoltok a lombon
-    o += '<path d="M70 66c6-10 16-14 26-14M116 46c8 0 14 4 18 10" stroke="rgba(255,255,255,.45)" stroke-width="6" stroke-linecap="round" fill="none"/>';
-  } else {
-    // tél: hósapka az ágakon
-    o += '<path d="M60 86l8 8M140 84l-8 7M98 60h4M50 108l10 2M152 106l-10 3M58 70l2 8M146 66l-3 8" stroke="#fff" stroke-width="7" stroke-linecap="round"/>';
-  }
-  return o + "</svg>";
-}
-const BUD = '<svg viewBox="0 0 60 60"><path d="M30 52V34" stroke="#6e8f6a" stroke-width="5" stroke-linecap="round"/><path d="M30 12c-9 6-12 14-9 22 2 4 16 4 18 0 3-8 0-16-9-22z" fill="#a8d48a" stroke="' + INK + '" stroke-width="3.6" stroke-linejoin="round"/><path d="M30 13c-3 4-4 8-3 12 2 0 5 0 6-1 1-4 0-8-3-11z" fill="#f4a7b9"/></svg>';
-const BLOSSOM = '<svg viewBox="0 0 60 60">' + [0, 72, 144, 216, 288].map((a) => '<ellipse cx="30" cy="16" rx="9" ry="12" transform="rotate(' + a + ' 30 30)" fill="#fbc8d4" stroke="' + INK + '" stroke-width="3"/>').join("") + '<circle cx="30" cy="30" r="8" fill="#ffd166" stroke="' + INK + '" stroke-width="3"/></svg>';
-const APPLE = '<svg viewBox="0 0 60 60"><path d="M30 18c-6-5-20-4-21 10-1 14 9 26 21 24 12 2 22-10 21-24-1-14-15-15-21-10z" fill="#e8655a" stroke="' + INK + '" stroke-width="3.6" stroke-linejoin="round"/><path d="M30 18c0-5 2-9 5-11" stroke="' + INK + '" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M33 12c4-5 11-5 14-2-4 5-10 5-14 2z" fill="#8cc97a" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/><path d="M17 28c0-4 3-7 6-8" stroke="rgba(255,255,255,.7)" stroke-width="4" stroke-linecap="round" fill="none"/></svg>';
-const LEAFC = ["#f0b35a", "#e48a52", "#e8655a", "#f2cf63"];
+function treeSVG(s) { return '<img alt="" draggable="false" src="' + FESTO.url("fa-" + SEASON[s]) + '">'; }
+function taj() { FESTO.taj(FESTO.hatter(["tavasz", "ret", "osz", "tel"][season]), ["tavasz", "ret", "osz", "tel"][season], innerWidth, innerHeight, innerHeight - G.gh); }
+SEASON.forEach((k, i) => { FESTO.img("fa-" + k); FESTO.img(["tavasz", "ret", "osz", "tel"][i]); });
+const BUD = '<svg viewBox="0 0 60 60"><path d="M30 52V34" stroke="#6c8966" stroke-width="5" stroke-linecap="round"/><path d="M30 12c-9 6-12 14-9 22 2 4 16 4 18 0 3-8 0-16-9-22z" fill="#9fd080" stroke="' + INK + '" stroke-width="3.6" stroke-linejoin="round"/><path d="M30 13c-3 4-4 8-3 12 2 0 5 0 6-1 1-4 0-8-3-11z" fill="#f4a7b9"/></svg>';
+const BLOSSOM = '<svg viewBox="0 0 60 60">' + [0, 72, 144, 216, 288].map((a) => '<ellipse cx="30" cy="16" rx="9" ry="12" transform="rotate(' + a + ' 30 30)" fill="#fbc8d4" stroke="' + INK + '" stroke-width="3"/>').join("") + '<circle cx="30" cy="30" r="8" fill="#f8ce6d" stroke="' + INK + '" stroke-width="3"/></svg>';
+const APPLE = '<svg viewBox="0 0 60 60"><path d="M30 18c-6-5-20-4-21 10-1 14 9 26 21 24 12 2 22-10 21-24-1-14-15-15-21-10z" fill="#e4765e" stroke="' + INK + '" stroke-width="3.6" stroke-linejoin="round"/><path d="M30 18c0-5 2-9 5-11" stroke="' + INK + '" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M33 12c4-5 11-5 14-2-4 5-10 5-14 2z" fill="#88c571" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/><path d="M17 28c0-4 3-7 6-8" stroke="rgba(255,255,255,.7)" stroke-width="4" stroke-linecap="round" fill="none"/></svg>';
+const LEAFC = ["#eab260", "#df8b57", "#e4765e", "#eecd67"];
 const LEAF = (k) => '<svg viewBox="0 0 60 60"><path d="M12 48C10 26 24 10 50 10c2 24-12 40-38 38z" fill="' + LEAFC[k % LEAFC.length] + '" stroke="' + INK + '" stroke-width="3.6" stroke-linejoin="round"/><path d="M12 48L40 20M22 38l2-10M30 30l8 0" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';
 const BALL = '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#fff" stroke="' + INK + '" stroke-width="3.4"/><path d="M14 36c4 8 12 12 22 10" stroke="#d6e4f0" stroke-width="5" stroke-linecap="round" fill="none"/></svg>';
 function basketSVG(n) {
   let o = '<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMax meet"><path d="M26 46c0-30 68-30 68 0" stroke="' + INK + '" stroke-width="5" fill="none" stroke-linecap="round"/>';
-  for (let i = 0; i < n; i++) { const x = 34 + (i % 4) * 17 + (i >= 4 ? 8 : 0), y = 40 - Math.floor(i / 4) * 12; o += '<circle cx="' + x + '" cy="' + y + '" r="9" fill="#e8655a" stroke="' + INK + '" stroke-width="2.6"/>'; }
+  for (let i = 0; i < n; i++) { const x = 34 + (i % 4) * 17 + (i >= 4 ? 8 : 0), y = 40 - Math.floor(i / 4) * 12; o += '<circle cx="' + x + '" cy="' + y + '" r="9" fill="#e4765e" stroke="' + INK + '" stroke-width="2.6"/>'; }
   o += '<path d="M12 44h96l-10 40H22z" fill="#d9a35f" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/><path d="M18 56h84M20 68h80M30 46l6 36M50 46l2 36M70 46l-2 36M90 46l-6 36" stroke="#b47f45" stroke-width="3"/></svg>';
   return o;
 }
@@ -123,7 +107,7 @@ function pileSVG(n, need, hog) {
   let o = '<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMax meet">';
   if (hog) o += '<g transform="translate(36 ' + (84 - h - 44) + ') scale(.72)">' + rajz("suni").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + "</g>";
   if (n) {
-    o += '<path d="M8 86c0-' + h + " 26-" + (h + 4) + " 52-" + (h + 4) + "s52 " + 4 + " 52 " + h + 'z" fill="#e8a15a" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
+    o += '<path d="M8 86c0-' + h + " 26-" + (h + 4) + " 52-" + (h + 4) + "s52 " + 4 + " 52 " + h + 'z" fill="#e4a15e" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
     for (let i = 0; i < Math.min(n, 8); i++) { const x = 22 + (i * 37) % 76, y = 84 - h * (0.25 + ((i * 29) % 60) / 100); o += '<path d="M' + x + " " + y + 'l8-6 8 6-8 6z" fill="' + LEAFC[i % 4] + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>'; }
   }
   return o + "</svg>";
@@ -136,8 +120,8 @@ function snowmanSVG(k, face) {
   if (k >= 1) o += '<circle cx="50" cy="164" r="30" fill="#fff" stroke="' + INK + '" stroke-width="3.4"/>';
   if (k >= 2) o += '<path d="M28 112L8 98M72 112l20-14" stroke="#a8774f" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="116" r="23" fill="#fff" stroke="' + INK + '" stroke-width="3.4"/><circle cx="50" cy="108" r="2.6" fill="' + INK + '"/><circle cx="50" cy="120" r="2.6" fill="' + INK + '"/>';
   if (k >= 3) o += '<circle cx="50" cy="78" r="17" fill="#fff" stroke="' + INK + '" stroke-width="3.4"/>';
-  if (face) o += '<circle cx="44" cy="74" r="2.4" fill="' + INK + '"/><circle cx="56" cy="74" r="2.4" fill="' + INK + '"/><path d="M50 79l14 4-14 3z" fill="#ff9a3c" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/><path d="M44 87c4 2 8 2 12 0" stroke="' + INK + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
-    '<path d="M32 64h36" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/><path d="M38 64V44h24v20z" fill="#7d6a9e" stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"/><path d="M38 58h24" stroke="#e8655a" stroke-width="4"/><path d="M36 98c8 6 20 6 28 0" stroke="#e8655a" stroke-width="7" stroke-linecap="round" fill="none"/>';
+  if (face) o += '<circle cx="44" cy="74" r="2.4" fill="' + INK + '"/><circle cx="56" cy="74" r="2.4" fill="' + INK + '"/><path d="M50 79l14 4-14 3z" fill="#ec9b4f" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/><path d="M44 87c4 2 8 2 12 0" stroke="' + INK + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+    '<path d="M32 64h36" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/><path d="M38 64V44h24v20z" fill="#7d6a9e" stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"/><path d="M38 58h24" stroke="#e4765e" stroke-width="4"/><path d="M36 98c8 6 20 6 28 0" stroke="#e4765e" stroke-width="7" stroke-linecap="round" fill="none"/>';
   return o + "</svg>";
 }
 
@@ -160,7 +144,7 @@ function layout() {
   Object.assign(G, { t, s, b: Math.round(Math.max(80, t * 0.27)), tx, ty, gh, W, H, land });
   const r = document.documentElement.style; r.setProperty("--g", gh + "px"); r.setProperty("--t", t + "px"); r.setProperty("--s", s + "px"); r.setProperty("--b", G.b + "px");
   $("tree").style.left = tx + "px"; $("tree").style.top = ty + "px";
-  placeSpot(); items.forEach(place);
+  placeSpot(); items.forEach(place); taj();
 }
 addEventListener("resize", layout);
 function spotBox() {
@@ -184,7 +168,7 @@ function addItem(kind, html, where, p, opt) {
   const it = Object.assign({ el, kind, where, p }, opt || {}); items.push(it); $("scene").appendChild(el); place(it); return it;
 }
 function setSeason(s) {
-  season = s; document.body.className = "s" + s; drawWheel();
+  season = s; document.body.className = "festo-hatterrel s" + s; drawWheel(); taj();
   $("tree").classList.add("fade"); const g = gen;
   setTimeout(() => { if (g !== gen) return; $("tree").innerHTML = treeSVG(s); $("tree").classList.remove("fade"); }, 450);
   $("flakes").innerHTML = s === 3 ? Array.from({ length: 12 }, (_, i) => '<b style="left:' + (4 + i * 8) + "%;animation-duration:" + (9 + (i % 4) * 2.5) + "s;animation-delay:-" + (i * 1.3) + 's"></b>').join("") : "";

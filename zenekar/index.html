@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <title>Állatzenekar</title>
 <meta name="description" content="Állatzenekar: öt állat, öt hangszer. Koppints rájuk, és együtt zenélnek; vagy találd ki fülre, melyik hangszer szól. Nyugodt, pontozás nélkül.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -33,10 +34,10 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 92px)}
 #bar{display:flex;gap:14px;justify-content:center;align-items:center}
 #bar .kit-btn{width:var(--btn);height:var(--btn);padding:0;border-radius:28px}
 #bar .kit-btn svg{width:66%;height:66%}
-#bar .kit-btn.sel{background:#c9e6bb}
+#bar .kit-btn.sel{background:#c0e2af}
 #again{background:#fff2c4}
 #dots{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 34px);left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
-#dots i{width:18px;height:18px;border-radius:50%;border:3px solid rgba(74,59,47,.4);background:rgba(255,253,247,.7)}#dots i.d{background:#a8c3a0;border-color:var(--ink)}
+#dots i{width:18px;height:18px;border-radius:50%;border:3px solid rgba(74,59,47,.4);background:rgba(255,253,247,.7)}#dots i.d{background:#a2be97;border-color:var(--ink)}
 #next{position:fixed;z-index:30;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:var(--sage);padding:0}
 #next svg{width:70px;height:70px;margin-left:10px}
 #start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(243,234,217,.96)}
@@ -81,14 +82,14 @@ const $ = KIT.$, INK = "#4a3b2f";
 const S = (d, vb) => '<svg viewBox="' + (vb || "0 0 100 100") + '" aria-hidden="true" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">' + d + "</svg>";
 /* ---------- hangszerek rajza ---------- */
 const INS = {
-  dob: S('<path d="M14 44v30c0 8 16 14 36 14s36-6 36-14V44" fill="#e8655a"/><ellipse cx="50" cy="44" rx="36" ry="13" fill="#fffdf7"/><path d="M20 56l12 26M40 58l-6 28M60 58l6 28M80 56l-12 26" stroke="#fff2c4" stroke-width="4"/><path d="M30 34L12 10M70 34l18-24" stroke="#a8774f" stroke-width="5"/><circle cx="12" cy="10" r="5" fill="#fffdf7"/><circle cx="88" cy="10" r="5" fill="#fffdf7"/>'),
-  csorgo: S('<path d="M30 56L16 88M70 56l14 32" stroke="#a8774f" stroke-width="7"/><ellipse cx="36" cy="40" rx="18" ry="22" transform="rotate(-20 36 40)" fill="#ffd166"/><ellipse cx="66" cy="40" rx="18" ry="22" transform="rotate(20 66 40)" fill="#9fd4f5"/><path d="M28 34l10 6M60 30l10 8" stroke="#fffdf7" stroke-width="5"/>'),
-  tuba: S('<path d="M60 14h22v14H60z" fill="#f2cf63"/><path d="M66 28v40c0 16-12 22-26 22S16 82 16 68c0-10 8-16 18-16h10" fill="none" stroke="' + INK + '" stroke-width="16"/><path d="M66 28v40c0 16-12 22-26 22S16 82 16 68c0-10 8-16 18-16h10" fill="none" stroke="#f2cf63" stroke-width="9"/><path d="M48 40h10M48 48h10" stroke="' + INK + '" stroke-width="4"/><ellipse cx="71" cy="12" rx="17" ry="6" fill="#ffe59a"/>'),
+  dob: S('<path d="M14 44v30c0 8 16 14 36 14s36-6 36-14V44" fill="#e4765e"/><ellipse cx="50" cy="44" rx="36" ry="13" fill="#fffdf7"/><path d="M20 56l12 26M40 58l-6 28M60 58l6 28M80 56l-12 26" stroke="#fff2c4" stroke-width="4"/><path d="M30 34L12 10M70 34l18-24" stroke="#a8774f" stroke-width="5"/><circle cx="12" cy="10" r="5" fill="#fffdf7"/><circle cx="88" cy="10" r="5" fill="#fffdf7"/>'),
+  csorgo: S('<path d="M30 56L16 88M70 56l14 32" stroke="#a8774f" stroke-width="7"/><ellipse cx="36" cy="40" rx="18" ry="22" transform="rotate(-20 36 40)" fill="#f8ce6d"/><ellipse cx="66" cy="40" rx="18" ry="22" transform="rotate(20 66 40)" fill="#9fd4f5"/><path d="M28 34l10 6M60 30l10 8" stroke="#fffdf7" stroke-width="5"/>'),
+  tuba: S('<path d="M60 14h22v14H60z" fill="#eecd67"/><path d="M66 28v40c0 16-12 22-26 22S16 82 16 68c0-10 8-16 18-16h10" fill="none" stroke="' + INK + '" stroke-width="16"/><path d="M66 28v40c0 16-12 22-26 22S16 82 16 68c0-10 8-16 18-16h10" fill="none" stroke="#eecd67" stroke-width="9"/><path d="M48 40h10M48 48h10" stroke="' + INK + '" stroke-width="4"/><ellipse cx="71" cy="12" rx="17" ry="6" fill="#ffe59a"/>'),
   hegedu: S('<path d="M50 16c-8 0-12 6-10 14 1 4-6 6-8 12-4 10 0 18 4 22-6 6-8 16-2 24 6 8 26 8 32 0 6-8 4-18-2-24 4-4 8-12 4-22-2-6-9-8-8-12 2-8-2-14-10-14z" fill="#c98a55"/><path d="M50 4v30" stroke-width="5"/><path d="M44 66h12M44 74h12" stroke-width="3"/><path d="M42 46c2 4 2 8 0 10M58 46c-2 4-2 8 0 10" stroke-width="3"/><path d="M8 84L92 30" stroke="#a8774f" stroke-width="4"/>'),
   furulya: S('<path d="M22 86L80 16" stroke="' + INK + '" stroke-width="15"/><path d="M22 86L80 16" stroke="#fff2c4" stroke-width="8"/><path d="M76 20l8-8" stroke="' + INK + '" stroke-width="15"/><circle cx="40" cy="64" r="2.6" fill="' + INK + '" stroke="none"/><circle cx="48" cy="54" r="2.6" fill="' + INK + '" stroke="none"/><circle cx="56" cy="45" r="2.6" fill="' + INK + '" stroke="none"/><circle cx="64" cy="35" r="2.6" fill="' + INK + '" stroke="none"/>'),
 };
 const ICON = {
-  band: S('<path d="M34 70V22l44-8v46" stroke-width="5"/><ellipse cx="26" cy="72" rx="10" ry="8" fill="#a8c3a0"/><ellipse cx="70" cy="62" rx="10" ry="8" fill="#a8c3a0"/><path d="M34 36l44-8" stroke-width="5"/>'),
+  band: S('<path d="M34 70V22l44-8v46" stroke-width="5"/><ellipse cx="26" cy="72" rx="10" ry="8" fill="#a2be97"/><ellipse cx="70" cy="62" rx="10" ry="8" fill="#a2be97"/><path d="M34 36l44-8" stroke-width="5"/>'),
   guess: S('<path d="M30 40c0-14 10-24 24-24s24 10 24 24c0 12-10 14-12 24-2 8-6 14-14 14-6 0-10-4-10-8" stroke-width="5" fill="#fbd7dd"/><path d="M44 40c0-6 4-10 10-10s10 4 10 10c0 4-4 6-6 8" stroke-width="4"/><path d="M14 84c4 0 6-2 6-6M8 72c6 0 10-4 10-10" stroke="#6f9cbc" stroke-width="4"/>'),
   again: S('<path d="M16 40h14l18-14v48L30 60H16z" fill="#fff2c4"/><path d="M60 36c6 6 6 22 0 28M70 26c12 12 12 36 0 48" stroke-width="5"/>'),
 };

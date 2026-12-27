@@ -77,7 +77,7 @@
     if (cssOn) return; cssOn = true;
     var st = document.createElement("style");
     st.textContent = "#gyjStk{position:fixed;z-index:2147483000;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-160%);display:flex;align-items:center;gap:14px;" +
-      "padding:10px 22px 10px 12px;background:#fffdf7;border:4px solid #4a3b2f;border-radius:30px;box-shadow:0 6px 0 #4a3b2f,0 14px 30px -10px rgba(74,59,47,.45);" +
+      "padding:10px 22px 10px 12px;background:#fffdf7;border:2px solid #4a3b2f;border-radius:30px;box-shadow:0 3px 0 rgba(91,64,50,.38),0 9px 12px -3px rgba(66,48,30,.34),0 14px 30px -10px rgba(74,59,47,.45);" +
       "font:800 22px/1.1 Nunito,'Baloo 2',system-ui,sans-serif;color:#4a3b2f;pointer-events:none;transition:transform .55s cubic-bezier(.3,1.35,.5,1)}" +
       "#gyjStk.on{transform:translate(-50%,0)}#gyjStk .s{width:74px;height:74px;display:grid;place-items:center;background:#fff;border-radius:22px;border:3px solid #e7dcc7;" +
       "box-shadow:0 3px 0 rgba(74,59,47,.25);transform:rotate(-7deg)}#gyjStk .s svg{width:58px;height:58px}#gyjStk small{display:block;font-size:15px;font-weight:700;opacity:.75;margin-top:3px}" +

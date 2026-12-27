@@ -6,8 +6,8 @@
   var INK = "#4a3b2f";
   var K = {
     maci: { n: "Maci", c: "#c98a55", c2: "#f0cfa2", in: "#e7a77a" },
-    nyuszi: { n: "Nyuszi", c: "#ece4da", c2: "#fffaf3", in: "#f4b6bf" },
-    cica: { n: "Cica", c: "#f2a35b", c2: "#fde3c4", in: "#f4b6bf" },
+    nyuszi: { n: "Nyuszi", c: "#ece4da", c2: "#fffaf3", in: "#f4b6b9" },
+    cica: { n: "Cica", c: "#eca361", c2: "#fde3c4", in: "#f4b6b9" },
     malac: { n: "Malac", c: "#f5b3bf", c2: "#fbd7dd", in: "#e98c9c" },
     kutya: { n: "Kutya", c: "#e5c08f", c2: "#fbeedb", in: "#c58f5c" }
   };
@@ -29,7 +29,7 @@
     else { var ey = m === "oo" ? 9 : 8; h += '<ellipse cx="76" cy="80" rx="7.5" ry="' + ey + '" fill="' + INK + '"/><ellipse cx="124" cy="80" rx="7.5" ry="' + ey + '" fill="' + INK + '"/><circle cx="79" cy="77" r="2.6" fill="#fff"/><circle cx="127" cy="77" r="2.6" fill="#fff"/>'; }
     if (m === "sad") h += '<path d="M62 70l18-6M138 70l-18-6" stroke="' + INK + '" stroke-width="4.5" stroke-linecap="round"/>';
     // pofi
-    var ck = hot ? "#ff7a72" : "#f59b9b", co = hot ? 0.85 : 0.45;
+    var ck = hot ? "#fb8b76" : "#f5a49b", co = hot ? 0.85 : 0.45;
     h += '<ellipse cx="58" cy="100" rx="12" ry="8" fill="' + ck + '" opacity="' + co + '"/><ellipse cx="142" cy="100" rx="12" ry="8" fill="' + ck + '" opacity="' + co + '"/>';
     // orr / ormány
     if (k === "malac") h += '<ellipse cx="100" cy="100" rx="20" ry="14" fill="' + p.in + '" stroke="' + INK + '" stroke-width="4.5"/><ellipse cx="93" cy="100" rx="3.5" ry="5" fill="' + INK + '"/><ellipse cx="107" cy="100" rx="3.5" ry="5" fill="' + INK + '"/>';
@@ -37,10 +37,10 @@
     if (k === "cica") h += '<path d="M60 102l-26-4M60 108l-24 4M140 102l26-4M140 108l24 4" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>';
     // száj
     var my = k === "malac" ? 120 : 110;
-    if (m === "ah") h += '<ellipse cx="100" cy="' + (my + 8) + '" rx="13" ry="15" fill="#8a3b3b" stroke="' + INK + '" stroke-width="4.5"/><ellipse cx="100" cy="' + (my + 15) + '" rx="7" ry="5" fill="#ff8f8f"/>';
+    if (m === "ah") h += '<ellipse cx="100" cy="' + (my + 8) + '" rx="13" ry="15" fill="#8a433b" stroke="' + INK + '" stroke-width="4.5"/><ellipse cx="100" cy="' + (my + 15) + '" rx="7" ry="5" fill="#ff9a8f"/>';
     else if (m === "sad") h += '<path d="M86 ' + (my + 10) + 'q14-12 28 0" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/>';
-    else if (m === "oo") h += '<ellipse cx="100" cy="' + (my + 6) + '" rx="6" ry="7" fill="#8a3b3b" stroke="' + INK + '" stroke-width="4"/>';
-    else if (m === "happy") h += '<path d="M84 ' + my + 'q16 18 32 0" fill="#8a3b3b" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/><path d="M92 ' + (my + 7) + 'q8 5 16 0" fill="#ff8f8f"/>';
+    else if (m === "oo") h += '<ellipse cx="100" cy="' + (my + 6) + '" rx="6" ry="7" fill="#8a433b" stroke="' + INK + '" stroke-width="4"/>';
+    else if (m === "happy") h += '<path d="M84 ' + my + 'q16 18 32 0" fill="#8a433b" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/><path d="M92 ' + (my + 7) + 'q8 5 16 0" fill="#ff9a8f"/>';
     else h += '<path d="M88 ' + my + 'q6 7 12 0q6 7 12 0" fill="none" stroke="' + INK + '" stroke-width="4.5" stroke-linecap="round"/>';
     if (hot) h += '<path d="M150 46c0 0-8 10-8 15a8 8 0 0 0 16 0c0-5-8-15-8-15z" fill="#9fd4f5" stroke="' + INK + '" stroke-width="3"/>';
     if (m === "sad") h += '<path d="M66 92c0 0-5 7-5 10a5 5 0 0 0 10 0c0-3-5-10-5-10z" fill="#9fd4f5" stroke="' + INK + '" stroke-width="2.5"/>';
