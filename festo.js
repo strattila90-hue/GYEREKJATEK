@@ -109,7 +109,8 @@
     c.restore(); return true;
   };
   function ready() {
-    var o = D.createElement("div"); o.id = "festo-ecset"; o.setAttribute("aria-hidden", "true"); D.body.appendChild(o);
+    // a Magból erdő végig mozgó, teljes képernyős vászon: ott a fölé tett áttetsző réteg minden képkockát drágítana
+    if (KEY !== "feed-seed") { var o = D.createElement("div"); o.id = "festo-ecset"; o.setAttribute("aria-hidden", "true"); D.body.appendChild(o); }
     var h = HATTER[KEY] || (sc && sc.hasAttribute("data-hub") ? HATTER[""] : null); if (h && (h[1] || h[0]) && KEY !== "ugri-beka" && KEY !== "kigyo") {
       F.hatter(h[1] || h[0]);
       if (h[2]) { var fit = function () { F.taj(tapet, h[1], innerWidth, innerHeight, innerHeight * h[2]); }; fit(); addEventListener("resize", fit); } // adott magasságú horizont

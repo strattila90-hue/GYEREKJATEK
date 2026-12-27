@@ -11,7 +11,7 @@
 :root{--g:#9be15d;--d:#0d1b2a;--px:#e8f5d0}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--d);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Nunito",system-ui,sans-serif;color:var(--px)}
-canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:auto;filter:saturate(1.04) sepia(.07)}
+canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:auto}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,#0a142866 100%),linear-gradient(#ffffff12,transparent 18%)}
 #hud{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));pointer-events:none}
 #lv{font:bold 12px "Nunito",system-ui,sans-serif;padding:7px 10px;white-space:nowrap;letter-spacing:1px;text-shadow:1px 1px #000;background:linear-gradient(#3b7a31,#1f4a1f);border:2px solid #0d2a12;outline:2px solid var(--g);box-shadow:inset 0 2px 0 #ffffff40,0 3px 0 #0a1a0a}
@@ -145,7 +145,6 @@ body:has(#inv .ch) #hint{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 150
   .wc{font-size:17px}.wc img{width:36px;height:36px}.ch{min-height:72px;font-size:19px;padding:12px 20px}.ch .pxi{width:36px;height:36px}
   #hint,#toast{font-size:22px}.b{width:min(70vw,440px);font-size:22px;padding:20px}
 }
-html.fs-lite canvas{filter:none}
 .pxi{image-rendering:auto}#zl .zr .b .pxi{width:30px;height:30px;vertical-align:-8px}#zl .zr .b{min-height:60px}
 /* ---- Ikon-HUD: szöveg helyett rajzolt ikonok és saját pixel-számok; a helyeket a lay() méri ki (iOS notch, tablet, laptop) ---- */
 html,body,button{font-family:"Nunito",system-ui,sans-serif;font-weight:800}
@@ -470,10 +469,11 @@ function drawTree(tr,g,ns){if(!S.pl)return;
    for(let j=1;j<=2;j++){const o=j%2?-1:1;leafPx(t.x+d*sl*.4*j/3+o,t.y-sl*j/3,o,1+(q*2.2|0),q<.6?'#c9f27a':'#7fcf4a')}px(t.x+d*sl*.4,t.y-sl-1,'#e3ffa0')}});
  if(sp.fl&&SID<2)tips.forEach((t,i)=>{if(t.o)for(let j=0;j<2;j++)rc(t.x+(hs(i*5+j)-.5)*8*ts,t.y+(hs(i*9+j*3)-.5)*6*ts,2,2,sp.fl)});if(tr.main&&L>TL&&(SID==0||SID==2&&L>=12))tips.forEach((t,i)=>{if(t.o)for(let j=0;j<2;j++)rc(t.x+(hs(i*7+j)-.5)*10*ts,t.y+(hs(i*3+j*5)-.5)*8*ts,2,2,SID==2?'#e0453a':'#ffb3d1')})}
 // a másodlagos fák gyorsítótárazott sprite-ként rajzolódnak, a szél nyírással mozgatja őket
-function drawTreeC(tr,g){const R=rt(tr),sp=SP[tr.sp],uu=U*(tr.main?1+Math.min(.35,Math.max(0,S.lvl-13)*.012):.78*sp.sz),HF=3+84*uu,bw=(HF*.85+30)|0,bh=(HF*1.25+12)|0,
- key=[snow*4|0,g*120|0,tr.main?S.lvl+':'+(S.xp/need(S.lvl)*24|0):0,SID,LF*12|0,S.hp/10|0,R.burn>0?1:0,Object.keys(R.bk).length,W,H].join();
- R.u=fno;if(R.key!==key){R.key=key;const c2=R.cv||(R.cv=document.createElement('canvas')),c0=ctx;c2.width=2*bw;c2.height=bh+45;ctx=c2.getContext('2d');try{ctx.translate(bw-cxOf(tr),bh-GY);drawTree(tr,g,1)}finally{ctx=c0}}
- const k=Math.sin(time*1.1+tr.seed)*(.5+g*2.4)*uu*wind/HF*.9+tnLean(tr)+stLean(tr);ctx.save();ctx.translate(cxOf(tr),GY);ctx.transform(1,0,-k,1,0,0);ctx.drawImage(R.cv,-bw,-bh);ctx.restore()}
+let faT=0;function drawTreeC(tr,g){const R=rt(tr),sp=SP[tr.sp],uu=U*(tr.main?1+Math.min(.35,Math.max(0,S.lvl-13)*.012):.78*sp.sz),HF=3+84*uu,bw=(HF*.85+30)|0,bh=(HF*1.25+12)|0,
+ sur=[SID,R.burn>0?1:0,Object.keys(R.bk).length,W,H].join(),key=[sur,snow*4|0,g*120|0,tr.main?S.lvl+':'+(S.xp/need(S.lvl)*24|0):0,LF*12|0,S.hp/10|0].join();
+ // évszakváltásnál, havazásnál minden fa képe elavul: egyszerre csak egy készül újra, legalább 0,12 mp szünettel, addig a régi látszik
+ R.u=fno;const most=performance.now();if(R.key!==key&&(!R.cv||!R.key||R.sur!==sur||most-faT>120)){faT=most;R.key=key;R.sur=sur;R.bw=bw;R.bh=bh;const c2=R.cv||(R.cv=document.createElement('canvas')),c0=ctx;c2.width=2*bw;c2.height=bh+45;ctx=c2.getContext('2d');try{ctx.translate(bw-cxOf(tr),bh-GY);drawTree(tr,g,1)}finally{ctx=c0}}
+ const k=Math.sin(time*1.1+tr.seed)*(.5+g*2.4)*uu*wind/HF*.9+tnLean(tr)+stLean(tr);ctx.save();ctx.translate(cxOf(tr),GY);ctx.transform(1,0,-k,1,0,0);ctx.drawImage(R.cv,-R.bw,-R.bh);ctx.restore()}
 // ---- piac, ültetés, természeti csapások ----
 const MK=[
  ['t','s',0,'Tölgy',60,'Hatalmas fa'],['t','s',1,'Nyír',100,'Fehér kéreg'],['t','s',2,'Fenyő',160,'Örökzöld'],['t','s',3,'Szakura',300,'Rózsaszín virágok'],['t','s',4,'Akác',220,'Ernyős korona'],['t','s',5,'Fűz',140,'Lehajló ágak'],['t','s',6,'Juhar',180,'Ősszel vörös'],['t','s',7,'Baobab',400,'Vastag törzs'],
@@ -508,12 +508,14 @@ const onCv=(c,fn)=>{const c0=ctx;ctx=c.getContext('2d');ctx.imageSmoothingEnable
  tile=(c,off,y)=>{let x=-(((off%TS)+TS)%TS)|0;for(;x<W;x+=TS)ctx.drawImage(c,x,y)};
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 // pixelművészeti ég: korlátozott színsávok Bayer-raszterezéssel, éjjel Tejút és színes csillagok
-function renderSky(dayf,warm){const g=skyC.getContext('2d'),id=g.createImageData(W,GY),d=id.data,N=18,nt=cl(1-dayf/.55,0,1),pal=[];
+let egM=null;function egMezo(){if(egM&&egM.w==W&&egM.h==GY)return egM;const n=W*GY,mw=new Float32Array(n),sr=new Float32Array(n);
+ for(let y=0,i=0;y<GY;y++)for(let x=0;x<W;x++,i++){const u=(x/W-.15)*1.1-(y/GY)*.9;mw[i]=Math.exp(-u*u*28)*(.55+.45*hs(((x>>1)*5.1+(y>>1)*9.7)|0))*(1-y/GY*.6);sr[i]=hs(x*12.9898+y*78.233)}return egM={w:W,h:GY,mw,sr}}
+function renderSky(dayf,warm){const g=skyC.getContext('2d'),id=g.createImageData(W,GY),d=id.data,N=18,nt=cl(1-dayf/.55,0,1),pal=[],E=nt>0?egMezo():null;
  for(let i=0;i<=N;i++)pal.push(skyAt(i/N,dayf,warm));
  for(let y=0;y<GY;y++){const b=y/GY*N,b0=b|0,fr=b-b0,A=pal[b0],B=pal[Math.min(N,b0+1)];
   for(let x=0;x<W;x++){let c=fr>BAY[(y&3)*4+(x&3)]?B:A,r=c[0],gg=c[1],bb=c[2];
-   if(nt>0){const u=(x/W-.15)*1.1-(y/GY)*.9,mw=Math.exp(-u*u*28)*(.55+.45*hs(((x>>1)*5.1+(y>>1)*9.7)|0))*nt*(1-y/GY*.6);
-    if(mw>BAY[(y&3)*4+(x&3)]*.9){r+=26*mw;gg+=24*mw;bb+=40*mw}const sr=hs(x*12.9898+y*78.233);
+   if(nt>0){const mw=E.mw[y*W+x]*nt;
+    if(mw>BAY[(y&3)*4+(x&3)]*.9){r+=26*mw;gg+=24*mw;bb+=40*mw}const sr=E.sr[y*W+x];
     if(sr>.9985-mw*.004){const k=hs(x+y*3.3),t=nt*(.5+k*.5);r+=((k<.2?255:235)-r)*t;gg+=(240-gg)*t;bb+=((k>.8?255:215)-bb)*t}}
    const o=(y*W+x)*4;d[o]=r;d[o+1]=gg;d[o+2]=bb;d[o+3]=255}}
  g.putImageData(id,0,0)}
@@ -939,7 +941,7 @@ function drawBolt(){if(!bolt)return;if(!bolt.pts)bolt.pts=boltPath(bolt);
  const e=bolt.pts[0][bolt.pts[0].length-1];glow(e[0],e[1],10,'200,210,255',.3);ctx.globalAlpha=1}
 // fényderengés: a vászon kicsinyített, „négyzetre emelt” másolata, képernyő-módban ráfényezve. A kicsinyítés (a teljes vászon
 // visszaolvasása) a legdrágább lépés, ezért csak minden BLN. képkockán frissül; a derengés lassan változik, a különbség nem látszik.
-let BL,BLf=0,BLN=4;function bloom(st){if(eco)return;const w=Math.max(1,W>>3),h=Math.max(1,H>>3);let fresh=false;if(!BL||BL.width!=w||BL.height!=h){BL=document.createElement('canvas');BL.width=w;BL.height=h;fresh=true}
+let BL,BLf=0,BLN=6;function bloom(st){if(eco)return;const w=Math.max(1,W>>3),h=Math.max(1,H>>3);let fresh=false;if(!BL||BL.width!=w||BL.height!=h){BL=document.createElement('canvas');BL.width=w;BL.height=h;fresh=true}
  if(fresh||++BLf>=BLN){BLf=0;const b=BL.getContext('2d');b.imageSmoothingEnabled=true;b.globalCompositeOperation='copy';b.drawImage(cv,0,0,w,h);b.globalCompositeOperation='multiply';b.drawImage(BL,0,0);b.drawImage(BL,0,0)}
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalCompositeOperation='screen';ctx.globalAlpha=st;ctx.drawImage(BL,0,0,W,H);ctx.restore();ctx.imageSmoothingEnabled=false}
 // ---- időjárás-jelenségek a főképernyőn, gyerekeknek: kis ikonok, koppintásra egyszerű magyarázat ----
@@ -1114,9 +1116,15 @@ function showIns(){paused=true;ptr=null;insRender();$('ins').classList.remove('h
 // a jelenet egész pixelre igazított kamerával rajzolódik: a talaj, a fák, az élőlények és a víz így együtt mozognak
 // görgetéskor, nincs egymáshoz képesti 1 pixeles „remegés” (a valódi kamera közben tört értékkel, simán gyorsul és lassul)
 function draw(){const cf=cam;cam=Math.round(cam);try{drawScene()}finally{cam=cf}}
+// Ritkábban frissülő rétegek: a fű, a virágok és a földalatti járatok sok száz apró téglalapból állnak. Külön vászonra kerülnek,
+// és csak minden 3. képkockán (egymás után, nem egyszerre) rajzolódnak újra, vagy ha a kamera elmozdul; közben egyetlen képként kerülnek ki.
+const RTG={};function reteg(id,y,h,tol,fn){let q=RTG[id];y|=0;h=Math.ceil(h);if(!q)q=RTG[id]={c:document.createElement('canvas'),k:''};const k=cam+'|'+W+'|'+H+'|'+y+'|'+h;
+ if(q.k!==k||(fno+tol)%3==0){q.k=k;const c=q.c,c0=ctx;if(c.width!=W||c.height!=h){c.width=W;c.height=h}ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,h);ctx.translate(0,-y);try{fn()}finally{ctx=c0}}
+ ctx.drawImage(q.c,0,y)}
+let egSor=0;
 function drawScene(){if(++fno%240==0)RT.forEach(r=>{if(r.cv&&fno-r.u>600){r.cv=null;r.key=''}});const L=S.lvl,g=S.pl?cl((L-1+S.xp/need(L))/TL,0,1):0,p=curP(),dayf=cl(.5+Math.sin(p*6.2832)*.9,0,1);
  season();if(dz&&dz.k=='drought')GR=['#d9b84a','#a8842c','#6e5a1e','#e6c35a','#8c6c24'];else if(dz&&dz.k=='frost')GR=PAL[3][1];
- const warm=cl(1-Math.abs(dayf-.4)*3,0,1),skk=(dayf*40|0)+':'+(warm*10|0)+':'+(snow*5|0);if(skk!==skyKey){skyKey=skk;renderSky(dayf,warm);renderHills(dayf);renderFar(dayf,warm)}
+ const warm=cl(1-Math.abs(dayf-.4)*3,0,1),skk=(dayf*40|0)+':'+(warm*10|0)+':'+(snow*5|0);if(skyKey===''){skyKey=skk;egSor=0;renderSky(dayf,warm);renderHills(dayf);renderFar(dayf,warm)}else if(egSor){if(egSor==2)renderHills(dayf);else renderFar(dayf,warm);egSor--}else if(skk!==skyKey){skyKey=skk;renderSky(dayf,warm);egSor=2} // az ég, a dombok és a hegyek külön képkockában készülnek
  ctx.drawImage(skyC,0,0);
  if(dayf<.6){ctx.globalAlpha=1-dayf/.6;for(let i=0;i<(W/8|0);i++)if(Math.sin(time*2+i*5)>-.6)px(hs(i)*W,hs(i+9)*GY*.7,'#fff');ctx.globalAlpha=1}
  drawSun(p,dayf,warm);
@@ -1130,18 +1138,18 @@ function drawScene(){if(++fno%240==0)RT.forEach(r=>{if(r.cv&&fno-r.u>600){r.cv=n
  if(pw&&psx<W&&psx+pw>0){const ice=TEMP<-1,sp=pondSpr(pw,pd,ice),b=(sp.width-pw)>>1;ctx.drawImage(sp,psx-b|0,GY);
   if(!ice)for(let i=0;i<pw;i+=5){const x=(i+(time*6|0))%pw;if(pondDepth(x,pw,pd)>2)rc(psx+x,GY+(i%10?1:0),3,1,'#cfeeff')}
   const rh=Math.max(6,(7*U)|0);for(let i=0;i<4;i++){const rx=i<2?psx-2-i*3:psx+pw+1+(i-2)*3,h=rh-(i%2)*2;rc(rx,GY-h,1,h,'#3f8f3a');rc(rx,GY-h-2,1,3,'#7a4a1a');if(i%2==0)px(rx+1,GY-h+2,'#4caf3d')}}
- drawUnder();for(const e of ents){if((e.k=='ant'||e.k=='worm'||e.k=='bug'||e.k=='grub'||e.k=='mole')&&Math.abs(e.x-cam)<W/2+40){e.x-=sh;drawEnt(e);e.x+=sh}}
+ reteg('ala',GY-8*U-4,H-GY+8*U+4,0,drawUnder);for(const e of ents){if((e.k=='ant'||e.k=='worm'||e.k=='bug'||e.k=='grub'||e.k=='mole')&&Math.abs(e.x-cam)<W/2+40){e.x-=sh;drawEnt(e);e.x+=sh}}
  const gs=[];if(S.pl){gs.push({x:0,R:(90+L*26)*U*.7});for(const t of S.trees)gs.push({x:t.wx,R:(40+Math.min(1,t.g)*50)*U*.7});for(const d of S.dec)gs.push({x:d.wx,R:50*U*.7})}
  const gv=gs.filter(q=>Math.abs(q.x-cam)<W/2+q.R+10),G=wx=>{let m=0;for(const q of gv){const v=1.3-Math.abs(wx-q.x)/q.R;if(v>m)m=v}return m>1?1:m},dens=cl(.25+L*.07,0,1);
- for(let sx=0;sx<W;sx++){const wx=w0+sx,gg=G(wx);if(gg<=0||(pw&&wx>=pxo&&wx<pxo+pw))continue;const r=hs(wx*3.1+S.seed);if(r>dens*gg)continue;
+ const fuH=24+14*U;reteg('fu',GY-fuH,fuH+2,1,()=>{for(let sx=0;sx<W;sx++){const wx=w0+sx,gg=G(wx);if(gg<=0||(pw&&wx>=pxo&&wx<pxo+pw))continue;const r=hs(wx*3.1+S.seed);if(r>dens*gg)continue;
   const h=1+((hs(wx*1.3+S.seed)*(2+Math.min(L,9)*.7)*U)|0),sw=(h>2?Math.round(Math.sin(time*1.8+wx*.25)):0)+gLean(sx),tH=Math.max(1,(h*.4)|0),mH=Math.max(1,(h*.3)|0),bH=Math.max(0,h-tH-mH);
   rc(sx,GY-bH,1,bH,GR[2]);rc(sx,GY-bH-mH,1,mH,GR[1]);rc(sx+sw,GY-h,1,tH,GR[0])}
  if(S.pl&&L>=2){const av=[0];if(L>=3)av.push(1,2);if(L>=4)av.push(3);if(L>=6)av.push(4);const fd0=.1+Math.min(L,20)*.012;
-  for(let i=Math.floor(w0/7)-2,i1=Math.floor((w0+W)/7)+2;i<=i1;i++){const x=i*7+((hs(i*1.9+S.seed)*6)|0),gg=G(x);if(gg<=0||hs(i*3.7+S.seed)>fd0*gg||(pw&&x>=pxo&&x<pxo+pw))continue;drawFl({x:x-w0,t:av[(hs(i*5.3+S.seed)*av.length)|0],c:hs(i*2.1),s:hs(i*4.7)})}}
+  for(let i=Math.floor(w0/7)-2,i1=Math.floor((w0+W)/7)+2;i<=i1;i++){const x=i*7+((hs(i*1.9+S.seed)*6)|0),gg=G(x);if(gg<=0||hs(i*3.7+S.seed)>fd0*gg||(pw&&x>=pxo&&x<pxo+pw))continue;drawFl({x:x-w0,t:av[(hs(i*5.3+S.seed)*av.length)|0],c:hs(i*2.1),s:hs(i*4.7)})}}});
  S.dec.forEach(d=>{if(Math.abs(cxOf(d)-CX)<W/2+40)drawDeco(d)});drawFence();
  const vt=S.trees.filter(t=>Math.abs(cxOf(t)-CX)<W/2+220*U);vt.sort((a,b)=>(SP[a.sp].bush?1:0)-(SP[b.sp].bush?1:0)||Math.abs(cxOf(b)-CX)-Math.abs(cxOf(a)-CX));
  let mi=vt.findIndex(t=>SP[t.sp].bush);if(mi<0)mi=vt.length;for(let i=0;i<mi;i++)drawTreeC(vt[i],vt[i].g);if(Math.abs(cxOf(T0)-CX)<W/2+260*U)drawTreeC(T0,g);for(let i=mi;i<vt.length;i++)drawTreeC(vt[i],vt[i].g);
- if(S.pl)for(let sx=0;sx<W;sx+=2){const wx=w0+sx,gg=G(wx);if(gg<=0||(pw&&wx>=pxo&&wx<pxo+pw))continue;const r=hs(wx*2.3+S.seed*3);if(r>.55*gg)continue;const h=((2+((r*9|0)%4)+(L>4?1:0))*U)|0,sw=Math.round(Math.sin(time*2+wx*.3)*(h>2?1:0))+gLean(sx);rc(sx,GY-h*.6,1,h*.6,GR[4]);rc(sx+sw,GY-h,1,h*.4+1,GR[3])}
+ if(S.pl)reteg('elo',GY-fuH,fuH+2,2,()=>{for(let sx=0;sx<W;sx+=2){const wx=w0+sx,gg=G(wx);if(gg<=0||(pw&&wx>=pxo&&wx<pxo+pw))continue;const r=hs(wx*2.3+S.seed*3);if(r>.55*gg)continue;const h=((2+((r*9|0)%4)+(L>4?1:0))*U)|0,sw=Math.round(Math.sin(time*2+wx*.3)*(h>2?1:0))+gLean(sx);rc(sx,GY-h*.6,1,h*.6,GR[4]);rc(sx+sw,GY-h,1,h*.4+1,GR[3])}});
  if(snow>.02){const s2=Math.max(1,(snow*3)|0);ctx.fillStyle='#f4faff';ctx.fillRect(0,GY-s2,W,s2);ctx.fillStyle='#dbe8f5';for(let x=0;x<W;x+=3)ctx.fillRect(x,GY-s2-((hs(x+w0*.3)*snow*3)|0),3,1);ctx.fillStyle='#fff';for(let x=0;x<W;x+=11)ctx.fillRect(x+(time*3|0)%11,GY-s2,1,1)}
  drawReflections(w0,dayf,psx,pw,pd);drawFog(1.25,WX.fog,1);
  for(const e of ents){if(e.k=='ant'||e.k=='worm'||e.k=='bug'||e.k=='grub'||e.k=='mole'||e.k=='ff'||(e.k=='bee'&&dayf<=.4)||(e.k=='owl'&&dayf>=.5)||Math.abs(e.x-cam)>W/2+20)continue;e.x-=sh;drawEnt(e);e.x+=sh}
@@ -1185,10 +1193,12 @@ addEventListener('error',e=>logErr((e.message||'hiba')+' @'+(e.lineno||'?')));
 addEventListener('unhandledrejection',e=>logErr('promise: '+(e.reason&&e.reason.message||e.reason)));
 if(DBG)$('dbg').classList.remove('hide');
 let ema=16,lq=0,ldr=0,slow=0;
-function frame(n){if(eco&&n-ldr<31){requestAnimationFrame(frame);return}ldr=n;
- try{const dt=Math.min(.05,(n-lt)/1000);ema+=(Math.min(n-lt,50)-ema)*.05;lt=n;if(!paused){time+=dt;S.t+=dt;update(dt)}draw();
-  // tartósan lassú futásnál előbb a derengést ritkítjuk, és csak utána csökkentjük (mérsékelten) a felbontást – így nincs nagy akadás
-  if(!eco&&n>6000&&n-lq>4000){if(ema>27){slow++;if(slow>=2){slow=0;lq=n;if(BLN<8){BLN=8;document.documentElement.classList.add('fs-lite')}else if(qual<1.6){qual=Math.min(1.6,qual*1.12);size()}}}else slow=0}}catch(e){logErr(e.message)}
+// ütem: 120 Hz-es kijelzőn is legfeljebb 60 kép/mp; menüben (álló kép) kb. 15; lassú telefonon egyenletes 30
+let lassu=false;
+function frame(n){if(n-ldr<(paused?60:eco?31:lassu?28:12)){requestAnimationFrame(frame);return}ldr=n;
+ try{const dt=Math.min(.05,(n-lt)/1000);if(!paused)ema+=(Math.min(n-lt,60)-ema)*.05;lt=n;if(!paused){time+=dt;S.t+=dt;update(dt)}draw();
+  // tartósan lassú futásnál: 1. ritkább derengés, 2. egyenletes 30 kép/mp, 3. kisebb felbontás
+  if(!eco&&!paused&&n>6000&&n-lq>3000){if(ema>(lassu?40:22)){slow++;if(slow>=2){slow=0;lq=n;if(BLN<12)BLN=12;else if(!lassu){lassu=true;ema=33}else if(qual<1.6){qual=Math.min(1.6,qual*1.12);size()}}}else slow=0}}catch(e){logErr(e.message)}
  fc++;if(n-fs>500){fps=Math.round(fc*1000/(n-fs));fc=0;fs=n;
   if(!$('dbg').classList.contains('hide'))$('dbg').textContent='FPS '+fps+'  '+W+'x'+H+'  U'+U.toFixed(2)+' q'+qual.toFixed(2)+'\nszint '+S.lvl+' xp '+S.xp.toFixed(1)+' víz '+S.wat.toFixed(2)+' '+Math.round(TEMP)+'°\nrészecske '+parts.length+' élőlény '+ents.length+' fa '+S.trees.length+'\n'+ERR.join('\n')}
  requestAnimationFrame(frame)}
