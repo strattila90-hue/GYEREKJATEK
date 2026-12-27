@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <title>Tükörtó</title>
 <meta name="description" content="Tükörtó: add vissza a tónak a tükörképeket! Saját, nyugodt térlátás-fejlesztő játék.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -19,13 +20,13 @@
 #stage{position:fixed;inset:0;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;
   padding:calc(env(safe-area-inset-top,0px) + 92px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(14px,env(safe-area-inset-left,0px))}
 html.land #stage{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-left:max(100px,env(safe-area-inset-left,0px));padding-right:max(100px,env(safe-area-inset-right,0px))}
-#scene{position:relative;flex:1;min-height:0;min-width:0;border:4px solid var(--ink);border-radius:36px;overflow:hidden;box-shadow:0 7px 0 var(--ink)}
-#sky{position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(180deg,var(--sky1,#dcebf4),var(--sky2,#f3efe0))}
+#scene{position:relative;flex:1;min-height:0;min-width:0;border:2px solid var(--ink);border-radius:36px;overflow:hidden;box-shadow:0 3px 0 rgba(91,64,50,.38),0 9px 12px -3px rgba(66,48,30,.34)}
+#sky{position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(180deg,color-mix(in srgb,var(--sky1,#dcebf4) 22%,transparent),color-mix(in srgb,var(--sky2,#f3efe0) 22%,transparent))}
 /* a part alja: puha fűcsík a vízvonalon */
-#sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12%;background:var(--bank,#c4d9b2);border-radius:50% 50% 0 0/60% 60% 0 0}
-#lake{position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(180deg,var(--lake1,#a9cce3),var(--lake2,#7fa7c9));overflow:hidden;cursor:pointer;touch-action:manipulation}
+#sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12%;background:linear-gradient(180deg,#b9cf6a,#6f9f4a);border-radius:50% 50% 0 0/60% 60% 0 0}
+#lake{position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(180deg,color-mix(in srgb,var(--lake1,#a9cce3) 26%,transparent),color-mix(in srgb,var(--lake2,#7fa7c9) 26%,transparent));overflow:hidden;cursor:pointer;touch-action:manipulation}
 /* finom vízfodrok */
-#lake::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 18px,rgba(255,255,255,.16) 18px 20px);animation:drift 7s linear infinite}
+#lake::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 18px,rgba(255,255,255,.1) 18px 19px);animation:drift 7s linear infinite}
 @keyframes drift{from{transform:translateY(0)}to{transform:translateY(20px)}}
 .obj,.slot{position:absolute;width:var(--sz);height:var(--sz);margin:calc(var(--sz) / -2) 0 0 calc(var(--sz) / -2);display:grid;place-items:center;line-height:1;
   font-size:calc(var(--sz) * .78);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
@@ -51,9 +52,9 @@ html.land #stage{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px
 #duck{position:absolute;z-index:3;font-size:calc(var(--sz) * .7);line-height:1;left:-20%;pointer-events:none;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;transition:left 5s linear}
 /* a tálca: a tükörképek, amelyeket a tóba lehet tenni */
 #tray{flex:none;display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;padding:12px;background:linear-gradient(180deg,#e9d6b4,#dcc297);
-  border:4px solid var(--ink);border-radius:32px;box-shadow:0 6px 0 var(--ink);box-sizing:border-box;min-height:calc(var(--t) + 32px)}
+  border:2px solid var(--ink);border-radius:32px;box-shadow:0 3px 0 rgba(91,64,50,.38),0 9px 12px -3px rgba(66,48,30,.34);box-sizing:border-box;min-height:calc(var(--t) + 32px)}
 html.land #tray{display:grid;grid-template-columns:repeat(var(--tc),var(--t));align-content:center;justify-content:center;width:var(--tw)}
-.tile{width:var(--t);height:var(--t);display:grid;place-items:center;border-radius:26px;background:var(--paper);border:4px solid var(--ink);box-shadow:0 5px 0 rgba(74,59,47,.85);
+.tile{width:var(--t);height:var(--t);display:grid;place-items:center;border-radius:26px;background:var(--paper);border:2px solid var(--ink);box-shadow:0 5px 0 rgba(74,59,47,.85);
   font-size:calc(var(--t) * .66);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;position:relative;z-index:4}
 .tile.gone{visibility:hidden}
 .tile.sel{transform:translateY(-8px) scale(1.07);box-shadow:0 0 0 6px var(--ochre),0 12px 0 rgba(74,59,47,.6);transition:transform .2s ease,box-shadow .2s ease}
@@ -65,7 +66,7 @@ html.land #tray{display:grid;grid-template-columns:repeat(var(--tc),var(--t));al
 #start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
 #start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
 #start p{margin:0;max-width:340px;font-weight:700;color:var(--ink2);font-size:18px;line-height:1.35}
-#start .demo{position:relative;width:150px;height:150px;border-radius:30px;overflow:hidden;border:4px solid var(--ink);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+#start .demo{position:relative;width:150px;height:150px;border-radius:30px;overflow:hidden;border:2px solid var(--ink);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 #start .demo i{position:absolute;left:0;right:0;height:50%;display:grid;place-items:center;font-size:54px;font-style:normal}
 #start .demo i:first-child{top:0;background:linear-gradient(180deg,#dcebf4,#f3efe0)}
 #start .demo i:last-child{bottom:0;background:linear-gradient(180deg,#a9cce3,#7fa7c9)}
@@ -110,7 +111,7 @@ const SCENES = [
     items: [["haziko", "házikó", 0], ["fa", "fa", 0], ["templom", "templom", 0], ["nap", "nap", 0.86], ["tulipan", "tulipán", 0], ["tehen", "tehén", 0]] },
   { name: "kikötő", sky: ["#d9ecf2", "#fbf1dc"], lake: ["#9fd0d8", "#6fa6b8"], bank: "#e6d3a8",
     items: [["vitorlas", "vitorlás", 0], ["motorcsonak", "motorcsónak", 0], ["vilagitotorony", "világítótorony", 0], ["felho", "felhő", 0.84], ["madar", "madár", 0.7], ["palmafa", "pálmafa", 0]] },
-  { name: "hegyek", sky: ["#e3e6f3", "#f4eee4"], lake: ["#b2c8dc", "#7f9cbb"], bank: "#bcd2b0",
+  { name: "hegyek", sky: ["#e3e6f3", "#f4eee4"], lake: ["#b2c8dc", "#7f9cbb"], bank: "#b4cca6",
     items: [["hegy", "hegy", 0], ["fenyo", "fenyő", 0], ["sator", "sátor", 0], ["szarvas", "szarvas", 0], ["napfelho", "napocska", 0.85], ["sas", "sas", 0.72]] },
   { name: "este", sky: ["#3f4f7a", "#8a8fb8"], lake: ["#3e5a7e", "#2b3f5c"], bank: "#5f7a63",
     items: [["hold", "hold", 0.82], ["csillag", "csillag", 0.65], ["kishaz", "kis ház", 0], ["bagoly", "bagoly", 0.48], ["lampas", "lámpás", 0], ["fenyo", "fenyő", 0]] },
@@ -159,6 +160,7 @@ function newRound() {
   nagy = KIT.age() === "nagy"; gen++; done = 0; select(null); $("next").hidden = true;
   scene = SCENES[round % SCENES.length];
   const r = document.documentElement.style;
+  { const sc = $("scene"), go = () => FESTO.taj(sc, "to", sc.clientWidth, sc.clientHeight, sc.clientHeight / 2); go(); requestAnimationFrame(go); }
   r.setProperty("--sky1", scene.sky[0]); r.setProperty("--sky2", scene.sky[1]); r.setProperty("--lake1", scene.lake[0]); r.setProperty("--lake2", scene.lake[1]); r.setProperty("--bank", scene.bank);
   const n = nagy ? (round < 2 ? 4 : 5) : (round < 2 ? 2 : 3);
   const pick = KIT.shuffle(scene.items.slice()).slice(0, n);

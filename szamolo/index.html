@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <title>Számoló Mókus</title>
 <meta name="description" content="Számoló Mókus: tegyél annyi makkot a kosárba, amennyit a mókus kér. Számolás játékosan.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -21,17 +22,17 @@ html.land #stage{grid-template-rows:minmax(0,1fr);grid-template-columns:auto min
 #task{display:flex;align-items:center;justify-content:center;gap:14px;min-height:110px}
 html.land #task{flex-direction:column;padding:0}
 #squirrel{font-size:clamp(64px,22vw,130px);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;cursor:pointer;touch-action:manipulation}
-#card{background:var(--paper);border:4px solid var(--ink);border-radius:28px;box-shadow:0 6px 0 var(--ink);padding:8px 18px;display:flex;align-items:center;gap:12px;min-height:96px;min-width:96px;justify-content:center}
+#card{background:var(--paper);border:2px solid var(--ink);border-radius:28px;box-shadow:0 3px 0 rgba(91,64,50,.38),0 9px 12px -3px rgba(66,48,30,.34);padding:8px 18px;display:flex;align-items:center;gap:12px;min-height:96px;min-width:96px;justify-content:center}
 #card .num{font-size:clamp(72px,19vw,120px);font-weight:900;line-height:1;color:var(--terra)}
 #card .op{font-size:48px;font-weight:900;color:var(--ink2)}
 #card .dots{display:grid;grid-template-columns:repeat(3,var(--dot,20px));gap:6px}
 #card .dots i{width:var(--dot,20px);height:var(--dot,20px);border-radius:50%;background:var(--terra);display:block}
-#basket{align-self:center;justify-self:center;background:linear-gradient(180deg,#e9c99a,#d4a970);border:4px solid var(--ink);border-radius:32px 32px 60px 60px;
-  box-shadow:0 7px 0 var(--ink),inset 0 8px 0 rgba(255,255,255,.25);padding:18px;display:grid;gap:10px;position:relative}
-#basket::before{content:"";position:absolute;left:12%;right:12%;top:-34px;height:60px;border:6px solid var(--ink);border-bottom:0;border-radius:60px 60px 0 0;z-index:-1}
+#basket{align-self:center;justify-self:center;background:linear-gradient(180deg,#e9c99a,#d4a970);border:2px solid var(--ink);border-radius:32px 32px 60px 60px;
+  box-shadow:0 3px 0 rgba(91,64,50,.38),0 9px 12px -3px rgba(66,48,30,.34),inset 0 8px 0 rgba(255,255,255,.25);padding:18px;display:grid;gap:10px;position:relative}
+#basket::before{content:"";position:absolute;left:12%;right:12%;top:-34px;height:60px;border:2px solid var(--ink);border-bottom:0;border-radius:60px 60px 0 0;z-index:-1}
 .cell{width:var(--c);height:var(--c);border-radius:50%;background:rgba(110,70,30,.18);box-shadow:inset 0 4px 0 rgba(80,50,20,.18);display:grid;place-items:center}
 .cell.dashed{border:3px dashed rgba(74,59,47,.35);box-sizing:border-box}
-#ground{align-self:stretch;min-height:0;box-sizing:border-box;background:linear-gradient(180deg,#d7e6c8,#c4d9b2);border:4px solid var(--ink);border-radius:36px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:12px;padding:14px}
+#ground{align-self:stretch;min-height:0;box-sizing:border-box;background:linear-gradient(180deg,#d7e6c8,#c4d9b2);border:2px solid var(--ink);border-radius:36px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:12px;padding:14px}
 .acorn{width:var(--a);height:var(--a);display:grid;place-items:center;font-size:calc(var(--a) * .74);line-height:1;border-radius:50%;
   font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;background:rgba(255,253,247,.7);position:relative;z-index:2}
 .cell .acorn{background:transparent;width:var(--c);height:var(--c);font-size:calc(var(--c) * .74)}
@@ -43,7 +44,8 @@ html.land #card .num{font-size:clamp(60px,17vh,100px)}html.land #squirrel{font-s
 #start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(251,246,236,.94)}
 #start .card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
 #start h1{margin:0;font-size:clamp(38px,9vw,64px);font-weight:900}
-#start .demo{font-size:64px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+#start .demo{font-size:clamp(30px,min(15vw,11vh),64px);white-space:nowrap;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+@media (max-height:430px){html #start .demo{font-size:30px!important}}
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
 </style>

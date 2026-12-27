@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="hu"><head><meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="Magból erdő: nyugtató természetjáték. Ültess el egy magot, öntözd, és nézd, ahogy fa, majd egész erdő nő belőle.">
 <meta name="theme-color" content="#0d1b2a"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Feed&amp;Seed"><title>Magból erdő</title>
@@ -10,7 +11,7 @@
 :root{--g:#9be15d;--d:#0d1b2a;--px:#e8f5d0}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--d);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Nunito",system-ui,sans-serif;color:var(--px)}
-canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;filter:saturate(1.15) contrast(1.05)}
+canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:auto;filter:saturate(1.04) sepia(.07)}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,#0a142866 100%),linear-gradient(#ffffff12,transparent 18%)}
 #hud{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));pointer-events:none}
 #lv{font:bold 12px "Nunito",system-ui,sans-serif;padding:7px 10px;white-space:nowrap;letter-spacing:1px;text-shadow:1px 1px #000;background:linear-gradient(#3b7a31,#1f4a1f);border:2px solid #0d2a12;outline:2px solid var(--g);box-shadow:inset 0 2px 0 #ffffff40,0 3px 0 #0a1a0a}
@@ -20,7 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;f
 #pb{pointer-events:auto;display:grid;place-items:center;width:38px;height:38px;padding:0;background:linear-gradient(#35506e,#1d3047);border:2px solid #0a1420;outline:2px solid #9fc3e8;box-shadow:inset 0 2px 0 #ffffff40,0 3px 0 #0a1420}
 #pb::before{content:"";width:4px;height:14px;background:var(--px);box-shadow:8px 0 var(--px);margin-right:8px}
 #pb:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #ffffff30}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 105%,#2d6a2799,transparent 60%),linear-gradient(#0d1b2af0,#10261ff0);backdrop-filter:blur(6px) saturate(1.2);animation:fade .5s}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(rgba(16,30,52,.25),rgba(12,34,34,.45)),url(../hatter/ej.webp) center/cover;animation:fade .5s}
 #menu::before{content:"";position:absolute;inset:0;opacity:.7;background-image:radial-gradient(#9be15d66 1px,transparent 1.6px),radial-gradient(#ffe27a55 1px,transparent 1.6px);background-size:46px 46px,71px 71px;background-position:0 0,23px 31px;animation:drift 20s linear infinite}
 #menu>*{position:relative}
 #menu h1{font-size:42px;margin:0;letter-spacing:3px;color:#b8f56d;text-shadow:0 3px 0 #2d6a22,0 6px 0 #1b3a1c,0 10px 16px #000a;animation:bob 3.2s ease-in-out infinite}
@@ -1265,7 +1266,9 @@ $('mt').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b){tab=b.dat
 $('gx').onclick=()=>{if(eco){eco=false}else if(hd){hd=false;eco=true}else hd=true;localStorage.setItem('fs_eco',eco?'1':'0');localStorage.setItem('fs_hd',hd?'1':'0');qual=1;lab();size()};
 $('hb').innerHTML=pxIco('center');$('mb').innerHTML=pxIco('cart');$('db').innerHTML=pxIco('bolt');$('star').querySelector('.gsi').innerHTML=pxIco('gstar');
 $('cn').onclick=()=>toast(wxInfo());$('wx').onclick=e=>{const b=e.target.closest('.wc');if(b){const w=WXK[b.dataset.w];toast(w[1]+': '+w[2])}};$('insb').onclick=showIns;$('star').onclick=()=>{try{window.open('https://github.com/strattila90-hue/feed-seed','_blank','noopener')}catch(_){}};$('ver').textContent='verzió '+VER;hintSet('seed','Koppints a mag elültetéséhez');
-$('upd').onclick=async()=>{save();$('upd').textContent='Frissítés…';try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}if(window.caches){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('gyerekjatek-')).map(k=>caches.delete(k)))}}catch(e){}location.replace(location.pathname+'?v='+Date.now())};$('ix').onclick=()=>{$('ins').classList.add('hide');paused=!$('menu').classList.contains('hide')};$('il').onclick=e=>{const b=e.target.closest('.itab button');if(b){insTab=b.dataset.t;insRender()}};$('jx').onclick=()=>$('jr').classList.add('hide');
+// szülői kapu mögött: egy véletlen koppintás ne töltse újra a játékot (az oldalváltás közben az érintések el is vesznének)
+$('upd').onclick=()=>window.GYJ_parent?GYJ_parent(doUpd,'Frissítés'):doUpd();let updOn=false;
+const doUpd=async()=>{if(updOn)return;updOn=true;save();$('upd').textContent='Frissítés…';try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}if(window.caches){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('gyerekjatek-')).map(k=>caches.delete(k)))}}catch(e){}location.replace(location.pathname+'?v='+Date.now())};$('ix').onclick=()=>{$('ins').classList.add('hide');paused=!$('menu').classList.contains('hide')};$('il').onclick=e=>{const b=e.target.closest('.itab button');if(b){insTab=b.dataset.t;insRender()}};$('jx').onclick=()=>$('jr').classList.add('hide');
 let tc=0;document.querySelector('#menu h1').onclick=()=>{if(++tc>=5){tc=0;$('dbg').classList.toggle('hide')}};
 eco=localStorage.getItem('fs_eco')=='1';hd=!eco&&localStorage.getItem('fs_hd')=='1';if(navigator.hardwareConcurrency<=4||navigator.deviceMemory<=3)qual=1.12;
 size();lab();seedClouds();

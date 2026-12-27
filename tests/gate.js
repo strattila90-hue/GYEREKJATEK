@@ -20,4 +20,16 @@ module.exports = async function gate(browser, report) {
     report('gate', `${name} → ${want ? 'nyílik' : 'zárva marad'}`, opened === want && p.errs.length === 0, (opened ? 'megnyílt' : 'zárva') + ' ' + p.errs.join(' | '));
     await p.context().close();
   }
+  // Magból erdő: a menü Frissítés gombja koppintásra nem tölt újra (csak a kapu jön fel), 3 mp nyomásra igen
+  const p = await phone(browser, { w: 915, h: 412, dpr: 2 }); await p.goto(BASE + 'feed-seed/'); await p.waitForTimeout(500);
+  await p.tap('#upd'); await p.waitForTimeout(800);
+  const h = await p.$('#gyjGate .hold'), stay = !new URL(p.url()).search;
+  let done = false;
+  if (h && stay) {
+    const r = await h.boundingBox(), cdp = await p.context().newCDPSession(p);
+    await touch(cdp, 'touchStart', [{ x: r.x + r.width / 2, y: r.y + r.height / 2, id: 1 }]);
+    done = await p.waitForURL(/\?v=\d+/, { timeout: 8000 }).then(() => true, () => false);
+  }
+  report('gate', 'Magból erdő: a Frissítés csak a szülői kapun át tölt újra', !!h && stay && done && p.errs.length === 0, JSON.stringify({ kapu: !!h, maradt: stay, frissult: done }) + ' ' + p.errs.join(' | '));
+  await p.context().close();
 };

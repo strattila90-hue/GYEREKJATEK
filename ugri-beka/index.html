@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <title>Ugri Béka</title>
 <meta name="description" content="Ugri Béka: ugrálj tavirózsáról tavirózsára, gyűjtsd a legyeket. Kicsiknek és nagyoknak.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -12,17 +13,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gyerekjáték">
-<meta name="theme-color" content="#4fbfe0">
+<meta name="theme-color" content="#54bcdb">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 /* Layout: egy teljes képernyős tavi vászon, rajta nagy, kerek, ujjbarát gombok. Egyetlen, szándékosan világos "tavi" kinézet. */
 :root{
-  --water:#4fbfe0;
-  --leaf:#7ccf4a;
-  --leaf-dark:#2f6b23;
+  --water:#54bcdb;
+  --leaf:#76cb43;
+  --leaf-dark:#316722;
   --ink:#1d3a2a;
-  --sun:#ffd23f;
-  --pink:#ff7aa8;
+  --sun:#edc951;
+  --pink:#f485ab;
   --card:#fffaf0;
   --font-display:"Nunito","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
   color-scheme:light;
@@ -32,27 +33,27 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--water);color:var
 [hidden]{display:none!important}
 #game{position:fixed;inset:0;display:block;touch-action:none}
 #vign{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,35,55,0) 45%,rgba(0,35,55,1) 100%)}
-.btn{appearance:none;border:4px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;
-  font-family:var(--font-display);font-weight:800;cursor:pointer;box-shadow:0 5px 0 var(--ink);transition:transform .08s}
-.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn{appearance:none;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;
+  font-family:var(--font-display);font-weight:800;cursor:pointer;box-shadow:0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34);transition:transform .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34)}
 .btn:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .round{width:58px;height:58px;display:grid;place-items:center;padding:0}
 .round svg{width:30px;height:30px}
 #topbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);display:flex;gap:12px;z-index:11}
 #hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);z-index:5;
-  display:flex;align-items:center;gap:10px;background:var(--card);border:4px solid var(--ink);border-radius:999px;padding:4px 16px 4px 8px;
-  font-size:28px;font-weight:800;box-shadow:0 5px 0 var(--ink);font-variant-numeric:tabular-nums}
+  display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:4px 16px 4px 8px;
+  font-size:28px;font-weight:800;box-shadow:0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34);font-variant-numeric:tabular-nums}
 #hud svg{width:40px;height:40px}
 #dots{display:flex;gap:6px;margin-left:6px}
-#dots i{width:14px;height:14px;border-radius:50%;border:3px solid var(--ink);background:#fff}
+#dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);background:#fff}
 #dots i.on{background:var(--sun)}
 .overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   background:rgba(20,70,90,.35)}
-.panel{background:linear-gradient(180deg,#fffdf4 0%,#f2f9e4 100%);border:5px solid var(--ink);border-radius:36px;box-shadow:0 10px 0 var(--ink);padding:24px 24px 28px;
+.panel{background:linear-gradient(180deg,#fffdf4 0%,#f2f9e4 100%);border:2px solid var(--ink);border-radius:36px;box-shadow:0 4px 0 rgba(91,64,50,.38),0 12px 16px -4px rgba(66,48,30,.34);padding:24px 24px 28px;
   max-width:min(440px,100%);width:100%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;box-sizing:border-box}
 h1{margin:0;font-size:clamp(44px,12vw,64px);line-height:.95;color:var(--leaf);text-wrap:balance;letter-spacing:.5px;
-  -webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
-h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
+  -webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34)}
+h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34)}
 .play{width:150px;height:150px;border-radius:50%;background:var(--leaf);display:grid;place-items:center;padding:0}
 .play svg{width:80px;height:80px;margin-left:10px}
 .row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
@@ -62,7 +63,7 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
 .stars svg{width:56px;height:56px;animation:pop .5s cubic-bezier(.3,1.8,.5,1) both}
 .stars svg:nth-child(2){animation-delay:.15s}.stars svg:nth-child(3){animation-delay:.3s}
 @keyframes pop{from{transform:scale(0) rotate(-40deg)}to{transform:scale(1)}}
-#qrImg{width:220px;height:220px;max-width:100%;border:4px solid var(--ink);border-radius:18px;background:#fff;image-rendering:pixelated}
+#qrImg{width:220px;height:220px;max-width:100%;border:2px solid var(--ink);border-radius:18px;background:#fff;image-rendering:pixelated}
 .small{font-family:system-ui,sans-serif;font-size:14px;line-height:1.4;color:#3c5446;margin:0;max-width:34ch}
 .url{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all;background:#eef6e8;border-radius:10px;padding:6px 10px;max-width:100%;box-sizing:border-box;-webkit-user-select:all;user-select:all}
 .pill{padding:12px 20px;font-size:18px}
@@ -73,7 +74,7 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
 /* Béka- és pályaválasztó */
 #startFrog{width:160px;height:133px}
 .pick{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:100%}
-.pick button{aspect-ratio:1;width:100%;max-width:64px;justify-self:center;padding:0;border-radius:18px;border:3px solid var(--ink);background:#eaf6df;box-shadow:0 3px 0 var(--ink);cursor:pointer;transition:transform .12s}
+.pick button{aspect-ratio:1;width:100%;max-width:64px;justify-self:center;padding:0;border-radius:18px;border:2px solid var(--ink);background:#eaf6df;box-shadow:0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34);cursor:pointer;transition:transform .12s}
 .pick button[aria-checked="true"]{background:var(--sun);transform:scale(1.1)}
 .pick button:focus-visible,.lv button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
 .pick canvas{width:100%;height:100%;display:block}
@@ -81,24 +82,24 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
 /* a választók tartalmát a JS tölti be: előre lefoglalt hely, hogy a panel ne ugorjon (CLS) */
 #frogPick{min-height:46px}#levelPick{min-height:38px}
 @media (max-width:420px) and (min-height:521px){#frogPick{min-height:146px}}
-.lv button{width:46px;height:46px;border-radius:50%;border:3px solid var(--ink);background:#fff;font-size:22px;line-height:1;padding:0;box-shadow:0 3px 0 var(--ink);cursor:pointer;transition:transform .12s}
+.lv button{width:46px;height:46px;border-radius:50%;border:2px solid var(--ink);background:#fff;font-size:22px;line-height:1;padding:0;box-shadow:0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34);cursor:pointer;transition:transform .12s}
 .lv button[aria-checked="true"]{background:var(--sun);transform:scale(1.12)}
 @media (max-width:420px){ .pick{grid-template-columns:repeat(3,1fr)} .pick button{max-width:72px} #startFrog{width:130px;height:108px} .lv button{width:40px;height:40px;font-size:19px} #dots i{width:10px;height:10px;border-width:2px} #dots{gap:4px} }
 @media (max-width:420px) and (max-height:700px){ #startFrog{display:none} }
 @media (max-width:360px){ .lv{gap:5px} .lv button{width:36px;height:36px;font-size:17px;border-width:2px} .pick{gap:6px} }
 @media (max-height:520px){ #startFrog{display:none} .pick{width:auto;grid-template-columns:repeat(6,46px)} .lv button{width:38px;height:38px;font-size:18px} }
 
-.lvlnum{margin-left:4px;padding:0 10px;border-radius:999px;background:var(--sun);border:3px solid var(--ink);font-size:.8em;line-height:1.35}
+.lvlnum{margin-left:4px;padding:0 10px;border-radius:999px;background:var(--sun);border:2px solid var(--ink);font-size:.8em;line-height:1.35}
 .lv{align-items:center}
 .lv button{font-weight:800;font-family:var(--font-display);font-size:26px;color:var(--ink)}
 .lv button:disabled{opacity:.3;cursor:default}
-.lvbadge{min-width:86px;height:46px;padding:0 12px;box-sizing:border-box;border-radius:999px;border:3px solid var(--ink);background:var(--sun);box-shadow:0 3px 0 var(--ink);
+.lvbadge{min-width:86px;height:46px;padding:0 12px;box-sizing:border-box;border-radius:999px;border:2px solid var(--ink);background:var(--sun);box-shadow:0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34);
   display:flex;align-items:center;justify-content:center;gap:4px;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
 @media (max-width:420px){ .lv{gap:6px} .lv button{width:38px;height:38px;font-size:22px} .lvbadge{min-width:72px;height:40px;font-size:20px;padding:0 8px} }
 @media (max-width:360px){ .lv{gap:4px!important} .lv button{width:36px!important;height:36px!important;font-size:20px} .lvbadge{min-width:0;font-size:17px;padding:0 7px;height:38px} }
 
 .mode{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.mode button{font-family:var(--font-display);font-weight:800;font-size:17px;color:var(--ink);padding:8px 14px;border-radius:999px;border:3px solid var(--ink);background:#fff;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.mode button{font-family:var(--font-display);font-weight:800;font-size:17px;color:var(--ink);padding:8px 14px;border-radius:999px;border:2px solid var(--ink);background:#fff;box-shadow:0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34);cursor:pointer}
 .mode button[aria-checked="true"]{background:var(--sun)}
 .mode button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
 @media (max-width:360px){ .mode{gap:6px} .mode button{font-size:13px;padding:5px 8px;border-width:2px} }
@@ -138,11 +139,11 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
 @media (orientation:landscape){ .overlay{padding-left:calc(env(safe-area-inset-left,0px) + 100px)!important;padding-right:calc(env(safe-area-inset-right,0px) + 100px)!important} }
 
 /* ===== Teljes képernyős kezdőlap: keret nélkül kitölti a kijelzőt, nagyobb cím, béka és gombok ===== */
-#startScreen.overlay:not([hidden]){background:linear-gradient(170deg,#f6fbef,#cfe8d8)!important;padding-top:calc(env(safe-area-inset-top,0px) + 74px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
-#startScreen .panel{background:transparent;border:0;box-shadow:none;max-width:min(700px,100%);gap:clamp(12px,2.2vh,24px)}
+#startScreen.overlay:not([hidden]){background:linear-gradient(rgba(255,253,240,.12),rgba(255,253,240,.12)),url(../hatter/to.webp) center/cover!important;padding-top:calc(env(safe-area-inset-top,0px) + 74px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+#startScreen .panel{background:rgba(255,251,238,.86);border:0;box-shadow:0 12px 34px -10px rgba(50,60,40,.45);border-radius:28px;padding:clamp(12px,2.2vh,24px) clamp(12px,3vw,28px);box-sizing:border-box;max-width:min(700px,100%);gap:clamp(12px,2.2vh,24px)}
 #startScreen h1{font-size:clamp(50px,min(14vw,9vh),104px)}
 #startScreen #startFrog{width:clamp(130px,min(38vw,20vh),250px);height:auto;aspect-ratio:360/300}
-#startScreen .play{width:clamp(120px,min(34vw,17vh),176px);height:clamp(120px,min(34vw,17vh),176px);box-shadow:0 7px 0 var(--ink),inset 0 -9px 0 rgba(0,50,20,.18),inset 0 6px 0 rgba(255,255,255,.3)}
+#startScreen .play{width:clamp(120px,min(34vw,17vh),176px);height:clamp(120px,min(34vw,17vh),176px);box-shadow:0 3px 0 rgba(91,64,50,.38),0 9px 12px -3px rgba(66,48,30,.34),inset 0 -9px 0 rgba(0,50,20,.18),inset 0 6px 0 rgba(255,255,255,.3)}
 #startScreen .play svg{width:50%;height:50%}
 #startScreen .small{font-size:clamp(16px,4.2vw,20px)}
 @media (min-width:421px) and (min-height:521px){
@@ -158,7 +159,7 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
 #topbar{gap:10px!important}
 @media (max-width:420px){ #topbar .gyj-tool{--gyj-tool:60px} }
 /* egységes Játék gomb: ugyanaz a fényes zöld, mint a többi játékban */
-#startScreen .play{background:radial-gradient(circle at 34% 28%,#c6e6b4 0 18%,#93c482 46%,#6c9f5f 100%)!important;border-color:#4a3b2f}
+#startScreen .play{background:radial-gradient(circle at 34% 28%,#bde2a8 0 18%,#8ec079 46%,#6b995b 100%)!important;border-color:#4a3b2f}
 #startScreen .play svg path{fill:#fffdf7;stroke:#4a3b2f}
 </style>
 </head>
@@ -169,7 +170,7 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
 <div id="vign" aria-hidden="true"></div>
 
 <div id="hud" aria-live="polite">
-  <svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="13" cy="15" rx="9" ry="6" fill="#cdeffc" stroke="#1d3a2a" stroke-width="2.5" transform="rotate(-25 13 15)"/><ellipse cx="27" cy="15" rx="9" ry="6" fill="#cdeffc" stroke="#1d3a2a" stroke-width="2.5" transform="rotate(25 27 15)"/><ellipse cx="20" cy="24" rx="6" ry="9" fill="#2b2b38" stroke="#1d3a2a" stroke-width="2.5"/><circle cx="17.5" cy="17" r="2" fill="#ff5b5b"/><circle cx="22.5" cy="17" r="2" fill="#ff5b5b"/></svg>
+  <svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="13" cy="15" rx="9" ry="6" fill="#cdeffc" stroke="#1d3a2a" stroke-width="2.5" transform="rotate(-25 13 15)"/><ellipse cx="27" cy="15" rx="9" ry="6" fill="#cdeffc" stroke="#1d3a2a" stroke-width="2.5" transform="rotate(25 27 15)"/><ellipse cx="20" cy="24" rx="6" ry="9" fill="#2b2b38" stroke="#1d3a2a" stroke-width="2.5"/><circle cx="17.5" cy="17" r="2" fill="#f57365"/><circle cx="22.5" cy="17" r="2" fill="#f57365"/></svg>
   <span id="flyCount">0</span>
   <span id="lvl" class="lvlnum" aria-label="Pálya">1</span>
 </div>
@@ -180,7 +181,7 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
   </a>
   <button class="btn round gyj-tool" id="musicBtn" aria-label="Zene be/ki">
     <svg id="musicOn" viewBox="0 0 24 24" fill="none" stroke="#1d3a2a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.8" fill="#1d3a2a"/><circle cx="17.5" cy="16" r="2.8" fill="#1d3a2a"/></svg>
-    <svg id="musicOff" viewBox="0 0 24 24" fill="none" stroke="#1d3a2a" stroke-width="2.6" stroke-linecap="round" hidden><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.8" fill="#1d3a2a"/><circle cx="17.5" cy="16" r="2.8" fill="#1d3a2a"/><path d="M3 3l18 18" stroke="#e0483c" stroke-width="3"/></svg>
+    <svg id="musicOff" viewBox="0 0 24 24" fill="none" stroke="#1d3a2a" stroke-width="2.6" stroke-linecap="round" hidden><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.8" fill="#1d3a2a"/><circle cx="17.5" cy="16" r="2.8" fill="#1d3a2a"/><path d="M3 3l18 18" stroke="#d65f46" stroke-width="3"/></svg>
   </button>
   <button class="btn round gyj-tool" id="qrBtn" aria-label="Megosztás QR kóddal">
     <svg viewBox="0 0 24 24" fill="#1d3a2a"><path d="M3 3h7v7H3zM5 5v3h3V5zM14 3h7v7h-7zM16 5v3h3V5zM3 14h7v7H3zM5 16v3h3v-3zM14 14h3v3h-3zM18 14h3v3h-3zM14 18h3v3h-3zM18 18h3v3h-3z"/></svg>
@@ -243,13 +244,14 @@ h2{margin:0;font-size:clamp(38px,10vw,54px);line-height:1;color:var(--leaf);-web
 <script>
 (function(){
 "use strict";
+FESTO.vaszon = true; // vékony, meleg körvonal a vászonra rajzolt figurákon is
 /* ====== Megosztási link: ide kerül a játék nyilvános címe ====== */
 const SHARE_URL = "https://strattila90-hue.github.io/GYEREKJATEK/";
 function shareUrl(){ return SHARE_URL || location.href.split('#')[0]; }
 
 const TAU = Math.PI*2, MAXJ = 175, WORLD_W = 400;
-const C = {outline:'#1d3a2a', frog:'#86dc5c', frogMid:'#5cbf3c', frogDark:'#3b8f2a', belly:'#c9f39e', pad:'#6cc24a', padDark:'#3f8f2e', padLight:'#9be070',
-  water1:'#6ad3ec', water2:'#3ba7d3', sand:'#f3dc9b', grass:'#8fd85e', grass2:'#6cbf41', pink:'#ff7aa8', pinkL:'#ffc2d6', sun:'#ffd23f'};
+const C = {outline:'#1d3a2a', frog:'#80da52', frogMid:'#5db63b', frogDark:'#3e8928', belly:'#c9f39e', pad:'#69bf42', padDark:'#42892c', padLight:'#93de65',
+  water1:'#6bd3eb', water2:'#42a4cc', sand:'#f3dc9b', grass:'#87d654', grass2:'#68b83e', pink:'#f485ab', pinkL:'#ffc2d6', sun:'#edc951'};
 
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 let cssW, cssH, dpr, scale, offX, viewH;
@@ -272,11 +274,11 @@ function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); loca
 
 /* ====== Békafajták ====== */
 const FROGS = [
-  {id:'zoldi', name:'Zöldi, a tavi béka',      color:'#80d856', mid:'#52b03a', dark:'#2f7d2a', light:'#cdf7a6', pat:'spots', voice:1},
-  {id:'keki',  name:'Kéki király',             color:'#5aaeff', mid:'#2f7ae0', dark:'#132a5c', light:'#c6e6ff', pat:'dots', acc:'crown', voice:1.22},
-  {id:'levi',  name:'Levi, a piros szemű',     color:'#79e25a', mid:'#3cb83a', dark:'#1f6b2a', light:'#dcffc4', pat:'sides', iris:'#e8322a', slit:true, voice:1.12},
-  {id:'sargi', name:'Sárgi, a csíkos',         color:'#ffd84a', mid:'#f2ab1e', dark:'#2b2116', light:'#fff3b8', pat:'stripes', voice:1.3},
-  {id:'rozsi', name:'Rózsi masnival',          color:'#ff9fc9', mid:'#ee6fa9', dark:'#c2407f', light:'#ffdcec', pat:'hearts', acc:'bow', voice:1.2},
+  {id:'zoldi', name:'Zöldi, a tavi béka',      color:'#7bd54d', mid:'#54a938', dark:'#347828', light:'#cdf7a6', pat:'spots', voice:1},
+  {id:'keki',  name:'Kéki király',             color:'#64aef5', mid:'#3d7cd2', dark:'#132a5c', light:'#c6e6ff', pat:'dots', acc:'crown', voice:1.22},
+  {id:'levi',  name:'Levi, a piros szemű',     color:'#77de52', mid:'#46b138', dark:'#1e671e', light:'#d0ffb2', pat:'sides', iris:'#d7513b', slit:true, voice:1.12},
+  {id:'sargi', name:'Sárgi, a csíkos',         color:'#f0d059', mid:'#dba335', dark:'#2b2116', light:'#fff3b8', pat:'stripes', voice:1.3},
+  {id:'rozsi', name:'Rózsi masnival',          color:'#f8a6ca', mid:'#e479aa', dark:'#b84a7f', light:'#fcdfec', pat:'hearts', acc:'bow', voice:1.2},
   {id:'brumi', name:'Brumi, a varangy',        color:'#b99363', mid:'#8c6a3f', dark:'#5a4026', light:'#e6cfa6', pat:'warts', voice:0.72}
 ];
 let SP = FROGS.find(f => f.id === store('ugri-beka-faj')) || FROGS[0];
@@ -285,10 +287,10 @@ function pickFriend(){ const i = FROGS.indexOf(SP), n = FROGS.length; return FRO
 
 /* ====== Hangulatok ====== */
 const THEMES = {
-  day:    {water:['#62d2e8','#2d93c4'], grass:['#9fe36c','#68b942'], tuft:'rgba(60,130,40,.55)', sand:'#efd38f', pad:null, caustic:1, vign:.22, ambient:'butterflies'},
-  bloom:  {water:['#72dbe6','#3a9fcc'], grass:['#aeea78','#6fc04a'], tuft:'rgba(60,130,40,.5)', sand:'#f3dc9e', pad:['#c8f294','#80cf55','#4f9f3a'], caustic:1, vign:.2, ambient:'petals', extraFlowers:true},
-  autumn: {water:['#6cc3cf','#2f7fa6'], grass:['#e2c065','#b98a3c'], tuft:'rgba(140,90,30,.5)', sand:'#e8c98a', pad:['#ffe39a','#f2a23c','#c2622a'], caustic:.8, vign:.25, ambient:'leaves'},
-  night:  {water:['#1d527c','#0b2742'], grass:['#2e6a48','#1b4632'], tuft:'rgba(15,50,30,.6)', sand:'#8f8a6a', pad:['#8fe0b0','#46a476','#235f45'], caustic:.45, vign:.45, ambient:'fireflies', night:true}
+  day:    {water:['#64d1e6','#3391be'], grass:['#9fe36c','#65b23f'], tuft:'rgba(60,130,40,.55)', sand:'#efd38f', pad:null, caustic:1, vign:.22, ambient:'butterflies'},
+  bloom:  {water:['#72dbe6','#3f9dc7'], grass:['#aeea78','#6bbd42'], tuft:'rgba(60,130,40,.5)', sand:'#f3dc9e', pad:['#c8f294','#7acc4c','#509938'], caustic:1, vign:.2, ambient:'petals', extraFlowers:true},
+  autumn: {water:['#6cc3cf','#2f7fa6'], grass:['#e2c065','#b98a3c'], tuft:'rgba(140,90,30,.5)', sand:'#e8c98a', pad:['#ffe39a','#e3a04b','#bb6431'], caustic:.8, vign:.25, ambient:'leaves'},
+  night:  {water:['#1d527c','#0b2742'], grass:['#2c6637','#1a4325'], tuft:'rgba(15,50,30,.6)', sand:'#8f8a6a', pad:['#84dd93','#439d5a','#225b32'], caustic:.45, vign:.45, ambient:'fireflies', night:true}
 };
 let TH = THEMES.day;
 const LEVEL_INFO = [
@@ -637,7 +639,7 @@ function update(dt){
     if(frog.state === 'idle' && frog.pad && (frog.pad.turtle || frog.pad.sinker) && !solid(frog.pad,time)) startSink();
     if(frog.state === 'pop'){ frog.popT += dt; if(frog.popT > 0.55) frog.state = 'idle'; }
     if(frog.state === 'win'){ winT += dt;
-      if(Math.random() < dt*14) particles.push({x:frog.x+(Math.random()-0.5)*300, y:camY-10, vx:(Math.random()-0.5)*60, vy:60+Math.random()*80, life:1, decay:0.25, color:[C.sun,C.pink,'#7ad3ff','#ffffff','#b48cff'][Math.random()*5|0], size:5+Math.random()*4, grav:20, rot:Math.random()*TAU, kind:'conf'});
+      if(Math.random() < dt*14) particles.push({x:frog.x+(Math.random()-0.5)*300, y:camY-10, vx:(Math.random()-0.5)*60, vy:60+Math.random()*80, life:1, decay:0.25, color:[C.sun,C.pink,'#7cd2fd','#ffffff','#b48cff'][Math.random()*5|0], size:5+Math.random()*4, grav:20, rot:Math.random()*TAU, kind:'conf'});
       if(winT > 1.6 && !frog.winShown){ frog.winShown = true; showWin(); }
     }
   } else if(frog.state === 'jump'){
@@ -658,7 +660,7 @@ function update(dt){
 }
 
 /* ====== Rajzolás ====== */
-C.outline = '#234a2a';
+C.outline = '#224722';
 const OUT = C.outline;
 function ell(c,x,y,rx,ry,rot){ c.beginPath(); c.ellipse(x,y,Math.max(0.01,rx),Math.max(0.01,ry),rot||0,0,TAU); }
 function fillStroke(c,fill,lw,stroke){ c.fillStyle = fill; c.fill(); c.lineWidth = lw||2.4; c.strokeStyle = stroke||OUT; c.stroke(); }
@@ -709,6 +711,10 @@ function drawDeep(c, top, bot){
     const g = cbx.createLinearGradient(0,0,0,cssH); g.addColorStop(0, TH.water[0]); g.addColorStop(1, TH.water[1]);
     cbx.fillStyle = g; cbx.fillRect(0,0,cssW,cssH);
     cbx.setTransform(k*scale, 0, 0, k*scale, k*offX, -k*scale*camY);
+    // festett víz: ecsetvonások a pályával együtt gördülve (a tükrözött csempék varrat nélkül érnek össze)
+    { const vk = FESTO.img("viz"); if(vk.complete && vk.naturalWidth){ const q = 460, x0 = -offX/scale, x1 = WORLD_W + offX/scale; cbx.globalCompositeOperation = 'soft-light';
+      for(let j=Math.floor(top/q); j*q<bot; j++) for(let i=Math.floor(x0/q); i*q<x1; i++){ cbx.save(); cbx.translate(i*q + (i&1 ? q : 0), j*q + (j&1 ? q : 0)); cbx.scale(i&1 ? -1 : 1, j&1 ? -1 : 1); cbx.drawImage(vk, 0, 0, q + 0.5, q + 0.5); cbx.restore(); }
+      cbx.globalCompositeOperation = 'source-over'; } }
     drawDeepWater(cbx, top, bot);
     drawCausticLayer(cbx, causticTiles[0], (time*7) % CT, (time*4) % CT, 0.14*TH.caustic, top, bot);
     drawCausticLayer(cbx, causticTiles[1], (-time*5) % CT, (time*8) % CT, 0.1*TH.caustic, top, bot);
@@ -733,8 +739,8 @@ function makePadSprite(R, rot, seed, k, goal, pal){
     g.closePath(); };
   shape();
   const gr = g.createRadialGradient(-R*0.35,-R*0.4,R*0.05,0,0,R*1.05);
-  if(goal){ gr.addColorStop(0,'#dcf8a8'); gr.addColorStop(0.55,'#93db5d'); gr.addColorStop(1,'#58aa3d'); }
-  else { const P = pal || ['#c2f08e','#7acb4f','#4c9c37']; gr.addColorStop(0,P[0]); gr.addColorStop(0.55,P[1]); gr.addColorStop(1,P[2]); }
+  if(goal){ gr.addColorStop(0,'#dcf8a8'); gr.addColorStop(0.55,'#93db5d'); gr.addColorStop(1,'#58a33b'); }
+  else { const P = pal || ['#c2f08e','#74c846','#4e9635']; gr.addColorStop(0,P[0]); gr.addColorStop(0.55,P[1]); gr.addColorStop(1,P[2]); }
   g.fillStyle = gr; g.fill();
   g.save(); shape(); g.clip();
   g.lineWidth = R*0.24; g.strokeStyle = 'rgba(40,100,35,.26)'; shape(); g.stroke();
@@ -779,15 +785,15 @@ function drawLotus(c,x,y,s,spin){
     for(let i=0;i<n;i++){ c.save(); c.rotate(off + i*TAU/n);
       const g = c.createLinearGradient(0,0,0,-len); g.addColorStop(0,c1); g.addColorStop(1,c2);
       c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(wid,-len*0.55,0,-len); c.quadraticCurveTo(-wid,-len*0.55,0,0);
-      c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#a8395f'; c.stroke();
+      c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#a04162'; c.stroke();
       c.beginPath(); c.moveTo(0,-len*0.25); c.lineTo(0,-len*0.8); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1; c.stroke();
       c.restore(); }
   };
-  layer(8, s, s*0.42, 0, '#ffe6f0', '#ff6f9f');
-  layer(6, s*0.72, s*0.34, TAU/12, '#fff5f9', '#ff94bb');
-  const cg = c.createRadialGradient(-s*0.06,-s*0.06,0,0,0,s*0.26); cg.addColorStop(0,'#fff3a0'); cg.addColorStop(1,'#f5b400');
-  ell(c,0,0,s*0.25,s*0.25); fillStroke(c, cg, 1.5, '#a06a00');
-  c.fillStyle = '#c98a00'; for(let i=0;i<6;i++){ const a = i*TAU/6; ell(c, Math.cos(a)*s*0.13, Math.sin(a)*s*0.13, s*0.03, s*0.03); c.fill(); }
+  layer(8, s, s*0.42, 0, '#ffe6f0', '#fa74a1');
+  layer(6, s*0.72, s*0.34, TAU/12, '#fff5f9', '#f79cbd');
+  const cg = c.createRadialGradient(-s*0.06,-s*0.06,0,0,0,s*0.26); cg.addColorStop(0,'#fff3a0'); cg.addColorStop(1,'#d5a520');
+  ell(c,0,0,s*0.25,s*0.25); fillStroke(c, cg, 1.5, '#976709');
+  c.fillStyle = '#b58214'; for(let i=0;i<6;i++){ const a = i*TAU/6; ell(c, Math.cos(a)*s*0.13, Math.sin(a)*s*0.13, s*0.03, s*0.03); c.fill(); }
   c.restore();
 }
 function drawFlower(c,x,y,s){ // százszorszép a parton
@@ -836,7 +842,7 @@ function drawLog(c, p){ // úszó farönk
   for(const s of [-1,1]){ const ex = s*(p.r - p.hh*0.4); ell(c, ex, 0, p.hh*0.4, p.hh*0.92); fillStroke(c, '#e8c088', 2.2);
     c.strokeStyle = 'rgba(130,80,35,.6)'; c.lineWidth = 1.2; for(const k of [0.66,0.33]){ ell(c, ex, 0, p.hh*0.4*k, p.hh*0.92*k); c.stroke(); } }
   c.save(); c.translate(p.r*0.3, -p.hh+2); c.rotate(-0.4); rrect(c,-3,-11,6,13,3); fillStroke(c,'#8f5a28',1.8);
-  ell(c, 7, -13, 7, 4, -0.5); fillStroke(c, TH.night ? '#5f9a6a' : '#e08a2a', 1.4); c.restore();
+  ell(c, 7, -13, 7, 4, -0.5); fillStroke(c, TH.night ? '#5b945c' : '#d18939', 1.4); c.restore();
   ell(c, -p.r*0.35, p.hh*0.35, 7, 4.5, 0.2); c.fillStyle = 'rgba(120,180,70,.7)'; c.fill();
   c.restore();
 }
@@ -864,10 +870,10 @@ function drawDuck(c, p){ // úszó kacsa, a hátán lehet utazni
   c.beginPath(); c.moveTo(-R*0.92,-7); c.quadraticCurveTo(-R*1.35,0,-R*0.92,7); c.closePath(); fillStroke(c, '#5a4a3a', 2);
   ell(c, 0, 0, R*1.05, R*0.78); const g = c.createRadialGradient(-R*0.3,-R*0.3,2,0,0,R*1.1); g.addColorStop(0,'#d9c4a4'); g.addColorStop(1,'#9c7c58'); fillStroke(c, g, 2.8);
   for(const s of [-1,1]){ ell(c, -R*0.12, s*R*0.48, R*0.6, R*0.26, s*0.12); fillStroke(c, '#8a6a48', 2.2);
-    ell(c, -R*0.3, s*R*0.5, R*0.2, R*0.1, s*0.12); c.fillStyle = '#3f6fd6'; c.fill(); }
-  ell(c, R*0.9, 0, R*0.44, R*0.42); const hg = c.createRadialGradient(R*0.8,-R*0.15,1,R*0.9,0,R*0.5); hg.addColorStop(0,'#4fd08a'); hg.addColorStop(1,'#1f7a48'); fillStroke(c, hg, 2.6);
+    ell(c, -R*0.3, s*R*0.5, R*0.2, R*0.1, s*0.12); c.fillStyle = '#4571d0'; c.fill(); }
+  ell(c, R*0.9, 0, R*0.44, R*0.42); const hg = c.createRadialGradient(R*0.8,-R*0.15,1,R*0.9,0,R*0.5); hg.addColorStop(0,'#46cd63'); hg.addColorStop(1,'#1e7530'); fillStroke(c, hg, 2.6);
   c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.arc(R*0.9, 0, R*0.45, Math.PI*0.62, Math.PI*1.38); c.stroke();
-  c.beginPath(); c.moveTo(R*1.25,-7); c.quadraticCurveTo(R*1.72,0,R*1.25,7); c.closePath(); fillStroke(c, '#ffb21f', 2.2);
+  c.beginPath(); c.moveTo(R*1.25,-7); c.quadraticCurveTo(R*1.72,0,R*1.25,7); c.closePath(); fillStroke(c, '#e4aa3a', 2.2);
   for(const s of [-1,1]){ ell(c, R*1.05, s*R*0.22, 3, 3); c.fillStyle = '#111'; c.fill(); ell(c, R*1.02, s*R*0.22-1.1, 1, 1); c.fillStyle = '#fff'; c.fill(); }
   c.restore();
 }
@@ -884,8 +890,8 @@ function drawAmbient(c){
     } else {
       const sp = 18 + rnd(i*7)*14, x = left + ((rnd(i*13)*W + time*sp) % (W+40)) - 20, y = camY + ((rnd(i*17)*viewH + time*(25+rnd(i*5)*20)) % (viewH+40)) - 20;
       c.save(); c.translate(x,y); c.rotate(time*(1+rnd(i)) + i);
-      if(TH.ambient === 'leaves'){ c.scale(1, 0.6 + 0.4*Math.sin(time*3+i)); leafShape(c, 9); fillStroke(c, ['#f28c28','#e8562a','#f2c14e'][i%3], 1.4); }
-      else { ell(c,0,0,5.5,3.2); c.fillStyle = ['#ffc2d6','#ff9cc0','#ffffff'][i%3]; c.fill(); }
+      if(TH.ambient === 'leaves'){ c.scale(1, 0.6 + 0.4*Math.sin(time*3+i)); leafShape(c, 9); fillStroke(c, ['#de8c3c','#d76f3b','#e8bd58'][i%3], 1.4); }
+      else { ell(c,0,0,5.5,3.2); c.fillStyle = ['#ffc2d6','#f8a3c2','#ffffff'][i%3]; c.fill(); }
       c.restore();
     }
   }
@@ -941,7 +947,7 @@ function drawFly(c, p){
   const bg = c.createRadialGradient(-1.5,-1,0,0,2,8); bg.addColorStop(0,'#5a5a72'); bg.addColorStop(1,'#1e1e2a');
   ell(c, 0, 2, 4.6, 7.2); fillStroke(c, bg, 1.6);
   c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-3,3); c.lineTo(3,3); c.moveTo(-3,6); c.lineTo(3,6); c.stroke();
-  ell(c, -2.3, -4, 2, 2); c.fillStyle = '#ff5b5b'; c.fill(); ell(c, 2.3, -4, 2, 2); c.fill();
+  ell(c, -2.3, -4, 2, 2); c.fillStyle = '#f57365'; c.fill(); ell(c, 2.3, -4, 2, 2); c.fill();
   c.fillStyle = '#fff'; ell(c, -2.8, -4.6, 0.6, 0.6); c.fill(); ell(c, 1.8, -4.6, 0.6, 0.6); c.fill();
   c.restore();
 }
@@ -989,9 +995,9 @@ function drawStone(c,x,y,r,i){
 }
 function drawReed(c,x,y,side){
   c.save(); c.translate(x,y); const sway = Math.sin(time*1.3 + y*0.05)*0.08; c.rotate(sway);
-  c.strokeStyle = '#4e9a35'; c.lineWidth = 3; c.lineCap = 'round';
+  c.strokeStyle = '#4e9433'; c.lineWidth = 3; c.lineCap = 'round';
   c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(-side*4, -14, -side*2, -26); c.stroke();
-  c.strokeStyle = '#6cbb45'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(side*8, -8, side*12, -14); c.stroke();
+  c.strokeStyle = '#69b442'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(side*8, -8, side*12, -14); c.stroke();
   const g = c.createLinearGradient(-side*2-4,-30,-side*2+4,-30); g.addColorStop(0,'#a8733a'); g.addColorStop(1,'#6e4419');
   ell(c, -side*2, -31, 4.2, 9.5, -side*0.2); fillStroke(c, g, 2);
   c.restore();
@@ -1010,7 +1016,7 @@ function drawDeepWater(c, top, bot){
     const wag = Math.sin(time*8 + i)*0.35;
     c.beginPath(); c.moveTo(-13,0); c.quadraticCurveTo(-22, -9 + wag*6, -27, -8 + wag*7); c.quadraticCurveTo(-22, 0 + wag*5, -27, 8 + wag*7); c.quadraticCurveTo(-22, 9 + wag*6, -13, 0); c.fillStyle = 'rgba(255,170,90,.8)'; c.fill();
     ell(c, -2, -7, 5, 3, -0.5); c.fill(); ell(c, -2, 7, 5, 3, 0.5); c.fill();
-    const fg = c.createLinearGradient(0,-7,0,7); fg.addColorStop(0,'#ff8a2a'); fg.addColorStop(1,'#ffb36b');
+    const fg = c.createLinearGradient(0,-7,0,7); fg.addColorStop(0,'#e78c42'); fg.addColorStop(1,'#f9b371');
     ell(c, 0, 0, 16, 7); c.fillStyle = fg; c.fill();
     c.fillStyle = '#fff4e6'; ell(c, 3, 1, 5, 3.4); c.fill(); ell(c, -7, -1, 3, 2.4); c.fill();
     ell(c, 11, -2, 1.3, 1.3); c.fillStyle = '#222'; c.fill();
@@ -1064,7 +1070,7 @@ function drawButterflies(c){
     const flap = Math.abs(Math.sin(time*9 + i*1.3)), ang = Math.cos(time*0.23 + i*2.1)*0.6 + Math.PI/2*(Math.cos(time*0.23+i*2.1) > 0 ? 1 : -1)*0.5;
     softShadow(c, x+18, y+26, 11, 7, 0.16);
     c.save(); c.translate(x, y); c.rotate(ang);
-    const col = i ? ['#ffd23f','#ff9f1c'] : ['#8fd8ff','#4f8dff'];
+    const col = i ? ['#edc951','#e49b37'] : ['#8fd8ff','#5c91f2'];
     for(const s of [-1,1]){
       c.save(); c.scale(s*(0.3 + 0.7*flap), 1);
       ell(c, 7.5, -5, 8.5, 7.5, -0.4); fillStroke(c, col[0], 1.6);
@@ -1090,7 +1096,7 @@ function drawFoot(c,x,y,dir,col,mid,light,s){
 }
 function drawFrog(c, x, y, ang, sc, o){
   o = o || {}; const air = o.air||0, puff = o.puff||0, flail = o.flail||0, t = o.t||0;
-  const col = o.color || '#80d856', mid = o.mid || '#52b03a', dark = o.dark || '#2f7d2a', light = o.light || '#cdf7a6';
+  const col = o.color || '#7bd54d', mid = o.mid || '#54a938', dark = o.dark || '#347828', light = o.light || '#cdf7a6';
   c.save(); c.translate(x,y); c.rotate(ang); c.scale(sc*(o.sx||1), sc*(o.sy||1)); c.lineJoin = 'round'; c.lineCap = 'round';
   const lg = (x0,y0,r) => { const g = c.createRadialGradient(x0-r*0.35,y0-r*0.35,0,x0,y0,r*1.2); g.addColorStop(0,light); g.addColorStop(0.45,col); g.addColorStop(1,mid); return g; };
   for(const s of [-1,1]){
@@ -1127,7 +1133,7 @@ function drawFrog(c, x, y, ang, sc, o){
   if(pat === 'spots'){ spot(-4.5,10,3.6); spot(5,14,3); spot(1,3,2.4); spot(-1,19,2.2); spot(6,4,1.8); spot(-6,1,1.6); }
   else if(pat === 'dots'){ c.fillStyle = dark; for(const [dx,dy,r] of [[-8,-1,2.8],[6,-4,2.3],[0,8,3.2],[-9,13,2.6],[9,14,2.8],[-3,21,2.1],[6,23,1.9],[-13,5,1.9],[13,5,1.9],[0,-9,1.9],[-6,-13,1.5],[6,-14,1.5]]){ ell(c,dx,dy,r,r); c.fill(); } }
   else if(pat === 'stripes'){ c.strokeStyle = dark; c.lineWidth = 4.4; for(const yy of [-14,-3,8,19]){ c.beginPath(); c.moveTo(-24,yy+5); c.quadraticCurveTo(0,yy-4,24,yy+5); c.stroke(); } }
-  else if(pat === 'sides'){ for(const sd of [-1,1]){ c.strokeStyle = '#2f6fe0'; c.lineWidth = 5; c.beginPath(); c.moveTo(sd*15,-6); c.quadraticCurveTo(sd*20,8,sd*14,22); c.stroke(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.beginPath(); c.moveTo(sd*12.5,-5); c.quadraticCurveTo(sd*17,8,sd*11.5,21); c.stroke(); } }
+  else if(pat === 'sides'){ for(const sd of [-1,1]){ c.strokeStyle = '#3d73d2'; c.lineWidth = 5; c.beginPath(); c.moveTo(sd*15,-6); c.quadraticCurveTo(sd*20,8,sd*14,22); c.stroke(); c.strokeStyle = '#edc951'; c.lineWidth = 2; c.beginPath(); c.moveTo(sd*12.5,-5); c.quadraticCurveTo(sd*17,8,sd*11.5,21); c.stroke(); } }
   else if(pat === 'hearts'){ c.fillStyle = dark; for(const [dx,dy,hs] of [[-6,5,4.2],[6,11,3.4],[-1,19,3.8]]){ c.beginPath(); c.moveTo(dx, dy+hs*0.9); c.bezierCurveTo(dx-hs*1.4, dy-hs*0.1, dx-hs*0.7, dy-hs*1.2, dx, dy-hs*0.4); c.bezierCurveTo(dx+hs*0.7, dy-hs*1.2, dx+hs*1.4, dy-hs*0.1, dx, dy+hs*0.9); c.fill(); } }
   else if(pat === 'warts'){ for(let i=0;i<18;i++){ const a = rnd(i*3.1)*TAU, rr = rnd(i*5.7)*17, wx = Math.cos(a)*rr, wy = 4 + Math.sin(a)*rr*1.1, r = 1.4 + rnd(i*7.3)*1.7;
       ell(c,wx,wy,r,r); c.fillStyle = dark; c.globalAlpha = 0.45; c.fill(); ell(c,wx-r*0.3,wy-r*0.3,r*0.5,r*0.5); c.fillStyle = light; c.globalAlpha = 0.75; c.fill(); c.globalAlpha = 1; } }
@@ -1142,9 +1148,9 @@ function drawFrog(c, x, y, ang, sc, o){
   if(o.tongue && o.tongueTo){
     c.save(); c.rotate(-ang); c.scale(1/(sc*(o.sx||1)), 1/(sc*(o.sy||1)));
     const tx = (o.tongueTo.x-x)*o.tongue, ty = (o.tongueTo.y-y)*o.tongue;
-    c.strokeStyle = '#d6406a'; c.lineWidth = 8; c.beginPath(); c.moveTo(0,0); c.lineTo(tx,ty); c.stroke();
-    c.strokeStyle = '#ff7a9c'; c.lineWidth = 5; c.beginPath(); c.moveTo(0,0); c.lineTo(tx,ty); c.stroke();
-    ell(c, tx, ty, 5, 5); c.fillStyle = '#ff7a9c'; c.fill();
+    c.strokeStyle = '#d0466d'; c.lineWidth = 8; c.beginPath(); c.moveTo(0,0); c.lineTo(tx,ty); c.stroke();
+    c.strokeStyle = '#fd7c9d'; c.lineWidth = 5; c.beginPath(); c.moveTo(0,0); c.lineTo(tx,ty); c.stroke();
+    ell(c, tx, ty, 5, 5); c.fillStyle = '#fd7c9d'; c.fill();
     c.restore();
   }
   const er = 8 + air*2.5 + (o.oh?2:0);
@@ -1157,7 +1163,7 @@ function drawFrog(c, x, y, ang, sc, o){
       c.beginPath(); c.arc(ex, ey-2, er*0.55, 0.15*Math.PI, 0.85*Math.PI); c.lineWidth = 2.2; c.stroke();
     } else {
       const px = ex + (o.lookX||0), py = ey - 2 + (o.lookY||0);
-      const irc = o.iris || '#c08a2c';
+      const irc = o.iris || '#ba8832';
       const ig = c.createRadialGradient(px-er*0.12, py-er*0.18, er*0.05, px, py, er*0.58);
       ig.addColorStop(0, '#fff3c8'); ig.addColorStop(0.35, irc); ig.addColorStop(1, '#3a2410');
       ell(c, px, py, er*0.52, er*0.56); c.fillStyle = ig; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(30,20,10,.6)'; c.stroke();
@@ -1169,12 +1175,12 @@ function drawFrog(c, x, y, ang, sc, o){
   }
   if(o.acc === 'crown'){
     c.save(); c.translate(0, 0); c.beginPath(); c.moveTo(-8,4); c.lineTo(-9.5,-5); c.lineTo(-4.5,-0.5); c.lineTo(0,-8.5); c.lineTo(4.5,-0.5); c.lineTo(9.5,-5); c.lineTo(8,4); c.closePath();
-    fillStroke(c, '#ffd23f', 1.8); c.fillStyle = '#ff4f6d'; ell(c,0,0.5,1.9,1.9); c.fill(); c.fillStyle = '#4fb3ff'; ell(c,-5,1.5,1.3,1.3); c.fill(); ell(c,5,1.5,1.3,1.3); c.fill(); c.restore();
+    fillStroke(c, '#edc951', 1.8); c.fillStyle = '#f25c76'; ell(c,0,0.5,1.9,1.9); c.fill(); c.fillStyle = '#5cb1f2'; ell(c,-5,1.5,1.3,1.3); c.fill(); ell(c,5,1.5,1.3,1.3); c.fill(); c.restore();
   }
   if(o.acc === 'bow'){
     c.save(); c.translate(0, -1);
-    for(const sd of [-1,1]){ c.beginPath(); c.moveTo(0,0); c.lineTo(sd*10,-6); c.quadraticCurveTo(sd*12,0,sd*10,6); c.closePath(); fillStroke(c, '#ff4f8b', 1.6); }
-    ell(c,0,0,2.8,2.8); fillStroke(c, '#ff86b0', 1.4); c.restore();
+    for(const sd of [-1,1]){ c.beginPath(); c.moveTo(0,0); c.lineTo(sd*10,-6); c.quadraticCurveTo(sd*12,0,sd*10,6); c.closePath(); fillStroke(c, '#e66893', 1.6); }
+    ell(c,0,0,2.8,2.8); fillStroke(c, '#f68fb3', 1.4); c.restore();
   }
   c.restore();
 }
@@ -1259,7 +1265,7 @@ function updateHud(){
   $('flyCount').textContent = flies;
   $('lvl').textContent = level + 1;
 }
-function starSvg(){ return '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#ffd23f" stroke="#1d3a2a" stroke-width="1.8" stroke-linejoin="round"/></svg>'; }
+function starSvg(){ return '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#edc951" stroke="#1d3a2a" stroke-width="1.8" stroke-linejoin="round"/></svg>'; }
 function showWin(){ $('winStars').innerHTML = starSvg()+starSvg()+starSvg(); $('winScreen').hidden = false; }
 function buildPickers(){
   const fp = $('frogPick'); fp.innerHTML = '';
@@ -1300,7 +1306,7 @@ function makeQr(){
   for(let r=0;r<n;r++) for(let k=0;k<n;k++) if(q.isDark(r,k)) sc.fillRect(Math.floor((k+2)*cell), Math.floor((r+2)*cell), Math.ceil(cell), Math.ceil(cell));
   const out = document.createElement('canvas'); out.width = 640; out.height = 760; const c = out.getContext('2d');
   c.fillStyle = '#fffaf0'; c.fillRect(0,0,640,760); c.drawImage(src, 64, 64, 512, 512);
-  c.fillStyle = '#2f6b23'; c.font = '800 64px "Nunito", "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.fillText('Gyerekjáték', 320, 660);
+  c.fillStyle = '#316722'; c.font = '800 64px "Nunito", "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.fillText('Gyerekjáték', 320, 660);
   c.fillStyle = '#3c5446'; c.font = '28px system-ui, sans-serif'; c.fillText('Olvasd be, és ugráljunk!', 320, 710);
   drawFrog(c, 560, 650, 0.3, 1.4, SP);
   qrData = out.toDataURL('image/png'); $('qrImg').src = qrData;

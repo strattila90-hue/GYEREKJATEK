@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <title>Gyűrűpiramis</title>
 <meta name="description" content="Gyűrűpiramis: fűzd fel a színes gyűrűket a rúdra a legnagyobbtól a legkisebbig. Méret szerinti sorba rendezés 2–7 éveseknek, pontozás nélkül.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -18,17 +19,13 @@
 html body{background:#f3e3c7}
 #bg{position:fixed;inset:0;z-index:0;pointer-events:none;--hz:55%}
 #wall{position:absolute;left:0;right:0;top:0;height:var(--hz);
-  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.55) 0 4px,transparent 5px) 0 0/46px 46px,
-    radial-gradient(circle at 50% 50%,rgba(217,138,108,.16) 0 3px,transparent 4px) 23px 23px/46px 46px,
-    linear-gradient(180deg,#f6e9d3,#f1dfc1)}
+  background:url(../hatter/fal.webp) center/cover}
 #wall::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:#fbf3e4;border-top:3px solid rgba(74,59,47,.35);border-bottom:3px solid rgba(74,59,47,.45)}
 #floor{position:absolute;left:0;right:0;top:var(--hz);bottom:0;
-  background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(120,72,30,.22) 118px 121px),
-    repeating-linear-gradient(180deg,rgba(255,255,255,.06) 0 14px,transparent 14px 28px),
-    linear-gradient(180deg,#e2b77d,#d6a466)}
+  background:url(../hatter/asztal.webp) 50% 100%/max(100%,700px) auto}
 #rug{position:absolute;border-radius:48px;background:
     repeating-linear-gradient(90deg,transparent 0 34px,rgba(255,255,255,.22) 34px 50px),
-    linear-gradient(180deg,#bcd7c4,#a9cbb4);
+    linear-gradient(180deg,#bcd7c4,#a0c5a4);
   border:4px solid rgba(74,59,47,.55);box-shadow:inset 0 0 0 9px #d7e9dc,inset 0 0 0 12px rgba(74,59,47,.2),0 8px 0 rgba(74,59,47,.12)}
 #frame{position:fixed;inset:0;box-sizing:border-box;pointer-events:none;visibility:hidden;
   padding:calc(env(safe-area-inset-top,0px) + 96px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(14px,env(safe-area-inset-left,0px))}
@@ -49,7 +46,7 @@ html.land #frame{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-b
 .ghost{opacity:.6}
 .ghost.next{animation:gpulse 1.8s ease-in-out infinite}
 @keyframes gpulse{0%,100%{opacity:.45}50%{opacity:.95}}
-.slot::after{content:"";position:absolute;left:50%;bottom:-3px;width:30px;height:12px;margin-left:-15px;border-radius:12px 12px 0 0;background:#c99258;border:3px solid var(--ink);border-bottom:0;box-sizing:border-box;transition:background .3s}
+.slot::after{content:"";position:absolute;left:50%;bottom:-3px;width:30px;height:12px;margin-left:-15px;border-radius:12px 12px 0 0;background:#c99258;border:2px solid var(--ink);border-bottom:0;box-sizing:border-box;transition:background .3s}
 .slot.next::after{background:var(--ochre);animation:gpulse 1.6s ease-in-out infinite}
 .slot.full::after{display:none}
 .head .wink,.head .m1{display:none}
@@ -100,7 +97,7 @@ html.land #frame{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-b
 "use strict";
 const $ = KIT.$, INK = "#4a3b2f";
 // szivárvány: piros, narancs, sárga, zöld, türkiz, kék, lila
-const RAIN = ["#e9655b", "#f39a4b", "#f3c94a", "#86c46a", "#4fb5c2", "#6b8fd9", "#a47bd0"];
+const RAIN = ["#e5765f", "#e89b56", "#e8c355", "#81c161", "#4fb5c2", "#6b8fd9", "#a47bd0"];
 const POLE = "#e2ae72";
 let uid = 0;
 
@@ -151,16 +148,16 @@ function roundRingSVG(D, col) {
 function headSVG() {
   const id = "hd" + (uid++), eye = (x) => '<circle cx="' + x + '" cy="54" r="9.5" fill="#fff" stroke="' + INK + '" stroke-width="3"/><circle cx="' + (x + 1) + '" cy="55.5" r="5.5" fill="' + INK + '"/><circle cx="' + (x + 3) + '" cy="52.5" r="2" fill="#fff"/>';
   return '<svg viewBox="0 0 100 110" aria-hidden="true"><defs><radialGradient id="' + id + '" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#fdebcb"/><stop offset=".55" stop-color="#f3cf9c"/><stop offset="1" stop-color="#d9a066"/></radialGradient>' +
-    '<radialGradient id="' + id + 'k" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f7a39a"/><stop offset="1" stop-color="#d9564c"/></radialGradient></defs>' +
+    '<radialGradient id="' + id + 'k" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f7ac9a"/><stop offset="1" stop-color="#d56750"/></radialGradient></defs>' +
     '<ellipse class="gs" cx="50" cy="104" rx="34" ry="6" fill="rgba(74,59,47,.2)"/>' +
     '<circle cx="50" cy="14" r="11" fill="url(#' + id + 'k)" stroke="' + INK + '" stroke-width="3.5"/><circle cx="46" cy="10" r="3" fill="#fff" opacity=".7"/>' +
     '<circle cx="50" cy="60" r="43" fill="url(#' + id + ')" stroke="' + INK + '" stroke-width="4"/>' +
     '<path d="M24 38Q32 26 46 23" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>' +
     '<g class="blk"><g class="eL">' + eye(33) + '</g><g class="eR">' + eye(65) + '</g></g>' +
     '<path class="wink" d="M57 56q9-9 18 0" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' +
-    '<ellipse cx="22" cy="71" rx="7" ry="4.5" fill="#ef9a8f" opacity=".75"/><ellipse cx="78" cy="71" rx="7" ry="4.5" fill="#ef9a8f" opacity=".75"/>' +
+    '<ellipse cx="22" cy="71" rx="7" ry="4.5" fill="#efa48f" opacity=".75"/><ellipse cx="78" cy="71" rx="7" ry="4.5" fill="#efa48f" opacity=".75"/>' +
     '<path class="m0" d="M41 74q9 7 18 0" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>' +
-    '<g class="m1"><path d="M35 70Q50 92 65 70Z" fill="#c9544c" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/><path d="M42 80Q50 75 58 80Q54 85 50 85Q46 85 42 80Z" fill="#f29c95"/></g></svg>';
+    '<g class="m1"><path d="M35 70Q50 92 65 70Z" fill="#c9614c" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/><path d="M42 80Q50 75 58 80Q54 85 50 85Q46 85 42 80Z" fill="#f2a595"/></g></svg>';
 }
 // talapzat és rúd (egységek: 340 széles)
 function standSVG(c) {
@@ -527,7 +524,7 @@ $("play").addEventListener("click", () => { $("start").hidden = true; newRound()
   let out = standSVG(c).replace(/^<svg viewBox="0 0 340 \d+"[^>]*>/, "").replace(/<\/svg>$/, "");
   [0, 1].forEach((k) => { const y = c.b0 + 18 - c.T - k * c.step; out += nest(flatRingSVG(c.W[k], c.T, c.cols[k]), 170 - c.W[k] / 2, y, c.W[k], c.T).replace('class="peg"', 'class="peg" style="display:inline"').replace(/<ellipse class="gs"[^>]*>/, ""); });
   out += '<g transform="rotate(-8 170 ' + (c.poleTop + 10) + ')">' + nest(flatRingSVG(c.W[2], c.T, c.cols[2]), 170 - c.W[2] / 2, c.poleTop - c.T + 10, c.W[2], c.T).replace(/<ellipse class="gs"[^>]*>/, "") + "</g>";
-  out += '<path d="M240 ' + (c.poleTop - 20) + "q22 20 6 50" + '" fill="none" stroke="#d98a6c" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/>';
+  out += '<path d="M240 ' + (c.poleTop - 20) + "q22 20 6 50" + '" fill="none" stroke="#d9956c" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/>';
   out += nest(headSVG(), 350, c.Hu - 120, 100, 110).replace('class="m0"', 'class="m0" style="display:none"').replace('class="m1"', 'class="m1" style="display:inline"').replace('class="wink"', 'class="wink" style="display:none"');
   $("demo").innerHTML = '<svg viewBox="0 0 460 ' + c.Hu + '">' + out + "</svg>";
 })();

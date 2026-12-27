@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <title>Színes formák</title>
 <meta name="description" content="Színes formák: húzd a formát a helyére; kimondja a színt és a formát. 2–7 éveseknek.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -20,8 +21,8 @@
   --room:#ffe9b8;
   --ink:#2b2118;
   --card:#fffaf0;
-  --sun:#ffcf26;
-  --red:#ef3b3b;
+  --sun:#e6c13f;
+  --red:#e15949;
   --font-display:"Nunito","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
   color-scheme:light;
 }
@@ -29,21 +30,21 @@
 html,body{height:100%;margin:0;overflow:hidden;background:var(--room);color:var(--ink);font-family:var(--font-display);
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #game{position:fixed;inset:0;display:block;touch-action:none}
-.btn{appearance:none;border:4px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;font-family:var(--font-display);font-weight:800;cursor:pointer;box-shadow:0 5px 0 var(--ink);transition:transform .08s;text-decoration:none}
-.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn{appearance:none;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;font-family:var(--font-display);font-weight:800;cursor:pointer;box-shadow:0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34);transition:transform .08s;text-decoration:none}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34)}
 .btn:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .round{width:72px;height:72px;display:grid;place-items:center;padding:0}
 .round svg{width:34px;height:34px}
 #topbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);display:flex;gap:10px;z-index:11}
 #hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 10px);z-index:5;display:flex;align-items:center;gap:6px;
-  background:var(--card);border:4px solid var(--ink);border-radius:999px;padding:4px 14px 4px 8px;font-size:24px;font-weight:800;box-shadow:0 5px 0 var(--ink);font-variant-numeric:tabular-nums}
+  background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:4px 14px 4px 8px;font-size:24px;font-weight:800;box-shadow:0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34);font-variant-numeric:tabular-nums}
 #hud svg{width:30px;height:30px}
 .overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow-y:auto;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));background:rgba(80,50,10,.28)}
-.panel{margin:auto;background:linear-gradient(180deg,#fffdf4,#fff1d2);border:5px solid var(--ink);border-radius:36px;box-shadow:0 10px 0 var(--ink);padding:24px 24px 28px;max-width:min(440px,100%);width:100%;
+.panel{margin:auto;background:linear-gradient(180deg,#fffdf4,#fff1d2);border:2px solid var(--ink);border-radius:36px;box-shadow:0 4px 0 rgba(91,64,50,.38),0 12px 16px -4px rgba(66,48,30,.34);padding:24px 24px 28px;max-width:min(440px,100%);width:100%;
   text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;box-sizing:border-box}
-h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink);text-wrap:balance}
+h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#e48b3a;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34);text-wrap:balance}
 #startArt{width:220px;height:120px;max-width:100%}
-.play{width:140px;height:140px;border-radius:50%;background:#3fbf5a;display:grid;place-items:center;padding:0}
+.play{width:140px;height:140px;border-radius:50%;background:#3db741;display:grid;place-items:center;padding:0}
 .play svg{width:74px;height:74px;margin-left:10px}
 .small{font-family:system-ui,sans-serif;font-size:15px;line-height:1.4;color:#5a4a36;margin:0;max-width:34ch}
 .pill{padding:10px 18px;font-size:18px}
@@ -55,13 +56,13 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
 @media (orientation:landscape){ .overlay{padding-left:calc(env(safe-area-inset-left,0px) + 100px)!important;padding-right:calc(env(safe-area-inset-right,0px) + 100px)!important} }
 
 /* ===== Teljes képernyős kezdőlap: nagy saját kép (a kezdőlap csempéje), nagy cím és Játék gomb; keret nélkül kitölti a kijelzőt ===== */
-#startScreen.overlay:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(14px,2.4vh,26px);background:linear-gradient(170deg,#fff8e6,#ffe3b0)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
-#startScreen .hero{flex:none;margin-top:auto;width:clamp(220px,calc((100dvh - 600px) * 1.6),min(100%,520px));aspect-ratio:16/10;border:5px solid var(--ink);border-radius:34px;overflow:hidden;background:#f3e9d6;box-shadow:0 8px 0 var(--ink),0 24px 36px -18px rgba(60,40,10,.5)}
+#startScreen.overlay:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(14px,2.4vh,26px);background:url(../hatter/ret.webp) center/cover!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+#startScreen .hero{flex:none;margin-top:auto;width:clamp(220px,calc((100dvh - 600px) * 1.6),min(100%,520px));aspect-ratio:16/10;border:2px solid var(--ink);border-radius:34px;overflow:hidden;background:#f3e9d6;box-shadow:0 4px 0 rgba(91,64,50,.38),0 12px 16px -4px rgba(66,48,30,.34),0 24px 36px -18px rgba(60,40,10,.5)}
 #startScreen .hero svg{display:block;width:100%;height:100%}#startScreen .hero *{animation:none!important}
-#startScreen .panel{flex:none;margin:0 0 auto;background:transparent;border:0;box-shadow:none;padding:0;max-width:min(620px,100%);gap:clamp(10px,2vh,18px)}
+#startScreen .panel{flex:none;margin:0 0 auto;background:rgba(255,251,238,.86);border:0;box-shadow:0 12px 34px -10px rgba(50,60,40,.45);padding:18px;box-sizing:border-box;max-width:min(620px,100%);gap:clamp(10px,2vh,18px)}
 #startScreen h1{font-size:clamp(50px,min(13vw,7.5vh),96px)}
 @media (orientation:portrait){ #startScreen.overlay:not([hidden]){padding-top:calc(env(safe-area-inset-top,0px) + 106px)!important} #startScreen .pill{display:none} }
-#startScreen .play{width:clamp(128px,34vw,172px);height:clamp(128px,34vw,172px);box-shadow:0 7px 0 var(--ink),inset 0 -9px 0 rgba(0,60,20,.18),inset 0 6px 0 rgba(255,255,255,.3)}
+#startScreen .play{width:clamp(128px,34vw,172px);height:clamp(128px,34vw,172px);box-shadow:0 3px 0 rgba(91,64,50,.38),0 9px 12px -3px rgba(66,48,30,.34),inset 0 -9px 0 rgba(0,60,20,.18),inset 0 6px 0 rgba(255,255,255,.3)}
 #startScreen .play svg{width:50%;height:50%}
 #startScreen .small{font-size:clamp(16px,4.4vw,20px)}
 @media (orientation:portrait) and (max-height:760px){ #startScreen .hero{width:clamp(200px,calc((100dvh - 420px) * 1.6),min(100%,620px))} #startScreen #startArt,#startScreen .pill{display:none} #startScreen .play{width:116px;height:116px} }
@@ -77,7 +78,7 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
 #topbar [data-gyj-home]{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 10px)}
 #hud{left:calc(env(safe-area-inset-left,0px) + 96px)}
 /* egységes Játék gomb: ugyanaz a fényes zöld, mint a többi játékban */
-#startScreen .play{background:radial-gradient(circle at 34% 28%,#c6e6b4 0 18%,#93c482 46%,#6c9f5f 100%)!important;border-color:#4a3b2f}
+#startScreen .play{background:radial-gradient(circle at 34% 28%,#bde2a8 0 18%,#8ec079 46%,#6b995b 100%)!important;border-color:#4a3b2f}
 #startScreen .play svg path{fill:#fffdf7;stroke:#4a3b2f}
 </style>
 </head>
@@ -86,7 +87,7 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
 <canvas id="game" aria-label="Színes formák: húzd a formát a helyére"></canvas>
 
 <div id="hud" aria-live="polite" hidden><!-- belső motiváció: nincs végtelen csillaggyűjtés kijelzése -->
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#ffcf26" stroke="#2b2118" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#e6c13f" stroke="#2b2118" stroke-width="1.8" stroke-linejoin="round"/></svg>
   <span id="stars">0</span>
 </div>
 <div id="topbar">
@@ -95,7 +96,7 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
   </a>
   <button class="btn round gyj-tool" id="sndBtn" aria-label="Hang be/ki">
     <svg id="sndOn" viewBox="0 0 24 24" fill="none" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#2b2118"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
-    <svg id="sndOff" viewBox="0 0 24 24" fill="none" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round" hidden><path d="M4 9v6h4l5 4V5L8 9z" fill="#2b2118"/><path d="M16 9l5 6M21 9l-5 6" stroke="#ef3b3b"/></svg>
+    <svg id="sndOff" viewBox="0 0 24 24" fill="none" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round" hidden><path d="M4 9v6h4l5 4V5L8 9z" fill="#2b2118"/><path d="M16 9l5 6M21 9l-5 6" stroke="#e15949"/></svg>
   </button>
 </div>
 
@@ -117,6 +118,7 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#ff8a1f;-webki
 <script>
 (() => {
 "use strict";
+FESTO.vaszon = true; // vékony, meleg körvonal a vászonra rajzolt figurákon is
 { const h = document.getElementById("startHero"), c = window.CSEMPE && window.CSEMPE["szin-forma"]; if (c) h.innerHTML = c.replace(/(["#])cs-/g, "$1hcs-"); else h.remove(); }
 const $ = (id) => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -131,9 +133,9 @@ const SHAPES = [
   { id: "csillag", name: "csillag" }, { id: "sziv", name: "szív" }, { id: "hold", name: "hold" }, { id: "rombusz", name: "rombusz" },
 ];
 const COLORS = [
-  { c: "#e07a63", d: "#a84e3c", name: "Piros" }, { c: "#6f9fd0", d: "#44709e", name: "Kék" }, { c: "#f0c654", d: "#b58f22", name: "Sárga" },
-  { c: "#86b97a", d: "#557f4b", name: "Zöld" }, { c: "#eda05e", d: "#b26a2c", name: "Narancs" }, { c: "#a58bd0", d: "#6f569c", name: "Lila" },
-  { c: "#e99bb4", d: "#b0607b", name: "Rózsaszín" },
+  { c: "#e08663", d: "#a8593c", name: "Piros" }, { c: "#6f9fd0", d: "#44709e", name: "Kék" }, { c: "#e8c25c", d: "#b08c27", name: "Sárga" },
+  { c: "#82b572", d: "#547a48", name: "Zöld" }, { c: "#e9a062", d: "#b06a2e", name: "Narancs" }, { c: "#a58bd0", d: "#6f569c", name: "Lila" },
+  { c: "#e99bb4", d: "#aa667d", name: "Rózsaszín" },
 ];
 function shapePath(c, id, x, y, s){
   c.beginPath();
@@ -270,10 +272,8 @@ function update(dt){
 
 /* ====== Rajzolás ====== */
 function drawRoom(){
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#fff3d6"); g.addColorStop(1, "#ffe2a4");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "rgba(255,170,60,.12)";
-  for(let y = 20; y < H; y += 46) for(let x = (y / 46 % 2) * 23 + 10; x < W; x += 46){ ctx.beginPath(); ctx.arc(x, y, 5, 0, TAU); ctx.fill(); }
+  if(FESTO.rajzol(ctx, "fal", 0, 0, W, H)) return;
+  ctx.fillStyle = "#fbe9c2"; ctx.fillRect(0, 0, W, H);
 }
 function rr(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function drawBoard(){
@@ -281,7 +281,7 @@ function drawBoard(){
   ctx.fillStyle = "rgba(90,50,10,.2)"; rr(b.x + 6, b.y + 10, b.w, b.h, 28); ctx.fill();
   const g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h); g.addColorStop(0, "#f6dca6"); g.addColorStop(1, "#e3b56f");
   ctx.fillStyle = g; rr(b.x, b.y, b.w, b.h, 28); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
-  ctx.save(); rr(b.x, b.y, b.w, b.h, 28); ctx.clip(); ctx.strokeStyle = "rgba(150,90,30,.22)"; ctx.lineWidth = 2;
+  ctx.save(); rr(b.x, b.y, b.w, b.h, 28); ctx.clip(); FESTO.rajzol(ctx, "asztal", b.x, b.y, b.w, b.h); ctx.strokeStyle = "rgba(150,90,30,.22)"; ctx.lineWidth = 2;
   for(let i = 0; i < 9; i++){ const y = b.y + 18 + i * (b.h / 9); ctx.beginPath(); ctx.moveTo(b.x, y); ctx.bezierCurveTo(b.x + b.w * 0.3, y + 8, b.x + b.w * 0.6, y - 8, b.x + b.w, y + 4); ctx.stroke(); }
   ctx.fillStyle = "rgba(255,255,255,.28)"; rr(b.x + 10, b.y + 8, b.w - 20, 14, 7); ctx.fill(); ctx.restore();
   for(const h of round.holes){
@@ -352,7 +352,7 @@ function draw(){
     const k = Math.min(1, celebrate / 0.4), s = 1 + Math.sin(celebrate * 6) * 0.04;
     ctx.save(); ctx.translate(W / 2, boardRect.y + boardRect.h / 2); ctx.scale(k * s, k * s);
     ctx.font = "800 " + Math.round(Math.min(W, H) * 0.12) + "px 'Nunito', 'Trebuchet MS', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.strokeText("Ügyes vagy!", 0, 0); ctx.fillStyle = "#ffcf26"; ctx.fillText("Ügyes vagy!", 0, 0); ctx.restore();
+    ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.lineJoin = "round"; ctx.strokeText("Ügyes vagy!", 0, 0); ctx.fillStyle = "#e6c13f"; ctx.fillText("Ügyes vagy!", 0, 0); ctx.restore();
   }
   drawConfetti();
 }

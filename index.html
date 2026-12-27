@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="nyelv.js"></script>
+<script src="festo.js" data-hub></script>
 <title>Gyerekjáték</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Nyugodt, reklámmentes játékok 2–7 éveseknek: Brekike, Jó éjt, állatok!, Főzőcske, Tekergő, Dalos Kert, Ugri Béka, Grimasz Baba, Színes formák, Árnyékkereső, Számoló Mókus, Mintasor, Párkereső.">
@@ -22,13 +23,13 @@
 :root {
   --mat: #fbf6ec;
   --mat-deep: #f1e7d6;
-  --sun: #e9bf63;
+  --sun: #e7be65;
   --ink: #4a3b2f;
   --card: #fffdf7;
   --pond: #a9cce3;
-  --leaf: #8fb685;
+  --leaf: #8ab17d;
   --night: #3a3245;
-  --red: #d98a6c;
+  --red: #d9956c;
   --muted: #7a6655;
   --font-display: "Nunito", "Nunito", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
   --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -51,10 +52,10 @@ main {
   display: flex; flex-direction: column; gap: 28px;
 }
 header { display: flex; align-items: center; gap: 14px; }
-#langBtn { margin-left: auto; align-self: flex-start; flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; min-width: 52px; padding: 6px 14px 6px 8px; border: 3px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink); font: 900 1rem var(--font-display); box-shadow: 0 4px 0 var(--ink); cursor: pointer; }
+#langBtn { margin-left: auto; align-self: flex-start; flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; min-width: 52px; padding: 6px 14px 6px 8px; border: 2px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink); font: 900 1rem var(--font-display); box-shadow: 0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34); cursor: pointer; }
 header > div { min-width: 0; flex: 1 1 auto; }
 #langBtn .fl svg { width: 34px; height: auto; display: block; border-radius: 6px; border: 2px solid var(--ink); }
-#langBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+#langBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34); }
 #langBtn:focus-visible { outline: 4px solid #6f9cbc; outline-offset: 3px; }
 header img { width: 58px; height: 58px; border-radius: 16px; flex: none; }
 h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(2.4rem, 9vw, 3.4rem); line-height: .95; color: var(--ink); text-wrap: balance; }
@@ -67,16 +68,16 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 @media (min-width: 900px) and (max-width: 1360px) and (orientation: landscape), (min-width: 1100px) and (max-width: 1360px) { .games .tile h2 { font-size: clamp(1.2rem, 2.05vw, 1.6rem); } .games .tile .body > div { min-width: 0; } }
 .tile {
   position: relative; display: flex; flex-direction: column; text-decoration: none; color: var(--ink);
-  background: var(--card); border: 4px solid var(--ink); border-radius: 32px; overflow: hidden;
-  box-shadow: 0 8px 0 var(--ink); transition: transform .12s ease, box-shadow .12s ease; min-width: 0;
+  background: var(--card); border: 2px solid var(--ink); border-radius: 32px; overflow: hidden;
+  box-shadow: 0 4px 0 rgba(91,64,50,.38),0 12px 16px -4px rgba(66,48,30,.34); transition: transform .12s ease, box-shadow .12s ease; min-width: 0;
 }
-.tile:active { transform: translateY(6px); box-shadow: 0 3px 0 var(--ink); }
-.tile canvas, .tile .thumb { display: block; width: 100%; aspect-ratio: 16 / 10; max-width: 100%; border-bottom: 4px solid var(--ink); object-fit: cover; }
-.tile .art { display: flex; align-items: center; justify-content: center; gap: 4%; width: 100%; aspect-ratio: 16 / 10; border-bottom: 4px solid var(--ink);
+.tile:active { transform: translateY(6px); box-shadow: 0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34); }
+.tile canvas, .tile .thumb { display: block; width: 100%; aspect-ratio: 16 / 10; max-width: 100%; border-bottom: 2px solid var(--ink); object-fit: cover; }
+.tile .art { display: flex; align-items: center; justify-content: center; gap: 4%; width: 100%; aspect-ratio: 16 / 10; border-bottom: 2px solid var(--ink);
   font-size: clamp(40px, 11vw, 72px); font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; line-height: 1; }
 @media (min-width: 680px) { .tile .art { font-size: clamp(40px, 5.5vw, 72px); } }
 .art .shade { filter: brightness(0) opacity(.28); }
-.art .bead { width: 13%; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--ink); box-shadow: inset -4px -5px 0 rgba(0,0,0,.12); }
+.art .bead { width: 13%; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--ink); box-shadow: inset -4px -5px 0 rgba(0,0,0,.12); }
 .art .bead.q { background: rgba(255,253,247,.8); border-style: dashed; }
 .art-arnyek { background: linear-gradient(180deg, #eaf2f7 0 55%, #d7e6c8 55%); }
 .art-szamolo { background: linear-gradient(180deg, #fbefd9, #f1dcb8); }
@@ -85,8 +86,8 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .art-tukor { position: relative; background: linear-gradient(180deg, #dcebf4 0, #f3efe0 46%, #c4d9b2 46% 52%, #a9cce3 52%, #7fa7c9 100%); flex-direction: column; gap: 0; }
 .art-tukor span { line-height: 1; height: 46%; display: flex; align-items: flex-end; gap: .35em; }
 .art-tukor span.r { transform: scaleY(-1); opacity: .5; filter: saturate(.75) blur(.5px); align-items: flex-end; }
-.art-par .pc { display: grid; place-items: center; width: 20%; aspect-ratio: 5 / 6; border-radius: 14px; border: 3px solid var(--ink); background: var(--card); font-size: .75em; }
-.art-par .pc.b { background: #b9cfae; }
+.art-par .pc { display: grid; place-items: center; width: 20%; aspect-ratio: 5 / 6; border-radius: 14px; border: 2px solid var(--ink); background: var(--card); font-size: .75em; }
+.art-par .pc.b { background: #b1c9a4; }
 /* saját rajzolású csempeképek (csempek.js); a menüben állóképek: nincs figyelemelvonó mozgás */
 .tile .art.cs { display: block; padding: 0; gap: 0; background: #f3e9d6; overflow: hidden; }
 .tile .art.cs svg { display: block; width: 100%; height: 100%; }
@@ -95,11 +96,11 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .tile h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 1.9rem; line-height: 1; }
 .tile p { margin: 4px 0 0; font-size: .95rem; line-height: 1.4; color: #6b5a4a; }
 .age { flex: none; margin-left: auto; font-family: var(--font-display); font-weight: 800; color: var(--ink); font-size: 1rem; line-height: 1.05; text-align: center;
-  background: var(--sun); border: 3px solid var(--ink); border-radius: 18px; padding: 8px 10px; min-width: 76px; }
+  background: var(--sun); border: 2px solid var(--ink); border-radius: 18px; padding: 8px 10px; min-width: 76px; }
 .age small { display: block; font-size: .72rem; font-weight: 600; }
 /* nagy „Játék” háromszög minden csempe képén: olvasás nélkül is egyértelmű */
-.go { position: absolute; right: 14px; top: 14px; width: 76px; height: 76px; border-radius: 50%; background: var(--leaf); border: 4px solid var(--ink);
-  display: grid; place-items: center; box-shadow: 0 5px 0 var(--ink); }
+.go { position: absolute; right: 14px; top: 14px; width: 76px; height: 76px; border-radius: 50%; background: var(--leaf); border: 2px solid var(--ink);
+  display: grid; place-items: center; box-shadow: 0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34); }
 .go svg { width: 34px; height: 34px; margin-left: 6px; }
 .age { background: #f3e2bb; }
 .t-brekike .age, .t-kigyo .age, .t-par .age { background: #d9e8cf; }
@@ -107,17 +108,17 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .t-macik .age { background: #ddd6ef; }
 .t-furdes .age { background: #d6e6f1; }
 .t-evszak .age, .t-korhaz .age { background: #d9e8cf; }
-.t-zenekar .age, .t-kutyus .age { background: #f7d2c8; }
+.t-zenekar .age, .t-kutyus .age { background: #f7d7c8; }
 .t-ceruza .age { background: #f6dfc4; }
 .t-rendrakas .age, .t-kirako .age { background: #f6dfc4; }
 .t-piramis .age { background: #d9e8cf; }
-.t-katica .age { background: #f7d2c8; }
+.t-katica .age { background: #f7d7c8; }
 .t-kutyu .age { background: #f3e2bb; }
 .art-cica { background: repeating-linear-gradient(90deg, #f8df93 0 22px, #f4d47c 22px 44px); align-items: flex-end; padding-top: 4%; box-sizing: border-box; }
 .art-cica svg { height: 86%; width: auto; }
-.art-cica .q { font-weight: 900; color: #d98a6c; align-self: center; font-size: .9em; }
+.art-cica .q { font-weight: 900; color: #d9956c; align-self: center; font-size: .9em; }
 .t-cica .age { background: #f6e2a8; }
-.art-hernyo { position: relative; background: radial-gradient(ellipse at 50% 120%, #a9d88a 0 55%, transparent 56%), linear-gradient(180deg, #e3f3fa, #eef7e2 60%, #cfe8b8); gap: 2%; }
+.art-hernyo { position: relative; background: radial-gradient(ellipse at 50% 120%, #a0d47f 0 55%, transparent 56%), linear-gradient(180deg, #e3f3fa, #eef7e2 60%, #cfe8b8); gap: 2%; }
 .art-hernyo .fl { font-size: .62em; transform: translateY(-38%) rotate(10deg); }
 .art-feed { background: linear-gradient(180deg, #1b3a5c 0, #3f6f8f 52%, #6b4a2f 52%, #4a3222 100%); gap: 0; }
 .t-hernyo .age { background: #d9e8cf; }
@@ -125,10 +126,10 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .t-ejt .age, .t-minta .age { background: #e3dbef; }
 .t-konyha .age, .t-szamolo .age { background: #f4d8c8; }
 .t-dal .age, .t-arnyek .age { background: #d6e6f0; }
-.new { position: absolute; left: 14px; top: 14px; background: var(--sun); color: var(--ink); border: 3px solid var(--ink); border-radius: 999px; padding: 2px 12px; font: 800 .9rem var(--font-display); }
+.new { position: absolute; left: 14px; top: 14px; background: var(--sun); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; padding: 2px 12px; font: 800 .9rem var(--font-display); }
 .lockrow { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 14px; border-radius: 18px; background: rgba(255,255,255,.6); }
 .lockrow p { margin: 0; font-size: .9rem; }
-.sw { appearance: none; flex: none; width: 64px; height: 36px; border-radius: 999px; border: 3px solid var(--ink); background: transparent; position: relative; cursor: pointer; }
+.sw { appearance: none; flex: none; width: 64px; height: 36px; border-radius: 999px; border: 2px solid var(--ink); background: transparent; position: relative; cursor: pointer; }
 .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
 .sw[aria-checked="true"] { background: var(--leaf); }
 .sw[aria-checked="true"]::after { transform: translateX(28px); background: var(--ink); }
@@ -137,16 +138,16 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 @media (max-width: 560px) { .parents { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
 .parents h3 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: var(--ink); }
 .parentsGate { display: flex; justify-content: center; }
-#openParents { display: inline-flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 22px; border: 3px solid var(--ink); border-radius: 999px; background: var(--card);
-  color: var(--ink); font: 800 1.1rem var(--font-display); cursor: pointer; box-shadow: 0 4px 0 var(--ink); }
+#openParents { display: inline-flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 22px; border: 2px solid var(--ink); border-radius: 999px; background: var(--card);
+  color: var(--ink); font: 800 1.1rem var(--font-display); cursor: pointer; box-shadow: 0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34); }
 #openParents svg { width: 30px; height: 30px; }
 .agePick { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 12px; }
-.agePick button { appearance: none; min-height: 60px; min-width: 120px; border: 3px solid var(--ink); border-radius: 18px; background: var(--card); color: var(--ink); font: 800 1.05rem var(--font-display); cursor: pointer; line-height: 1.15; }
+.agePick button { appearance: none; min-height: 60px; min-width: 120px; border: 2px solid var(--ink); border-radius: 18px; background: var(--card); color: var(--ink); font: 800 1.05rem var(--font-display); cursor: pointer; line-height: 1.15; }
 .agePick button small { display: block; font-weight: 600; font-size: .8rem; color: var(--muted); }
 .agePick button[aria-pressed="true"] { background: var(--leaf); }
 .voicePick { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 6px 0 12px; }
 .voicePick h4 { grid-column: 1 / -1; margin: 6px 0 0; font: 800 .95rem var(--font-display); color: var(--muted); }
-.voicePick button { appearance: none; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 14px; border: 3px solid var(--ink); border-radius: 18px; background: var(--card); color: var(--ink); font: 800 1rem var(--font-display); cursor: pointer; text-align: left; line-height: 1.15; }
+.voicePick button { appearance: none; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 18px; background: var(--card); color: var(--ink); font: 800 1rem var(--font-display); cursor: pointer; text-align: left; line-height: 1.15; }
 .voicePick button svg { width: 30px; height: 30px; flex: none; }
 .voicePick button small { display: block; font-weight: 600; font-size: .78rem; color: var(--muted); }
 .voicePick button[aria-pressed="true"] { background: var(--leaf); }
@@ -155,16 +156,16 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: c
 .parents p { margin: 0 0 10px; line-height: 1.5; color: var(--muted); max-width: 52ch; }
 .parents p b { color: var(--ink); }
 .qrbox { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-#qr { width: 200px; aspect-ratio: 1; max-width: 100%; background: #fff; border-radius: 18px; padding: 12px; border: 3px solid var(--ink); }
+#qr { width: 200px; aspect-ratio: 1; max-width: 100%; background: #fff; border-radius: 18px; padding: 12px; border: 2px solid var(--ink); }
 .qrtabs { display: flex; gap: 6px; }
-.qrtabs button { appearance: none; min-height: 48px; padding: 6px 12px; border: 3px solid var(--ink); border-radius: 14px; background: var(--card); color: var(--ink); font: 800 .9rem var(--font-display); cursor: pointer; line-height: 1.1; }
+.qrtabs button { appearance: none; min-height: 48px; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 14px; background: var(--card); color: var(--ink); font: 800 .9rem var(--font-display); cursor: pointer; line-height: 1.1; }
 .qrtabs button[aria-pressed="true"] { background: var(--leaf); }
 .qrcap { margin: 0; font-size: .85rem; font-weight: 700; text-align: center; max-width: 220px; }
 #qr svg { width: 100%; height: 100%; display: block; }
 .url { font-family: ui-monospace, Menlo, monospace; font-size: .8rem; word-break: break-all; color: var(--ink); -webkit-user-select: all; user-select: all; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 @media (max-width: 560px) { .actions { justify-content: center; } }
-.btn { appearance: none; font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 10px 18px; min-height: 48px; border: 3px solid var(--ink); background: var(--card); color: var(--ink); }
+.btn { appearance: none; font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 10px 18px; min-height: 48px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); }
 .btn.primary { background: var(--sun); color: var(--ink); }
 .btn:focus-visible, .tile:focus-visible, #openParents:focus-visible { outline: 4px solid #6f9cbc; outline-offset: 3px; }
 footer { color: var(--muted); font-size: .85rem; line-height: 1.5; text-align: center; }
@@ -181,17 +182,17 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 @media (min-width: 680px) { .cats { margin-inline: -16px; padding-inline: 16px; } }
 .cats::-webkit-scrollbar { display: none; }
 .cat { appearance: none; flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 60px; padding: 6px 18px 6px 7px; scroll-snap-align: start;
-  border: 3px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink); font: 800 1.05rem var(--font-display); cursor: pointer;
-  box-shadow: 0 4px 0 var(--ink); transition: transform .1s ease, box-shadow .1s ease, background-color .15s; }
+  border: 2px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink); font: 800 1.05rem var(--font-display); cursor: pointer;
+  box-shadow: 0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34); transition: transform .1s ease, box-shadow .1s ease, background-color .15s; }
 .cat .ic { width: 42px; height: 42px; border-radius: 50%; background: #f6ecd8; display: grid; place-items: center; flex: none; }
 .cat .ic svg { width: 32px; height: 32px; display: block; }
-.cat[aria-pressed="true"] { background: linear-gradient(180deg, #f7d98a, #eebf55); }
+.cat[aria-pressed="true"] { background: linear-gradient(180deg, #f7d98a, #e7bc5c); }
 .cat[aria-pressed="true"] .ic { background: #fff7e2; }
-.cat:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.cat:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34); }
 /* matricaalbum kártya */
-.albumc { display: flex; align-items: center; gap: 16px; min-height: 92px; padding: 12px 16px 12px 14px; border: 3px solid var(--ink); border-radius: 26px; box-shadow: 0 5px 0 var(--ink);
+.albumc { display: flex; align-items: center; gap: 16px; min-height: 92px; padding: 12px 16px 12px 14px; border: 2px solid var(--ink); border-radius: 26px; box-shadow: 0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34);
   text-decoration: none; color: var(--ink); background: radial-gradient(circle at 18% 30%, rgba(255,255,255,.7) 0 2px, transparent 3px), radial-gradient(circle at 70% 80%, rgba(255,255,255,.6) 0 2px, transparent 3px), linear-gradient(120deg, #fff4d2, #fbe2a6 60%, #f6d38a); }
-.albumc:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.albumc:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34); }
 .albumc .stk { position: relative; flex: none; width: 96px; height: 70px; }
 .albumc .stk span { position: absolute; top: 4px; width: 58px; height: 58px; display: grid; place-items: center; background: #fff; border-radius: 16px; box-shadow: 0 0 0 4px #fff, 0 4px 0 4px rgba(74,59,47,.2); }
 .albumc .stk span .rz { width: 44px; height: 44px; }
@@ -199,42 +200,42 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 .albumc .stk span.ph { background: rgba(255,255,255,.55); box-shadow: 0 0 0 3px rgba(255,255,255,.55); border: 3px dashed rgba(74,59,47,.25); }
 .albumc .at { flex: 1; min-width: 0; } .albumc b { display: block; font: 900 1.35rem var(--font-display); } .albumc .at span { font-size: .95rem; color: #7a5a35; font-weight: 700; }
 .albumc .arr { width: 48px; height: 48px; flex: none; }
-.albumc .anew { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #d98a6c; color: #fff; font-size: .85rem; vertical-align: 3px; }
+.albumc .anew { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #d9956c; color: #fff; font-size: .85rem; vertical-align: 3px; }
 /* szülői összefoglaló */
 .sum { background: var(--paper, #fffdf7); border: 3px solid #e4d8c4; border-radius: 20px; padding: 16px; margin: 0 0 18px; }
 .sum .skT { margin: 16px 0 6px; font: 900 1.1rem var(--font-display); color: var(--ink); }
 .sum .skills { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
 .sum .skills li { position: relative; text-align: left; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: #fbf6ec; overflow: hidden; }
-.sum .skills li > i { position: absolute; left: 0; bottom: 0; height: 5px; width: var(--w); background: #9fd38a; border-radius: 0 4px 4px 0; }
+.sum .skills li > i { position: absolute; left: 0; bottom: 0; height: 5px; width: var(--w); background: #99cf80; border-radius: 0 4px 4px 0; }
 .sum .skills .si svg { width: 34px; height: 34px; display: block; } .sum .skills .sn { flex: 1; font-weight: 800; line-height: 1.15; } .sum .skills .sn small { display: block; font-weight: 600; font-size: .78rem; color: var(--muted); }
 .sum .skills .sv { font-weight: 900; font-variant-numeric: tabular-nums; } .sum .skills li.z { opacity: .55; }
 .sum .kpi { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0 0 12px; }
 .sum .kpi div { min-width: 90px; } .sum .kpi b { display: block; font: 900 1.6rem var(--font-display); color: var(--ink); line-height: 1.1; } .sum .kpi span { font-size: .85rem; color: var(--muted); }
 .sum .chart { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 2px; align-items: end; height: 120px; padding: 18px 0 0; border-bottom: 2px solid #e4d8c4; margin-bottom: 4px; }
 .sum .bar { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.sum .bar i { display: block; width: min(70%, 34px); background: #8fb685; border-radius: 4px 4px 0 0; min-height: 2px; }
-.sum .bar.today i { background: #6e8f6a; }
+.sum .bar i { display: block; width: min(70%, 34px); background: #8ab17d; border-radius: 4px 4px 0 0; min-height: 2px; }
+.sum .bar.today i { background: #6c8966; }
 .sum .bar em { position: absolute; bottom: calc(var(--h) + 4px); font-style: normal; font-size: .8rem; font-weight: 800; color: var(--ink); white-space: nowrap; }
 .sum .bar:not(.today) em { display: none; } .sum .bar:hover em, .sum .bar:focus em { display: block; }
 .sum .days { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 2px; text-align: center; font-size: .78rem; color: var(--muted); margin-bottom: 12px; }
 .sum table { width: 100%; border-collapse: collapse; font-size: .92rem; } .sum th { text-align: left; font-weight: 800; color: var(--muted); font-size: .8rem; padding: 4px 6px; border-bottom: 2px solid #e4d8c4; }
 .sum td { padding: 6px; border-bottom: 1px solid #efe6d6; } .sum td.n, .sum th.n { text-align: right; white-space: nowrap; }
-.sum .lvl { display: inline-flex; gap: 3px; vertical-align: middle; } .sum .lvl i { width: 9px; height: 9px; border-radius: 50%; background: #e4d8c4; } .sum .lvl i.on { background: #6e8f6a; }
+.sum .lvl { display: inline-flex; gap: 3px; vertical-align: middle; } .sum .lvl i { width: 9px; height: 9px; border-radius: 50%; background: #e4d8c4; } .sum .lvl i.on { background: #6c8966; }
 .sum .note { font-size: .82rem; margin: 10px 0 0; } .sum .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px; }
 /* esti ajánló */
 .evening { appearance: none; display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; cursor: pointer; padding: 14px 18px; min-height: 84px;
-  border: 3px solid var(--ink); border-radius: 26px; color: #fff8e8; font: inherit; box-shadow: 0 5px 0 var(--ink);
+  border: 2px solid var(--ink); border-radius: 26px; color: #fff8e8; font: inherit; box-shadow: 0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34);
   background: radial-gradient(circle at calc(100% - 46px) 38%, rgba(255,240,190,.32) 0 30px, rgba(255,240,190,0) 31px), radial-gradient(circle at calc(100% - 120px) 70%, rgba(255,250,230,.7) 0 2.5px, transparent 3.5px), radial-gradient(circle at calc(100% - 92px) 22%, rgba(255,250,230,.7) 0 2px, transparent 3px), linear-gradient(120deg, #3c3462, #5b4f8c 60%, #7a69a8); }
 .evening svg { width: 60px; height: 60px; flex: none; }
 .evening b { display: block; font: 900 1.35rem var(--font-display); }
 .evening .et { display: block; }
 .evening .et span { font-size: .95rem; opacity: .9; }
-.evening:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.evening:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34); }
 .rutinc { margin-top: 12px; justify-content: space-between; }
 .rutinc .ricons { display: flex !important; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
 .rutinc .ricons i { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,253,247,.92); border: 2.5px solid var(--ink); display: grid; place-items: center; }
 .rutinc .ricons svg { width: 74%; height: 74%; }
-.rutinc .rgo { width: 64px; height: 64px; flex: none; border-radius: 50%; background: #7cc46a; border: 3px solid var(--ink); display: grid; place-items: center; box-shadow: 0 4px 0 var(--ink); }
+.rutinc .rgo { width: 64px; height: 64px; flex: none; border-radius: 50%; background: #79c161; border: 2px solid var(--ink); display: grid; place-items: center; box-shadow: 0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34); }
 .rutinc .rgo svg { width: 60%; height: 60%; }
 /* Folytasd: legutóbb játszott játékok */
 .recent h2, .rowtitle { margin: 0 0 10px; font: 900 1.35rem var(--font-display); color: var(--ink); display: flex; align-items: center; gap: 8px; }
@@ -242,34 +243,34 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
 .rlist { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 10px; margin: 0 -2px; }
 .rlist::-webkit-scrollbar { display: none; }
 .rec { flex: none; width: 150px; text-decoration: none; color: var(--ink); font: 800 .98rem var(--font-display); text-align: center; }
-.rec .ra { display: block; width: 100%; aspect-ratio: 16 / 10; border: 3px solid var(--ink); border-radius: 20px; overflow: hidden; background: #f3e9d6; box-shadow: 0 4px 0 var(--ink); margin-bottom: 7px; }
+.rec .ra { display: block; width: 100%; aspect-ratio: 16 / 10; border: 2px solid var(--ink); border-radius: 20px; overflow: hidden; background: #f3e9d6; box-shadow: 0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34); margin-bottom: 7px; }
 .rec .ra svg { display: block; width: 100%; height: 100%; }
 .rec .ra * { animation: none !important; }
-.rec:active .ra { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.rec:active .ra { transform: translateY(3px); box-shadow: 0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34); }
 @media (min-width: 680px) { .rec { width: 180px; } }
 /* csempék: nagyobb, fényes Játék gomb a kép és a szöveg határán; korosztály a kép sarkában */
 .games { gap: 16px; }
 @media (min-width: 680px) { .games { gap: 20px; } }
-.tile { container-type: inline-size; border-width: 3.5px; border-radius: 30px; box-shadow: 0 6px 0 var(--ink), 0 18px 28px -14px rgba(74,59,47,.55); }
-.tile:active { transform: translateY(5px) scale(.99); box-shadow: 0 1px 0 var(--ink), 0 8px 14px -10px rgba(74,59,47,.4); }
+.tile { container-type: inline-size; border-width: 3.5px; border-radius: 30px; box-shadow: 0 3px 0 rgba(91,64,50,.38),0 9px 12px -3px rgba(66,48,30,.34), 0 18px 28px -14px rgba(74,59,47,.55); }
+.tile:active { transform: translateY(5px) scale(.99); box-shadow: 0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34), 0 8px 14px -10px rgba(74,59,47,.4); }
 .tile .art { border-bottom-width: 3.5px; }
 .tile { --go: clamp(78px, 27cqw, 116px); }
 .go { width: var(--go); height: var(--go); right: 16px; top: calc(62.5cqw - var(--go) * .5); z-index: 2;
-  background: radial-gradient(circle at 34% 28%, #c6e6b4 0 18%, #93c482 46%, #6c9f5f 100%); border: 4px solid var(--ink);
-  box-shadow: 0 5px 0 var(--ink), inset 0 -7px 0 rgba(40,70,30,.18), inset 0 5px 0 rgba(255,255,255,.35); }
+  background: radial-gradient(circle at 34% 28%, #bde2a8 0 18%, #8ec079 46%, #6b995b 100%); border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34), inset 0 -7px 0 rgba(40,70,30,.18), inset 0 5px 0 rgba(255,255,255,.35); }
 .go svg { width: 44%; height: 44%; margin-left: 9%; }
 .tile .body { padding: 14px calc(var(--go) + 24px) 18px 20px; min-height: calc(var(--go) * .5 + 58px); }
 .tile h2 { font-size: clamp(1.55rem, 7.2cqw, 2.1rem); }
 .tile p { font-size: clamp(.92rem, 3.9cqw, 1.02rem); }
 .tile .age { position: absolute; left: 12px; top: 12px; z-index: 2; margin: 0; min-width: 0; padding: 5px 12px; border-radius: 999px; border-width: 3px;
-  font-size: 1rem; box-shadow: 0 3px 0 var(--ink); display: flex; align-items: baseline; gap: 4px; }
+  font-size: 1rem; box-shadow: 0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34); display: flex; align-items: baseline; gap: 4px; }
 .tile .age small { display: inline; font-size: .78rem; }
 .new { left: auto; right: 12px; top: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; padding: 4px 13px 4px 8px; font-size: 1rem;
-  background: linear-gradient(180deg, #ffe9a6, #f2c350); box-shadow: 0 3px 0 var(--ink); }
+  background: linear-gradient(180deg, #ffe9a6, #e9bf59); box-shadow: 0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34); }
 .new svg { width: 18px; height: 18px; }
 /* az utolsó sor kitöltése: a magában maradt csempe széles lesz (kép balra, szöveg jobbra) */
 .tile.wide { flex-direction: row; }
-.tile.wide .art { width: 56%; flex: none; border-bottom: 0; border-right: 3.5px solid var(--ink); }
+.tile.wide .art { width: 56%; flex: none; border-bottom: 0; border-right: 2px solid var(--ink); }
 .tile.wide.w3 .art { width: 40%; }
 .tile.wide { --go: clamp(84px, 15cqw, 116px); }
 .tile.wide .body { flex: 1; align-self: center; padding: 18px 24px 18px calc(var(--go) * .5 + 26px); min-height: 0; }
@@ -288,13 +289,17 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   .cat { min-height: 52px; } .cat .ic { width: 36px; height: 36px; } .cat .ic svg { width: 28px; height: 28px; }
   .rec { width: 140px; }
 }
-#openParents { min-height: 72px; padding: 10px 28px; font-size: 1.25rem; box-shadow: 0 5px 0 var(--ink); }
+#openParents { min-height: 72px; padding: 10px 28px; font-size: 1.25rem; box-shadow: 0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34); }
 #openParents svg { width: 34px; height: 34px; }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .cat, .evening { transition: none; } }
 /* keskeny telefon: a nyelvgomb csak zászló, a cím kisebb, hogy semmi ne lógjon egymásra */
 @media (max-width: 430px) { #langTx { display: none; } #langBtn { padding: 6px 8px; } header h1 { font-size: clamp(1.75rem, 9.2vw, 2.4rem); } }
 @media (max-width: 350px) { header { gap: 10px; } header img { width: 48px; height: 48px; } }
+/* festett nyári táj a lap mögött: a szövegek krémszínű papíron ülnek */
+header { background: rgba(255,251,238,.88); border-radius: 28px; padding: 12px 14px; box-shadow: 0 10px 26px -12px rgba(50,60,40,.45); }
+.cats { background: none !important; }
+footer { background: rgba(255,251,238,.86); border-radius: 22px; padding: 14px 18px; }
 </style>
 </head>
 <body>
@@ -312,23 +317,23 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   <a class="albumc" id="albumc" href="album/" aria-label="Matricaalbum">
     <span class="stk" id="albumStk" aria-hidden="true"></span>
     <span class="at"><b>Matricaalbum</b><span id="albumTxt">Minden ügyes kör után új matrica!</span></span>
-    <svg class="arr" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#a8c3a0" stroke="#4a3b2f" stroke-width="3"/><path d="M16 12l9 8-9 8" fill="none" stroke="#4a3b2f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg class="arr" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#a2be97" stroke="#4a3b2f" stroke-width="3"/><path d="M16 12l9 8-9 8" fill="none" stroke="#4a3b2f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
 
-  <button class="evening" id="evening" type="button" hidden><svg viewBox="0 0 40 40" width="60" height="60" aria-hidden="true"><path d="M27 29.5A13 13 0 0 1 17.5 6a13.5 13.5 0 1 0 16 16.8 13 13 0 0 1-6.5 6.7z" fill="#f8d65c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 6l1.2 2.8L34 10l-2.8 1.2L30 14l-1.2-2.8L26 10l2.8-1.2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2" stroke-linejoin="round"/></svg><span class="et"><b>Esti nyugi</b><span>Lassú, altatós játékok lefekvés előtt</span></span></button>
+  <button class="evening" id="evening" type="button" hidden><svg viewBox="0 0 40 40" width="60" height="60" aria-hidden="true"><path d="M27 29.5A13 13 0 0 1 17.5 6a13.5 13.5 0 1 0 16 16.8 13 13 0 0 1-6.5 6.7z" fill="#f0d264" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 6l1.2 2.8L34 10l-2.8 1.2L30 14l-1.2-2.8L26 10l2.8-1.2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2" stroke-linejoin="round"/></svg><span class="et"><b>Esti nyugi</b><span>Lassú, altatós játékok lefekvés előtt</span></span></button>
   <button class="evening rutinc" id="rutinc" type="button" hidden><span class="et"><b>Esti rutin</b><span class="ricons" id="ricons"></span></span><span class="rgo" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M17 11l15 13-15 13" fill="none" stroke="#fffdf7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
   <section class="recent" id="recent" aria-labelledby="recentT" hidden>
     <h2 id="recentT"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#fff4dc" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 11v9l6 4" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>Folytasd</h2>
     <div class="rlist" id="rlist"></div>
   </section>
   <nav class="cats" id="cats" aria-label="Válogatás">
-    <button class="cat" type="button" data-cat="mind" aria-pressed="true"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="13" height="13" rx="4" fill="#ef8f7d" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="22" y="5" width="13" height="13" rx="4" fill="#f4c84f" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="5" y="22" width="13" height="13" rx="4" fill="#8fc0e6" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="22" y="22" width="13" height="13" rx="4" fill="#93c482" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span>Mind</button>
-    <button class="cat" type="button" data-cat="gondol" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4a11 11 0 0 0-6.5 19.9c1.4 1 2 2.4 2 3.9V29h9v-1.2c0-1.5.6-2.9 2-3.9A11 11 0 0 0 20 4z" fill="#f8d65c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M15.5 33h9M17 37h6" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M16.5 15.5a4.5 4.5 0 0 1 4-4" fill="none" stroke="#fff8dc" stroke-width="3" stroke-linecap="round"/></svg></span>Gondolkodós</button>
-    <button class="cat" type="button" data-cat="szam" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="#ef8f7d" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="21" y="5" width="14" height="14" rx="3" fill="#8fc0e6" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 22l9 14H11z" fill="#f4c84f" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span>Számok, formák</button>
+    <button class="cat" type="button" data-cat="mind" aria-pressed="true"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="13" height="13" rx="4" fill="#ef9a7d" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="22" y="5" width="13" height="13" rx="4" fill="#eac359" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="5" y="22" width="13" height="13" rx="4" fill="#8fc0e6" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="22" y="22" width="13" height="13" rx="4" fill="#8ec079" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span>Mind</button>
+    <button class="cat" type="button" data-cat="gondol" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4a11 11 0 0 0-6.5 19.9c1.4 1 2 2.4 2 3.9V29h9v-1.2c0-1.5.6-2.9 2-3.9A11 11 0 0 0 20 4z" fill="#f0d264" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M15.5 33h9M17 37h6" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M16.5 15.5a4.5 4.5 0 0 1 4-4" fill="none" stroke="#fff8dc" stroke-width="3" stroke-linecap="round"/></svg></span>Gondolkodós</button>
+    <button class="cat" type="button" data-cat="szam" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="#ef9a7d" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="21" y="5" width="14" height="14" rx="3" fill="#8fc0e6" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 22l9 14H11z" fill="#eac359" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span>Számok, formák</button>
     <button class="cat" type="button" data-cat="zene" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 28V9l17-4v18" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 13l17-4" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="10.5" cy="29" rx="6" ry="4.8" fill="#a98bd6" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="27.5" cy="24" rx="6" ry="4.8" fill="#a98bd6" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span>Zene, mozgás</button>
-    <button class="cat" type="button" data-cat="jatszo" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 19L20 6l14 13" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 16v18h20V16" fill="#f6dfb8" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 30s-6-3.6-6-7.6a3.2 3.2 0 0 1 6-1.6 3.2 3.2 0 0 1 6 1.6c0 4-6 7.6-6 7.6z" fill="#ef8f7d" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>Játszóház</button>
-    <button class="cat" type="button" data-cat="pici" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M21 22l11 12" fill="none" stroke="#4a3b2f" stroke-width="5" stroke-linecap="round"/><path d="M21 22l11 12" fill="none" stroke="#f4c84f" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="15" r="10.5" fill="#f3a7b5" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="11.5" cy="12.5" r="2.4" fill="#fffdf7"/><circle cx="18" cy="18" r="2" fill="#fffdf7"/><circle cx="17.5" cy="10.5" r="1.6" fill="#fffdf7"/></svg></span>Picinyeknek</button>
-    <button class="cat" type="button" data-cat="esti" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M27 29.5A13 13 0 0 1 17.5 6a13.5 13.5 0 1 0 16 16.8 13 13 0 0 1-6.5 6.7z" fill="#f8d65c" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 6l1.2 2.8L34 10l-2.8 1.2L30 14l-1.2-2.8L26 10l2.8-1.2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2" stroke-linejoin="round"/></svg></span>Esti nyugi</button>
+    <button class="cat" type="button" data-cat="jatszo" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 19L20 6l14 13" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 16v18h20V16" fill="#f6dfb8" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 30s-6-3.6-6-7.6a3.2 3.2 0 0 1 6-1.6 3.2 3.2 0 0 1 6 1.6c0 4-6 7.6-6 7.6z" fill="#ef9a7d" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/></svg></span>Játszóház</button>
+    <button class="cat" type="button" data-cat="pici" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M21 22l11 12" fill="none" stroke="#4a3b2f" stroke-width="5" stroke-linecap="round"/><path d="M21 22l11 12" fill="none" stroke="#eac359" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="15" r="10.5" fill="#f3a7b5" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="11.5" cy="12.5" r="2.4" fill="#fffdf7"/><circle cx="18" cy="18" r="2" fill="#fffdf7"/><circle cx="17.5" cy="10.5" r="1.6" fill="#fffdf7"/></svg></span>Picinyeknek</button>
+    <button class="cat" type="button" data-cat="esti" aria-pressed="false"><span class="ic"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M27 29.5A13 13 0 0 1 17.5 6a13.5 13.5 0 1 0 16 16.8 13 13 0 0 1-6.5 6.7z" fill="#f0d264" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M30 6l1.2 2.8L34 10l-2.8 1.2L30 14l-1.2-2.8L26 10l2.8-1.2z" fill="#fffdf7" stroke="#4a3b2f" stroke-width="2" stroke-linejoin="round"/></svg></span>Esti nyugi</button>
   </nav>
   <section class="games" aria-label="Játékok">
     <a class="tile t-ceruza" href="ceruza/">
@@ -733,17 +738,17 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   // készségek: melyik játék mit fejleszt (az összefoglaló „Mit gyakorolt a héten?” része)
   const SKI = (d) => '<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#4a3b2f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">' + d + "</svg>";
   const SKILLS = [
-    { n: "Számolás", d: "mennyiség, számok", g: ["szamolo", "kigyo", "ugri-beka", "brekike"], ic: SKI('<rect x="5" y="5" width="30" height="30" rx="8" fill="#ffd166"/><circle cx="14" cy="14" r="3" fill="#4a3b2f" stroke="none"/><circle cx="26" cy="14" r="3" fill="#4a3b2f" stroke="none"/><circle cx="20" cy="20" r="3" fill="#4a3b2f" stroke="none"/><circle cx="14" cy="26" r="3" fill="#4a3b2f" stroke="none"/><circle cx="26" cy="26" r="3" fill="#4a3b2f" stroke="none"/>') },
-    { n: "Színek és formák", d: "felismerés, párosítás", g: ["szin-forma", "macik", "cica", "minta"], ic: SKI('<circle cx="14" cy="15" r="9" fill="#ff8a7a"/><rect x="20" y="19" width="15" height="15" rx="3" fill="#7fc8ff"/><path d="M8 34l6-10 6 10z" fill="#8fd16f"/>') },
-    { n: "Logika", d: "minták, szabályok, sorrend", g: ["minta", "hernyo", "cica", "tukorto", "arnyek", "ceruza"], ic: SKI('<circle cx="10" cy="20" r="5" fill="#ff9ab8"/><circle cx="20" cy="20" r="5" fill="#7fc8ff"/><circle cx="30" cy="20" r="5" fill="#ff9ab8"/><path d="M8 32h24" stroke-dasharray="3 4"/><path d="M30 8l2 3 3 .5-2.2 2 .6 3.2-3-1.6-3 1.6.6-3.2-2.2-2 3-.5z" fill="#ffd166" stroke-width="1.8"/>') },
-    { n: "Emlékezet", d: "figyelem, párkeresés", g: ["parkereso", "kutyus"], ic: SKI('<rect x="5" y="8" width="13" height="18" rx="3" fill="#b9a3f5"/><rect x="22" y="14" width="13" height="18" rx="3" fill="#fffdf7"/><circle cx="28.5" cy="23" r="3.5" fill="#ffd166"/>') },
+    { n: "Számolás", d: "mennyiség, számok", g: ["szamolo", "kigyo", "ugri-beka", "brekike"], ic: SKI('<rect x="5" y="5" width="30" height="30" rx="8" fill="#f8ce6d"/><circle cx="14" cy="14" r="3" fill="#4a3b2f" stroke="none"/><circle cx="26" cy="14" r="3" fill="#4a3b2f" stroke="none"/><circle cx="20" cy="20" r="3" fill="#4a3b2f" stroke="none"/><circle cx="14" cy="26" r="3" fill="#4a3b2f" stroke="none"/><circle cx="26" cy="26" r="3" fill="#4a3b2f" stroke="none"/>') },
+    { n: "Színek és formák", d: "felismerés, párosítás", g: ["szin-forma", "macik", "cica", "minta"], ic: SKI('<circle cx="14" cy="15" r="9" fill="#fd987c"/><rect x="20" y="19" width="15" height="15" rx="3" fill="#7fc8ff"/><path d="M8 34l6-10 6 10z" fill="#89ce65"/>') },
+    { n: "Logika", d: "minták, szabályok, sorrend", g: ["minta", "hernyo", "cica", "tukorto", "arnyek", "ceruza"], ic: SKI('<circle cx="10" cy="20" r="5" fill="#ff9ab8"/><circle cx="20" cy="20" r="5" fill="#7fc8ff"/><circle cx="30" cy="20" r="5" fill="#ff9ab8"/><path d="M8 32h24" stroke-dasharray="3 4"/><path d="M30 8l2 3 3 .5-2.2 2 .6 3.2-3-1.6-3 1.6.6-3.2-2.2-2 3-.5z" fill="#f8ce6d" stroke-width="1.8"/>') },
+    { n: "Emlékezet", d: "figyelem, párkeresés", g: ["parkereso", "kutyus"], ic: SKI('<rect x="5" y="8" width="13" height="18" rx="3" fill="#b9a3f5"/><rect x="22" y="14" width="13" height="18" rx="3" fill="#fffdf7"/><circle cx="28.5" cy="23" r="3.5" fill="#f8ce6d"/>') },
     { n: "Finommotorika", d: "pontos húzás, illesztés", g: ["kirako", "piramis", "kutyutabla", "konyha", "katica", "evszak", "ceruza"], ic: SKI('<path d="M14 34V17a3 3 0 0 1 6 0v8-12a3 3 0 0 1 6 0v12-9a3 3 0 0 1 6 0v12c0 7-4 11-10 11h-2c-4 0-6-2-8-5l-5-7a3 3 0 0 1 5-3z" fill="#f3d3a8"/>') },
     { n: "Térlátás", d: "tükrözés, árnyék, útvonal", g: ["tukorto", "arnyek", "kirako", "katica", "hernyo"], ic: SKI('<path d="M20 5v30" stroke-dasharray="3 3"/><path d="M17 11L7 27h10z" fill="#7fc8ff"/><path d="M23 11l10 16H23z" fill="#cfe9fb"/>') },
     { n: "Rend és csoportosítás", d: "mi hová tartozik", g: ["rendrakas", "brekike", "konyha"], ic: SKI('<path d="M6 16h28v16a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#e3b27a"/><path d="M4 11h32v5H4z" fill="#c98a55"/><path d="M15 22h10"/>') },
     { n: "Zene és ritmus", d: "hangok, dallam, utánzás", g: ["dalos-kert", "zenekar", "grimasz-baba", "kutyus"], ic: SKI('<path d="M15 30V9l18-4v21" /><circle cx="11" cy="30" r="5" fill="#ff9ab8"/><circle cx="29" cy="26" r="5" fill="#ff9ab8"/>') },
-    { n: "Gondoskodás, érzelmek", d: "etetés, ápolás, arcok", g: ["brekike", "korhaz", "furdes", "grimasz-baba", "jo-ejt"], ic: SKI('<path d="M20 34S6 25 6 15a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 10-14 19-14 19z" fill="#ff8a7a"/>') },
-    { n: "Természet, évszakok", d: "növények, állatok, időjárás", g: ["feed-seed", "evszak", "katica", "brekike"], ic: SKI('<path d="M20 36V20"/><path d="M20 22c-8 0-12-5-12-12 8 0 12 5 12 12zM20 18c0-7 4-12 12-12 0 7-4 12-12 12z" fill="#8fd16f"/>') },
-    { n: "Esti nyugalom", d: "lecsendesedés, napirend", g: ["jo-ejt", "macik", "furdes"], ic: SKI('<path d="M26 30A12 12 0 0 1 17 8a12.5 12.5 0 1 0 15 15.5 12 12 0 0 1-6 6.5z" fill="#f8d65c"/>') }
+    { n: "Gondoskodás, érzelmek", d: "etetés, ápolás, arcok", g: ["brekike", "korhaz", "furdes", "grimasz-baba", "jo-ejt"], ic: SKI('<path d="M20 34S6 25 6 15a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 10-14 19-14 19z" fill="#fd987c"/>') },
+    { n: "Természet, évszakok", d: "növények, állatok, időjárás", g: ["feed-seed", "evszak", "katica", "brekike"], ic: SKI('<path d="M20 36V20"/><path d="M20 22c-8 0-12-5-12-12 8 0 12 5 12 12zM20 18c0-7 4-12 12-12 0 7-4 12-12 12z" fill="#89ce65"/>') },
+    { n: "Esti nyugalom", d: "lecsendesedés, napirend", g: ["jo-ejt", "macik", "furdes"], ic: SKI('<path d="M26 30A12 12 0 0 1 17 8a12.5 12.5 0 1 0 15 15.5 12 12 0 0 1-6 6.5z" fill="#f0d264"/>') }
   ];
   const gname = (id) => { const t = document.querySelector('.tile[href="' + id + '/"] h2'); return t ? t.textContent.trim() : id; };
   const mins = (sec) => sec < 60 ? (sec ? "<1 perc" : "0 perc") : Math.round(sec / 60) + " perc";
@@ -804,7 +809,7 @@ header img { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 4px 0
   $("biPick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !window.GYJ_setBilingual) return; const on = b.dataset.v === "on"; if (on === !!GYJ_bilingual()) return; GYJ_setBilingual(on); biMark(); voices(); });
   biMark();
   // a mesélő hangja: a készülék hangjai közül, meghallgatással
-  const SPK = '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 11h5l7-6v20l-7-6H5z" fill="#ffd166" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/><path d="M21 10c2 2.6 2 7.4 0 10M24.5 7c3.6 4.4 3.6 11.6 0 16" fill="none" stroke="#4a3b2f" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  const SPK = '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 11h5l7-6v20l-7-6H5z" fill="#f8ce6d" stroke="#4a3b2f" stroke-width="2.4" stroke-linejoin="round"/><path d="M21 10c2 2.6 2 7.4 0 10M24.5 7c3.6 4.4 3.6 11.6 0 16" fill="none" stroke="#4a3b2f" stroke-width="2.4" stroke-linecap="round"/></svg>';
   const SAMPLE = { hu: "Szia! Én leszek a mesélő. Piros alma, kék labda.", en: "Hi! I will be your storyteller. Red apple, blue ball." };
   function voices() {
     const box = $("voicePick"); if (!box || !window.GYJ_voices) return;

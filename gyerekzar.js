@@ -36,9 +36,9 @@
     "input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}" +
     "a,button,[role=button]{-webkit-touch-callout:none;touch-action:manipulation}" +
     // a nagy házikó gomb (a játékok kilépőgombja)
-    "[data-gyj-home]{width:72px!important;height:72px!important;min-width:72px;border-radius:50%!important;background:#f2cf7e!important;border:4px solid #4a3b2f!important;" +
-    "box-shadow:0 5px 0 #4a3b2f,0 0 0 5px rgba(255,250,240,.6)!important;display:grid!important;place-items:center!important;padding:0!important;color:#4a3b2f!important;cursor:pointer;opacity:1!important;transition:transform .12s ease}" +
-    "[data-gyj-home]:active{transform:translateY(3px) scale(.96)!important;box-shadow:0 2px 0 #4a3b2f!important}" +
+    "[data-gyj-home]{width:72px!important;height:72px!important;min-width:72px;border-radius:50%!important;background:#f2cf7e!important;border:2px solid #4a3b2f!important;" +
+    "box-shadow:0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34),0 0 0 5px rgba(255,250,240,.6)!important;display:grid!important;place-items:center!important;padding:0!important;color:#4a3b2f!important;cursor:pointer;opacity:1!important;transition:transform .12s ease}" +
+    "[data-gyj-home]:active{transform:translateY(3px) scale(.96)!important;box-shadow:0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34)!important}" +
     "[data-gyj-home]>svg{width:60%!important;height:60%!important;stroke:#4a3b2f!important}" +
     "[data-gyj-home]>svg path,[data-gyj-home]>svg rect{stroke:#4a3b2f!important}" +
     "@media (min-width:700px) and (min-height:520px){[data-gyj-home]{width:80px!important;height:80px!important}}";
@@ -48,11 +48,11 @@
   // egységes kerek eszközgombok (hang, zene, album, szülő, mód) minden játékban: krémszínű, vastag körvonal, fényes lenyomódás;
   // a méret a házikó gombhoz igazodik (a játék a --gyj-tool változóval kisebbre veheti, ha szűk a hely)
   nat += ".gyj-tool{width:var(--gyj-tool,72px)!important;height:var(--gyj-tool,72px)!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%!important;" +
-    "background:radial-gradient(circle at 35% 28%,#ffffff 0 22%,#fffdf7 50%,#f3ead8 100%)!important;border:4px solid #4a3b2f!important;box-shadow:0 5px 0 #4a3b2f,inset 0 -5px 0 rgba(74,59,47,.08)!important;" +
+    "background:radial-gradient(circle at 35% 28%,#ffffff 0 22%,#fffdf7 50%,#f3ead8 100%)!important;border:2px solid #4a3b2f!important;box-shadow:0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34),inset 0 -5px 0 rgba(74,59,47,.08)!important;" +
     "display:grid!important;place-items:center!important;color:#4a3b2f!important;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease}" +
-    ".gyj-tool:active{transform:translateY(4px)!important;box-shadow:0 1px 0 #4a3b2f!important}" +
+    ".gyj-tool:active{transform:translateY(4px)!important;box-shadow:0 1px 0 rgba(91,64,50,.38),0 3px 4px -1px rgba(66,48,30,.34)!important}" +
     ".gyj-tool>svg:not(.holdring){width:52%!important;height:52%!important}" +
-    ".gyj-tool.on,.gyj-tool[aria-pressed=true]{background:radial-gradient(circle at 35% 28%,#fff6d6 0 20%,#f7d98a 55%,#eebf55 100%)!important}" +
+    ".gyj-tool.on,.gyj-tool[aria-pressed=true]{background:radial-gradient(circle at 35% 28%,#fff6d6 0 20%,#f7d98a 55%,#e7bc5c 100%)!important}" +
     "html.gyj-phone.gyj-landscape .gyj-tool{width:min(var(--gyj-tool,72px),60px)!important;height:min(var(--gyj-tool,72px),60px)!important}" +
     "@media (max-width:370px){.gyj-tool{width:min(var(--gyj-tool,72px),62px)!important;height:min(var(--gyj-tool,72px),62px)!important}}" +
     "html.gyj-tablet .gyj-tool{width:calc(var(--gyj-tool,72px) + 8px)!important;height:calc(var(--gyj-tool,72px) + 8px)!important}";
@@ -145,16 +145,16 @@
   // A sárga gomb háromszoros méretű (336 px), a töltődő gyűrű kívül, vastagon fut körbe, így a hüvelykujj mellett is látszik.
   var css = "#gyjGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:10px;" +
     "background:rgba(60,45,30,.45);font-family:'Nunito','Arial Rounded MT Bold',system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}" +
-    "#gyjGate .box{background:#fbf6ec;color:#4a3b2f;border:4px solid #4a3b2f;border-radius:32px;box-shadow:0 8px 0 #4a3b2f;padding:16px 14px 18px;max-width:460px;width:100%;max-height:calc(100% - 8px);overflow:hidden;text-align:center;display:flex;flex-direction:column;align-items:center}" +
+    "#gyjGate .box{background:#fbf6ec;color:#4a3b2f;border:2px solid #4a3b2f;border-radius:32px;box-shadow:0 4px 0 rgba(91,64,50,.38),0 12px 16px -4px rgba(66,48,30,.34);padding:16px 14px 18px;max-width:460px;width:100%;max-height:calc(100% - 8px);overflow:hidden;text-align:center;display:flex;flex-direction:column;align-items:center}" +
     "#gyjGate h2{margin:0 0 4px;font-size:24px;line-height:1.1}#gyjGate p{margin:0 0 6px;font:600 15px/1.35 system-ui,sans-serif;color:#6b5a4a}" +
-    "#gyjGate .hold{--hs:min(336px,calc(100vw - 108px),calc(100vh - 270px));position:relative;flex:none;width:var(--hs);height:var(--hs);min-width:150px;min-height:150px;margin:28px auto 30px;border-radius:50%;border:6px solid #4a3b2f;background:radial-gradient(circle at 38% 32%,#fbe3a4,#f2cf7e 55%,#e6b95c);box-shadow:inset 0 -8px 0 rgba(74,59,47,.12);display:grid;place-items:center;cursor:pointer;touch-action:none}" +
+    "#gyjGate .hold{--hs:min(336px,calc(100vw - 108px),calc(100vh - 270px));position:relative;flex:none;width:var(--hs);height:var(--hs);min-width:150px;min-height:150px;margin:28px auto 30px;border-radius:50%;border:2px solid #4a3b2f;background:radial-gradient(circle at 38% 32%,#fbe3a4,#f2cf7e 55%,#e3b85f);box-shadow:inset 0 -8px 0 rgba(74,59,47,.12);display:grid;place-items:center;cursor:pointer;touch-action:none}" +
     "#gyjGate .hold svg.r{position:absolute;inset:-26px;width:calc(100% + 52px);height:calc(100% + 52px);transform:rotate(-90deg);pointer-events:none;overflow:visible}" +
     "#gyjGate .hold svg.r circle{fill:none;stroke-width:8;stroke-linecap:round}" +
     "#gyjGate .hold svg.r .bg{stroke:rgba(74,59,47,.16)}" +
-    "#gyjGate .hold svg.r .fg{stroke:#5f9a58;stroke-dasharray:327;stroke-dashoffset:327}" +
+    "#gyjGate .hold svg.r .fg{stroke:#609454;stroke-dasharray:327;stroke-dashoffset:327}" +
     "#gyjGate .hold.on svg.r .fg{transition:stroke-dashoffset " + HOLD / 1000 + "s linear;stroke-dashoffset:0}" +
     "#gyjGate .hold svg.i{width:34%;height:34%}" +
-    "#gyjGate .no{appearance:none;border:3px solid #4a3b2f;background:#fff;color:#4a3b2f;border-radius:999px;padding:10px 22px 8px;min-height:52px;font:800 17px 'Nunito',system-ui,sans-serif;cursor:pointer}" +
+    "#gyjGate .no{appearance:none;border:2px solid #4a3b2f;background:#fff;color:#4a3b2f;border-radius:999px;padding:10px 22px 8px;min-height:52px;font:800 17px 'Nunito',system-ui,sans-serif;cursor:pointer}" +
     // fekvő telefon: a gomb balra, a szöveg és a Maradok jobbra
     "@media (orientation:landscape) and (max-height:620px){#gyjGate .box{max-width:min(760px,100%);display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto auto 1fr;column-gap:18px;text-align:left;align-items:center;padding:12px 22px 12px 14px}" +
     "#gyjGate .hold{--hs:min(336px,calc(100vh - 124px),calc(100vw - 420px));grid-column:1;grid-row:1/5;margin:26px}#gyjGate h2{grid-column:2;grid-row:2}#gyjGate p{grid-column:2;grid-row:3}#gyjGate .no{grid-column:2;grid-row:4;justify-self:start;align-self:start}}";

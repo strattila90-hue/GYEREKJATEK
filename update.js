@@ -5,7 +5,7 @@
 //    és ha 20 másodpercig senki nem érinti a képernyőt (vagy az app háttérből visszajön), magától frissít.
 // 4) window.GYJ_forceUpdate(): kézi frissítés (törli a gyorsítótárat és újratölt) a szülői gombokhoz.
 (function () {
-  var VERSION = "2026.12.23";
+  var VERSION = "2026.12.27";
   window.GYJ_VERSION = VERSION;
   var base = new URL(".", document.currentScript.src).href;
 
@@ -30,8 +30,8 @@
     var b = document.createElement("button");
     b.id = "updBtn"; b.type = "button"; b.setAttribute("aria-label", "Frissítés: új verzió érkezett");
     b.style.cssText = "position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);" +
-      "display:flex;align-items:center;gap:8px;padding:8px 18px 8px 10px;border:4px solid #24331f;border-radius:999px;background:#ffcf26;color:#24331f;" +
-      "font:800 18px 'Baloo 2','Arial Rounded MT Bold',system-ui,sans-serif;box-shadow:0 5px 0 #24331f;cursor:pointer";
+      "display:flex;align-items:center;gap:8px;padding:8px 18px 8px 10px;border:2px solid #24331f;border-radius:999px;background:#e6c13f;color:#24331f;" +
+      "font:800 18px 'Baloo 2','Arial Rounded MT Bold',system-ui,sans-serif;box-shadow:0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34);cursor:pointer";
     b.innerHTML = '<svg viewBox="0 0 48 48" width="30" height="30" fill="none" stroke="#24331f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M38 22a14 14 0 1 1-4-9.5"/><path d="M35 5v9h-9"/></svg><span>Frissítés</span>';
     b.addEventListener("click", reload);

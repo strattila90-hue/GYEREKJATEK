@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../nyelv.js"></script>
+<script src="../festo.js"></script>
 <title>Párkereső</title>
 <meta name="description" content="Párkereső: keresd meg az összetartozó párokat. Nyugodt memóriajáték kicsiknek.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -21,8 +22,8 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-l
 .card{width:var(--w);height:var(--h);perspective:700px;cursor:pointer;touch-action:manipulation;border:0;padding:0;background:none}
 .in{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.4,1.3,.5,1);transform-style:preserve-3d}
 .card.up .in{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;border-radius:24px;border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center}
-.back{background:#b9cfae;background-image:radial-gradient(circle at 30% 30%,rgba(255,255,255,.35) 0 12%,transparent 13%),radial-gradient(circle at 70% 70%,rgba(255,255,255,.25) 0 10%,transparent 11%)}
+.face{position:absolute;inset:0;border-radius:24px;border:2px solid var(--ink);box-shadow:0 3px 0 rgba(91,64,50,.38),0 9px 12px -3px rgba(66,48,30,.34);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center}
+.back{background:#b1c9a4;background-image:radial-gradient(circle at 30% 30%,rgba(255,255,255,.35) 0 12%,transparent 13%),radial-gradient(circle at 70% 70%,rgba(255,255,255,.25) 0 10%,transparent 11%)}
 .back svg{width:44%;height:44%;opacity:.55}
 .front{background:var(--paper);transform:rotateY(180deg);font-size:calc(min(var(--w),var(--h)) * .6);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .card.got .front{border-color:var(--sage-d);background:#f3f8ee}
