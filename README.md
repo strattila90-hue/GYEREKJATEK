@@ -2,7 +2,7 @@
 
 <img src="icon-192.png" width="96" alt="Ikon">
 
-**Röviden:** 22 nyugodt, reklámmentes játék 2–7 éveseknek egy alkalmazásban. Nincs időzítő és nincs „vesztettél”, a szülői beállítások zár mögött vannak, és internet nélkül is működik.
+**Röviden:** 28 nyugodt, reklámmentes játék 2–7 éveseknek egy alkalmazásban. Nincs időzítő és nincs „vesztettél”, a szülői beállítások zár mögött vannak, és internet nélkül is működik.
 
 | Kezdőlap | Brekike | Főzőcske | Dalos Kert | Jó éjt, állatok! |
 |---|---|---|---|---|
@@ -53,7 +53,7 @@ Játékok a legkisebbeknek, egy helyen. Telepíthető webapp: QR-kóddal bárki 
 
 - **Android alkalmazás (APK):** https://github.com/strattila90-hue/GYEREKJATEK/releases/download/apk/gyerekjatek.apk (az `android/` mappából a GitHub Actions építi, `.github/workflows/apk.yml`); angol nyelvű telefonon az ikon alatti neve Kids' Games (`values-en/strings.xml`)
 - `qr-plakat.png`: nyomtatható QR-kód a platform címével (az összes játékkal)
-- `docs/bemutato/gyerekjatek-*.jpg`: összesítő promóképek az egész alkalmazásról (1920×1080, 1080×1920, 1080×1080, 1024×500), a játékok saját csempeképeivel; `docs/bemutato/katica-*.jpg`: a katicás játék promóképei
+- `docs/bemutato/gyerekjatek-*.jpg`: összesítő promóképek az egész alkalmazásról (1920×1080, 1080×1920, 1080×1080, 1024×500), a játékok saját csempeképeivel; `docs/bemutato/katica-*.jpg`: a katicás játék promóképei; az 1–5. képernyőképpel együtt a `node tests/festo/promo.js` készíti újra őket a játékok aktuális kinézetéből
 - `qr-letoltes.png`: nyomtatható QR-kód az Android alkalmazás (APK) letöltéséhez
 - `qr-web.svg`, `qr-apk.svg`: a kezdőlap szülői részén váltható QR-kódok (weboldal / Android app letöltése), internet és külső könyvtár nélkül is megjelennek; ugyanott letölthető a két nyomtatható plakát is
 - `manifest.webmanifest`, `sw.js`: telepíthetőség és offline működés
