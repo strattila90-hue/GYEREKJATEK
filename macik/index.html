@@ -58,6 +58,7 @@ html body{background:#6f6cae}
 .bear::before{content:"";position:absolute;left:4%;right:4%;bottom:-2%;height:22%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,150,.9),rgba(255,226,150,0));opacity:0;transition:opacity .2s ease}
 .bear.sel::before{opacity:1}
 .bear.sel svg{transform:translateY(-8px) scale(1.06);transition:transform .2s ease}
+.bear.mer svg,.bed.mer>svg{scale:var(--z);transform-origin:50% 100%}
 .bear.gone{visibility:hidden;opacity:0}
 .bear:focus-visible{outline:4px solid #ffe08a;outline-offset:2px;border-radius:20px}
 .bear.kit-hint{animation:none}
@@ -147,7 +148,8 @@ const COLORS = {
   narancs: { n: "narancssárga", c: "#e18a49", l: "#fac89c", p: "#fff4e6" },
 };
 const PAT = { sima: "", pottyos: "pöttyös", csikos: "csíkos" };
-const key = (o) => o.c + "-" + o.p;
+const key = (o) => o.c + "-" + o.p + (o.z ? "-" + o.z : "");
+const MER = { 1: ["kicsi", "Ez az ágy túl nagy neki.", 0.62], 2: ["közepes", "", 0.81], 3: ["nagy", "Ebbe az ágyba nem fér bele.", 1] }; // méretes kör
 let uid = 0;
 
 // mintás kitöltés (pöttyök vagy függőleges csíkok) a megadott alakzatra
@@ -254,8 +256,9 @@ const LAMP = '<svg viewBox="0 0 60 100"><path d="M30 -400V46" stroke="' + INK + 
 const WSTAR = '<svg viewBox="0 0 20 20"><path d="M10 1.5l2.5 5.3 5.8.7-4.3 4 1.1 5.8L10 14.5l-5.1 2.8 1.1-5.8-4.3-4 5.8-.7Z" fill="#fff0a8" stroke="#d5b34e" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 
 /* ---------- szövegek ---------- */
-const desc = (o, pat) => COLORS[o.c].n + (pat && o.p !== "sima" ? ", " + PAT[o.p] : "");
+const desc = (o, pat) => (o.z ? MER[o.z][0] + ", " : "") + COLORS[o.c].n + (pat && o.p !== "sima" ? ", " + PAT[o.p] : "");
 function diffSay(bear, bed) {
+  if (bear.z) return bear.z > bed.z ? "Ebbe az ágyba nem fér bele. Keressünk nagyobbat!" : "Ez az ágy túl nagy neki. Keressünk kisebbet!";
   const B = COLORS[bear.c].n, D = COLORS[bed.c].n;
   if (bear.c !== bed.c) return "Ez a takaró " + D + ". A maci pizsamája " + B + ".";
   if (bed.p === "sima") return "Ez a takaró sima. A maci pizsamája " + PAT[bear.p] + ".";
@@ -266,6 +269,11 @@ function diffSay(bear, bed) {
 /* ---------- körök: kicsiknél 2–3 egyszínű, nagyoknál 4–5, később a minta is számít ---------- */
 function makeSet() {
   const nagy = KIT.age() === "nagy";
+  // minden harmadik kör méretes: egyforma színű, kicsi–közepes–nagy macik és ágyak (nagyoknál két színben)
+  if (round > 0 && round % 3 === 0) {
+    const c = KIT.shuffle(Object.keys(COLORS).slice()), it = [3, 2, 1].map((z) => ({ c: c[0], p: "sima", z }));
+    return { items: nagy ? it.concat([3, 1].map((z) => ({ c: c[1], p: "sima", z }))) : it, pat: false, mer: true };
+  }
   const n = nagy ? (round < 1 ? 4 : 5) : (round < 1 ? 2 : 3);
   const pairs = nagy ? (round < 2 ? 0 : round < 3 ? 1 : 2) : 0;
   const cols = KIT.shuffle(Object.keys(COLORS).slice());
@@ -277,7 +285,7 @@ function makeSet() {
 }
 
 /* ---------- játékmenet ---------- */
-let round = 0, cur = null, gen = 0, sel = null, busy = false, asleep = 0, misses = 0;
+let round = KIT.kezdo, cur = null, gen = 0, sel = null, busy = false, asleep = 0, misses = 0;
 
 // a lehető legnagyobb elemméret: annyi oszlop, amennyi a legjobban kitölti a helyet
 function fit(n, w, h, asp, cap, gap) {
@@ -345,12 +353,13 @@ function hintBed(k, ms) {
 
 function newRound() {
   const s = makeSet(); gen++; busy = false; asleep = 0; misses = 0; sel = null;
-  cur = { items: s.items, pat: s.pat };
+  cur = { items: s.items, pat: s.pat, mer: !!s.mer };
   document.body.classList.remove("night"); $("next").hidden = true;
   document.querySelectorAll(".kit-float").forEach((e) => e.remove());
   const bears = $("bears"), beds = $("beds"); bears.innerHTML = ""; beds.innerHTML = ""; beds.classList.remove("pick");
   KIT.shuffle(cur.items.slice()).forEach((o) => {
     const d = KIT.el("div", "bed", bedSVG(o, o) + '<div class="zz">' + ZZ + "</div>");
+    if (o.z) { d.classList.add("mer"); d.style.setProperty("--z", MER[o.z][2]); }
     d.dataset.k = key(o); d.setAttribute("role", "button"); d.tabIndex = 0;
     d.setAttribute("aria-label", desc(o, true) + " takarós ágy");
     d.addEventListener("click", () => tapBed(d, o));
@@ -359,6 +368,7 @@ function newRound() {
   });
   KIT.shuffle(cur.items.slice()).forEach((o, i) => {
     const b = KIT.el("div", "bear", bearSVG(o));
+    if (o.z) { b.classList.add("mer"); b.style.setProperty("--z", MER[o.z][2]); }
     b.dataset.k = key(o); b.setAttribute("role", "button"); b.tabIndex = 0;
     b.setAttribute("aria-label", desc(o, true) + " pizsamás maci");
     b.style.setProperty("--d", (-i * 0.7) + "s"); b.style.setProperty("--b", (i * 1.3) + "s");
@@ -414,7 +424,7 @@ function toBed(b, d, o) {
   d.classList.remove("kit-hint", "no"); d.classList.add("full"); d.setAttribute("aria-label", desc(o, true) + " takarós ágy, benne alszik a maci");
   const g = gen, i = asleep++;
   LULL[i % LULL.length].forEach((k, j) => KIT.note(KIT.PENTA[k], j * 0.34, 1.2, 0.11));
-  KIT.say(KIT.pick(["Igen! ", "Ügyes! ", "Pont jó! "]) + (cur.pat && o.p !== "sima" ? desc(o, true) + " takaró, " + desc(o, true) + " pizsama." : COLORS[o.c].n + " takaró, " + COLORS[o.c].n + " pizsama."));
+  KIT.say(KIT.pick(["Igen! ", "Ügyes! ", "Pont jó! "]) + (o.z ? "Pont akkora ágy, amekkora a maci." : cur.pat && o.p !== "sima" ? desc(o, true) + " takaró, " + desc(o, true) + " pizsama." : COLORS[o.c].n + " takaró, " + COLORS[o.c].n + " pizsama."));
   const r = d.getBoundingClientRect();
   KIT.celebrate(r.left + r.width / 2, r.top, ["csillag", "sziv"]);
   setTimeout(() => { if (g === gen) d.classList.add("yawn"); }, 700);
@@ -442,9 +452,9 @@ KIT.onIdle(() => {
   if (KIT.age() !== "nagy") hintBed(b.dataset.k, 3000);
 }, 11000);
 
-$("next").addEventListener("click", () => { round++; newRound(); KIT.say("Itt az újabb álmos macik!"); });
+$("next").addEventListener("click", () => { round++; newRound(); { if (cur.mer) KIT.sugo("Minden maci akkora ágyat kér, amekkora ő maga!"); else KIT.say("Itt az újabb álmos macik!"); }; });
 $("play").addEventListener("click", () => {
-  $("start").hidden = true; round = 0; newRound();
+  $("start").hidden = true; round = KIT.kezdo; newRound();
   KIT.say(KIT.age() === "nagy" ? "Lefekvés ideje! Vidd mindegyik macit az ugyanolyan takarós ágyba! Figyeld a mintát is!" : "Lefekvés ideje! Vidd a macit az ugyanolyan színű ágyba!");
 });
 // háttér: ablak, lámpa, falmatrica-csillagok

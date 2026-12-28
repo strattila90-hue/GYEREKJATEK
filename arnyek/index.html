@@ -24,7 +24,7 @@ html.land #stage{flex-direction:row;padding-top:calc(env(safe-area-inset-top,0px
 .slot,.obj{width:var(--sz);height:var(--sz);display:grid;place-items:center;font-size:calc(var(--sz) * .68);line-height:1;border-radius:28px;position:relative;
   font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .slot{background:rgba(255,255,255,.45);border:3px dashed rgba(74,59,47,.25)}
-.slot .sh{filter:brightness(0) opacity(.3);transition:filter .5s ease}
+.slot .sh{filter:brightness(0) opacity(.3);transition:filter .5s ease,rotate .6s cubic-bezier(.3,1.4,.5,1)}
 .slot.done{background:rgba(255,253,247,.85);border:3px solid var(--sage-d)}
 .slot.done .sh{filter:none}
 .obj{background:var(--paper);border:2px solid var(--ink);box-shadow:0 6px 0 rgba(74,59,47,.85);z-index:2}
@@ -84,7 +84,7 @@ const THEMES = [
 const LV = { kicsi: [[2, 0], [3, 0], [3, 0], [4, 0]], nagy: [[3, 0], [4, 0], [5, 0], [5, 1], [6, 1], [6, 2]] };
 const AD = { kicsi: KIT.adapt("arnyek", LV.kicsi.length - 1), nagy: KIT.adapt("arnyek", LV.nagy.length - 1) };
 let decoys = [];
-let round = 0, items = [], done = 0, gen = 0, sel = null;
+let round = KIT.kezdo, items = [], done = 0, gen = 0, sel = null;
 
 function sizeUp() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
@@ -105,9 +105,12 @@ function newRound() {
   const pool = KIT.shuffle(THEMES[round % THEMES.length].slice());
   items = pool.slice(0, lv[0]); decoys = pool.slice(lv[0], lv[0] + lv[1]);
   done = 0; gen++; select(null); $("next").hidden = true;
+  // minden harmadik körben az árnyékok el vannak fordulva (kicsiknél csak megdőlnek): fejben kell visszaforgatni őket
+  const fordul = round % 3 === 2; if (fordul) { const g = gen; setTimeout(() => { if (g === gen) KIT.sugo("Hoppá, elfordultak az árnyékok! Melyik kié?"); }, 350); }
   const wall = $("wall"), grass = $("grass"); wall.innerHTML = ""; grass.innerHTML = "";
   KIT.shuffle(items.concat(decoys)).forEach((it) => {
-    const s = KIT.el("div", "slot", '<span class="sh"></span>'); s.querySelector(".sh").innerHTML = rajz(it[0]); s.dataset.k = it[0]; s.setAttribute("aria-label", "árnyék"); wall.appendChild(s);
+    const s = KIT.el("div", "slot", '<span class="sh"></span>'); s.querySelector(".sh").innerHTML = rajz(it[0]); s.dataset.k = it[0]; s.setAttribute("aria-label", "árnyék");
+    if (fordul) s.querySelector(".sh").style.rotate = KIT.pick(nagy ? [90, 180, 270, 135] : [-35, 35, 50, -50]) + "deg"; wall.appendChild(s);
     s.addEventListener("click", () => tapSlot(s));
   });
   KIT.shuffle(items.slice()).forEach((it) => {
@@ -126,7 +129,7 @@ function newRound() {
 }
 // párosítás (húzással vagy koppintással)
 function match(o, t, it) {
-  o.classList.add("gone"); o.dataset.lock = "1"; t.classList.add("done"); KIT.squish(t); KIT.sfx.snap(done); KIT.say(it[1] + "!");
+  o.classList.add("gone"); o.dataset.lock = "1"; t.classList.add("done"); t.querySelector(".sh").style.rotate = "0deg"; KIT.squish(t); KIT.sfx.snap(done); KIT.say(it[1] + "!");
   done++; if (done === items.length) finish();
 }
 // nem az ő árnyéka: semleges „hmm”, kicsiknél megmutatjuk a jót

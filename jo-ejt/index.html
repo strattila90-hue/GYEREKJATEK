@@ -139,6 +139,12 @@ button { font: inherit; color: inherit; }
 /* Szentjánosbogarak */
 .fly { animation: fly 7s ease-in-out infinite alternate; }
 .fly circle { animation: twk 2.3s ease-in-out infinite alternate; }
+.fly { cursor: pointer; } .fly circle { stroke: transparent; stroke-width: 74; pointer-events: all; }
+.fly.meg { display: none; }
+#uveg { position: absolute; z-index: 5; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: 62px; height: 78px; margin-left: -31px; opacity: 0; transform: translateY(20px); transition: opacity .8s, transform .8s; pointer-events: none; }
+#uveg.on { opacity: 1; transform: none; }
+#uveg svg { width: 100%; height: 100%; overflow: visible; }
+.repul { position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: #fffce0; box-shadow: 0 0 16px 8px rgba(255, 243, 160, .7); transition: transform 1.3s cubic-bezier(.4, 0, .3, 1); pointer-events: none; z-index: 6; }
 @keyframes fly { 33% { transform: translate(30px, -26px); } 66% { transform: translate(-18px, -48px); } 100% { transform: translate(22px, 10px); } }
 @keyframes twk { 0% { opacity: .25; } 100% { opacity: 1; } }
 
@@ -223,6 +229,7 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(2.4rem, 8vw, 4.2rem); line-he
   <svg id="ground" viewBox="0 0 1000 190" preserveAspectRatio="none" aria-hidden="true"></svg>
   <svg id="stage" viewBox="0 0 1000 1000" aria-hidden="false"></svg>
   <div id="dark"></div>
+  <div id="uveg" aria-hidden="true"></div>
   <div id="fx"></div>
 
   <button class="ui round" id="home" type="button" aria-label="Vissza a játékokhoz" data-gyj-home>
@@ -1052,7 +1059,21 @@ function showHint() {
   const b = stage.querySelector("#switch .press")?.getBoundingClientRect(); if (!b) return;
   const h = $("hand"); h.style.left = b.left + b.width * .55 + "px"; h.style.top = b.top + b.height * .55 + "px"; h.classList.add("show");
 }
+// Szentjánosbogarak: megérintve egy befőttesüvegbe repülnek, ami estéről estére… vagyis jelenetről jelenetre fényesebb éjjeli lámpás lesz
+let bogar = 0;
+function uvegRajz() {
+  const r = rnd(11); let d = ""; for (let i = 0; i < Math.min(bogar, 16); i++) { const x = 14 + r() * 32, y = 26 + r() * 40; d += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="#fff3a0" opacity=".4"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="#fffce0"/>`; }
+  $("uveg").innerHTML = `<svg viewBox="0 0 60 76"><circle cx="30" cy="44" r="${20 + Math.min(bogar, 16) * 1.6}" fill="#ffe9a0" opacity="${(0.06 + Math.min(bogar, 16) * 0.02).toFixed(2)}"/><path d="M8 24c0-6 4-9 8-10h28c4 1 8 4 8 10v40c0 6-4 9-9 9H17c-5 0-9-3-9-9z" fill="#c9e2ff" fill-opacity=".2" stroke="#dcecff" stroke-width="2.6"/>${d}<rect x="12" y="5" width="36" height="10" rx="3" fill="#8a6440"/><path d="M16 26v34" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/></svg>`;
+  $("uveg").classList.toggle("on", bogar > 0);
+}
+function bogarFog(g) {
+  audioInit(); sfx("spark"); bogar++; const c = g.querySelector("circle").getBoundingClientRect(), a = app.getBoundingClientRect(), u = $("uveg"), x = c.left + c.width / 2 - a.left, y = c.top + c.height / 2 - a.top, tx = u.offsetLeft + 31, ty = u.offsetTop + 44;
+  g.classList.add("meg"); if (bogar === 1) { $("uveg").innerHTML = ""; $("uveg").classList.add("on"); }
+  const d = document.createElement("div"); d.className = "repul"; d.style.left = x + "px"; d.style.top = y + "px"; app.appendChild(d); void d.offsetWidth; d.style.transform = `translate(${tx - x}px,${ty - y}px) scale(.45)`;
+  setTimeout(() => { d.remove(); uvegRajz(); }, 1300);
+}
 function bindScene() {
+  stage.querySelectorAll(".fly").forEach((g) => g.addEventListener("click", (e) => { e.stopPropagation(); bogarFog(g); }));
   const sw = stage.querySelector("#switch");
   sw.addEventListener("pointerdown", (e) => { e.stopPropagation(); sw.classList.add("down"); });
   ["pointerup", "pointercancel", "pointerleave"].forEach((n) => sw.addEventListener(n, () => sw.classList.remove("down")));
@@ -1132,7 +1153,7 @@ function start(long) {
   const farm = ANIMALS.filter((a) => a.kind === "farm").map((a) => a.id), wild = ANIMALS.filter((a) => a.kind === "wild").map((a) => a.id);
   if (long) order = [...farm, ...wild];
   else { const pick = (arr, n) => arr.slice().sort(() => Math.random() - .5).slice(0, n); const f = pick(farm, 3), w = pick(wild, 3); order = ANIMALS.map((a) => a.id).filter((id) => f.includes(id) || w.includes(id)); }
-  order.push("bed"); idx = 0; buildProgress();
+  order.push("bed"); idx = 0; bogar = 0; uvegRajz(); buildProgress();
   $("fade").style.opacity = 1;
   setTimeout(() => { $("intro").hidden = true; $("end").hidden = true; loadScene(); setTimeout(() => ($("fade").style.opacity = 0), 120); }, 700);
 }

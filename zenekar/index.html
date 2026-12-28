@@ -31,8 +31,8 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 92px)}
 .mus.bop .ins,.mus.bop2 .ins{transform:scale(1.08)}
 .mus.dim{opacity:.55}
 .mus:focus-visible{outline:4px solid var(--sky-d);outline-offset:4px;border-radius:24px}
-#bar{display:flex;gap:14px;justify-content:center;align-items:center}
-#bar .kit-btn{width:var(--btn);height:var(--btn);padding:0;border-radius:28px}
+#bar{display:flex;gap:clamp(6px,2.4vw,14px);justify-content:center;align-items:center}
+#bar .kit-btn{flex:0 1 auto;min-width:0;width:var(--btn);height:var(--btn);padding:0;border-radius:28px}
 #bar .kit-btn svg{width:66%;height:66%}
 #bar .kit-btn.sel{background:#c0e2af}
 #again{background:#fff2c4}
@@ -57,6 +57,7 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 92px)}
     <button class="kit-btn sel" id="mBand" type="button" aria-label="Zenekar"></button>
     <button class="kit-btn" id="again" type="button" aria-label="Még egyszer" hidden></button>
     <button class="kit-btn" id="mGuess" type="button" aria-label="Ki szól?"></button>
+    <button class="kit-btn" id="mEcho" type="button" aria-label="Zenélj utánunk!"></button>
   </nav>
 </main>
 <button class="kit-btn" id="next" type="button" aria-label="Következő" hidden>
@@ -91,6 +92,7 @@ const INS = {
 const ICON = {
   band: S('<path d="M34 70V22l44-8v46" stroke-width="5"/><ellipse cx="26" cy="72" rx="10" ry="8" fill="#a2be97"/><ellipse cx="70" cy="62" rx="10" ry="8" fill="#a2be97"/><path d="M34 36l44-8" stroke-width="5"/>'),
   guess: S('<path d="M30 40c0-14 10-24 24-24s24 10 24 24c0 12-10 14-12 24-2 8-6 14-14 14-6 0-10-4-10-8" stroke-width="5" fill="#fbd7dd"/><path d="M44 40c0-6 4-10 10-10s10 4 10 10c0 4-4 6-6 8" stroke-width="4"/><path d="M14 84c4 0 6-2 6-6M8 72c6 0 10-4 10-10" stroke="#6f9cbc" stroke-width="4"/>'),
+  echo: S('<circle cx="22" cy="62" r="12" fill="#e4765e"/><circle cx="50" cy="62" r="12" fill="#f8ce6d"/><circle cx="78" cy="62" r="12" fill="#9fd4f5"/><path d="M22 40c4-22 52-22 56-2" stroke-width="5"/><path d="M68 32l10 7 6-11" stroke-width="5"/>'),
   again: S('<path d="M16 40h14l18-14v48L30 60H16z" fill="#fff2c4"/><path d="M60 36c6 6 6 22 0 28M70 26c12 12 12 36 0 48" stroke-width="5"/>'),
 };
 const M = [ // állat, hangszer, név (névelővel), mit csinál
@@ -149,7 +151,7 @@ function build() {
     const b = KIT.el("button", "mus", '<div class="fig"></div><div class="ins">' + INS[m.i] + "</div>"); b.type = "button";
     b.setAttribute("aria-label", ALLAT.name(m.k) + ": " + m.n); b.addEventListener("click", () => tapCard(i)); band.appendChild(b); cards.push(b); face(i, "sleep");
   });
-  $("mBand").innerHTML = ICON.band; $("mGuess").innerHTML = ICON.guess; $("again").innerHTML = ICON.again;
+  $("mBand").innerHTML = ICON.band; $("mGuess").innerHTML = ICON.guess; $("mEcho").innerHTML = ICON.echo; $("again").innerHTML = ICON.again;
 }
 function face(i, m) { cards[i].querySelector(".fig").innerHTML = ALLAT.svg(M[i].k, m); }
 function layout() {
@@ -181,6 +183,7 @@ function loop(run) {
 function tapCard(i) {
   KIT.squish(cards[i]);
   if (mode === "guess") return guessTap(i);
+  if (mode === "echo") return echoTap(i);
   if (on.has(i)) { on.delete(i); cards[i].classList.remove("on"); face(i, "sleep"); if (!on.size) loop(false); return; }
   on.add(i); cards[i].classList.add("on"); face(i, "happy");
   // azonnali kis hang, hogy rögtön hallja, mit adott hozzá
@@ -190,7 +193,7 @@ function tapCard(i) {
   if (on.size === M.length && !allDone) { allDone = true; setTimeout(() => { if (on.size === M.length) { KIT.say("Az egész zenekar játszik! Bravó!", true); KIT.celebrate(null, innerHeight * 0.4, ["csillag", "sziv_sarga", "csillag", "sziv_zold", "csillag"]); } }, 1200); }
 }
 function bandMode() {
-  mode = "band"; gen++; busy = false; $("mBand").classList.add("sel"); $("mGuess").classList.remove("sel"); $("again").hidden = true; $("dots").innerHTML = ""; $("next").hidden = true;
+  mode = "band"; gen++; busy = false; gomb("mBand"); $("again").hidden = true; $("dots").innerHTML = ""; $("next").hidden = true;
   cards.forEach((c, i) => { c.hidden = false; c.classList.remove("dim", "on", "kit-hint"); face(i, "sleep"); }); on.clear(); loop(false); layout();
   KIT.say("Koppints az állatokra, és beállnak a zenekarba!", true);
 }
@@ -202,7 +205,7 @@ function solo(i) {
   if (M[i].i === "tuba" || M[i].i === "hegedu" || M[i].i === "dob") for (let s = 0; s < 8; s++) part(i, a, t0 + (8 + s) * STEP, 3, s);
 }
 function guessMode() {
-  mode = "guess"; loop(false); on.clear(); $("mGuess").classList.add("sel"); $("mBand").classList.remove("sel"); $("again").hidden = false;
+  mode = "guess"; loop(false); on.clear(); gomb("mGuess"); $("again").hidden = false;
   q = 0; ad().start(); $("next").hidden = true; newQ(true);
 }
 function drawDots() { const n = NQ[KIT.age()]; $("dots").innerHTML = Array.from({ length: n }, (_, k) => '<i class="' + (k < q ? "d" : "") + '"></i>').join(""); }
@@ -224,24 +227,57 @@ function guessTap(i) {
   const g = gen;
   setTimeout(() => { if (g !== gen) return; if (q >= NQ[KIT.age()]) finish(); else newQ(false); }, 3000);
 }
-function finish() {
-  busy = true; ad().done(); KIT.sfx.win(); KIT.celebrate(null, null, ["csillag", "sziv_sarga", "csillag", "sziv_zold", "csillag"]); KIT.say("Ügyes fülű vagy!", true);
+/* ---------- Visszhang mód: a zenészek egyre hosszabb dallamot játszanak, a gyerek utánuk zenél ---------- */
+const gomb = (id) => ["mBand", "mGuess", "mEcho"].forEach((x) => $(x).classList.toggle("sel", x === id));
+const EH = { kicsi: 3, nagy: 5 }, ALAP = 2, EN = { kicsi: 3, nagy: 5 };
+let dal = [], hol = 0, dalV = 0;
+function egyHang(i) {
+  const a = out(); if (a && !window.GYJ_mute()) { const t = a.currentTime + 0.03; if (M[i].i === "dob") { SYN.kick(a, t); SYN.tom(a, t + 0.2, 0.3); } else if (M[i].i === "csorgo") { SYN.shake(a, t, 0.24); SYN.shake(a, t + 0.17, 0.2); } else if (M[i].i === "tuba") SYN.tuba(a, t, 98, 0.45); else if (M[i].i === "hegedu") SYN.violin(a, t, 392, 0.55); else SYN.flute(a, t, 784, 0.4); }
+  const c = cards[i]; c.classList.add("on", "bop"); setTimeout(() => c.classList.remove("on", "bop"), 420);
+}
+function drawDal() { $("dots").innerHTML = dal.map((_, k) => '<i class="' + (k < hol ? "d" : "") + '"></i>').join(""); }
+function echoMode() {
+  mode = "echo"; gen++; loop(false); on.clear(); gomb("mEcho"); $("again").hidden = false; $("next").hidden = true; ad().start(); const n = EN[KIT.age()];
+  shown = KIT.shuffle([0, 1, 2, 3, 4]).slice(0, n); cards.forEach((c, i) => { c.hidden = !shown.includes(i); c.classList.remove("on", "dim", "kit-hint"); face(i, "ok"); }); layout();
+  dal = []; for (let k = 0; k < ALAP; k++) ujHang(); KIT.say("Figyeld, ki játszik, aztán zenélj utánunk!", true); jatszd(3000);
+}
+function ujHang() { let i; do i = KIT.pick(shown); while (dal.length && dal[dal.length - 1] === i); dal.push(i); }
+function jatszd(ms) {
+  const g = gen, v = ++dalV, lep = KIT.age() === "nagy" ? 620 : 780; busy = true; hol = 0; drawDal(); cards.forEach((c) => c.classList.remove("kit-hint"));
+  dal.forEach((i, k) => setTimeout(() => { if (g === gen && v === dalV) { egyHang(i); KIT.squish(cards[i]); } }, ms + k * lep));
+  setTimeout(() => { if (g === gen && v === dalV) { busy = false; KIT.say("Most te!", true); } }, ms + dal.length * lep);
+}
+function echoTap(i) {
+  if (busy) return; const g = gen;
+  if (i !== dal[hol]) { ad().miss(); KIT.sfx.hmm(); KIT.wiggle(cards[i]); face(i, "oo"); setTimeout(() => { if (g === gen) face(i, "ok"); }, 900); KIT.say("Hallgasd még egyszer!", true); jatszd(1400); return; }
+  egyHang(i); cards[i].classList.remove("kit-hint"); hol++; drawDal(); if (hol < dal.length) return;
+  busy = true; cards.forEach((c, k) => face(k, "happy"));
+  setTimeout(() => {
+    if (g !== gen) return;
+    if (dal.length >= EH[KIT.age()] + (KIT.age() === "nagy" ? ad().level() : 0)) return finish("Milyen szép dal lett!");
+    cards.forEach((c, k) => face(k, "ok")); ujHang(); KIT.say("Ügyes! Még egy hang!", true); jatszd(1500);
+  }, 1000);
+}
+function finish(mit) {
+  busy = true; ad().done(); KIT.sfx.win(); KIT.celebrate(null, null, ["csillag", "sziv_sarga", "csillag", "sziv_zold", "csillag"]); KIT.say(mit || "Ügyes fülű vagy!", true);
   cards.forEach((c, i) => { c.hidden = false; c.classList.remove("dim", "kit-hint"); face(i, "happy"); }); layout();
   const g = gen; setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1600);
 }
 
 $("mBand").addEventListener("click", () => { KIT.squish($("mBand")); if (mode !== "band" || !$("next").hidden) bandMode(); });
 $("mGuess").addEventListener("click", () => { KIT.squish($("mGuess")); if (mode !== "guess" || !$("next").hidden) guessMode(); });
-$("again").addEventListener("click", () => { KIT.squish($("again")); if (mode === "guess" && !busy) solo(target); });
-$("next").addEventListener("click", () => { $("next").hidden = true; guessMode(); });
+$("again").addEventListener("click", () => { KIT.squish($("again")); if (mode === "guess" && !busy) solo(target); else if (mode === "echo" && !busy && $("next").hidden) jatszd(200); });
+$("mEcho").addEventListener("click", () => { KIT.squish($("mEcho")); if (mode !== "echo" || !$("next").hidden) echoMode(); });
+$("next").addEventListener("click", () => { $("next").hidden = true; if (mode === "echo") echoMode(); else guessMode(); });
 KIT.onIdle(() => {
   if (!$("start").hidden || busy) return;
   if (mode === "band" && !on.size) { const c = cards[Math.floor(Math.random() * cards.length)]; KIT.wiggle(c); KIT.say("Koppints egy állatra!", true); }
+  else if (mode === "echo" && $("next").hidden) { ad().help(); if (KIT.age() !== "nagy") cards[dal[hol]].classList.add("kit-hint"); else jatszd(200); }
   else if (mode === "guess" && $("next").hidden) { ad().help(); KIT.wiggle($("again")); solo(target); }
 }, 14000);
 document.addEventListener("visibilitychange", () => { if (document.hidden) loop(false); else if (on.size && mode === "band") loop(true); });
 $("play").addEventListener("click", () => { $("start").hidden = true; bandMode(); });
-KIT.init({ onAge: () => { if ($("start").hidden && mode === "guess") guessMode(); } });
+KIT.init({ onAge: () => { if ($("start").hidden && mode === "guess") guessMode(); else if ($("start").hidden && mode === "echo") echoMode(); } });
 build(); layout();
 })();
 </script>

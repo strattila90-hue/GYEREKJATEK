@@ -52,6 +52,7 @@
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
 @media (prefers-reduced-motion:reduce){#flakes{display:none}.it{transition:opacity .3s}}
+.evk{display:block;width:1em;height:1em}.evk svg{width:100%;height:100%}
 </style>
 </head>
 <body class="s0">
@@ -247,7 +248,7 @@ function seasonDone(text, cel) {
     if (g !== gen) return;
     if (season < 3) { busy = false; setSeason(season + 1); }
     else if (nagy()) quiz();
-    else finish();
+    else illik(1);
   }, season === 2 ? 4200 : 3200);
 }
 
@@ -267,7 +268,24 @@ function answer(o, b) {
   if (o !== ans) { ad().miss(); KIT.sfx.hmm(); KIT.wiggle(b); say("Hmm. Mi jön " + SART[qs] + " után? Nézd meg a kereket!"); $("wheel").querySelectorAll("i")[ans].classList.add("kit-hint"); return; }
   KIT.sfx.snap(2); KIT.squish(b); const cap = SART[qs].charAt(0).toUpperCase() + SART[qs].slice(1);
   say("Igen! " + cap + " után " + SART[ans] + " jön."); const g = gen;
-  setTimeout(() => { if (g === gen) { $("quiz").hidden = true; finish(); } }, 1800);
+  setTimeout(() => { if (g === gen) { $("quiz").hidden = true; illik(2); } }, 1800);
+}
+/* ---------- „Mi illik hozzá?”: évszak és a hozzá tartozó dolog ---------- */
+const SV = (d) => '<svg viewBox="0 0 100 100" aria-hidden="true" width="1em" height="1em" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">' + d + "</svg>";
+const SAPKA = SV('<path d="M16 66q0-40 34-40t34 40z" fill="#e4775e"/><path d="M32 34q-6 12-6 32M50 27v39M68 34q6 12 6 32" stroke="#c75b44" stroke-width="3"/><rect x="11" y="62" width="78" height="20" rx="8" fill="#f3ce6e"/><circle cx="50" cy="19" r="11" fill="#fffdf7"/>');
+const SZEMUVEG = SV('<path d="M8 40h84" stroke-width="6"/><path d="M12 40h32c1 20-5 30-16 30S11 60 12 40zM56 40h32c1 20-5 30-16 30S55 60 56 40z" fill="#6f9cbc"/><path d="M20 48l8 12M64 48l8 12" stroke="#d6e9f5" stroke-width="4"/>');
+const ILLIK = [[["tulipan", "tulipán"], ["csibe", "csibe"]], [[SZEMUVEG, "napszemüveg"], ["dinnye", "dinnye"], ["eper", "eper"]], [["level", "falevél"], ["makk", "makk"], ["gomba", "gomba"]], [["hopehely", "hópehely"], [SAPKA, "meleg sapka"]]];
+function illik(db) {
+  const g = gen; busy = true; let last = -1;
+  const kov = () => {
+    if (g !== gen) return; if (!db--) return finish();
+    let s; do s = Math.floor(Math.random() * 4); while (s === last || s === qs && nagy() && last < 0); last = s;
+    const o = [s].concat(KIT.shuffle([0, 1, 2, 3].filter((x) => x !== s)).slice(0, nagy() ? 2 : 1));
+    KIT.sugo("Mi illik ehhez: " + SNAME[s] + "?");
+    KIT.kerdes({ nev: "Mi illik ehhez: " + SNAME[s] + "?", kep: '<i class="evk">' + SICON()[s] + "</i>", valaszok: KIT.shuffle(o.map((x) => { const v = KIT.pick(ILLIK[x]); return { html: v[0][0] === "<" ? v[0] : rajz(v[0]), nev: v[1], jo: x === s }; })),
+      miss: () => ad().miss(), jo: (v) => say("Igen! " + v.nev.charAt(0).toUpperCase() + v.nev.slice(1) + "."), kesz: kov });
+  };
+  kov();
 }
 function finish() {
   busy = true; ad().done(); season = 4; drawWheel(); KIT.sfx.win();
@@ -275,7 +293,7 @@ function finish() {
   say("Körbeért az év! Ügyes voltál!"); const g = gen;
   setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1800);
 }
-function newRound() { gen++; busy = false; $("quiz").hidden = true; $("next").hidden = true; ad().start(); layout(); setSeason(0); }
+function newRound() { gen++; busy = false; $("quiz").hidden = true; KIT.kerdesZar(); $("next").hidden = true; ad().start(); layout(); setSeason(0); }
 
 KIT.onIdle(() => {
   if (busy || !$("start").hidden || !$("quiz").hidden) return; ad().help();

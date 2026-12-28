@@ -76,6 +76,7 @@ svg .blink{transform-origin:100px 98px;animation:blink 4.5s infinite}
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
 @media (prefers-reduced-motion:reduce){svg .blink{animation:none}.cub .cat,.basket .pal .tail{animation:none!important}.cub.no .cat{animation:none}}
+#kid{transition:filter .5s ease}#kid.bujik{filter:brightness(0) opacity(.32)}
 </style>
 </head>
 <body>
@@ -269,7 +270,7 @@ function meow(pitch) {
 }
 
 /* ---------- játékmenet ---------- */
-let round = 0, cur = null, gen = 0, busy = false, misses = 0, look = null;
+let round = KIT.kezdo, bujik = false, cur = null, gen = 0, busy = false, misses = 0, look = null;
 
 function sizeUp() {
   if (!cur) return;
@@ -307,6 +308,9 @@ function newRound() {
   if (!look || Math.random() < 0.35) look = { hair: KIT.pick(HAIR), skin: KIT.pick(SKIN) };
   const box = $("kidBox"); box.querySelectorAll("svg").forEach((s) => s.remove()); box.insertAdjacentHTML("beforeend", kidSVG(cur.target, look));
   $("kid").addEventListener("click", tapKid);
+  // minden harmadik kör bújócska: jól megnézzük a jelmezt, aztán csak az árnyéka látszik; a gyerekre koppintva egy pillanatra előbújik
+  bujik = round % 3 === 2; clearTimeout(kukkT);
+  if (bujik) { const g = gen; setTimeout(() => { if (g === gen) KIT.sugo("Nézd meg jól a ruhámat, mert elbújok!"); }, 300); kukkT = setTimeout(() => { if (g === gen && !busy) { $("kid").classList.add("bujik"); KIT.sfx.flip(); KIT.say("Emlékszel? Melyik cica voltam?"); } }, age === "nagy" ? 5000 : 7000); }
   $("pal").classList.remove("on"); $("pal").innerHTML = "";
   const shelf = $("shelf"); shelf.innerHTML = "";
   cur.cats.forEach((cat, i) => {
@@ -318,8 +322,10 @@ function newRound() {
   sizeUp();
 }
 
+let kukkT = 0;
+function kukk(ms) { const k = $("kid"); if (!bujik || !k.classList.contains("bujik")) return; const g = gen; k.classList.remove("bujik"); clearTimeout(kukkT); kukkT = setTimeout(() => { if (g === gen && !busy) $("kid").classList.add("bujik"); }, ms); }
 function tapKid() {
-  if (!cur) return; const k = $("kid"); KIT.squish(k); meow(1.25);
+  if (!cur) return; kukk(1800); const k = $("kid"); KIT.squish(k); meow(1.25);
   KIT.say(cur.A.length === 1 ? COLORS[cur.target.c].n + " cica vagyok!" : desc(cur.target, cur.A).replace(/ cica/, " cica vagyok") + "!");
 }
 
@@ -330,14 +336,14 @@ function tapCat(b, cat) {
     misses++; KIT.sfx.hmm(); meow(0.9);
     b.classList.add("look"); b.classList.remove("no"); void b.offsetWidth; b.classList.add("no");
     clearTimeout(b._t); const g = gen; b._t = setTimeout(() => { if (g === gen) b.classList.remove("look", "no"); }, 1500);
-    KIT.say(diffSay(cat, t));
+    KIT.say(diffSay(cat, t)); kukk(2200);
     // kicsiknél rögtön, nagyoknál a második tévedés után megmutatjuk a jót
     if (KIT.age() !== "nagy" || misses >= 2) hint(2600);
     return;
   }
   busy = true; const g = gen;
   b.classList.add("look"); KIT.squish(b); meow(1.1); KIT.sfx.snap(1);
-  const kid = $("kid"); kid.classList.add("happy");
+  const kid = $("kid"); clearTimeout(kukkT); kid.classList.remove("bujik"); kid.classList.add("happy");
   KIT.say("Igen! " + desc(t, cur.A).replace(/^./, (m) => m.toUpperCase()) + "! Miaú!");
   // a cica kiugrik a polcról, és befekszik a kosárba a gyerek mellé
   const from = b.querySelector(".cat").getBoundingClientRect(), pal = $("pal");
@@ -377,7 +383,7 @@ KIT.onIdle(() => {
   if (KIT.age() !== "nagy") hint(3000);
 }, 12000);
 
-$("next").addEventListener("click", () => { $("kid").classList.remove("happy"); round++; newRound(); KIT.say("Most milyen cica vagyok?"); });
+$("next").addEventListener("click", () => { $("kid").classList.remove("happy"); round++; newRound(); if (!bujik) KIT.say("Most milyen cica vagyok?"); });
 $("play").addEventListener("click", () => {
   $("start").hidden = true; newRound(); meow(1.2);
   KIT.say(KIT.age() === "nagy" ? "Cicának öltöztem! Melyik cica ruháját vettem fel? Nézd meg a színét, a mintáját és a nyakörvét is!" : "Cicának öltöztem! Melyik cica ruháját vettem fel? Koppints rá!");

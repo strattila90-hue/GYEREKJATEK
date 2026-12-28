@@ -21,3 +21,4 @@ GYJ_EN.re([
   [/^(\d+)\. pálya\. Hol táncolnak most a kutyusok\?$/, "Level $1. Where are the dogs dancing now?"],
   [/^Festett kép: (.+)$/, function (_, n) { return "Painted picture: " + window.GYJ_t(n); }]
 ]);
+GYJ_EN({ "És hová gurult a labdánk? Azt is megtalálod?": "And where did our ball roll? Can you find that too?", "Megvan a labda! Köszönik a kutyusok!": "You found the ball! The doggies say thank you!" });

@@ -21,7 +21,7 @@ body{display:flex;background-size:cover}h1{margin:0;font-weight:900;line-height:
 .lap{background:rgba(255,251,238,.88);border-radius:var(--r,40px);box-shadow:0 18px 44px -14px rgba(50,60,40,.5)}
 .sor{display:flex;align-items:center;font-weight:800}.sor svg{flex:none}
 .cs{background:#fffdf7;border:2.5px solid #5b4032;border-radius:20px;overflow:hidden;box-shadow:0 8px 16px -5px rgba(50,45,30,.5);display:flex;flex-direction:column;min-width:0}
-.cs i{display:block;flex:1;min-height:0;overflow:hidden}.cs i svg{display:block;width:100%;height:100%}
+.cs i{display:block;flex:1;min-height:0;overflow:hidden}.cs i img{object-fit:cover;display:block;width:100%;height:100%}
 .cs b{font-weight:800;text-align:center;white-space:nowrap;line-height:1;padding:.5em 0 .55em}
 .meg{align-items:center;justify-content:center;background:#f6dc94;text-align:center}.meg b{white-space:normal;line-height:1.1}
 .ik{border-radius:23%;box-shadow:0 8px 18px -5px rgba(50,45,30,.55)}`;

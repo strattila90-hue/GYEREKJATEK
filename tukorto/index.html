@@ -74,6 +74,7 @@ html.land #tray{display:grid;grid-template-columns:repeat(var(--tc),var(--t));al
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
 @media (prefers-reduced-motion:reduce){#lake::before,.slot.done .gh,.slot.ring::before{animation:none}#duck{transition:none}}
+#tray .tile{transition:opacity .4s ease}#tray.var{pointer-events:none}#tray.var .tile{opacity:.35}
 </style>
 </head>
 <body>
@@ -119,7 +120,7 @@ const SCENES = [
     items: [["napraforgo", "napraforgó", 0], ["beka", "béka", 0], ["pillango", "pillangó", 0.6], ["gomba", "gomba", 0], ["szivarvany", "szivárvány", 0.82], ["csiga", "csiga", 0]] },
 ];
 const EXTRA = [["vonat", "vonat"], ["lufi", "lufi"], ["elefant", "elefánt"], ["auto", "autó"], ["dinnye", "dinnye"]];
-let round = 0, items = [], done = 0, gen = 0, sel = null, scene = null, nagy = false;
+let round = KIT.kezdo, hibas = null, items = [], done = 0, gen = 0, sel = null, scene = null, nagy = false;
 
 /* ---------- elrendezés ---------- */
 function layout() {
@@ -177,10 +178,14 @@ function newRound() {
     it.s.addEventListener("click", (ev) => { ev.stopPropagation(); tapSlot(it); });
     scn.appendChild(it.o); scn.appendChild(it.s);
   });
+  // minden harmadik kör hibakereső: a tó már kész, de az egyik tükörkép nem ahhoz a képhez tartozik
+  hibas = round > 0 && round % 3 === 0 ? KIT.pick(items) : null;
+  if (hibas) { const mas = KIT.pick(scene.items.filter((p) => !pick.includes(p)).concat(EXTRA)); items.forEach((it) => { it.s.classList.add("done"); it.s.classList.remove("ring"); }); hibas.s.querySelector(".gh").innerHTML = rajz(mas[0]); done = items.length - 1; }
   // tálca: a tükörképek (nagyoknál egy „csaló” is, ami nincs a parton)
   const tiles = items.map((it) => ({ e: it.e, name: it.name }));
   if (nagy && round >= 1) { const x = KIT.pick(EXTRA); tiles.push({ e: x[0], name: x[1], extra: true }); }
-  const tray = $("tray"); tray.innerHTML = "";
+  if (hibas) { tiles.length = 0; tiles.push({ e: hibas.e, name: hibas.name }); KIT.shuffle(EXTRA.slice()).slice(0, nagy ? 2 : 1).forEach((x) => tiles.push({ e: x[0], name: x[1], extra: true })); }
+  const tray = $("tray"); tray.innerHTML = ""; tray.classList.toggle("var", !!hibas);
   KIT.shuffle(tiles).forEach((tl) => {
     const c = KIT.el("div", "tile"); c.innerHTML = rajz(tl.e); c.dataset.k = tl.e; c.setAttribute("role", "img"); c.setAttribute("aria-label", tl.name + " tükörképe");
     if (tl.extra) c.dataset.extra = "1";
@@ -196,7 +201,7 @@ function newRound() {
     });
   });
   layout();
-  const g = gen; setTimeout(() => { if (g === gen) KIT.say(nagy ? "Hová kerül a tükörkép? Pont alá, ugyanolyan messze a víztől!" : "Add vissza a tónak a tükörképeket!"); }, 350);
+  const g = gen; setTimeout(() => { if (g === gen && hibas) KIT.sugo("A tó összekevert valamit! Melyik tükörkép nem jó?"); else if (g === gen) KIT.say(nagy ? "Hová kerül a tükörkép? Pont alá, ugyanolyan messze a víztől!" : "Add vissza a tónak a tükörképeket!"); }, 350);
 }
 
 /* ---------- játékmenet ---------- */
@@ -224,6 +229,13 @@ function select(c) {
   $("scene").classList.toggle("pick", !!c);
 }
 function tapSlot(it) {
+  if (hibas) {
+    if (it !== hibas) { wob(it); KIT.note(KIT.PENTA[5], 0, 0.5, 0.12); if (!nagy) wob(hibas); return; }
+    hibas = null; const gh = it.s.querySelector(".gh"), r = it.s.getBoundingClientRect(), lr = $("lake").getBoundingClientRect(), g = gen;
+    KIT.sfx.pop(); ripple(r.left + r.width / 2 - lr.left, r.top + r.height / 2 - lr.top); gh.style.transition = "opacity .5s ease"; gh.style.opacity = "0";
+    setTimeout(() => { if (g !== gen) return; gh.style.transition = gh.style.opacity = ""; gh.innerHTML = rajz(it.e); it.s.classList.remove("done"); if (nagy) it.s.classList.add("ring"); $("tray").classList.remove("var"); KIT.sugo("Megtaláltad! Melyik való oda?"); }, 550);
+    return;
+  }
   if (it.s.classList.contains("done")) { wob(it); KIT.note(KIT.PENTA[5], 0, 0.5, 0.12); return; }
   if (!sel) { tapWater({ clientX: 0, clientY: 0 }, it.s); return; }
   const c = sel, tl = { e: c.dataset.k, name: c.getAttribute("aria-label"), extra: c.dataset.extra === "1" };
@@ -270,6 +282,7 @@ function finish() {
 
 // tétlenségnél: egy kép megmozdul, és a helye halványan felsejlik
 KIT.onIdle(() => {
+  if (hibas) { wob(hibas); return; }
   const it = items.find((x) => !x.s.classList.contains("done")); if (!it) return;
   const c = $("tray").querySelector('.tile:not(.gone)[data-k="' + it.e + '"]'); if (c) KIT.wiggle(c);
   it.s.classList.add("peek"); setTimeout(() => it.s.classList.remove("peek"), 3000);

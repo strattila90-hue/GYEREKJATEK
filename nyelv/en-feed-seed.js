@@ -144,3 +144,4 @@ GYJ_EN({
       function (_, p, t, rh, td, ws, bf, d, pr, f, fr) { return "Pressure " + p + " hPa, " + T(t) + " · Humidity " + rh + "% · Dew point " + td + "° · Wind " + ws + " m/s (" + bf + " Bft) from the " + (d === "nyugatról" ? "west" : "east") + " · " + T(pr) + (f ? " · fog" : "") + (fr ? " · a front is coming" : ""); }]
   ]);
 })();
+GYJ_EN({ "Az erdő kívánsága": "The forest's wish", "Öntözd meg az erdőt: tartsd az ujjad az égen!": "Water the forest: hold your finger in the sky!", "Koppints három felhőre!": "Tap three clouds!", "Ültess egy új növényt! A piacon vehetsz.": "Plant something new! You can buy it at the market.", "Teljesült az erdő kívánsága! +12 érme": "The forest's wish came true! +12 coins" });

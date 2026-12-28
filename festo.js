@@ -80,6 +80,34 @@
     };
   } catch (_) {}
 
+  /* ---------- takarékos rajzolás ---------- */
+  // FESTO.dpr(max): a vászon felbontása; FESTO.kor(fn, atmeretez): a játék főciklusa. Legfeljebb 60 kép/mp (120 Hz-es kijelzőn is);
+  // ha a készülék tartósan nem bírja, előbb kisebb felbontás, végül egyenletes 30 kép/mp – így a mozgás nem akadozik.
+  F.q = 1;
+  F.dpr = function (max) { var d = Math.min(window.devicePixelRatio || 1, max || 2); return Math.max(d * F.q, Math.min(1, d)); };
+  F.kor = function (fn, atmeretez) {
+    var last = 0, prev = 0, sum = 0, n = 0, lassu = 0, fel = false, var0 = performance.now() + 2500;
+    function tick(now) {
+      requestAnimationFrame(tick);
+      var d = now - prev; prev = now;
+      if (!fel && d < 250 && now > var0) { sum += d; n++;
+        if (n >= 60) { lassu = sum / n > 23 ? lassu + 1 : 0; sum = n = 0;
+          if (lassu >= 2) { lassu = 0; var0 = now + 1200; if (atmeretez && F.q > 0.7 && (window.devicePixelRatio || 1) > 1) { F.q = F.q > 0.9 ? 0.8 : 0.65; atmeretez(); } else fel = true; } } }
+      if (now - last < (fel ? 28 : 10)) return;
+      last = now; fn(now);
+    }
+    requestAnimationFrame(tick);
+  };
+  // egyszer megrajzolt, többször kitett kép: f(g) a (0,0) köré rajzol, w × h egységnyi helyre, k képpont/egység élességgel
+  var kesz = {}, keszN = 0;
+  F.sprite = function (kulcs, w, h, k, f) {
+    var s = kesz[kulcs]; if (s) return s;
+    if (++keszN > 400) { kesz = {}; keszN = 1; }
+    s = D.createElement("canvas"); s.width = Math.max(1, Math.ceil(w * k)); s.height = Math.max(1, Math.ceil(h * k));
+    var g = s.getContext("2d"); g.setTransform(k, 0, 0, k, s.width / 2, s.height / 2); f(g); s.w = s.width / k; s.h = s.height / k; return (kesz[kulcs] = s);
+  };
+  F.rak = function (c, s, x, y) { c.drawImage(s, x - s.w / 2, y - s.h / 2, s.w, s.h); };
+
   /* ---------- hátterek ---------- */
   // [kezdőlap, játék közben]
   var HATTER = F.HATTER = {
@@ -109,8 +137,8 @@
     c.restore(); return true;
   };
   function ready() {
-    // a Magból erdő végig mozgó, teljes képernyős vászon: ott a fölé tett áttetsző réteg minden képkockát drágítana
-    if (KEY !== "feed-seed") { var o = D.createElement("div"); o.id = "festo-ecset"; o.setAttribute("aria-hidden", "true"); D.body.appendChild(o); }
+    // a végig mozgó, teljes képernyős vásznaknál a fölé tett áttetsző réteg minden képkockát drágítana
+    if (!/^(feed-seed|brekike|dalos-kert|grimasz-baba|hernyo|katica|kigyo|konyha|kutyus|szin-forma|ugri-beka)$/.test(KEY)) { var o = D.createElement("div"); o.id = "festo-ecset"; o.setAttribute("aria-hidden", "true"); D.body.appendChild(o); }
     var h = HATTER[KEY] || (sc && sc.hasAttribute("data-hub") ? HATTER[""] : null); if (h && (h[1] || h[0]) && KEY !== "ugri-beka" && KEY !== "kigyo") {
       F.hatter(h[1] || h[0]);
       if (h[2]) { var fit = function () { F.taj(tapet, h[1], innerWidth, innerHeight, innerHeight * h[2]); }; fit(); addEventListener("resize", fit); } // adott magasságú horizont

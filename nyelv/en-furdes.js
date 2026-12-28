@@ -28,3 +28,4 @@ GYJ_EN({
     [/^Előbb: (.+)\.$/, function (_, x) { return "First: the " + GYJ_t(x) + "."; }]
   ]);
 })();
+GYJ_EN({ "Fogkefe": "Toothbrush", "fogkefe": "toothbrush", "Most a fogmosás jön!": "Now it's time to brush teeth!", "Koppints a fogkefére!": "Tap the toothbrush!", "Nagyra nyitja a száját!": "Mouth wide open!", "Fel-le, fel-le!": "Up and down, up and down!", "Csillog-villog a foga!": "Sparkling clean teeth!" });

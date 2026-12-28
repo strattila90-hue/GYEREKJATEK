@@ -746,7 +746,7 @@ function wire(el, svg, h, vbw) {
 
 function build() {
   const B = BOARDS[bi]; gen++; const g = gen;
-  tried = new Set(); cheered = false;
+  tried = new Set(); cheered = false; keres = null; volt = [];
   board.querySelectorAll(".gadget,.deco,.screw").forEach((e) => e.remove());
   board.dataset.b = String(bi); board.dataset.name = B.id;
   board.style.backgroundImage = grain(B, 7 + bi * 101); board.style.borderColor = B.wood[2];
@@ -759,7 +759,7 @@ function build() {
     el.innerHTML = def.svg(); const svg = el.querySelector("svg"); svg.setAttribute("aria-hidden", "true");
     board.appendChild(el);
     const api = {
-      bump() { if (g !== gen) return; el.dataset.n = String(+el.dataset.n + 1); tried.add(el); el.classList.remove("kit-hint"); allTried(); },
+      bump() { if (g !== gen) return; if (keres) talal(el); el.dataset.n = String(+el.dataset.n + 1); tried.add(el); el.classList.remove("kit-hint"); allTried(); },
       say(t) { if (g === gen) KIT.say(t); },
       nagy(t) { if (g === gen && nagy()) KIT.say(t); },
       later(fn, ms) { setTimeout(() => { if (g === gen) fn(); }, ms); },
@@ -770,6 +770,24 @@ function build() {
   sizeUp();
 }
 
+/* ---------- keresőjáték: ha már minden kütyüt kipróbált, három kütyüt meg is kerestetünk ---------- */
+const MI = { kapcsolo: "a lámpa kapcsolója", csengo: "a csengő", tekero: "a tekerő", ajto: "a kis ajtó", cipzar: "a cipzár", abakusz: "a golyós számoló", gombok: "a színes gombok", kormany: "a kormány", zar: "a lakat", ora: "az óra", lampa: "a közlekedési lámpa" };
+let keres = null, volt = [], rossz = 0, talalT = 0;
+function kerdez() {
+  const l = cur.filter((x) => !volt.includes(x.el)); if (!l.length) return;
+  keres = KIT.pick(l).el; volt.push(keres); rossz = 0; KIT.sugo("Hol van " + MI[keres.dataset.g] + "?");
+}
+function talal(el) {
+  const g = gen;
+  if (el !== keres) { if (performance.now() - talalT < 900) return; talalT = performance.now(); if (++rossz >= (nagy() ? 3 : 2)) { keres.classList.add("kit-hint"); KIT.wiggle(keres.querySelector("svg")); } return; }
+  keres = null; el.classList.remove("kit-hint"); const r = el.getBoundingClientRect(), vege = volt.length >= 3;
+  setTimeout(() => {
+    if (g !== gen) return; KIT.celebrate(r.left + r.width / 2, r.top + r.height / 2, ["csillag", "sziv_sarga", "csillag"]);
+    if (vege) { KIT.sfx.win(); KIT.say(KIT.pick(["Mindet megtaláltad! Ügyes vagy!"]), true); $("next").classList.add("kit-hint"); setTimeout(() => $("next").classList.remove("kit-hint"), 5000); }
+    else { KIT.sfx.snap(volt.length); KIT.say("Megvan! Ügyes!", true); }
+  }, 900);
+  if (!vege) setTimeout(() => { if (g === gen) kerdez(); }, 3200);
+}
 function allTried() {
   if (cheered || tried.size < cur.length) return; cheered = true; const g = gen;
   setTimeout(() => {
@@ -778,6 +796,7 @@ function allTried() {
     KIT.sfx.win(); KIT.celebrate(r.left + r.width / 2, r.top + r.height * 0.6, ["csillag", "sziv", "sziv_sarga", "csillag", "sziv_zold"]);
     KIT.say(nagy() ? "Mindent kipróbáltál! Lapozz, ott is vannak kütyük!" : "Mindent kipróbáltál! Ügyes vagy!");
     $("next").classList.add("kit-hint"); setTimeout(() => $("next").classList.remove("kit-hint"), 5000);
+    setTimeout(() => { if (g === gen) kerdez(); }, 4500);
   }, 1500);
 }
 

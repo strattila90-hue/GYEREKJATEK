@@ -69,6 +69,7 @@ html.land #frame{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-b
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
 @media (prefers-reduced-motion:reduce){.head .blk,.head:not(.on) .hin,.ghost.next,.slot.next::after{animation:none}.num{animation-duration:.8s}}
+#recept{position:absolute;box-sizing:border-box;padding:6px;border-radius:14px;background:#fffaf0;border:2px solid var(--ink);z-index:2;pointer-events:none;box-shadow:0 3px 0 rgba(91,64,50,.3)}#recept svg{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
@@ -191,26 +192,32 @@ function shelfSVG(c) {
 /* ---------- körök ---------- */
 // kicsi: 3 (majd 4) gyűrű, nagyon eltérő méret, halvány körvonalak; nagy: 5–7 gyűrű, kisebb különbség,
 // néha egyszínű gyűrűk (csak a méret segít), néha fordított feladat a polcon (a legkisebbtől a legnagyobbig)
+const SZNEV = { "#e5765f": "piros", "#e89b56": "narancssárga", "#e8c355": "sárga", "#81c161": "zöld", "#4fb5c2": "türkiz", "#6b8fd9": "kék", "#a47bd0": "lila" };
 const NAGY = [
   { mode: "pole", n: 5 }, { mode: "pole", n: 5, mono: true }, { mode: "shelf", n: 4 },
   { mode: "pole", n: 6 }, { mode: "pole", n: 6, mono: true }, { mode: "shelf", n: 4, mono: true },
   { mode: "pole", n: 7 }, { mode: "pole", n: 7, mono: true }, { mode: "shelf", n: 4 },
 ];
 function roundDef(age, r) {
+  // minden negyedik kör színrecept: egyforma nagy gyűrűk, a kis kép mutatja a színek sorrendjét
+  if (r % 4 === 3) return { mode: "pole", n: age === "nagy" ? 6 : 3, recept: true };
+  r -= Math.floor((r + 1) / 4);
   if (age !== "nagy") return { mode: "pole", n: r < 3 ? 3 : 4, ghosts: true };
   return NAGY[r < NAGY.length ? r : 6 + ((r - 6) % 3)];
 }
 function makeRound(def) {
-  const c = { mode: def.mode, n: def.n, mono: !!def.mono, ghosts: !!def.ghosts, placed: 0, stage: "rings", misses: 0, idle: 0 };
+  const c = { mode: def.mode, n: def.n, mono: !!def.mono, ghosts: !!def.ghosts, recept: !!def.recept, placed: 0, stage: "rings", misses: 0, idle: 0 };
   const n = c.n;
-  if (c.mono) { const col = KIT.pick(RAIN); c.cols = Array(n).fill(col); }
+  if (c.recept) c.cols = KIT.shuffle(["#e5765f", "#e8c355", "#81c161", "#6b8fd9", "#a47bd0"].concat(n > 5 ? "#4fb5c2" : [])).slice(0, n);
+  else if (c.mono) { const col = KIT.pick(RAIN); c.cols = Array(n).fill(col); }
   else {
     const cols = []; for (let k = 0; k < n; k++) cols.push(RAIN[Math.round(k * (RAIN.length - 1) / Math.max(1, n - 1))]);
     c.cols = c.ghosts ? cols : KIT.shuffle(cols); // kicsiknél a klasszikus szivárványsor, nagyoknál a szín nem árulkodik
   }
   if (c.mode === "pole") {
     c.W = c.ghosts ? (n === 3 ? [300, 205, 115] : [300, 235, 170, 110]) : Array.from({ length: n }, (_, k) => Math.round(300 - k * 180 / (n - 1)));
-    c.T = c.ghosts ? (n === 3 ? 80 : 70) : { 5: 56, 6: 50, 7: 46 }[n];
+    if (c.recept) c.W = Array(n).fill(170);
+    c.T = c.recept && n === 3 ? 76 : c.ghosts ? (n === 3 ? 80 : 70) : { 5: 56, 6: 50, 7: 46 }[n];
     c.step = c.T * 0.74;
     c.poleTop = 92; const stackTop = 130;
     c.b0 = Math.round(stackTop + c.T + (n - 1) * c.step - 18); c.Hu = c.b0 + 54;
@@ -230,7 +237,7 @@ const want = () => (cur.mode === "pole" ? cur.placed : cur.n - 1 - cur.placed);
 const unit = (k) => (k === "head" ? [100, 110] : cur.mode === "pole" ? [cur.W[k], cur.T] : [cur.D[k], cur.D[k]]);
 
 /* ---------- elrendezés ---------- */
-let round = 0, cur = null, gen = 0, busy = false, L = null, headTimer = 0;
+let round = KIT.kezdo, cur = null, gen = 0, busy = false, L = null, headTimer = 0;
 const SMAX = 1.3, GAP = 16, PX = 12, PY = 16;
 function pack(s, bw, bh) {
   // „első helyre, ahol elfér”: a véletlen sorrend megmarad, de a széles és keskeny tárgyak egy sorba kerülhetnek
@@ -273,6 +280,7 @@ function sizeUp() {
     hz = B.dir === "col" ? L.oy + (cur.b0 - 10) * s : Math.min(L.oy + (cur.b0 - 10) * s, A.y + A.h * 0.5);
     const st = $("stand"); Object.assign(st.style, { left: L.ox + "px", top: L.oy + "px", width: 340 * s + "px", height: cur.Hu * s + "px" });
     Object.assign($("pole").style, { left: L.ox + 10 * s + "px", top: L.oy + (cur.poleTop - 30) * s + "px", width: 320 * s + "px", height: (cur.b0 + 40 - cur.poleTop + 30) * s + "px" });
+    const rc = $("recept"); if (rc) { const w = 84 * s, h = w * (cur.n * 17 + 16) / 60; Object.assign(rc.style, { left: L.ox - 6 * s + "px", top: L.oy + (cur.b0 - 8) * s - h + "px", width: w + "px", height: h + "px" }); }
     document.querySelectorAll(".ghost").forEach((g) => { const k = +g.dataset.i; box(g, fin(k), cur.W[k] * s, cur.T * s); });
   } else {
     L.ox = tz.x + (tz.w - cur.Wz * s) / 2; L.oy = tz.y + (tz.h - cur.Hz * s) / 2;
@@ -361,6 +369,8 @@ function newRound() {
   if (cur.mode === "pole") {
     tw.insertAdjacentHTML("beforeend", '<div class="stand" id="stand">' + standSVG(cur) + "</div>");
     if (cur.ghosts) cur.W.forEach((w, k) => { const g = KIT.el("div", "ghost", ghostSVG(w, cur.T, cur.cols[k])); g.dataset.i = k; g.style.zIndex = 2; tw.appendChild(g); });
+    // a recept: kis minta-torony a rúd mellett
+    if (cur.recept) tw.insertAdjacentHTML("beforeend", '<div id="recept" role="img" aria-label="kis minta">' + '<svg viewBox="0 0 60 ' + (cur.n * 17 + 16) + '"><path d="M30 6V' + (cur.n * 17 + 8) + '" stroke="#b67b43" stroke-width="6" stroke-linecap="round"/>' + cur.cols.map((c, i) => '<rect x="9" y="' + ((cur.n - 1 - i) * 17 + 9) + '" width="42" height="15" rx="7.5" fill="' + c + '" stroke="#4a3b2f" stroke-width="2.4"/>').join("") + "</svg></div>");
     const p = KIT.el("div"); p.id = "pole"; p.setAttribute("aria-label", "A piramis rúdja"); tw.appendChild(p);
   } else {
     tw.insertAdjacentHTML("beforeend", '<div class="shelf" id="shelf">' + shelfSVG(cur) + "</div>");
@@ -397,6 +407,7 @@ function newRound() {
 }
 
 function intro() {
+  if (cur.recept) { KIT.sugo("Rakd fel a gyűrűket úgy, mint a kis képen! Alulról kezdd!"); return; }
   if (cur.mode === "shelf") KIT.say("Most fordítva! Rakd sorba a polcon a gyűrűket: a legkisebbtől a legnagyobbig!");
   else if (cur.mono) KIT.say("Most minden gyűrű egyforma színű. Csak a méretük segít! Kezdd a legnagyobbal!");
   else KIT.say(KIT.age() === "nagy" ? "Építsünk piramist! Alulra a legnagyobb gyűrű kerül." : "Építsünk piramist! Először a legnagyobb gyűrű kell. Húzd a rúdra, vagy koppints rá!");
@@ -439,7 +450,8 @@ async function reject(r, k, from, g) {
   cur.misses++;
   r.style.zIndex = 30; const rin = r.querySelector(".rin"); rin.style.transform = "";
   const tooSmall = pole ? k > want() : k < want();
-  KIT.say(pole ? (tooSmall ? "Ez túl kicsi még. Keressük a legnagyobbat!" : "Ez nagyobb, mint ami már fent van. Nem fér rá!")
+  if (cur.recept) { KIT.say("Nézd meg a kis képet! Most a " + SZNEV[cur.cols[want()]] + " jön."); const rc = $("recept"); if (rc) KIT.wiggle(rc); }
+  else KIT.say(pole ? (tooSmall ? "Ez túl kicsi még. Keressük a legnagyobbat!" : "Ez nagyobb, mint ami már fent van. Nem fér rá!")
     : "Ez túl nagy még. Keressük a legkisebbet!");
   if (pole) { later(350, g, () => r.classList.add("thru")); later(1500, g, () => r.classList.remove("thru")); }
   later(700, g, () => KIT.sfx.hmm());
@@ -463,7 +475,7 @@ function ringsDone(g) {
   headTimer = setTimeout(() => { if (g === gen && cur.stage === "head" && !busy && !KIT.busy()) { busy = true; headUp(null); } }, KIT.reduced ? 2600 : (KIT.age() === "nagy" ? 5200 : 3800));
 }
 function headStart() { if (busy || !cur || cur.stage !== "head") return false; busy = true; clearHints(); return true; }
-function tooEarly() { KIT.sfx.hmm(); KIT.wiggle($("head").querySelector(".hin")); KIT.say("Én a végén jövök! Előbb a gyűrűk. Melyik a legnagyobb?"); if (KIT.age() !== "nagy") hint(ringEl(want()), 2600); }
+function tooEarly() { KIT.sfx.hmm(); KIT.wiggle($("head").querySelector(".hin")); KIT.say(cur.recept ? "Én a végén jövök! Előbb a gyűrűk." : "Én a végén jövök! Előbb a gyűrűk. Melyik a legnagyobb?"); if (KIT.age() !== "nagy") hint(ringEl(want()), 2600); }
 async function headUp(from) {
   const h = $("head"), g = gen; clearTimeout(headTimer); clearHints();
   if (!h) return;
@@ -510,7 +522,7 @@ KIT.onIdle(() => {
   if (cur.stage === "head") { hint($("head"), 3000); KIT.say("Tedd fel a fejecskét a tetejére!"); return; }
   if (cur.stage !== "rings") return;
   cur.idle++;
-  KIT.say(cur.mode === "shelf" ? "Melyik a legkisebb gyűrű?" : cur.placed ? "Melyik a következő? A legnagyobb, ami még lent van." : "Melyik a legnagyobb gyűrű?");
+  KIT.say(cur.recept ? "Nézd meg a kis képet! Melyik szín jön?" : cur.mode === "shelf" ? "Melyik a legkisebb gyűrű?" : cur.placed ? "Melyik a következő? A legnagyobb, ami még lent van." : "Melyik a legnagyobb gyűrű?");
   if (KIT.age() !== "nagy" || cur.idle >= 2) hint(ringEl(want()), 3200);
   else KIT.wiggle($(cur.mode === "pole" ? "stand" : "shelf"));
 }, 11000);

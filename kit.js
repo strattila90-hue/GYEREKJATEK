@@ -166,7 +166,7 @@
     "#start.kit-full:not([hidden]){display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(14px,2.6vh,28px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--kit-kep,none) center/cover no-repeat,linear-gradient(170deg,var(--kit-s1,#fbf6ec),var(--kit-s2,#f1e7d6))!important;padding:calc(env(safe-area-inset-top,0px) + 98px) max(18px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 26px) max(18px,env(safe-area-inset-left,0px))}",
     "#start.kit-full>:first-child{margin-top:auto}#start.kit-full>:last-child{margin-bottom:auto}",
     ".kit-hero{flex:none;width:clamp(230px,calc((100dvh - 480px) * 1.6),min(100%,620px));aspect-ratio:16/10;border:2px solid var(--ink);border-radius:34px;overflow:hidden;background:#f3e9d6;box-shadow:0 4px 0 rgba(91,64,50,.38),0 12px 16px -4px rgba(66,48,30,.34),0 24px 36px -18px rgba(60,45,30,.55)}",
-    ".kit-hero svg{display:block;width:100%;height:100%}.kit-hero *{animation:none!important}",
+    ".kit-hero img{display:block;width:100%;height:100%;object-fit:cover}",
     "#start.kit-full .card,#start.kit-full .c{flex:none;width:min(100%,620px);max-width:none!important;background:rgba(255,251,238,.84)!important;border:0!important;box-shadow:0 12px 34px -10px rgba(50,60,40,.45)!important;border-radius:34px!important;padding:clamp(12px,2.2vh,24px) 16px!important;box-sizing:border-box;gap:clamp(12px,2.2vh,22px)!important}",
     "#start.kit-full h1{font-size:clamp(46px,11.5vw,88px)!important;line-height:1!important;letter-spacing:-.01em}",
     "#start.kit-full p{font-size:clamp(18px,4.6vw,23px)!important;max-width:520px!important;line-height:1.35}",
@@ -259,7 +259,7 @@
     st.classList.add("kit-full"); if (th[2]) st.classList.add("kit-dark");
     if (window.FESTO && FESTO.HATTER[key]) st.style.setProperty("--kit-kep", "url(" + FESTO.url(FESTO.HATTER[key][0]) + ")"); st.style.setProperty("--kit-s1", th[0]); st.style.setProperty("--kit-s2", th[1]);
     var hero = KIT.el("div", "kit-hero"); hero.setAttribute("aria-hidden", "true"); st.insertBefore(hero, card);
-    var put = function () { var c = window.CSEMPE && window.CSEMPE[key]; if (c) hero.innerHTML = c.replace(/(["#])cs-/g, "$1hcs-"); else hero.remove(); };
+    var put = function () { var c = window.CSEMPE && window.CSEMPE[key]; if (c) hero.innerHTML = c; else hero.remove(); };
     if (window.CSEMPE) put();
     else { var sc = document.createElement("script"); sc.src = "../csempek.js"; sc.onload = put; sc.onerror = function () { hero.remove(); }; document.head.appendChild(sc); }
   }
@@ -379,4 +379,56 @@
   function poke() { clearTimeout(idleT); if (idleFn) idleT = setTimeout(function () { if (idleFn && !active) idleFn(); poke(); }, idleMs); }
   KIT.onIdle = function (fn, ms) { idleFn = fn; idleMs = ms || 9000; poke(); };
   addEventListener("pointerdown", poke, true);
+})();
+
+/* ---------- különleges körök közös elemei ----------
+   KIT.kezdo: tesztekhez és kipróbáláshoz a kezdő kör sorszáma (?kor=2)
+   KIT.sugo(szöveg): fontos feladatmondat: kimondja, és fent, rövid buborékban ki is írja (a szülő felolvashatja)
+   KIT.kerdes({ kep, valaszok: [{ html, nev, jo }], miss, kesz }): egyetlen kérdés nagy, képes gombokkal; rossz válasznál
+     csak halványodik a gomb és felragyog a jó, a jó válasz után bezárul és hívja a kesz()-t. */
+(function () {
+  "use strict";
+  var KIT = window.KIT, kor = /[?&]kor=(\d+)/.exec(location.search);
+  KIT.kezdo = kor ? +kor[1] : 0;
+  var st = document.createElement("style");
+  st.textContent = [
+    ".kit-sugo{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 196px);width:max-content;box-sizing:border-box;pointer-events:none;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:22px;padding:8px 16px;font:800 clamp(15px,4.1vw,21px)/1.2 var(--font);text-align:center;box-shadow:0 2px 0 rgba(91,64,50,.38),0 6px 8px -2px rgba(66,48,30,.34);animation:kit-be .3s ease;transition:opacity .4s ease}",
+    ".kit-sugo.ki{opacity:0}@keyframes kit-be{from{opacity:0}}",
+    ".kit-q{position:fixed;z-index:48;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);background:rgba(255,251,238,.97);border:2px solid var(--ink);border-radius:36px;padding:16px;box-shadow:0 4px 0 rgba(91,64,50,.38),0 14px 26px -6px rgba(66,48,30,.5);display:flex;flex-direction:column;align-items:center;gap:14px;animation:kit-be .3s ease}",
+    ".kit-q .kep{display:flex;align-items:center;justify-content:center;gap:10px;font-size:min(22vw,16vh,110px);line-height:1}",
+    ".kit-q .kep svg,.kit-q .kep img{display:block}",
+    ".kit-q .val{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}",
+    ".kit-q .val button{width:clamp(84px,25vw,128px);height:clamp(84px,25vw,128px);max-height:34vh;border-radius:28px;padding:6px;font-size:clamp(52px,14vw,76px);line-height:1;display:grid;place-items:center;transition:opacity .3s ease}",
+    ".kit-q .val button svg{display:block}",
+    ".kit-q .val button.nem{opacity:.35}",
+    ".kit-q .val button.jo{background:#cfe6bf}",
+    "html.land .kit-q .kep{font-size:min(20vh,90px)}@media (max-height:430px){.kit-q{padding:12px;gap:8px}.kit-q .val button{width:96px;height:96px;font-size:58px}}",
+  ].join("\n");
+  document.head.appendChild(st);
+  var bub = null, bubT = 0;
+  KIT.sugo = function (t, ms) {
+    KIT.say(t, true); if (bub) bub.remove(); clearTimeout(bubT);
+    var b = bub = KIT.el("div", "kit-sugo"); b.setAttribute("role", "status"); b.textContent = t; document.body.appendChild(b);
+    bubT = setTimeout(function () { b.classList.add("ki"); setTimeout(function () { b.remove(); if (bub === b) bub = null; }, 450); }, ms || 5200);
+  };
+  var q = null, qT = 0;
+  KIT.kerdesZar = function () { clearTimeout(qT); if (q) { q.remove(); q = null; } };
+  KIT.vanKerdes = function () { return !!q; };
+  KIT.kerdes = function (o) {
+    KIT.kerdesZar(); var kesz = false, rossz = 0, box = q = KIT.el("div", "kit-q"); box.setAttribute("role", "group"); box.setAttribute("aria-label", o.nev || "Kérdés");
+    if (o.kep) box.appendChild(KIT.el("div", "kep", o.kep));
+    var sor = KIT.el("div", "val"), jo = null; box.appendChild(sor);
+    var mutat = function () { if (q === box && !kesz && jo) jo.classList.add("kit-hint"); };
+    o.valaszok.forEach(function (v) {
+      var b = KIT.el("button", "kit-btn", v.html); b.type = "button"; b.setAttribute("aria-label", v.nev || ""); b.setAttribute("data-kit-nosnd", ""); if (v.jo) { b.dataset.jo = "1"; jo = b; }
+      b.addEventListener("click", function () {
+        if (kesz || q !== box) return;
+        if (!v.jo) { rossz++; if (b.classList.contains("nem")) return; b.classList.add("nem"); KIT.sfx.hmm(); KIT.wiggle(b); if (o.miss) o.miss(v); if (KIT.age() !== "nagy" || rossz >= 2) mutat(); return; }
+        kesz = true; clearTimeout(qT); b.classList.remove("kit-hint"); b.classList.add("jo"); KIT.squish(b); KIT.sfx.snap(2); if (o.jo) o.jo(v);
+        setTimeout(function () { if (q !== box) return; KIT.kerdesZar(); if (o.kesz) o.kesz(rossz); }, o.var || 1100);
+      });
+      sor.appendChild(b);
+    });
+    document.body.appendChild(box); qT = setTimeout(mutat, 11000);
+  };
 })();

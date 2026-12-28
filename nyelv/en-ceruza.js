@@ -12,3 +12,4 @@ GYJ_EN({
   "Kész a házikó!": "The house is done!", "Kész a hajó!": "The boat is done!", "Kész a pillangó!": "The butterfly is done!", "Kész a rakéta!": "The rocket is done!", "Kész a fenyőfa!": "The fir tree is done!",
   "Kész az ajándék!": "The present is done!", "Kész az ikerház!": "The twin house is done!", "Kész a csillagablak!": "The star window is done!", "Kész a hatágú csillag!": "The six-pointed star is done!"
 });
+GYJ_EN({ "Cica": "Kitty", "Korona": "Crown", "Gyémánt": "Diamond", "Kész a cica!": "The kitty is done!", "Kész a korona!": "The crown is done!", "Kész a gyémánt!": "The diamond is done!", "Ki is színezheted!": "You can colour it in too!", "Koppints a képre!": "Tap the picture!" });

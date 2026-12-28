@@ -239,9 +239,18 @@ window.GYJ_mute = () => !sndOn;
 /* ───────── Méret ───────── */
 let W = 0, H = 0, DPR = 1, U = 1;
 function resize() {
-  DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  const w0 = W, h0 = H; DPR = FESTO.dpr(2); W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); U = clamp(Math.min(W, H) / 520, 0.65, 1.6);
-  if (mode === 3) retroLayout();
+  if (mode === 3) retroLayout(); else if ((mode === 1 || mode === 2) && w0 && h0 && (w0 !== W || h0 !== H)) atrendez(W / w0, H / h0);
+}
+// Elforgatták a telefont: minden velük fordul, semmi nem marad a képernyőn kívül, és a kövek között továbbra is átfér a kígyó
+function atrendez(kx, ky) {
+  const res = HEAD() * 2.8, s = snake, m = 70 * U, regi = rocks;
+  if (s) { s.x = clamp(s.x * kx, HEAD(), W - HEAD()); s.y = clamp(s.y * ky, HEAD(), H - HEAD()); for (const p of s.path) { p.x *= kx; p.y *= ky; } if (s.path[0]) { s.path[0].x = s.x; s.path[0].y = s.y; } }
+  rocks = []; for (const r of regi) { r.x = clamp(r.x * kx, r.r + res, W - r.r - res); r.y = clamp(r.y * ky, r.r + res, H - r.r - res); if (!rocks.some((q) => Math.hypot(q.x - r.x, q.y - r.y) < q.r + r.r + res)) rocks.push(r); }
+  for (const f of fruits) { f.x = clamp(f.x * kx, m, W - m); f.y = clamp(f.y * ky, m + 70 * U, H - m);
+    for (const r of rocks) { const d = Math.hypot(f.x - r.x, f.y - r.y), min = r.r + 40 * U; if (d < min) { const a = Math.atan2(H / 2 - r.y, W / 2 - r.x); f.x = r.x + Math.cos(a) * min; f.y = r.y + Math.sin(a) * min; } } }
+  if (mode === 2 && s) kovek();
 }
 addEventListener("resize", resize);
 
@@ -268,7 +277,7 @@ function drawBg(c, g) {
       b.fillStyle = "#ecc84d"; b.beginPath(); b.arc(x, y, s * 0.5, 0, TAU); b.fill(); }
     
   }
-  c.drawImage(bgCache, 0, 0, W, H);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(bgCache, 0, 0); c.restore();
 }
 
 /* ───────── Kígyó (sima mozgás: a fej útját jegyezzük, a test ezen az úton követi) ───────── */
@@ -289,16 +298,19 @@ function segPos(i) {
 function pathLen() { return (snake.cols.length + 2) * SEG() + 40; }
 function trimPath() { let d = 0; const p = snake.path, need = pathLen(); for (let k = 1; k < p.length; k++) { d += Math.hypot(p[k - 1].x - p[k].x, p[k - 1].y - p[k].y); if (d > need) { p.length = k + 1; return; } } }
 
+// Varázscsillag (Kicsiknek, minden 4. gyümölcs után): szivárványszínű lesz tőle, és a gyümölcsök odagurulnak hozzá
+const VCS = { id: "csillag", name: "csillag", col: "#ffd84a", cn: "arany" }, SZIV = ["#da5044", "#e4973a", "#ecc84d", "#8bcf4c", "#5072da", "#9a5ad8", "#eb73a4"];
 function spawnFruit(f) {
-  const m = 70 * U; let x, y, ok, tries = 0;
-  do { x = rnd(m, W - m); y = rnd(m + 70 * U, H - m); ok = Math.hypot(x - snake.x, y - snake.y) > 140 * U && !rocks.some((r) => Math.hypot(r.x - x, r.y - y) < r.r + 50 * U) && !fruits.some((o) => Math.hypot(o.x - x, o.y - y) < 90 * U); } while (!ok && ++tries < 60);
+  const m = 70 * U; let x, y, ok, tries = 0, jx, jy, jd = -1e9;
+  do { x = rnd(m, W - m); y = rnd(m + 70 * U, H - m); const kd = rocks.reduce((a, r) => Math.min(a, Math.hypot(r.x - x, r.y - y) - r.r), 1e4); if (kd > jd) { jd = kd; jx = x; jy = y; } ok = Math.hypot(x - snake.x, y - snake.y) > 140 * U && !rocks.some((r) => Math.hypot(r.x - x, r.y - y) < r.r + 50 * U) && !fruits.some((o) => Math.hypot(o.x - x, o.y - y) < 90 * U); } while (!ok && ++tries < 60);
+  if (!ok) { x = jx; y = jy; } // nincs tökéletes hely: legalább a kövektől legyen a legmesszebb
   fruits.push({ f: f || pick(FRUITS), x, y, t: 0, pop: 0 });
 }
 function addParts(x, y, col, n = 10) { for (let i = 0; i < n; i++) parts.push({ x, y, vx: rnd(-160, 160) * U, vy: rnd(-220, -40) * U, life: 1, col: col || pick(["#ecc84d", "#f588b7", "#fff", "#8fd6ff"]), s: rnd(5, 10) * U, star: Math.random() < 0.5 }); }
 
 /* ───────── Módok ───────── */
 function hud() { const n = mode === 2 && task ? task.got : eaten, of = mode === 2 && task ? task.n : goal; $("hudN").textContent = n; $("hudOf").textContent = "/" + of;
-  const c = $("hudIc").getContext("2d"); c.clearRect(0, 0, 80, 80); drawFruit(c, mode === 2 && task ? task.f : (fruits[0] ? fruits[0].f : FRUITS[0]), 40, 42, 26); }
+  const c = $("hudIc").getContext("2d"); c.clearRect(0, 0, 80, 80); drawFruit(c, mode === 2 && task ? task.f : ((fruits.find((q) => q.f !== VCS) || { f: FRUITS[0] }).f), 40, 42, 26); }
 function startMode(m) {
   mode = m; $("menu").hidden = true; $("over").hidden = true; level = +(store("kigyo-szint" + m) || 0); resize();
   audio(); sfx.hiss();
@@ -314,7 +326,10 @@ function startLevel(first) {
     say(first ? "Szia, én Tekergő vagyok! Húzd az ujjad, és utánad kúszom. Etess meg gyümölccsel!" : g.name + "! Egyél " + NUM[goal] + " gyümölcsöt!", 4500, true, true);
   } else {
     const nr = Math.min(6, 1 + level);
-    for (let i = 0; i < nr; i++) { let x, y, tries = 0; do { x = rnd(90 * U, W - 90 * U); y = rnd(150 * U, H - 90 * U); } while ((Math.hypot(x - snake.x, y - snake.y) < 200 * U || rocks.some((r) => Math.hypot(r.x - x, r.y - y) < 120 * U)) && ++tries < 50); rocks.push({ x, y, r: rnd(24, 36) * U, a: rnd(0, TAU) }); }
+    // két kő között, és a kő meg a kert széle között mindig átfér a kígyó; ha nincs ilyen hely, inkább kevesebb a kő
+    const res = HEAD() * 2.8;
+    for (let i = 0; i < nr; i++) for (let k = 0; k < 60; k++) { const r = rnd(24, 36) * U, x = rnd(r + res, W - r - res), y = rnd(Math.max(150 * U, r + res), H - r - res);
+      if (Math.hypot(x - snake.x, y - snake.y) < 200 * U || rocks.some((q) => Math.hypot(q.x - x, q.y - y) < q.r + r + res)) continue; rocks.push({ x, y, r, a: rnd(0, TAU) }); break; }
     newTask(); goal = 3;
     say((first ? "Húzd az ujjad arra, amerre menjen! " : g.name + "! ") + taskText(), 5000, true, true);
   }
@@ -322,11 +337,13 @@ function startLevel(first) {
 }
 function newTask() {
   const n = Math.min(5, 2 + Math.floor(level / 2)), f = pick(FRUITS);
-  task = { f, n, got: 0 }; fruits = [];
+  // a 2. kerttől kétlépéses feladat is jön: előbb az egyik szín, aztán a másik
+  const ketto = level > 0 && eaten % 2 === 1, f2 = pick(FRUITS.filter((x) => x.cn !== f.cn));
+  task = { f, n: ketto ? Math.min(2, n) : n, got: 0, utana: ketto ? { f: f2, n: rnd(0, 1) < 0.5 ? 1 : 2 } : null }; fruits = [];
   spawnFruit(f); spawnFruit(f);
-  const others = FRUITS.filter((x) => x.cn !== f.cn); for (let i = 0; i < 2 + Math.min(2, level); i++) spawnFruit(pick(others));
+  const others = FRUITS.filter((x) => x.cn !== f.cn); if (ketto) spawnFruit(f2); for (let i = 0; i < 2 + Math.min(2, level) - (ketto ? 1 : 0); i++) spawnFruit(pick(others));
 }
-function taskText() { return "Egyél " + NUMA[task.n] + " " + task.f.cn + " gyümölcsöt!"; }
+function taskText() { return task.utana ? "Először egyél " + NUMA[task.n] + " " + task.f.cn + ", aztán " + NUMA[task.utana.n] + " " + task.utana.f.cn + " gyümölcsöt!" : "Egyél " + NUMA[task.n] + " " + task.f.cn + " gyümölcsöt!"; }
 
 function steer(dt) {
   const s = snake; let ta = null, want;
@@ -356,33 +373,50 @@ function update(dt) {
   s.blink = (T % 3800) < 130 ? 1 : 0; s.tongue = Math.max(0, s.tongue - dt); if (Math.random() < dt * 0.6) s.tongue = 0.5;
   s.happy = Math.max(0, s.happy - dt); s.dizzy = Math.max(0, s.dizzy - dt); inv = Math.max(0, inv - dt);
   for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * U * dt; p.life -= dt * 0.9; } parts = parts.filter((p) => p.life > 0);
-  for (const f of fruits) { f.t += dt; f.pop = Math.min(1, f.pop + dt * 3); }
+  s.varazs = Math.max(0, (s.varazs || 0) - dt);
+  for (const f of fruits) { f.t += dt; f.pop = Math.min(1, f.pop + dt * 3);
+    if (s.varazs > 0 && !(winT > 0)) { const dx = s.x - f.x, dy = s.y - f.y, d = Math.hypot(dx, dy); if (d < 320 * U && d > 1) { const q = Math.min(d, (130 + (320 * U - d) / U * 0.5) * U * dt); f.x += dx / d * q; f.y += dy / d * q; } } }
   if (winT > 0) { winT -= dt; s.a += dt * 3; s.x += Math.cos(s.a) * 90 * U * dt; s.y += Math.sin(s.a) * 90 * U * dt; s.x = clamp(s.x, HEAD(), W - HEAD()); s.y = clamp(s.y, HEAD(), H - HEAD()); s.path.unshift({ x: s.x, y: s.y }); trimPath(); if (Math.random() < dt * 8) addParts(rnd(0, W), rnd(0, H * 0.5)); if (winT <= 0) { level++; store("kigyo-szint" + mode, level); startLevel(false); } return; }
-  if (s.dizzy > 0) { s.a += dt * 6; s.path.unshift({ x: s.x, y: s.y }); trimPath(); return; }
+  if (s.dizzy > 0) return; // szédül: áll és ingatja a fejét (a rajz mozgatja), az irány közben nem változik
   steer(dt);
+  if (mode === 2) kovek();
   // szájat tátja, ha gyümölcs közelében van
   let near = 1e9; for (const f of fruits) near = Math.min(near, Math.hypot(f.x - s.x, f.y - s.y)); s.mouth = lerp(s.mouth, near < 110 * U ? 1 : 0, dt * 8);
   // evés
   for (let i = fruits.length - 1; i >= 0; i--) { const f = fruits[i]; if (Math.hypot(f.x - s.x, f.y - s.y) < 36 * U * (0.8 + U * 0.2)) { fruits.splice(i, 1); eat(f); } }
-  // kövek (Nagyoknak)
-  if (mode === 2 && inv <= 0) for (const r of rocks) if (Math.hypot(r.x - s.x, r.y - s.y) < r.r + HEAD() * 0.7) {
-    inv = 1.4; s.a += Math.PI; swipe = s.a; s.x += Math.cos(s.a) * 20 * U; s.y += Math.sin(s.a) * 20 * U; sfx.bump(); s.dizzy = 0.6;
-    if (s.cols.length > 4) { const lost = s.cols.splice(-2, 2); lost.forEach((c) => { const p = segPos(s.cols.length + 1); addParts(p.x, p.y, c || "#76cb43", 4); }); }
-    say(pick(["Bumm! Vigyázz a kőre!", "Jaj, egy kő! Kerüld ki!"]), 2000); break; }
   // saját farok megharapása (Nagyoknak): a vége leválik, és csillaggá válik
   if (mode === 2 && inv <= 0 && s.cols.length > 10) for (let i = 9; i < s.cols.length; i++) { const p = segPos(i); if (Math.hypot(p.x - s.x, p.y - s.y) < SEG() * 0.8) {
     const lost = s.cols.splice(i); lost.forEach((c, k) => { const q = segPos(i + k); addParts(q.x, q.y, c || "#76cb43", 3); }); inv = 1; sfx.ouch(); say("Jaj, megharaptad a farkad!", 2000); break; } }
 }
+// Kövek (Nagyoknak): a fej sosem maradhat a kőben. Szemből nekimegy: koppan, és elpattan tőle; súrolva (vagy koppanás után) megkerüli.
+function kovek() {
+  const s = snake, m = HEAD();
+  for (let kor = 0; kor < 2; kor++) for (const r of rocks) {
+    const min = r.r + HEAD() * 0.75; let dx = s.x - r.x, dy = s.y - r.y, d = Math.hypot(dx, dy); if (d >= min) continue;
+    if (d < 1) { dx = -Math.cos(s.a); dy = -Math.sin(s.a); d = 1; }
+    const nx = dx / d, ny = dy / d, be = Math.cos(s.a) * nx + Math.sin(s.a) * ny; // be < 0: befelé tart
+    s.x = clamp(r.x + nx * (min + 1), m, W - m); s.y = clamp(r.y + ny * (min + 1), m, H - m); if (s.path[0]) { s.path[0].x = s.x; s.path[0].y = s.y; }
+    if (be > -0.05) continue;
+    if (inv <= 0 && be < -0.45) {
+      s.a = Math.atan2(Math.sin(s.a) - 2 * be * ny, Math.cos(s.a) - 2 * be * nx); swipe = s.a; inv = 1.6; sfx.bump(); s.dizzy = 0.5; s.spd = 0; addParts(r.x + nx * r.r, r.y + ny * r.r, "#d9d2c4", 5);
+      if (s.cols.length > 4) { const lost = s.cols.splice(-2, 2); lost.forEach((c) => { const p = segPos(s.cols.length + 1); addParts(p.x, p.y, c || "#76cb43", 4); }); }
+      say(pick(["Bumm! Vigyázz a kőre!", "Jaj, egy kő! Kerüld ki!"]), 2000);
+    } else { // végigcsúszik a kő oldalán, és arra megy tovább
+      const o = Math.cos(s.a) * -ny + Math.sin(s.a) * nx >= 0 ? 1 : -1; s.a = Math.atan2(nx * o + ny * 0.12, -ny * o + nx * 0.12); swipe = s.a; }
+  }
+}
 function eat(f) {
   const s = snake; sfx.chomp(); s.happy = 0.8; addParts(f.x, f.y, f.f.col, 12);
+  if (f.f === VCS) { s.varazs = 8; sfx.star(); say("Varázscsillag! A gyümölcsök odagurulnak hozzád!", 3000, true, true); return; }
   const grow = 3; for (let i = 0; i < grow; i++) s.cols.unshift(f.f.col);
   if (mode === 1) {
     eaten++; sfx.yum(eaten); hud();
     if (eaten >= goal) return win();
     speak(f.f.cn + " " + f.f.name + "! " + NUM[eaten] + ".");
-    spawnFruit(); if (fruits.length < 2) spawnFruit();
+    spawnFruit(); if (fruits.length < 2) spawnFruit(); if (eaten % 4 === 3) spawnFruit(VCS);
   } else {
     if (f.f.cn === task.f.cn) { task.got++; sfx.yum(task.got); hud(); speak(f.f.cn + "! " + NUM[task.got] + ".");
+      if (task.got >= task.n && task.utana) { task = { f: task.utana.f, n: task.utana.n, got: 0, utana: null }; sfx.star(); hud(); say("Szuper! Most jön: " + NUMA[task.n] + " " + task.f.cn + "!", 3000, true, true); for (let k = fruits.filter((q) => q.f.cn === task.f.cn).length; k < 2; k++) spawnFruit(task.f); return; }
       if (task.got >= task.n) { eaten++; if (eaten >= goal) return win(); sfx.star(); setTimeout(() => { newTask(); hud(); say("Ügyes! " + taskText(), 3500, true, true); }, 600); }
       else spawnFruit(task.f);
     } else { sfx.wrong(); say("Ez " + f.f.cn + "! Most " + task.f.cn + " kell.", 2400, true, true); spawnFruit(pick(FRUITS.filter((x) => x.cn !== task.f.cn))); }
@@ -399,18 +433,20 @@ function drawSnake(c) {
   const s = snake, n = s.cols.length, sw = SEG() * 1.55;
   // test a faroktól a fejig
   const pts = []; for (let i = n; i >= 0; i--) pts.push(segPos(i));
+  c.beginPath(); c.fillStyle = INK; // a körvonal egyetlen folt
   for (let i = 0; i < pts.length; i++) {
-    const p = pts[i], idx = n - i, k = idx / Math.max(1, n), r = sw * (0.55 + 0.45 * (1 - k * 0.6)) * 0.5 + 2 * U;
-    c.beginPath(); c.arc(p.x, p.y, r + 2.6 * U, 0, TAU); c.fillStyle = INK; c.fill();
+    const p = pts[i], idx = n - i, k = idx / Math.max(1, n), r = sw * (0.55 + 0.45 * (1 - k * 0.6)) * 0.5 + 2 * U + 2.6 * U;
+    c.moveTo(p.x + r, p.y); c.arc(p.x, p.y, r, 0, TAU);
   }
+  c.fill();
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i], idx = n - i, k = idx / Math.max(1, n), r = sw * (0.55 + 0.45 * (1 - k * 0.6)) * 0.5 + 2 * U;
-    const col = s.cols[idx - 1] || "#76cb43";
+    const col = s.varazs > 0 ? SZIV[(idx + Math.floor(T / 110)) % 7] : s.cols[idx - 1] || "#76cb43";
     c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.fillStyle = col; c.fill();
     c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.arc(p.x - r * 0.3, p.y - r * 0.35, r * 0.35, 0, TAU); c.fill();
   }
   // fej
-  const hr = HEAD(), a = s.a; c.save(); c.translate(s.x, s.y); c.rotate(a);
+  const hr = HEAD(), a = s.a + (s.dizzy > 0 ? Math.sin(T / 55) * 0.55 * Math.min(1, s.dizzy * 3) : 0); c.save(); c.translate(s.x, s.y); c.rotate(a);
   if (s.tongue > 0 && s.mouth < 0.5) { ol(c, 3.5 * U, "#f15b76"); const tl = hr * (0.5 + Math.sin(s.tongue * 20) * 0.2); c.beginPath(); c.moveTo(hr * 0.9, 0); c.lineTo(hr * 0.9 + tl, 0); c.lineTo(hr * 1.05 + tl, -5 * U); c.moveTo(hr * 0.9 + tl, 0); c.lineTo(hr * 1.05 + tl, 5 * U); c.stroke(); }
   c.beginPath(); c.ellipse(0, 0, hr * 1.15, hr * 0.95, 0, 0, TAU); c.fillStyle = "#80da52"; c.fill(); ol(c, 3.5 * U); c.stroke();
   c.fillStyle = "#adec83"; c.beginPath(); c.ellipse(hr * 0.15, hr * 0.35, hr * 0.7, hr * 0.38, 0, 0, TAU); c.fill();
@@ -456,7 +492,7 @@ function draw() {
   for (const r of rocks) drawRock(c, r);
   for (const f of fruits) { const s = 30 * U * (0.6 + 0.4 * Math.min(1, f.pop * 1.2)) * (1 + Math.sin(f.t * 4) * 0.04);
     c.fillStyle = "rgba(36,51,31,.15)"; c.beginPath(); c.ellipse(f.x, f.y + s * 0.95, s * 0.7, s * 0.2, 0, 0, TAU); c.fill();
-    if (mode === 2 && task && f.f.cn === task.f.cn) { c.globalAlpha = 0.35 + Math.sin(f.t * 5) * 0.15; c.beginPath(); c.arc(f.x, f.y, s * 1.35, 0, TAU); c.fillStyle = "#fff"; c.fill(); c.globalAlpha = 1; }
+    if (f.f === VCS || mode === 2 && task && f.f.cn === task.f.cn) { c.globalAlpha = 0.35 + Math.sin(f.t * 5) * 0.15; c.beginPath(); c.arc(f.x, f.y, s * 1.35, 0, TAU); c.fillStyle = "#fff"; c.fill(); c.globalAlpha = 1; }
     drawFruit(c, f.f, f.x, f.y, s, T); }
   drawFinger(c); drawSnake(c); drawParts(c);
 }
@@ -560,7 +596,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!paused && $("menu").hidden && $("over").hidden) { if (mode === 3) retroUpdate(dt); else update(dt); }
   else if (!$("menu").hidden) T += dt * 1000;
-  draw(); menuArt(now); requestAnimationFrame(frame);
+  draw(); menuArt(now);
 }
 document.addEventListener("visibilitychange", () => { paused = document.hidden; if (document.hidden) { try { speechSynthesis.cancel(); } catch (e) {} if (AC) AC.suspend(); } else if (AC && sndOn) AC.resume(); });
 
@@ -591,10 +627,11 @@ document.querySelectorAll("#pad button").forEach((b) => { let lastT = 0; const g
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button.mode"); if (b) sfx.tap(); }, true);
 
 resize();
-requestAnimationFrame(frame);
+FESTO.kor(frame, resize);
 // Teszteléshez: ?mod=1|2|3 közvetlenül indít
 
-window.__s = () => snake; window.__R = R;
+window.__s = () => snake; window.__kigyo = () => ({ fruits: fruits.map((f) => ({ x: f.x, y: f.y, cn: f.f.cn, id: f.f.id })), task: task && { cn: task.f.cn, n: task.n, got: task.got, utana: task.utana ? task.utana.f.cn : "" }, eaten, level, winT }); window.__R = R;
+window.__kigyoT = { kovek: () => rocks, irany: (a) => { swipe = a; }, lep: (n) => { for (let i = 0; i < n; i++) update(1 / 60); }, meret: () => ({ W, H, U, fej: HEAD() }) };
 const qm = +new URLSearchParams(location.search).get("mod"); if (qm >= 1 && qm <= 3) startMode(qm);
 })();
 </script>

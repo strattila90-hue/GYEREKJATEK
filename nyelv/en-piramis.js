@@ -17,3 +17,8 @@ GYJ_EN({
   "Tedd fel a fejecskét a tetejére!": "Put the little head on top!", "Melyik a legkisebb gyűrű?": "Which ring is the smallest?",
   "Melyik a következő? A legnagyobb, ami még lent van.": "Which one is next? The biggest one still down there.", "Melyik a legnagyobb gyűrű?": "Which ring is the biggest?"
 });
+(function () {
+  var C = { piros: "red", "sárga": "yellow", "zöld": "green", "türkiz": "turquoise", "kék": "blue", lila: "purple", "narancssárga": "orange" };
+  GYJ_EN({ "kis minta": "little model", "Rakd fel a gyűrűket úgy, mint a kis képen! Alulról kezdd!": "Stack the rings just like in the little picture! Start from the bottom!", "Nézd meg a kis képet! Melyik szín jön?": "Look at the little picture! Which colour comes next?", "Én a végén jövök! Előbb a gyűrűk.": "I come last! Rings first." });
+  GYJ_EN.re([[/^Nézd meg a kis képet! Most a (\S+) jön\.$/, function (_, c) { return "Look at the little picture! Now comes the " + (C[c] || c) + " one."; }], [/^Most a (\S+) jön\.$/, function (_, c) { return "Now comes the " + (C[c] || c) + " one."; }]]);
+})();

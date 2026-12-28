@@ -13,3 +13,4 @@ GYJ_EN.re([
   [/^(.+) tükörképe helye$/, function (_, n) { return "place for the " + window.GYJ_t(n) + "'s reflection"; }],
   [/^(.+) tükörképe$/, function (_, n) { return "the " + window.GYJ_t(n) + "'s reflection"; }]
 ]);
+GYJ_EN({ "A tó összekevert valamit! Melyik tükörkép nem jó?": "The lake has mixed something up! Which reflection is wrong?", "Megtaláltad! Melyik való oda?": "You found it! Which one belongs there?" });

@@ -240,5 +240,5 @@ module.exports = async function play(browser, report) {
   }
   }
   // Az új játékok (Álmos macik, Rendrakás, Gyűrűpiramis, Kirakó, Kütyütábla, Hol táncol a kutyus?, Varázsceruza): saját végigjátszásuk a tests/uj/ mappában, 4 kijelzőméreten
-  if (part !== '1') for (const g of ['macik', 'rendrakas', 'piramis', 'kirako', 'kutyutabla', 'kutyus', 'ceruza']) await require('./uj/' + g)(browser, R, { BASE, phone, center, drag });
+  if (part !== '1') for (const g of ['macik', 'rendrakas', 'piramis', 'kirako', 'kutyutabla', 'kutyus', 'ceruza', 'ujkorok']) await require('./uj/' + g)(browser, R, { BASE, phone, center, drag });
 };

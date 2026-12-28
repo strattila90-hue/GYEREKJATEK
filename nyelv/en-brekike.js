@@ -192,3 +192,5 @@ GYJ_EN({
   "Feladat: etetés": "Job: feeding", "Feladat: fürdetés": "Job: bath", "Feladat: WC és kézmosás": "Job: toilet and hand washing", "Feladat: alvás": "Job: sleep", "Feladat: játék": "Job: play",
   "Nem lehet elrontani: Brekike sosem betegszik meg és nem pusztul el, ha egy nap kimarad; csak várja a gyereket. Nincs reklám, nincs vásárlás pénzért, internet nélkül is működik. Minden adat csak ezen a telefonon tárolódik.": "You can't get it wrong: Brekike never gets ill or dies if a day is missed; he just waits for the child. No ads, no purchases for money, works without internet. All data is stored only on this phone."
 });
+GYJ_EN({ "Hol bújt el?": "Where is it?", "Tavirózsalevél": "Lily pad", "Figyeld, hová bújik a légy!": "Watch where the fly hides!", "Figyeld, hová bújik a vízibolha!": "Watch where the water flea hides!", "Melyik levél alatt van?": "Which leaf is it under?", "Megtaláltad! Ügyes!": "You found it! Well done!",
+  "Itt nincs. Nézd meg egy másik levél alatt!": "Not here. Look under another leaf!", "Mindig megtaláltad a legyet!": "You found the fly every time!", "Mindig megtaláltad a vízibolhát!": "You found the water flea every time!" });

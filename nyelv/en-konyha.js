@@ -77,7 +77,7 @@ GYJ_EN({
   "Mosogató! Engedj vizet, és súrold meg az edényt a szivaccsal!": "Sink! Run the water and scrub the dish with the sponge!",
   "Engedj vizet, és súrold meg az edényt a szivaccsal!": "Run the water and scrub the dish with the sponge!",
   // asztal, Maci
-  "Előbb edd meg!": "Eat it first!", "Viszem a mosogatóba!": "Taking it to the sink!", "Most tele a pocakom! Várj egy kicsit!": "My tummy is full now! Wait a little!",
+  "Előbb edd meg!": "Eat it first!", "Előbb tedd tányérra a tojást!": "Put the egg on a plate first!", "Előbb tedd tányérra a palacsintát!": "Put the pancake on a plate first!", "Tele van a lábas! Ebből már szép nagy leves lesz.": "The pot is full! That will make a nice big soup.", "Viszem a mosogatóba!": "Taking it to the sink!", "Most tele a pocakom! Várj egy kicsit!": "My tummy is full now! Wait a little!",
   "Uh, ez most nem fér belém! Majd kicsit később.": "Oof, I can't fit that in now! A bit later.", "Böff!": "Burp!",
   "Koppints az ételre, és megeszem! Nyami!": "Tap the food and I'll eat it! Yum!", "Maci már várja az ételt! Koppints rá, vagy húzd a szájához!": "Teddy is waiting for the food! Tap it or drag it to his mouth!",
   "Még üres az asztal. Főzz valamit, és tedd a tálaló pultra!": "The table is still empty. Cook something and put it on the serving counter!",
@@ -114,3 +114,7 @@ GYJ_EN({
 GYJ_EN({ "Szivacs: húzd ki, és takaríts vele": "Sponge: pull it out and clean up with it", "Kuka: húzd ide, amit ki akarsz dobni": "Bin: drag here what you want to throw away" });
 GYJ_EN.re([[/^(\d)\. (Tészta|Nyújtás|Szósz|Sajt|Feltét|Sütés|Tálalás)$/, function (_, n, x) { return n + ". " + GYJ_t(x); }]]);
 GYJ_EN({ "TEJ": "MILK", "FAGYI": "ICE CREAM" });
+GYJ_EN({ "Főzz valamit, és tedd a tálaló pultra!": "Cook something and put it on the serving counter!", "Pont ezt kérte Maci! Vidd neki az asztalhoz!": "That's just what Bear asked for! Take it to him at the table!", "Köszönöm!": "Thank you!" });
+(function () { var N = { "pizzát": "pizza", "palacsintát": "pancakes", "fagyit": "ice cream", "levest": "soup", "pattogatott kukoricát": "popcorn", "tükörtojást": "fried egg" };
+  GYJ_EN.re([[/^Kérek szépen egy kis (.+?)!( Főzz valamit, és tedd a tálaló pultra!)?$/, function (_, n, f) { return "May I have some " + N[n] + ", please?" + (f ? " Cook something and put it on the serving counter!" : ""); }],
+    [/^Juhé! Pont (.+) kértem! Köszönöm!$/, function (_, n) { return "Yay! " + N[n][0].toUpperCase() + N[n].slice(1) + ", just what I asked for! Thank you!"; }]]); })();

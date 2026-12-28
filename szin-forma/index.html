@@ -58,7 +58,7 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#e48b3a;-webki
 /* ===== Teljes képernyős kezdőlap: nagy saját kép (a kezdőlap csempéje), nagy cím és Játék gomb; keret nélkül kitölti a kijelzőt ===== */
 #startScreen.overlay:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(14px,2.4vh,26px);background:url(../hatter/ret.webp) center/cover!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
 #startScreen .hero{flex:none;margin-top:auto;width:clamp(220px,calc((100dvh - 600px) * 1.6),min(100%,520px));aspect-ratio:16/10;border:2px solid var(--ink);border-radius:34px;overflow:hidden;background:#f3e9d6;box-shadow:0 4px 0 rgba(91,64,50,.38),0 12px 16px -4px rgba(66,48,30,.34),0 24px 36px -18px rgba(60,40,10,.5)}
-#startScreen .hero svg{display:block;width:100%;height:100%}#startScreen .hero *{animation:none!important}
+#startScreen .hero img{display:block;width:100%;height:100%;object-fit:cover}
 #startScreen .panel{flex:none;margin:0 0 auto;background:rgba(255,251,238,.86);border:0;box-shadow:0 12px 34px -10px rgba(50,60,40,.45);padding:18px;box-sizing:border-box;max-width:min(620px,100%);gap:clamp(10px,2vh,18px)}
 #startScreen h1{font-size:clamp(50px,min(13vw,7.5vh),96px)}
 @media (orientation:portrait){ #startScreen.overlay:not([hidden]){padding-top:calc(env(safe-area-inset-top,0px) + 106px)!important} #startScreen .pill{display:none} }
@@ -119,7 +119,7 @@ h1{margin:0;font-size:clamp(42px,11vw,60px);line-height:.95;color:#e48b3a;-webki
 (() => {
 "use strict";
 FESTO.vaszon = true; // vékony, meleg körvonal a vászonra rajzolt figurákon is
-{ const h = document.getElementById("startHero"), c = window.CSEMPE && window.CSEMPE["szin-forma"]; if (c) h.innerHTML = c.replace(/(["#])cs-/g, "$1hcs-"); else h.remove(); }
+{ const h = document.getElementById("startHero"), c = window.CSEMPE && window.CSEMPE["szin-forma"]; if (c) h.innerHTML = c; else h.remove(); }
 const $ = (id) => document.getElementById(id);
 const TAU = Math.PI * 2;
 const INK = "#2b2118";
@@ -154,10 +154,10 @@ function shapePath(c, id, x, y, s){
 const faceOff = (id) => id === "hold" ? -0.32 : id === "haromszog" ? 0.18 : id === "sziv" ? -0.08 : 0;
 
 /* ====== Vászon ====== */
-const cv = $("game"), ctx = cv.getContext("2d");
+const cv = $("game"), foCtx = cv.getContext("2d"); let ctx = foCtx;
 let W, H, dpr;
 function resize(){
-  dpr = Math.min(window.devicePixelRatio || 1, 2.5); W = innerWidth; H = innerHeight;
+  dpr = FESTO.dpr(2); W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + "px"; cv.style.height = H + "px";
   if(round) layoutRound();
 }
@@ -194,14 +194,19 @@ document.addEventListener("visibilitychange", () => { if(!AC) return; if(documen
 /* ====== Kör (forduló) ====== */
 // közös korosztály a kezdőlap szülői beállításaiból: kicsi (2–4) vagy nagy (5–7)
 const AGE = store("gyj_kor") === "nagy" ? "nagy" : "kicsi";
-let round = null, roundNo = 0, stars = parseInt(store("forma-csillag") || "0", 10) || 0, time = 0, idleT = 0, confetti = [], drag = null, celebrate = -1;
+let round = null, roundNo = parseInt(new URLSearchParams(location.search).get("kor"), 10) || 0, stars = parseInt(store("forma-csillag") || "0", 10) || 0, time = 0, idleT = 0, confetti = [], drag = null, celebrate = -1;
 function newRound(){
   const n = AGE === "nagy" ? Math.min(3 + Math.floor(roundNo / 2), 6) : Math.min(2 + Math.floor(roundNo / 3), 3);
-  const shapes = shuffle([...SHAPES]).slice(0, n), cols = shuffle([...COLORS]).slice(0, n);
-  const pieces = shapes.map((sh, i) => ({ shape: sh, col: cols[i], x: 0, y: 0, hx: 0, hy: 0, state: "idle", bounce: 0, rot: 0, hole: null }));
-  const holes = pieces.map((p) => ({ shape: p.shape, col: p.col, x: 0, y: 0, filled: false, piece: p }));
+  // minden harmadik kör más: egyforma formák különböző méretben, vagy egyforma formák különböző színben
+  const fajta = roundNo % 3 !== 2 ? "" : roundNo % 6 === 2 ? "meret" : "szin", db = fajta === "meret" ? (AGE === "nagy" ? 3 : 2) : n;
+  let shapes = shuffle([...SHAPES]).slice(0, db), cols = shuffle([...COLORS]).slice(0, db);
+  if(fajta) shapes = shapes.map(() => shapes[0]); if(fajta === "meret") cols = cols.map(() => cols[0]);
+  const MER = db === 2 ? [[0.62, "kicsi "], [1.15, "nagy "]] : [[0.55, "kicsi "], [0.85, "közepes "], [1.18, "nagy "]];
+  const pieces = shapes.map((sh, i) => ({ m: fajta === "meret" ? MER[i][0] : 1, mn: fajta === "meret" ? MER[i][1] : "", shape: sh, col: cols[i], x: 0, y: 0, hx: 0, hy: 0, state: "idle", bounce: 0, rot: 0, hole: null }));
+  const holes = pieces.map((p) => ({ m: p.m, shape: p.shape, col: p.col, x: 0, y: 0, filled: false, piece: p }));
   shuffle(holes); pieces.forEach((p) => { p.hole = holes.find((h) => h.piece === p); });
-  round = { n, pieces, holes, hint: AGE === "kicsi" || roundNo < 2, slots: shuffle([...Array(n).keys()]) };
+  round = { n: db, fajta, pieces, holes, hint: AGE === "kicsi" || roundNo < 2 || fajta === "szin", slots: shuffle([...Array(db).keys()]) };
+  if(fajta) setTimeout(() => say(fajta === "meret" ? "Melyik hová fér bele? Kicsi a kicsibe, nagy a nagyba!" : "Csupa egyforma forma! Keresd meg a színét!"), 600);
   layoutRound(true); celebrate = -1; idleT = 0;
 }
 function gridPos(k, i, rect){
@@ -242,9 +247,9 @@ cv.addEventListener("pointermove", (e) => {
 });
 function endDrag(e){
   if(!drag || (e && e.pointerId !== drag.id)) return; const pc = drag.pc, moved = drag.moved; drag = null; idleT = 0;
-  if(!moved){ pc.state = "return"; pc.bounce = 1; sTap(); say(pc.col.name + " " + pc.shape.name); return; }
+  if(!moved){ pc.state = "return"; pc.bounce = 1; sTap(); say(pc.mn + pc.col.name + " " + pc.shape.name); return; }
   const h = pc.hole, near = round.holes.find((hh) => !hh.filled && Math.hypot(hh.x - pc.x, hh.y - pc.y) < S * 1.25);
-  if(Math.hypot(h.x - pc.x, h.y - pc.y) < S * 1.3 + 36){ pc.state = "snap"; h.filled = true; sSnap(); say(pc.col.name + " " + pc.shape.name + "!"); burst(h.x, h.y, pc.col.c, 14); }
+  if(Math.hypot(h.x - pc.x, h.y - pc.y) < S * 1.3 + 36){ pc.state = "snap"; h.filled = true; sSnap(); say(pc.mn + pc.col.name + " " + pc.shape.name + "!"); burst(h.x, h.y, pc.col.c, 14); }
   else { pc.state = "return"; if(near) { pc.bounce = 1; sNo(); if(AGE === "kicsi") idleT = 99; } }
 }
 cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
@@ -285,12 +290,12 @@ function drawBoard(){
   for(let i = 0; i < 9; i++){ const y = b.y + 18 + i * (b.h / 9); ctx.beginPath(); ctx.moveTo(b.x, y); ctx.bezierCurveTo(b.x + b.w * 0.3, y + 8, b.x + b.w * 0.6, y - 8, b.x + b.w, y + 4); ctx.stroke(); }
   ctx.fillStyle = "rgba(255,255,255,.28)"; rr(b.x + 10, b.y + 8, b.w - 20, 14, 7); ctx.fill(); ctx.restore();
   for(const h of round.holes){
-    shapePath(ctx, h.shape.id, h.x, h.y, S * 1.08);
+    shapePath(ctx, h.shape.id, h.x, h.y, S * h.m * 1.08);
     const hg = ctx.createRadialGradient(h.x, h.y - S * 0.5, S * 0.2, h.x, h.y, S * 1.3); hg.addColorStop(0, "#7a5328"); hg.addColorStop(1, "#4a2e12");
     ctx.fillStyle = hg; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
     if(!h.filled){
-      ctx.save(); ctx.setLineDash([9, 7]); ctx.lineDashOffset = -time * 14; ctx.lineWidth = 4; ctx.strokeStyle = round.hint ? h.col.c : "rgba(255,240,210,.75)";
-      shapePath(ctx, h.shape.id, h.x, h.y, S * 0.86); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.setLineDash([9, 7]); ctx.lineWidth = 4; ctx.strokeStyle = round.hint ? h.col.c : "rgba(255,240,210,.75)";
+      shapePath(ctx, h.shape.id, h.x, h.y, S * h.m * 0.86); ctx.stroke(); ctx.restore();
     }
   }
 }
@@ -303,7 +308,7 @@ function drawCarpet(){
   ctx.setLineDash([10, 8]); ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(cx, cy, c.w * 0.5 - 12, c.h * 0.5 - 12, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
 }
 function drawPiece(pc, lifted){
-  const bs = 1 + Math.sin(pc.bounce * Math.PI * 3) * 0.12 * pc.bounce, sc = (lifted ? 1.12 : pc.state === "placed" ? 0.94 : 1) * bs, s = S * sc;
+  const bs = 1 + Math.sin(pc.bounce * Math.PI * 3) * 0.12 * pc.bounce, sc = (lifted ? 1.12 : pc.state === "placed" ? 0.94 : 1) * bs, s = S * sc * pc.m;
   const wig = (round.hintPiece === pc ? Math.sin(time * 12) * 0.18 : 0);
   ctx.save(); ctx.translate(pc.x, pc.y); ctx.rotate(wig);
   if(pc.state !== "placed"){ ctx.fillStyle = "rgba(60,30,0,.22)"; shapePath(ctx, pc.shape.id, lifted ? 10 : 4, lifted ? 16 : 7, s); ctx.fill(); }
@@ -338,13 +343,22 @@ function drawConfetti(){
     ctx.restore();
   }
 }
+// Ami áll (fal, tábla, lyukak, szőnyeg), egyszer készül el, és kész képként kerül a vászonra; ha semmi sem mozog, nem is rajzolunk újra.
+const allo = document.createElement("canvas"); let alloK = "", alloR = null, nyugodt = false;
+["fal", "asztal"].forEach((n) => FESTO.img(n, () => { alloK = ""; }));
+function alloKep(){
+  const k = cv.width + "x" + cv.height + (round ? "|" + round.hint + "|" + round.holes.map((h) => (h.filled ? 1 : 0) + "," + h.m + h.shape.id + h.col.c + "," + Math.round(h.x) + "," + Math.round(h.y)).join(";") : "");
+  if(k === alloK && alloR === round) return false;
+  alloK = k; alloR = round; allo.width = cv.width; allo.height = cv.height; ctx = allo.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  try { drawRoom(); if(round){ drawBoard(); drawCarpet(); } } finally { ctx = foCtx; }
+  return true;
+}
 function draw(){
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawRoom();
+  const uj = alloKep(), all = !uj && !!round && !drag && celebrate < 0 && !confetti.length && idleT < 6 && round.pieces.every((p) => p.bounce <= 0 && (p.state === "placed" || (p.state === "idle" && Math.abs(p.x - p.hx) + Math.abs(p.y - p.hy) < 0.05)));
+  if(all && nyugodt) return; nyugodt = all;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(allo, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if(!round) return;
-  drawBoard();
   for(const pc of round.pieces) if(pc.state === "placed" || pc.state === "snap") drawPiece(pc, false);
-  drawCarpet();
   drawHint();
   for(const pc of round.pieces) if(pc.state === "idle" || pc.state === "return") drawPiece(pc, false);
   if(drag) drawPiece(drag.pc, true);
@@ -358,7 +372,7 @@ function draw(){
 }
 
 let last = performance.now();
-function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(loop); }
+function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now; update(dt); draw(); }
 
 /* ====== Kezdőképernyő ====== */
 (function startArt(){
@@ -386,7 +400,7 @@ $("sndBtn").addEventListener("click", () => { audioInit(); const go = () => setS
 $("stars").textContent = stars;
 if(location.search.indexOf("debug") >= 0) window.__forma = { state: () => round && { n: round.n, roundNo, celebrate, pieces: round.pieces.map((p) => ({ shape: p.shape.id, x: p.x, y: p.y, state: p.state, hx: p.hole.x, hy: p.hole.y })) } };
 resize();
-requestAnimationFrame(loop);
+FESTO.kor(loop, resize);
 })();
 </script>
 <script src="../update.js"></script>

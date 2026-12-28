@@ -18,3 +18,5 @@ GYJ_EN({
     [/^Ez (\S+)\. Kicsit sok\. Vegyél ki!$/, function (_, a) { return "That's " + n(a) + ". A bit too many. Take some out!"; }]
   ]);
 })();
+GYJ_EN({ "Megeszek belőle!": "I'll eat some!", "Hány maradt a kosárban?": "How many are left in the basket?" });
+GYJ_EN.re([[/^(\S+) mínusz (\S+)\. Tegyél annyit a kosárba!$/, function (_, a, b) { var s = window.GYJ_t(a) + " minus " + window.GYJ_t(b); return s[0].toUpperCase() + s.slice(1) + ". Put that many in the basket!"; }]]);
