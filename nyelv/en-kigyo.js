@@ -27,3 +27,9 @@ GYJ_EN({
   ]);
 })();
 GYJ_EN.re([[/^PONT (\d+)$/, "SCORE $1"], [/^REKORD (\d+)$/, "BEST $1"]]);
+GYJ_EN({ "Varázscsillag! A gyümölcsök odagurulnak hozzád!": "A magic star! The fruit comes rolling to you!" });
+(function () { var T = function (x) { return window.GYJ_t(x); }, C = "(piros|narancssárga|sárga|zöld|kék|lila|rózsaszín)";
+  GYJ_EN.re([
+    [new RegExp("^(?:(.+?)! )?Először egyél (\\S+) " + C + ", aztán (\\S+) " + C + " gyümölcsöt!$"), function (_, p, n, c, m, d) { return (p ? T(p + "!") + " " : "") + "First eat " + T(n) + " " + T(c) + " fruit, then " + T(m) + " " + T(d) + "!"; }],
+    [new RegExp("^Szuper! Most jön: (\\S+) " + C + "!$"), function (_, n, c) { return "Super! Next: " + T(n) + " " + T(c) + "!"; }]
+  ]); })();

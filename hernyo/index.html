@@ -403,6 +403,7 @@ function newLevel() {
   intro = { t0: T, wd, hold: KIT.reduced ? 0.9 : 0.6, fly: KIT.reduced ? 0.01 : 0.5 };
   const spread = Math.min(1.1, n * 0.05);
   L.arrows.forEach((a, i) => prep(a, T + wd * 0.5 + (n > 1 ? i / (n - 1) : 0) * spread));
+  if (level >= 4) { const R = rng(level * 131 + 7), k = Math.max(1, Math.round(n / 9)), p = L.arrows.filter((a) => !a.sp); for (let i = 0; i < k && p.length; i++) p.splice(Math.floor(R() * p.length), 1)[0].alszik = true; }
   t0Level = T;
   layout(true);
   renderLevelPill();
@@ -425,7 +426,9 @@ function newLevel() {
     spBusy = 0; KIT.say(SPT[t], true); spBusy = performance.now() + 6500;
     setTimeout(() => { try { if (g === gen && speechSynthesis.speaking) KIT.store("gyj_hernyo_sp_" + t, "1"); } catch (_) {} }, 700);
   }, 3200 + i * 7500));
-  if (newSp) setTimeout(() => { if (g !== gen || won) return; KIT.store("gyj_hernyo_sp_" + newSp, "1"); const a = L.arrows.find((b) => b.sp === newSp && b.state === "idle"); if (a) { hint = { a, until: nowS() + 4 }; ensureVisible(a); } say(SPT[newSp], true); }, 3200);
+  // alvó hernyó: a 4. kerttől; az első koppintásra felébred, a másodikra indul
+  const alvo = L.arrows.find((a) => a.alszik);
+  if (alvo && !newSp.length && KIT.store("gyj_hernyo_alvo") !== "1") setTimeout(() => { if (g !== gen || won || !alvo.alszik) return; KIT.store("gyj_hernyo_alvo", "1"); hint = { a: alvo, until: nowS() + 4, intro: true }; ensureVisible(alvo); say("Pszt, ez a hernyó alszik! Koppints rá, hogy felébredjen!", true); }, 3200);
   // nagy kertnél (apró mezők) megmutatjuk, hogy két ujjal lehet nagyítani
   pinchHelp = null;
   if (zoomable() && cs0 < 30 && KIT.store("gyj_hernyo_zoom") !== "1") {
@@ -673,6 +676,7 @@ function drawCaterpillar(a, T, lod, allo) { // allo: a mozdulatlan rétegre kés
   const er = headR * (surprised ? 0.34 : 0.29), cx0 = HX + fx * headR * 0.12, cy0 = HY + fy * headR * 0.12;
   for (const s of [-1, 1]) {
     const ex = cx0 + s * headR * 0.4, ey = cy0 - headR * 0.14;
+    if (a.alszik) { ctx.strokeStyle = "#3a2c22"; ctx.lineWidth = Math.max(1.5, cs * 0.045); ctx.beginPath(); ctx.arc(ex, ey - er * 0.2, er * 0.8, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke(); continue; }
     if (blink) { ctx.strokeStyle = "#3a2c22"; ctx.lineWidth = Math.max(1.5, cs * 0.04); ctx.beginPath(); ctx.moveTo(ex - er, ey); ctx.lineTo(ex + er, ey); ctx.stroke(); continue; }
     ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI * 2); ctx.fill();
     if (lod === 2) { ctx.strokeStyle = "rgba(58,44,34,.6)"; ctx.lineWidth = 1.2; ctx.stroke(); }
@@ -685,6 +689,10 @@ function drawCaterpillar(a, T, lod, allo) { // allo: a mozdulatlan rétegre kés
     ctx.strokeStyle = "#3a2c22"; ctx.lineWidth = Math.max(1.4, cs * 0.032);
     if (surprised) { ctx.fillStyle = "#7a4232"; ctx.beginPath(); ctx.ellipse(cx0, cy0 + headR * 0.38, headR * 0.12, headR * 0.15, 0, 0, Math.PI * 2); ctx.fill(); }
     else { ctx.beginPath(); ctx.arc(cx0, cy0 + headR * 0.08, headR * 0.32, Math.PI * 0.25, Math.PI * 0.75); ctx.stroke(); }
+  }
+  if (a.alszik) { // szunyókáló z betűk a feje fölött
+    ctx.font = "900 " + Math.round(cs * 0.34) + 'px "Nunito",sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = Math.max(2, cs * 0.08); ctx.strokeStyle = "#fff"; ctx.fillStyle = "#4d5cc4";
+    for (const [dx, dy, t] of [[0.36, -0.36, "z"], [0.6, -0.62, "Z"]]) { ctx.strokeText(t, HX + dx * cs, HY + dy * cs); ctx.fillText(t, HX + dx * cs, HY + dy * cs); }
   }
   ctx.restore();
 }
@@ -879,6 +887,7 @@ function burst(x, y, col, n) {
   }
   if (sparks.length > 240) sparks.splice(0, sparks.length - 240);
 }
+const DAL = [523, 659, 523, 659, 784, 784, 523, 659, 523, 659, 784, 784, 1047, 988, 880, 784, 698, 880, 784, 698, 659, 587, 523, 523];
 function finish(a, T) {
   a.state = "gone";
   const [dx, dy] = DIRS[a.di], e = a.P[a.len - 1 + a.ray];
@@ -886,8 +895,8 @@ function finish(a, T) {
   x = clamp(x, 30, W - 30); y = clamp(y, 60, H - 30);
   if (flies.length < 40) flies.push({ x, y, vx: (dx || (Math.random() - 0.5)) * 50, vy: -50 - Math.random() * 40, col: a.col, t0: T, ph: Math.random() * 6, s: clamp(cs * 0.45, 16, 30), a: 1 });
   burst(x, y, PAL[a.col].b, 12);
-  KIT.note(KIT.PENTA[Math.min(KIT.PENTA.length - 1, 3 + (cleared % 7))], 0, 0.6, 0.16);
-  KIT.note(KIT.PENTA[Math.min(KIT.PENTA.length - 1, 5 + (cleared % 6))], 0.08, 0.6, 0.1);
+  KIT.note(DAL[cleared % DAL.length], 0, 0.6, 0.16); // a kimászó hernyók együtt a Boci, boci tarkát játsszák el
+  KIT.note(DAL[cleared % DAL.length] * 2, 0.05, 0.5, 0.05);
   cleared++;
   updProgress();
   const n = L.arrows.length, left = n - cleared;
@@ -940,6 +949,7 @@ function tapArrow(a) {
   const T = nowS();
   if (a.born + 0.2 > T) { a.surprise = T + 0.3; KIT.note(KIT.PENTA[4], 0, 0.2, 0.06); return; }
   if (hint && hint.a === a) hint = null;
+  if (a.alszik) { a.alszik = false; a.surprise = T + 0.8; reteg.ok = false; KIT.note(392, 0, 0.25, 0.1); KIT.note(587, 0.12, 0.35, 0.12); if (!said.ebred) { said.ebred = 1; say(KIT.pick(["Jó reggelt! Most már indulhat!", "Felébredt! Koppints rá még egyszer!"])); } return; }
   const blk = firstBlock(a);
   if (!blk || a.sp === "barna") {
     // a barna hernyó akkor is kijut, ha valaki útban van: átás a föld alatt
@@ -955,7 +965,7 @@ function tapArrow(a) {
   }
 }
 function launch(a) {
-  a.state = "go"; a.v = 4; a.wait = 0; if (hint && hint.a === a) hint = null;
+  a.state = "go"; a.alszik = false; a.v = 4; a.wait = 0; if (hint && hint.a === a) hint = null;
   a.cells.forEach(([x, y]) => { L.occ[y * L.cols + x] = -1; });
 }
 function pickAt(x, y) {
@@ -1140,6 +1150,7 @@ window.__hernyo = {
   make: makeLevel, area: levelArea,
   freeHead: () => headXY(L && L.arrows.filter((b) => b.state === "idle" && !firstBlock(b))[0]),
   blockedHead: () => headXY(L && L.arrows.filter((b) => b.state === "idle" && b.sp !== "barna" && firstBlock(b))[0]),
+  alvo: () => headXY(L && L.arrows.filter((b) => b.state === "idle" && b.alszik)[0]),
   special: (t) => headXY(L && L.arrows.filter((b) => b.state === "idle" && b.sp === t)[0]),
   dbg: () => ({ p: ptrs.size, g: gest && gest.mode, anim: !!camAnim }),
   cam: () => ({ cs, cs0, ox, oy, max: csMax(), cols: L && L.cols, rows: L && L.rows, n: L && L.arrows.length }),

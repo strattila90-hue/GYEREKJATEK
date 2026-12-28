@@ -166,6 +166,11 @@ body.egg #nav,body.egg #tray,body.egg #meters,body.egg #tasks{visibility:hidden}
 .dots{display:flex;flex-wrap:wrap;gap:5px;max-width:200px}
 .dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);background:#fff}
 .dots i.on{background:#61cc46}
+.bujo{position:absolute;inset:0}
+.bujl{position:absolute;appearance:none;padding:0;border:0;background:none;cursor:pointer;transition-property:left;transition-timing-function:ease-in-out}
+.bujl .lev{position:absolute;inset:0;transition:transform .35s}.bujl .lev svg{width:100%;height:100%;display:block}
+.bujl .ala{position:absolute;inset:0;display:none;align-items:center;justify-content:center}.bujl.van .ala{display:flex}
+.bujl.nyit .lev{transform:translateY(-62%) rotate(-14deg)}
 .grid{margin:auto;display:grid;gap:10px;padding:10px}
 .card{appearance:none;padding:0;border:0;background:none;cursor:pointer;perspective:600px}
 .card .in{position:relative;width:100%;height:100%;transition:transform .35s;transform-style:preserve-3d}
@@ -1185,6 +1190,7 @@ const IT = {
     w(-PI / 2, PI / 6, "#e16649"); w(PI / 6, PI * 5 / 6, "#52b2e5"); w(PI * 5 / 6, PI * 1.5, "#e6c13f"); c.beginPath(); c.arc(0, 0, s * 0.78, 0, TAU); ol(c, L(s)); c.stroke(); c.beginPath(); c.arc(0, 0, s * 0.16, 0, TAU); fs(c, "#fff", L(s) * 0.7); },
   g_legy(c, s){ IT.legy(c, s * 0.62); c.save(); c.font = `800 ${s * 0.9}px "Nunito", system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = s * 0.12; c.strokeStyle = INK; c.fillStyle = "#e6c13f";
     c.strokeText("3", -s * 0.62, s * 0.45); c.fillText("3", -s * 0.62, s * 0.45); c.restore(); },
+  g_buj(c, s){ c.save(); c.translate(s * 0.1, s * 0.3); IT.level(c, s * 0.62); c.restore(); c.save(); c.translate(-s * 0.35, -s * 0.42); IT.legy(c, s * 0.42); c.restore(); },
   g_par(c, s){ c.save(); c.rotate(-0.18); rrect(c, -s * 0.95, -s * 0.6, s * 0.95, s * 1.25, s * 0.18); fs(c, "#61cc46", L(s)); c.translate(-s * 0.48, 0); IT.level(c, s * 0.26); c.restore();
     c.save(); c.rotate(0.14); rrect(c, -s * 0.05, -s * 0.66, s * 0.95, s * 1.25, s * 0.18); fs(c, "#fffaf0", L(s)); c.translate(s * 0.42, -s * 0.04); IT.virag(c, s * 0.3); c.restore(); },
   g_sor(c, s){ drawPet(c, { x: -s * 0.55, y: s * 0.1, s: s * 0.32, stage: 0, skin: S.wear.skin, t: 0 }); drawPet(c, { x: s * 0.5, y: s * 0.05, s: s * 0.42, stage: 5, skin: S.wear.skin, t: 0, eyes: "open", mouth: "smile", look: { x: 0, y: 0 } });
@@ -2045,7 +2051,7 @@ function renderTray(){
   } else if(room === "alvas"){
     mk("lampa", sleeping ? "Ébresztő" : "Villany le", { cls: "big", extra: !sleeping, px: 60 }).addEventListener("click", toggleLamp);
   } else if(room === "jatek"){
-    [["g_legy", "Légyfogó", gFlies], ["g_par", "Párkereső", gPairs], ["g_sor", "Sorrend", gOrder], ["g_mozog", "Ugrálj!", gMove]].forEach(([id, name, fn]) => {
+    [["g_legy", "Légyfogó", gFlies], ["g_par", "Párkereső", gPairs], ["g_sor", "Sorrend", gOrder], ["g_mozog", "Ugrálj!", gMove], ["g_buj", "Hol bújt el?", gHide]].forEach(([id, name, fn]) => {
       const b = mk(id, name, { px: 58 }); b.addEventListener("click", () => startGame(name, fn)); });
   } else if(room === "wc"){
     if(S.stage < 4) mk("wc", "Kisbékaként", { cls: "big", px: 56 }).addEventListener("click", () => talk(WC_TAD));
@@ -2252,6 +2258,26 @@ function gOrder(){
     picks.appendChild(b);
   });
   talk("Mi volt előbb? Rakd sorba, hogyan nő a béka!");
+}
+
+// 5) Hol bújt el?: a légy egy tavirózsalevél alá bújik, a levelek helyet cserélnek; követni kell a szemünkkel
+function gHide(){
+  const water = S.stage < 4, bug = water ? "vizibolha" : "legy", lv = S.set.level, area = $("gArea"), r = area.getBoundingClientRect(), n = 3;
+  const cs = Math.floor(Math.min((r.width - 40) / n - 12, r.height * 0.4, 170 * UI)), sor = r.width / n, xs = [0, 1, 2].map((i) => sor * (i + 0.5) - cs / 2), y = r.height * 0.5 - cs / 2, tempo = [720, 560, 440][lv] || 560;
+  area.insertAdjacentHTML("beforeend", `<div class="gnum"><div class="dots" id="hDots"></div></div>`); const box = document.createElement("div"); box.className = "bujo"; area.appendChild(box);
+  let kor = 0, zar = true, jo = 0; const T = []; const at = (ms, f) => T.push(setTimeout(f, ms)); G.stop.push(() => T.forEach(clearTimeout));
+  const L = [0, 1, 2].map((i) => { const b = document.createElement("button"); b.className = "bujl"; b.setAttribute("aria-label", "Tavirózsalevél"); b.style.cssText = `width:${cs}px;height:${cs}px;top:${y}px;transition-duration:${tempo}ms`; b.innerHTML = `<div class="ala"></div><div class="lev">${ICON.pad}</div>`; b.querySelector(".ala").appendChild(thumb(bug, Math.round(cs * 0.62))); b.addEventListener("click", () => valaszt(i)); box.appendChild(b); return { b, h: i }; });
+  const rak = () => L.forEach((q) => { q.b.style.left = xs[q.h] + "px"; });
+  const ui = () => { $("hDots").innerHTML = [0, 1, 2].map((i) => `<i class="${i < kor ? "on" : ""}"></i>`).join(""); };
+  function uj(){ if(kor >= 3){ gameWin(6, water ? "Mindig megtaláltad a vízibolhát!" : "Mindig megtaláltad a legyet!"); return; }
+    zar = true; jo = Math.floor(rnd(0, 3)); L.forEach((q, i) => { q.b.classList.remove("nyit", "shake"); q.b.classList.toggle("van", i === jo); }); ui(); talk(water ? "Figyeld, hová bújik a vízibolha!" : "Figyeld, hová bújik a légy!");
+    at(500, () => { L[jo].b.classList.add("nyit"); sfx.pop(); }); at(2100, () => L[jo].b.classList.remove("nyit"));
+    const cs2 = [1, 2, 3][lv] + kor; for(let k = 0; k < cs2; k++) at(2700 + k * (tempo + 160), () => { const a = Math.floor(rnd(0, 3)), b = (a + 1 + Math.floor(rnd(0, 2))) % 3, h = L[a].h; L[a].h = L[b].h; L[b].h = h; sfx.click(); rak(); });
+    at(2800 + cs2 * (tempo + 160), () => { zar = false; talk("Melyik levél alatt van?"); }); }
+  function valaszt(i){ if(zar) return; const b = L[i].b;
+    if(i === jo){ zar = true; b.classList.add("nyit"); sfx.ding(); kor++; ui(); talk("Megtaláltad! Ügyes!"); at(2000, () => { b.classList.remove("nyit"); at(500, uj); }); }
+    else { b.classList.add("nyit", "shake"); sfx.no(); talk("Itt nincs. Nézd meg egy másik levél alatt!"); at(1100, () => b.classList.remove("nyit", "shake")); } }
+  rak(); uj();
 }
 
 // 4) Ugrálj velem: valódi mozgás a képernyő előtt, közben számolás

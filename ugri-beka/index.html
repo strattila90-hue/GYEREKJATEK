@@ -559,7 +559,8 @@ function addRipple(x,y,max,w){ ripples.push({x,y,r:4,max:max||60,life:1,w:w||3})
 const TRICKS = ['normal','spin','flip','wiggle','big','normal'];
 function startJump(tx,ty,dur){
   frog.state = 'jump'; frog.jt = 0; frog.jdur = dur; frog.fx = frog.x; frog.fy = frog.y; frog.tx = tx; frog.ty = ty;
-  frog.trick = TRICKS[Math.floor(Math.random()*TRICKS.length)]; frog.spinDir = Math.random() < 0.5 ? -1 : 1;
+  const szuper = frog.pad && frog.pad.flower && Math.hypot(tx-frog.x, ty-frog.y) > MAXJ + 20;
+  frog.trick = szuper ? 'big' : TRICKS[Math.floor(Math.random()*TRICKS.length)]; if(szuper) burst(frog.x, frog.y, 18, [C.sun, C.pinkL, '#ffffff'], 170, 5, 0); frog.spinDir = Math.random() < 0.5 ? -1 : 1;
   frog.ang = Math.atan2(ty-frog.y, tx-frog.x) + Math.PI/2; frog.pad = null; idleT = 0;
   sfxRibbit(); if(frog.trick === 'spin' || frog.trick === 'big') sfxWhoosh();
   addRipple(frog.fx, frog.fy, 40, 2);
@@ -582,6 +583,7 @@ function land(){
   if(Math.random() < 0.35) setTimeout(sfxCroak, 150);
   if(hit.fly && !hit.flyGot){ hit.flyGot = true; frog.tongue = 1; frog.tongueTo = flyPos(hit); flies++; sfxYum();
     burst(frog.tongueTo.x, frog.tongueTo.y, 14, [C.sun,'#fff3a8','#ffffff'], 120, 5, 0); updateHud(); }
+  if(hit.flower && !hit.goal){ sfxWhoosh(); burst(hit.cx, hit.cy, 12, [C.pinkL, C.sun, '#ffffff'], 130, 5, 0); }
   if(hit.goal) startWin();
 }
 function startSink(){
@@ -602,6 +604,8 @@ function startWin(){
 }
 function flyPos(p){ return {x:p.cx + Math.cos(time*2+p.i)*p.r*0.55, y:p.cy - p.r*0.35 + Math.sin(time*3.1+p.i)*8}; }
 
+// Virágos levélen állva szuperugrás: a béka jóval messzebbre ér
+const maxj = () => MAXJ * (frog.pad && frog.pad.flower ? 1.75 : 1);
 function onTap(sx, sy){
   initAudio(); if(frog.state !== 'idle') return;
   const wx = (sx-offX)/scale, wy = sy/scale + camY;
@@ -611,7 +615,7 @@ function onTap(sx, sy){
     const pp = padPos(p, time + dur*PRED);
     if(p.log) pp.x += clamp(wx - pp.x, -(p.r-18), p.r-18);
     const rr = p.log ? p.hh : p.r, dTap = dist(wx,wy,pp.x,pp.y), dF = dist(frog.x,frog.y,pp.x,pp.y);
-    if(dTap < rr+SNAP && dF < MAXJ + rr*0.6 && dTap < bd){ bd = dTap; best = pp; }
+    if(dTap < rr+SNAP && dF < maxj() + rr*0.6 && dTap < bd){ bd = dTap; best = pp; }
   }
   let tx, ty;
   if(best){ tx = best.x; ty = best.y; }
@@ -619,11 +623,11 @@ function onTap(sx, sy){
     // Kicsiknél a vízre (vagy a képernyő szélére, pl. tenyérrel) koppintás nem ejti vízbe a békát:
     // csak brekeg, és a legközelebbi elérhető levél finoman megbillen, hogy mutassa, hová lehet ugrani.
     frog.puff = 1; sfxCroak(); let np = null, nd = 1e9;
-    for(const p of pads){ const dF = dist(frog.x,frog.y,p.cx,p.cy); if(p !== frog.pad && dF < MAXJ + p.r && dist(wx,wy,p.cx,p.cy) < nd){ nd = dist(wx,wy,p.cx,p.cy); np = p; } }
+    for(const p of pads){ const dF = dist(frog.x,frog.y,p.cx,p.cy); if(p !== frog.pad && dF < maxj() + p.r && dist(wx,wy,p.cx,p.cy) < nd){ nd = dist(wx,wy,p.cx,p.cy); np = p; } }
     if(np){ np.bob = 1; addRipple(np.cx, np.cy, np.r + 26, 3); }
     return;
   }
-  else { const dx = wx-frog.x, dy = wy-frog.y, d = Math.hypot(dx,dy); if(d < 8) return; const m = Math.min(d, MAXJ); tx = frog.x+dx/d*m; ty = frog.y+dy/d*m; }
+  else { const dx = wx-frog.x, dy = wy-frog.y, d = Math.hypot(dx,dy); if(d < 8) return; const m = Math.min(d, maxj()); tx = frog.x+dx/d*m; ty = frog.y+dy/d*m; }
   startJump(clamp(tx, 30, 370), ty, dur);
 }
 cv.addEventListener('pointerdown', e => { e.preventDefault(); onTap(e.clientX, e.clientY); });
@@ -1225,6 +1229,11 @@ function draw(){
     ctx.fillStyle = 'rgba(255,255,255,.85)';
     for(let k=1;k<4;k++){ const t = ((k/4) + time*0.6) % 1; ell(ctx, lerp(frog.x, next.cx, t), lerp(frog.y, next.cy, t), 4, 4); ctx.fill(); }
   }
+  if(frog.state === 'idle' && frog.pad && frog.pad.flower && !frog.pad.goal){ // szuperugrás: eddig ér el
+    const k = (time*0.7) % 1, r = maxj();
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,214,120,.75)'; ctx.setLineDash([14, 16]); ctx.lineDashOffset = -time*24; ell(ctx, frog.x, frog.y, r, r); ctx.stroke(); ctx.setLineDash([]);
+    ctx.lineWidth = 7*(1-k); ctx.strokeStyle = 'rgba(255,240,170,' + (1-k)*0.8 + ')'; ell(ctx, frog.x, frog.y, 40 + k*(r-40), 40 + k*(r-40)); ctx.stroke();
+  }
   for(const p of pads) if(p.turtle) drawPad(ctx, p);
   for(const p of pads) if(!p.turtle && p.cy > top - 120 && p.cy < bot + 120) drawPad(ctx, p);
   const goal = pads[pads.length-1];
@@ -1363,7 +1372,7 @@ $('shareBtn').addEventListener('click', () => { navigator.share({title:'Ugri Bé
   })();
 })();
 
-if(location.search.indexOf('debug') >= 0) window.__ugri = { state: () => ({ level, flies, frog:{x:frog.x, y:frog.y, state:frog.state, pad:frog.pad && frog.pad.i}, pads: pads.map(p => ({i:p.i, x:p.cx, y:p.cy, bx:p.bx, r:p.r, hh:p.hh, log:p.log, duck:p.duck, move:p.move, spd:p.spd, ph:p.ph, turtle:p.turtle, tspd:p.tspd, sinker:p.sinker, solid:solid(p,time)})), camY, scale, offX, time, D, PRED, SNAP, MAXU }), mode: m => { MODE = m; buildLevel(level); markPick(); }, unlock: () => { MAXU = TOTAL-1; markPick(); }, go: n => { buildLevel(n); markPick(); }, gen: n => getLevel(n) };
+if(location.search.indexOf('debug') >= 0) window.__ugri = { maxj, state: () => ({ level, flies, frog:{x:frog.x, y:frog.y, state:frog.state, pad:frog.pad && frog.pad.i}, pads: pads.map(p => ({i:p.i, x:p.cx, y:p.cy, bx:p.bx, r:p.r, hh:p.hh, log:p.log, duck:p.duck, move:p.move, spd:p.spd, ph:p.ph, flower:p.flower, turtle:p.turtle, tspd:p.tspd, sinker:p.sinker, solid:solid(p,time)})), camY, scale, offX, time, D, PRED, SNAP, MAXU }), mode: m => { MODE = m; buildLevel(level); markPick(); }, unlock: () => { MAXU = TOTAL-1; markPick(); }, go: n => { buildLevel(n); markPick(); }, gen: n => getLevel(n) };
 buildPickers();
 buildLevel(clamp(parseInt(store('ugri-beka-szint') || '0', 10) || 0, 0, MAXU));
 markPick();

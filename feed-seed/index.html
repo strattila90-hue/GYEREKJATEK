@@ -164,6 +164,9 @@ html,body,button{font-family:"Nunito",system-ui,sans-serif;font-weight:800}
 .wc img{width:36px!important;height:36px!important;image-rendering:auto}
 #toast{top:var(--toT,calc(var(--hudB,96px) + 12px))!important;display:flex;align-items:center;gap:10px;padding:8px 18px 8px 10px!important}
 #toast .ti{width:44px;height:44px;flex:none}
+#kiv{position:fixed;z-index:2;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;padding:7px 14px 7px 9px;border:3px solid #ffb3cf;border-radius:18px;background:#0a1a2acc;cursor:pointer}
+#kiv.hide{display:none}#kiv .pxi{width:34px;height:34px}#kiv i{width:13px;height:13px;border-radius:50%;border:2px solid #ffe27a}#kiv i.on{background:#ffe27a}
+body:has(#inv .ch) #kiv{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 96px)}
 #hint{display:flex;align-items:center;gap:12px;padding:10px 18px!important;font-size:0}
 #hint .pxi{width:52px;height:52px;margin:0}
 #hint .arr{width:0;height:0;border:13px solid transparent;border-top:18px solid #ffe27a;border-bottom:0;margin-top:6px;animation:arr 1.2s ease-in-out infinite}
@@ -189,7 +192,7 @@ html,body,button{font-family:"Nunito",system-ui,sans-serif;font-weight:800}
 <div id="ld"><h1>Magból erdő</h1><div class="lb"><i></i></div><small>betöltés…</small></div><script>setTimeout(function(){var l=document.getElementById("ld");if(l)l.classList.add("off")},9000)</script>
 <main style="display:contents"><canvas id="c"></canvas><div id="vig"></div>
 <div id="hud" class="hide"><span id="lv"></span><div id="bar"><div id="fill"></div></div><button id="pb" aria-label="Szünet"></button></div>
-<div id="cn" class="hide" role="button" aria-label="Időjárás"></div><div id="wx" class="hide"></div><div id="side" class="hide"><button class="ib" id="hb" aria-label="Vissza a kert közepére"></button><button class="ib" id="mb" aria-label="Piac"></button><button class="ib" id="db" aria-label="Csapások"></button></div><div id="inv"></div>
+<div id="cn" class="hide" role="button" aria-label="Időjárás"></div><div id="wx" class="hide"></div><div id="side" class="hide"><button class="ib" id="hb" aria-label="Vissza a kert közepére"></button><button class="ib" id="mb" aria-label="Piac"></button><button class="ib" id="db" aria-label="Csapások"></button></div><div id="inv"></div><button id="kiv" class="hide" aria-label="Az erdő kívánsága"></button>
 <div id="hint" class="hide" role="status" aria-label="Koppints a mag elültetéséhez"></div><div id="toast"></div><pre id="dbg" class="hide"></pre>
 <div id="menu"><h1>Magból erdő</h1><small>a növekedés nyugodt játéka</small><small id="ver" style="margin:-12px 0 8px;font-size:10px;opacity:.55"></small><button class="b" id="go">Játék indítása</button><button class="b" id="nw">Új játék</button><button class="b s" id="td">Napszak: Auto</button><button class="b s" id="gx">Grafika: Auto</button><button class="b s" id="jb">Napló</button><button class="b s" id="snd">Zene: be</button><button class="b" id="insb">Telepítés és megosztás</button><button class="b s" id="upd">Frissítés</button><button class="b s" id="star"><span class="gsi"></span>Csillag a GitHubon</button></div>
 <div id="mk" class="hide"><h2>Piac</h2><div id="mc"></div><div id="mt"></div><div id="ml"></div><button class="b" id="mx">Vissza</button></div>
@@ -551,7 +554,7 @@ function plant(x){if(!sel)return;const wx=Math.round(x+cam-CX),isD=sel.t=='d',sp
  for(const o of [...allTrees(),...S.dec]){const ob=o.sp!=null&&!SP[o.sp].bush;if(Math.abs(wxOf(o)-wx)<(big&&ob?46*((sp.sz>1.5||SP[o.sp].sz>1.5)?1.6:1):18))return toast('Túl közel van egy másik növényhez')}
  if(S.trees.length+S.dec.length>=300)return toast('Tele van a kert');
  if(isD){S.dec.push({t:sel.i,wx});S.inv.d[sel.i]--;toast(DN[sel.i]+' elhelyezve');if(S.inv.d[sel.i]<=0)sel=null}
- else{S.trees.push({wx,sp:sel.i,g:0,seed:1+Math.random()*900|0});S.inv.s[sel.i]--;toast(sp.n+' elültetve');if(S.inv.s[sel.i]<=0)sel=null}
+ else{S.trees.push({wx,sp:sel.i,g:0,seed:1+Math.random()*900|0});S.inv.s[sel.i]--;toast(sp.n+' elültetve');kivLep('seed');if(S.inv.s[sel.i]<=0)sel=null}
  renderInv();for(let j=0;j<8;j++)parts.push({k:'s',x:x,y:GY-1,vx:(Math.random()-.5)*40,vy:-30-Math.random()*20,l:.5,c:'#6b4426'});save()}
 function mkCb(){const w=Math.min(W*.95|0,320),h=(GY*.5)|0,c=document.createElement('canvas');c.width=w;c.height=h;const c0=ctx;ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;const bx=w/2,by=h-6;
  for(let k=0;k<16;k++){const t=k/15,y=by-t*h*.78,r=w*.17*(1-t*.3)+hs(k)*6,x=bx+(hs(k*3.1)-.5)*w*.14*(1-t*.6);blob(x,y,r,k,CBP)}
@@ -1209,7 +1212,7 @@ cv.addEventListener('pointerdown',e=>{if(paused||ptr)return;try{cv.setPointerCap
  const q=scr(e),x=q.x,y=q.y;startAudio();camT=null;camV=0;
  if(!S.pl){if(!parts.some(p=>p.k=='seed'))parts.push({k:'seed',x:CX-cam,y:GY-60,vx:0,vy:10,l:9});$('hint').classList.add('hide');return}
  const li=lo.findIndex(l=>Math.hypot(l.x-x,l.y-y)<Math.max(20,40/PS));if(li>=0){lo.splice(li,1);coin(.5);sparkle(x,y,6,'#c8d86a');return}
- const cl0=cloudAt(x,y);if(cl0&&(cl0!==lastCl||time-lastClT>6)){lastCl=cl0;lastClT=time;toast(CINFO[cl0.k])}
+ const cl0=cloudAt(x,y);if(cl0&&(cl0!==lastCl||time-lastClT>6)){kivLep('cloud');lastCl=cl0;lastClT=time;toast(CINFO[cl0.k])}
  const st=parts.find(p=>p.k=='star'&&Math.hypot(p.x-x,p.y-y)<Math.max(18,44/PS));if(st){st.l=0;gain(2+S.lvl*.3);toast('Hulló csillag – bónusz növekedés!');sparkle(x,y,12,'#fff7c8');return}
  ptr={id:e.pointerId,x,y,sx:x,sy:y,lx:x,t:0,pan:0,v:0};
  if(!sel)for(let i=0;i<5;i++)parts.push({k:'d',x:x+(Math.random()-.5)*10,y:Math.max(2,Math.min(y,GY-25)-Math.random()*8),vx:0,vy:20+Math.random()*30,l:5,c:'#6ec6ff'})});
@@ -1257,10 +1260,17 @@ function startAudio(){if(AC){if(AC.state=='suspended'&&!muted)AC.resume();return
  const n=AC.createBufferSource();n.buffer=nb;n.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=500;bp.Q.value=.6;const ng=AC.createGain();ng.gain.value=.02;const lf=AC.createOscillator(),lg=AC.createGain();lf.frequency.value=.12;lg.gain.value=.012;lf.connect(lg);lg.connect(ng.gain);lf.start();n.connect(bp);bp.connect(ng);ng.connect(mg);n.start();
  setInterval(()=>{if(!AC||AC.state!='running'||mus==6)return;const st=MUS[mus];if(nt<AC.currentTime)nt=AC.currentTime+.05;while(nt<AC.currentTime+.4){st.step(nt,bi);nt+=st.spb;bi++}},100)}
 document.addEventListener('pointerdown',startAudio);
+// ---- az erdő kívánsága: kis, választható feladat a bal alsó sarokban, érme a jutalma; semmi sem sürget ----
+const KIVT={rain:[6,'Öntözd meg az erdőt: tartsd az ujjad az égen!'],cloud:[3,'Koppints három felhőre!'],seed:[1,'Ültess egy új növényt! A piacon vehetsz.']};let kiv=null,kivV=14,kivE='';
+function renderKiv(){const e=$('kiv');e.classList.toggle('hide',!kiv||paused);if(kiv)e.innerHTML=pxIco(kiv.k)+Array.from({length:KIVT[kiv.k][0]},(_,i)=>'<i class="'+(i<kiv.n?'on':'')+'"></i>').join('')}
+function kivLep(k){if(!kiv||kiv.k!=k)return;kiv.n++;if(kiv.n<KIVT[k][0]){renderKiv();return}kiv=null;kivV=25;renderKiv();coin(12);sparkle(CX,GY-60,18,'#ffb3cf');toast('Teljesült az erdő kívánsága! +12 érme','coin');save()}
+setInterval(()=>{if(paused||!S.pl||document.hidden)return;if(kiv){if(kiv.k=='rain'&&ptr&&!ptr.pan&&!sel)kivLep('rain');return}if(--kivV>0)return;
+ const l=['rain','cloud'];if((S.c||0)>=90||Object.values(S.inv.s).some(n=>n>0))l.push('seed');const q=l.filter(k=>k!=kivE);kivE=q[Math.random()*q.length|0];kiv={k:kivE,n:0};renderKiv();toast(KIVT[kivE][1],kivE)},700);
+$('kiv').onclick=()=>{if(kiv)toast(KIVT[kiv.k][1],kiv.k)};
 // ---- menü ----
 const lab=()=>{$('snd').textContent='Zene: '+MUSN[mus];$('td').textContent='Napszak: '+TODN[S.tod];$('gx').textContent='Grafika: '+(eco?'Takarékos':hd?'Éles':'Auto')};
-function showMenu(){paused=true;ptr=null;$('menu').classList.remove('hide');$('hud').classList.add('hide');$('side').classList.add('hide');$('cn').classList.add('hide');$('wx').classList.add('hide');$('hint').classList.add('hide');$('go').textContent=S.pl?'Folytatás':'Játék indítása';$('nw').textContent='Új játék';save()}
-function play(){paused=false;$('menu').classList.add('hide');$('hud').classList.remove('hide');$('side').classList.remove('hide');$('cn').classList.remove('hide');$('wx').classList.remove('hide');renderInv();if(!S.pl)$('hint').classList.remove('hide')}
+function showMenu(){paused=true;ptr=null;$('menu').classList.remove('hide');$('hud').classList.add('hide');$('side').classList.add('hide');$('cn').classList.add('hide');$('wx').classList.add('hide');$('hint').classList.add('hide');renderKiv();$('go').textContent=S.pl?'Folytatás':'Játék indítása';$('nw').textContent='Új játék';save()}
+function play(){paused=false;$('menu').classList.add('hide');$('hud').classList.remove('hide');$('side').classList.remove('hide');$('cn').classList.remove('hide');$('wx').classList.remove('hide');renderInv();renderKiv();if(!S.pl)$('hint').classList.remove('hide')}
 $('go').onclick=play;$('pb').onclick=showMenu;
 $('nw').onclick=()=>{if($('nw').textContent!='Biztos? Koppints újra'&&S.pl){$('nw').textContent='Biztos? Koppints újra';return}S=fresh();parts=[];dz=null;fires=[];lo=[];tn=null;fd=null;scorch=[];sel=null;seedClouds();mkRoots();mkBranches();mkEnts();save();play()};
 $('snd').onclick=()=>{mus=(mus+1)%7;muted=mus==6;localStorage.setItem('fs_mus2',mus);nt=0;bi=0;if(mg)mg.gain.value=muted?0:.8;startAudio();lab()};

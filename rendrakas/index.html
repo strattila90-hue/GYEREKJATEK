@@ -177,6 +177,15 @@ const ITEMS = {
   zoldseg: [["repa", "A répa"], ["brokkoli", "A brokkoli"], ["paradicsom", "A paradicsom", 1], ["paprika", "A paprika", 1]],
   szerszam: [["kalapacs", "A kalapács"], ["csavarhuzo", "A csavarhúzó"], ["csavarkulcs", "A csavarkulcs"]],
 };
+// színes kör: a tárgyakat a színük szerint válogatjuk
+const SZIN = { piros: ["#e4775e", "#c15841", "#f3a896"], sarga: ["#f0cb5e", "#c99a35", "#fbe7a4"], zold: ["#88c576", "#5a9a50", "#c3e6b4"], kek: ["#7cb3e2", "#4f86bd", "#c0dcf3"] };
+Object.entries({ piros: "piros", sarga: "sárga", zold: "zöld", kek: "kék" }).forEach(([k, n]) => { CATS[k] = { noun: n, acc: "a " + n + " dolgokat", place: "a " + n + " kosárba", bin: n + " kosár" }; });
+Object.assign(ITEMS, {
+  piros: [["alma", "Az alma"], ["eper", "Az eper"], ["paradicsom", "A paradicsom"], ["piroskonyv", "A könyv"]],
+  sarga: [["banan", "A banán"], ["csillag", "A csillag"], ["paprika", "A paprika"], ["nap", "A napocska"]],
+  zold: [["brokkoli", "A brokkoli"], ["beka", "A béka"], ["cipo", "A cipő"], ["kepeskonyv", "A képeskönyv"]],
+  kek: [["polo", "A póló"], ["nadrag", "A nadrág"], ["kekkonyv", "A könyv"], ["balna", "A bálna"]],
+});
 const okSay = (it) => it.k === "konyv" ? it.name + " a könyvespolcra megy, a többi könyv mellé!" : it.name + " " + CATS[it.k].noun + ", " + CATS[it.k].place + " megy!";
 const hintSay = (it) => it.k === "konyv" ? "Ez egy könyv. Hová tesszük a könyveket?" : it.name + " " + CATS[it.k].noun + ". Hová tesszük " + CATS[it.k].acc + "?";
 const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -257,6 +266,13 @@ const BINS = {
       face(92, 54, 106) + medal("szerszam", 80, 117, 16),
   },
 };
+Object.keys(SZIN).forEach((k) => {
+  const [c, d, l] = SZIN[k], test = "M20 62Q80 82 140 62L130 130Q80 148 30 130Z";
+  BINS[k] = { open: 62 / 150, depth: 11,
+    back: () => SH + '<ellipse cx="80" cy="62" rx="60" ry="15" fill="' + d + '"' + S + ' stroke-width="4"/>',
+    front: () => '<path d="' + test + '" fill="' + c + '"/><path d="M31 104Q80 122 129 104" fill="none" stroke="' + l + '" stroke-width="9"/><path d="' + test + '" fill="none"' + S + ' stroke-width="4"/>' +
+      '<path d="M20 62Q80 82 140 62" fill="none" stroke="' + INK + '" stroke-width="12" stroke-linecap="round"/><path d="M20 62Q80 82 140 62" fill="none" stroke="' + l + '" stroke-width="6" stroke-linecap="round"/>' + face(90, 54, 106) };
+});
 const binSVG = (k, part) => '<svg viewBox="0 0 160 150" aria-hidden="true">' + (part === "back" ? BINS[k].back() : BINS[k].front("bc" + uid++)) + "</svg>";
 
 /* ---------- díszlet: ablak és zászlófüzér ---------- */
@@ -290,6 +306,8 @@ $("win").innerHTML = WINDOW;
 /* ---------- körök ---------- */
 const BASIC = ["gyumolcs", "jatek", "ruha", "konyv"];
 function plan(age, r) {
+  // minden harmadik körben szín szerint válogatunk
+  if (r > 0 && r % 3 === 0) return { bins: KIT.shuffle(Object.keys(SZIN)).slice(0, age === "nagy" ? 4 : 2), n: age === "nagy" ? 9 : 5, tricky: false, szin: true };
   if (age !== "nagy") {
     const fixed = [[["gyumolcs", "jatek"], 4], [["ruha", "jatek"], 4], [["gyumolcs", "ruha"], 5], [["konyv", "jatek"], 5]];
     if (r < fixed.length) return { bins: fixed[r][0], n: fixed[r][1], tricky: false };
@@ -299,7 +317,7 @@ function plan(age, r) {
   if (r === 1) return { bins: KIT.shuffle(BASIC.slice()).slice(0, 3), n: 8, tricky: false };
   if (r === 2) return { bins: ["gyumolcs", "zoldseg", "jatek", "ruha"], n: 8, tricky: true };
   if (r === 3) return { bins: ["gyumolcs", "zoldseg", KIT.pick(["konyv", "ruha"]), "szerszam"], n: 9, tricky: true };
-  const all = Object.keys(CATS), b = KIT.shuffle(all.slice()).slice(0, 4);
+  const all = Object.keys(CATS).filter((k) => !SZIN[k]), b = KIT.shuffle(all.slice()).slice(0, 4);
   return { bins: b, n: 9, tricky: true };
 }
 function chooseItems(p) {
@@ -318,7 +336,7 @@ function chooseItems(p) {
 }
 
 /* ---------- állapot ---------- */
-let round = 0, gen = 0, cur = null, placed = 0, sel = null, finished = false;
+let round = KIT.kezdo, gen = 0, cur = null, placed = 0, sel = null, finished = false;
 const floor = $("floor"), binsEl = $("bins");
 
 function sizeUp() {
@@ -382,7 +400,7 @@ addEventListener("resize", sizeUp);
 function newRound() {
   gen++; const g = gen;
   const p = plan(KIT.age(), round);
-  cur = { bins: KIT.shuffle(p.bins.slice()), items: chooseItems(p), perm: KIT.shuffle([...Array(64).keys()]) };
+  cur = { szin: !!p.szin, bins: KIT.shuffle(p.bins.slice()), items: chooseItems(p), perm: KIT.shuffle([...Array(64).keys()]) };
   cur.items.forEach((it) => { it.jx = 0.15 + Math.random() * 0.7; it.jy = 0.1 + Math.random() * 0.8; it.r = Math.round((Math.random() - 0.5) * 24); it.miss = 0; });
   placed = 0; sel = null; finished = false; $("next").hidden = true;
   document.querySelectorAll(".fly,.kit-float,.spark").forEach((e) => e.remove());
@@ -511,7 +529,7 @@ KIT.onIdle(() => {
   if (KIT.age() !== "nagy") hint(it, 3000);
 }, 11000);
 
-$("next").addEventListener("click", () => { round++; newRound(); KIT.say(KIT.pick(["Megint rendetlenség lett! Rakjunk rendet!", "Újabb kupac! Mi hová kerül?"])); });
+$("next").addEventListener("click", () => { round++; newRound(); if (cur.szin) KIT.sugo("Most szín szerint! Mindent az ugyanolyan színű kosárba!"); else KIT.say(KIT.pick(["Megint rendetlenség lett! Rakjunk rendet!", "Újabb kupac! Mi hová kerül?"])); });
 $("play").addEventListener("click", () => {
   $("start").hidden = true; newRound();
   KIT.say(KIT.age() === "nagy" ? "Rakjunk rendet! Minden tárgyat a helyére: a gyümölcsöt a kosárba, a játékot a ládába. Húzd vagy koppints!" : "Rakjunk rendet! Húzd a tárgyat a helyére! Koppinthatsz is: előbb a tárgyra, aztán a tárolóra.");

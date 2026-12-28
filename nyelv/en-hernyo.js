@@ -33,3 +33,4 @@ GYJ_EN({
   "Az arany hernyó magával hívta a szabad hernyókat!": "The golden caterpillar called the free caterpillars along!", "Arany hernyó: mindenki, aki szabad, utána!": "Golden caterpillar: everyone who's free, follow it!",
   "Szivárványvarázslat! A szomszédaiból is pillangó lett!": "Rainbow magic! Its neighbours turned into butterflies too!"
 });
+GYJ_EN({ "Pszt, ez a hernyó alszik! Koppints rá, hogy felébredjen!": "Shh, this caterpillar is asleep! Tap it to wake it up!", "Jó reggelt! Most már indulhat!": "Good morning! Now it can go!", "Felébredt! Koppints rá még egyszer!": "It woke up! Tap it once more!" });

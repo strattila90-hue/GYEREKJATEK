@@ -114,3 +114,7 @@ GYJ_EN({
 GYJ_EN({ "Szivacs: húzd ki, és takaríts vele": "Sponge: pull it out and clean up with it", "Kuka: húzd ide, amit ki akarsz dobni": "Bin: drag here what you want to throw away" });
 GYJ_EN.re([[/^(\d)\. (Tészta|Nyújtás|Szósz|Sajt|Feltét|Sütés|Tálalás)$/, function (_, n, x) { return n + ". " + GYJ_t(x); }]]);
 GYJ_EN({ "TEJ": "MILK", "FAGYI": "ICE CREAM" });
+GYJ_EN({ "Főzz valamit, és tedd a tálaló pultra!": "Cook something and put it on the serving counter!", "Pont ezt kérte Maci! Vidd neki az asztalhoz!": "That's just what Bear asked for! Take it to him at the table!", "Köszönöm!": "Thank you!" });
+(function () { var N = { "pizzát": "pizza", "palacsintát": "pancakes", "fagyit": "ice cream", "levest": "soup", "pattogatott kukoricát": "popcorn", "tükörtojást": "fried egg" };
+  GYJ_EN.re([[/^Kérek szépen egy kis (.+?)!( Főzz valamit, és tedd a tálaló pultra!)?$/, function (_, n, f) { return "May I have some " + N[n] + ", please?" + (f ? " Cook something and put it on the serving counter!" : ""); }],
+    [/^Juhé! Pont (.+) kértem! Köszönöm!$/, function (_, n) { return "Yay! " + N[n][0].toUpperCase() + N[n].slice(1) + ", just what I asked for! Thank you!"; }]]); })();

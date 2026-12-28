@@ -806,7 +806,7 @@ function diff() { const g = dist / TOTAL, s = ST[stI], t = cl((dist - ST0[stI]) 
 function newBug() { return { x: 0, tx: 0, vx: 0, ang: 0, ph: 0, st: flying ? "fly" : "walk", t: 0, open: flying ? 1 : 0, wing: flying ? 1 : 0, alt: flying ? 1 : 0, flipT: 0, inv: 0, sx: 1, spin: 0, fall: 0 }; }
 function startAt(si, at) {
   startStage = si; stI = si; dist = at != null ? cl(at, ST0[si], ST0[si] + ST[si].len - 200) : ST0[si]; Gmm = 0; flying = ST[si].mode === "fly"; parNow = ST[si].par; roadStart = si === UT ? -500 : null; saveT = 0;
-  chunks.length = 0; ITEMS.clear(); lastChunkTop = null; chunkIdx = 0; obs = []; fx = []; cars = []; hitRecent = 0; haze = flying ? 0.6 : 0; ended = false; landT = 0;
+  chunks.length = 0; ITEMS.clear(); lastChunkTop = null; chunkIdx = 0; obs = []; fx = []; tetvek = []; falat = 0; buborek = false; cars = []; hitRecent = 0; haze = flying ? 0.6 : 0; ended = false; landT = 0;
   spawnY = dist + 140; bug = newBug(); bannerT = 2.6;
   ensureChunks(true); running = true; paused = false; buzzOn(flying); idleT = 0; everGo = false; hintT = 0; hintA = 0;
   musicOn(true); setAmb(ST[si].k, true);
@@ -822,12 +822,33 @@ function ensureChunks(sync) {
 
 /* ---- akadályok elhelyezése sorokban, mindig hagyva átjárót ---- */
 let gapX = 0;
+/* ---- levéltetvek az átjáróban: ötöt összeszedve buborék védi a katicát, ami egy ütközést felfog ---- */
+let tetvek = [], falat = 0, buborek = false, bubT = 0;
+function tetuk(dt) {
+  const b = bug; bubT += dt;
+  for (const t of tetvek) { if (t.f) { t.f += dt * 3.2; continue; }
+    if (b.st !== "flip" && b.st !== "fall" && b.st !== "land" && Math.hypot(t.x - b.x, t.y - dist) < 5.6) { t.f = 0.01; t.x0 = t.x - b.x; t.y0 = t.y - dist;
+      if (buborek) SFX.pop(); else { falat++; vo(523 * Math.pow(2, [0, 2, 4, 7, 9][falat - 1] / 12), 0, 0.35, 0.08, { type: "triangle", lp: 3000 }); if (falat >= 5) { falat = 0; buborek = true; bubT = 0; SFX.stage(); } }
+      hudT = -9; } }
+  tetvek = tetvek.filter((t) => (t.f || 0) < 1 && t.y > dist - (H - BSY) / S - 10);
+}
+function tetuRajz(g) {
+  for (const t of tetvek) { const k = t.f || 0, tx = k ? bug.x + t.x0 * (1 - k) : t.x, ty = k ? dist + t.y0 * (1 - k) : t.y, sy = BSY - (ty - dist) * S; if (sy < -30) continue;
+    const sp = sprite("tetu", 3.4, tetu), m = 1 - k * 0.8, w = sp.width / DPR * m, x = W / 2 + tx * S, y = sy + Math.sin(tm * 3 + t.p) * 0.3 * S; g.drawImage(sp, x - w / 2, y - w / 2, w, w); }
+}
+function tetu(g) { // kis zöld levéltetű, fényes karikával, hogy észrevegye a gyerek
+  g.fillStyle = rgrad(g, 0, 0, 0.4, 0, 0, 3.2, [[0, "rgba(255,250,170,.85)"], [0.6, "rgba(255,246,150,.4)"], [1, "rgba(255,246,150,0)"]]); ell(g, 0, 0, 3.2, 3.2); g.fill();
+  g.strokeStyle = "#4d7a24"; g.lineWidth = 0.18; g.lineCap = "round"; g.beginPath(); for (const s of [-1, 1]) for (const y of [-0.6, 0.1, 0.8]) { g.moveTo(s * 0.8, y); g.lineTo(s * 1.7, y + 0.3); } g.moveTo(-0.3, -1.6); g.lineTo(-0.8, -2.4); g.moveTo(0.3, -1.6); g.lineTo(0.8, -2.4); g.stroke();
+  g.fillStyle = rgrad(g, -0.4, -0.4, 0.1, 0, 0, 1.9, [[0, "#d9f59a"], [0.6, "#9fd352"], [1, "#6fa632"]]); ell(g, 0, 0.3, 1.15, 1.55); g.fill(); ell(g, 0, -1.1, 0.75, 0.65); g.fill();
+  g.fillStyle = "#26351a"; for (const s of [-1, 1]) { ell(g, s * 0.32, -1.25, 0.15, 0.17); g.fill(); }
+}
 function spawnRows() {
   const ahead = dist + BSY / S + 40;
   while (spawnY < ahead) {
     const si = stageAt(spawnY), s = ST[si], into = spawnY - ST0[si], left = s.len - into, d = diff(), kicsi = age() !== "nagy";
     const spacing = lerp(64, 24, d) * (kicsi ? 1.35 : 1) * (s.mode === "fly" ? 1.15 : 1.3);
     if (into > 70 && left > (si === FLY0 - 1 ? 150 : 90) && spawnY < TOTAL - 120) spawnRow(spawnY, si, d, kicsi);
+    if (into > 40 && left > 120 && spawnY < TOTAL - 160 && R() < 0.85) { const y = spawnY + spacing * 0.5; tetvek.push({ x: gapX, y, p: R() * 6 }, { x: gapX, y: y + 9, p: R() * 6 }); if (kicsi) tetvek.push({ x: gapX, y: y - 9, p: R() * 6 }); }
     spawnY += spacing * rnd(0.8, 1.2);
   }
 }
@@ -905,7 +926,7 @@ function update(dt) {
   }
   obs = obs.filter((o) => { const keep = o.y > dist - (H - BSY) / S - 40 && Math.abs(o.x) < W / S + 120; if (!keep && o.k === "st") SPR.delete(o.t + o.seed); return keep; });
   if (!busy && b.inv <= 0) collide();
-  spawnRows();
+  spawnRows(); tetuk(dt);
   hitRecent = Math.max(0, hitRecent - dt * 0.03);
   // autók az úton (talajszinten, alattunk)
   const rm = flying && stI === UT ? roadMid(Gmm) : null; if (rm != null && Math.abs(rm - Gmm) < 9000) { if (R() < dt * 0.35 && cars.length < 2) { const lane = R() < 0.5 ? 0 : 1; cars.push({ lane, x: lane === 0 ? -9000 : 9000, v: (lane === 0 ? 1 : -1) * rnd(9000, 13000), col: pick(["#be3f30", "#1e4f9c", "#e8e4dc", "#2b2b2b", "#2d7837", "#c89b2b"]) }); SFX.car(); } }
@@ -930,6 +951,7 @@ function collide() {
       for (const p of pts) { const px = b.x + p[0] * ca - p[1] * sa, py = dist - (p[0] * sa + p[1] * ca); if (Math.hypot(px - cx, py - cy) < (p[2] + c[2]) * shrink) { hit(o, cx); return; } } } }
 }
 function hit(o, cx) {
+  if (buborek) { buborek = false; bug.inv = 1.8; hudT = -9; SFX.pop(); SFX.boing(); bug.vx = (bug.x < cx ? -1 : 1) * 26; for (let i = 0; i < 6; i++) fx.push({ k: "star", t: -i * 0.04, a: (i / 6) * TAU }); return; }
   const b = bug; hitRecent = Math.min(4, hitRecent + 1); SFX.boing(); b.flipT = 0; b.vx = (b.x < cx ? -1 : 1) * 30; b.tx = b.x + (b.x < cx ? -12 : 12);
   if (flying) { b.st = "fall"; b.spin = 0; SFX.whee(); } else { b.st = "flip"; }
   for (let i = 0; i < 5; i++) fx.push({ k: "star", t: -i * 0.05, a: (i / 5) * TAU });
@@ -968,7 +990,9 @@ function draw() {
   // célállomás: rózsalevél levéltetvekkel és a katicacsalád
   if (dist > TOTAL - 260) drawGoal(g);
   // katica
+  tetuRajz(g);
   if (bug) drawBugAt(g);
+  if (bug && buborek && !ended) { const x = W / 2 + bug.x * S, k = ease(cl(bubT / 0.5, 0, 1)), r = S * 5.4 * k * (1 + Math.sin(tm * 3) * 0.03); g.lineWidth = 0.35 * S; g.strokeStyle = "rgba(255,255,255,.8)"; g.fillStyle = "rgba(190,235,255,.22)"; ell(g, x, BSY, r, r); g.fill(); g.stroke(); g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 0.6 * S; g.beginPath(); g.arc(x, BSY, r * 0.78, Math.PI * 1.1, Math.PI * 1.4); g.stroke(); }
   fx.forEach((f) => { if (f.k !== "star" || f.t < 0) return; const b = bug, sx = W / 2 + b.x * S, sy = BSY - 6 * S, a = f.a + f.t * 4, r = S * (4 + f.t * 3); g.save(); g.translate(sx + Math.cos(a) * r, sy + Math.sin(a) * r * 0.5); g.rotate(f.t * 6); g.globalAlpha = cl(1.6 - f.t, 0, 1); star(g, S * 1.3, "#f9df70"); g.restore(); });
   drawHud(g); drawHint(g);
 }
@@ -1076,6 +1100,9 @@ function drawHud(g) {
   g.save(); g.fillStyle = "rgba(20,28,14,.55)"; g.beginPath(); g.roundRect ? g.roundRect(x0 - 4, y - h / 2 - 4, w + 8, h + 8, 12) : g.rect(x0 - 4, y - h / 2 - 4, w + 8, h + 8); g.fill();
   ST.forEach((s, i) => { const a = x0 + (ST0[i] / TOTAL) * w, bw = (s.len / TOTAL) * w; g.fillStyle = shade(s.base[0], 0.25); g.fillRect(a, y - h / 2, bw - 1.5, h); if (dist > ST0[i]) { g.fillStyle = "rgba(255,240,180,.45)"; g.fillRect(a, y - h / 2, Math.min(bw, ((dist - ST0[i]) / TOTAL) * w), h); } });
   const isz = Math.min(26, w / ST.length - 3); if (isz > 11) ST.forEach((s, i) => { const a = x0 + ((ST0[i] + s.len / 2) / TOTAL) * w; g.drawImage(stageIcon(s.k, isz), a - isz / 2, y + h / 2 + 4, isz, isz); });
+  // összeszedett levéltetvek: öt hely a gombsor alatt
+  { const px = (hr && hr.width ? hr.left : 14) + 4, py = (hr && hr.height ? hr.bottom : 78) + 22; g.fillStyle = "rgba(20,28,14,.5)"; g.beginPath(); g.roundRect ? g.roundRect(px - 4, py - 15, 118, 30, 15) : g.rect(px - 4, py - 15, 118, 30); g.fill();
+    for (let i = 0; i < 5; i++) { const cx = px + 13 + i * 21; if (buborek) { g.fillStyle = "rgba(190,235,255,.55)"; g.strokeStyle = "#fff"; g.lineWidth = 2; ell(g, cx, py, 8, 8); g.fill(); g.stroke(); } else if (i < falat) { g.save(); g.translate(cx, py); g.scale(5, 5); tetu(g); g.restore(); } else { g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 2; ell(g, cx, py, 7, 7); g.stroke(); } } }
   const bx = x0 + (dist / TOTAL) * w; g.translate(bx, y); g.scale(1.6, 1.6); drawBugTop(g, { ph: 0, open: 0, wing: 0, tuck: 1, t: tm }); g.restore();
 }
 function drawBanner(g) {
@@ -1137,7 +1164,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && run
 addEventListener("pagehide", savePos);
 addEventListener("resize", () => { const was = running; resize(); if (was) ensureChunks(true); else idleInit = false; });
 // tesztekhez
-window.KT = { get s() { return { dist, stI, flying, st: bug && bug.st, bx: bug && bug.x, hw: W / S / 2, obs: obs.length, chunks: chunks.length, ended, TOTAL, FLY0, ST0, hint: hintA, vf: bug && (bug.vf || 0), mus: musPlaying }; }, go(on) { keys.u = on ? 1 : 0; }, jump(d) { dist = d; spawnY = d + 140; obs = []; }, startAt, hitNow() { const o = obs[0] || { k: "st", x: bug.x, vx: 0 }; hit(o, bug.x + 1); } };
+window.KT = { get s() { return { dist, stI, flying, st: bug && bug.st, bx: bug && bug.x, hw: W / S / 2, obs: obs.length, chunks: chunks.length, ended, TOTAL, FLY0, ST0, hint: hintA, vf: bug && (bug.vf || 0), mus: musPlaying, tetvek: tetvek.filter((t) => !t.f).map((t) => [t.x, t.y]), falat, buborek }; }, go(on) { keys.u = on ? 1 : 0; }, jump(d) { dist = d; spawnY = d + 140; obs = []; tetvek = []; }, startAt, hitNow() { const o = obs[0] || { k: "st", x: bug.x, vx: 0 }; hit(o, bug.x + 1); } };
 
 resize(); renderSnd(); renderMus(); showStart(); FESTO.kor(frame);
 </script>

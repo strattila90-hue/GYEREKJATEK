@@ -1996,7 +1996,7 @@ ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", wallP: "paper", til
     if (Math.hypot(it.x - M.x, it.y - M.y) < this.B.r * 1.3 && edible(it)) { it.held = false; this.feed(it); return false; }
     return false;
   },
-  update(dt) { const m = this.m; m.chew = Math.max(0, m.chew - dt); m.happy = Math.max(0, m.happy - dt); m.blink = (T % 4200) < 140 ? 1 : 0;
+  update(dt) { const m = this.m; if (!this.kiv && T > (this.kivT || 0)) { kivUj(this); if (this.kivT && station === "asztal") say(kivSzoveg(this.kiv), 3200); } m.chew = Math.max(0, m.chew - dt); m.happy = Math.max(0, m.happy - dt); m.blink = (T % 4200) < 140 ? 1 : 0;
     m.burp = Math.max(0, m.burp - dt); m.blow = Math.max(0, (m.blow || 0) - dt * 1.6); m.nope = Math.max(0, m.nope - dt); m.full = Math.max(0, m.full - dt * 0.05); // lassan emészt
     // etetés: az étel odarepül Maci szájához, ő kitátja a száját, harap, aztán az étel visszakerül a helyére
     const f = m.feed; if (!f) { m.open = Math.max(0, m.open - dt * 4); return; }
@@ -2048,6 +2048,7 @@ ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", wallP: "paper", til
     if (m.burp > 0) { const k = 1.6 - m.burp, a = Math.min(1, m.burp * 1.5), bx = B.x + r * 0.9, by = B.y - r * 0.2 - k * r * 0.6;
       c.globalAlpha = a; for (const [dx, dy, rr0] of [[0, 0, 0.42], [0.36, -0.1, 0.32], [-0.34, -0.06, 0.3], [0.05, -0.3, 0.3]]) { c.beginPath(); c.arc(bx + dx * r, by + dy * r, rr0 * r, 0, TAU); c.fillStyle = "#f1ffe8"; c.fill(); }
       c.fillStyle = INK; c.font = `900 ${Math.max(14, r * 0.34)}px "Nunito",system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Böff!", bx, by - r * 0.04); c.textBaseline = "alphabetic"; c.globalAlpha = 1; }
+    kivRajz(c, this);
     // előke
     c.beginPath(); c.moveTo(B.x - r * 0.6, B.y + r * 0.85); c.quadraticCurveTo(B.x, B.y + r * 1.25, B.x + r * 0.6, B.y + r * 0.85); c.lineTo(B.x + r * 0.5, this.cy); c.lineTo(B.x - r * 0.5, this.cy); c.closePath(); fs(c, "#ffffff", L * 0.8); c.fillStyle = "#f588b7"; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(B.x - r * 0.3 + i * r * 0.2, B.y + r * 1.05, r * 0.04, 0, TAU); c.fill(); }
     // terített asztallap (Maci mögötte ül), előtte szalma alátét
@@ -2066,12 +2067,31 @@ ST.asztal = { id: "asztal", name: "Asztal", wall: "#f3ecff", wallP: "paper", til
   },
   emissive() {}, lights() { return [{ x: W / 2, y: this.cy - s * 0.4, r: s * 2.8, a: 0.4, col: "#fdcf7c" }]; },
   hint() { const f = this.items.find((o) => edible(o)); if (f) return { x: f.x, y: f.y - f.h * 0.2 }; const d = this.items.find((o) => o.data.dirt && o.data.dirt.length); if (d) return { x: this.tub.x + this.tub.w / 2, y: this.tub.y }; return null; },
-  enter() { const n = this.items.filter(edible).length; if (n) say(this.say1 ? "Koppints az ételre, és megeszem! Nyami!" : "Maci már várja az ételt! Koppints rá, vagy húzd a szájához!", 3500); else say("Még üres az asztal. Főzz valamit, és tedd a tálaló pultra!", 3500); this.say1 = 1; },
+  enter() { const n = this.items.filter(edible).length; if (n) say(this.say1 ? "Koppints az ételre, és megeszem! Nyami!" : "Maci már várja az ételt! Koppints rá, vagy húzd a szájához!", 3500); else say((this.kiv ? kivSzoveg(this.kiv) + " " : "") + "Főzz valamit, és tedd a tálaló pultra!", 4200); this.say1 = 1; },
 };
+// Maci kívánsága: egy gondolatbuborékban mutatja, mit enne; ha azt kapja, nagyon örül, és később mást kér
+const KIV = [["pizza", "pizzát"], ["palacsinta", "palacsintát"], ["fagyi", "fagyit"], ["leves", "levest"], ["pattogatott", "pattogatott kukoricát"], ["tukortojas", "tükörtojást"]];
+const kivSzoveg = (k) => "Kérek szépen egy kis " + KIV.find((q) => q[0] === k)[1] + "!";
+function mi(it) { const d = it.data; if (it.k === "tanyer") return d.food.length ? d.food[d.food.length - 1].k : ""; if (d.ice && d.ice.length) return "fagyi"; if (it.k === "tal") return d.pop > 0 ? "pattogatott" : d.liq && d.liq.leves > 0.03 ? "leves" : ""; return it.k; }
+function kivUj(st) { const l = KIV.filter((q) => q[0] !== st.kivE); st.kiv = pick(l)[0]; st.kivE = st.kiv; st.kivK = ""; }
+function kivTeljesul(it) { const st = ST.asztal; if (!st.kiv || mi(it) !== st.kiv) return; const nev = KIV.find((q) => q[0] === st.kiv)[1]; st.kiv = null; st.kivT = T + 9000; st.m.happy = 2.4; setTimeout(() => { S.sparkle(); const M = st.mouth(); if (station === "asztal") decoSpark(M.x, M.y - s * 0.6, 12); say("Juhé! Pont " + nev + " kértem! Köszönöm!", 3200); }, 350); window.GYJ_win && window.GYJ_win(); }
+const kivCv = document.createElement("canvas");
+function kivRajz(c, st) {
+  const B = st.B, r = B.r, hely = B.y - r * 1.05 - TOPH, R = Math.min(r * 0.66, hely * 0.42, s * 1.3); if (!st.kiv || R < 16) return;
+  const kulcs = st.kiv + "|" + Math.round(R) + "|" + DPR; const n = Math.ceil(R * 2.6);
+  if (st.kivK !== kulcs) { st.kivK = kulcs; kivCv.width = kivCv.height = Math.round(n * DPR); const g = kivCv.getContext("2d"); g.setTransform(DPR, 0, 0, DPR, n / 2 * DPR, n / 2 * DPR);
+    g.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; g.moveTo(Math.cos(a) * R * 0.78 + R * 0.36, Math.sin(a) * R * 0.72); g.arc(Math.cos(a) * R * 0.78, Math.sin(a) * R * 0.72, R * 0.36, 0, TAU); } ol(g, lw() * 2); g.stroke(); g.fillStyle = "#fffdf6"; g.fill(); ell(g, 0, 0, R * 0.9, R * 0.84); g.fill();
+    const k = st.kiv, pont = (m) => Array.from({ length: m }, (_, i) => ({ u: Math.cos(i * 2.4) * Math.sqrt((i + 0.5) / m) * 0.86, v: Math.sin(i * 2.4) * Math.sqrt((i + 0.5) / m) * 0.86, r: 0.16, a: i * 1.3, k: TOPK[i % 3] }));
+    const it = k === "fagyi" ? mk("tolcser", 0, 0, { ice: [{ col: "#ff9db5", amt: 0.4, ball: 1 }, { col: "#8a5a36", amt: 0.4, ball: 1 }] }) : k === "leves" ? mk("tal", 0, 0, { col: "#7fc8ff", liq: { leves: 0.8 }, ing: [] }) : k === "pizza" ? mk("pizza", 0, 0, { flat: 1, bake: 0.9, sauce: pont(24), cheese: pont(16), tops: pont(7), cuts: 0 }) : mk(k, 0, 0);
+    size(it); const q = R * 1.42 / Math.max(it.w, it.h * (k === "fagyi" ? 1.5 : 1)); g.save(); g.scale(q, q); if (k === "fagyi") g.translate(0, it.h * 0.24); KD(g, it.k, it.w, it.h, it.data, it); g.restore(); }
+  const x = B.x + r * 1.28, y = TOPH + hely * 0.52 + Math.sin(T / 900) * s * 0.05; for (const [t, k] of [[0.3, 0.1], [0.62, 0.16]]) { ell(c, lerp(B.x + r * 0.85, x - R * 0.5, t), lerp(B.y - r * 0.9, y + R * 0.9, t), R * k, R * k); fs(c, "#fffdf6", lw() * 0.8); }
+  c.drawImage(kivCv, x - n / 2, y - n / 2, n, n);
+}
 function edible(it) { const d = it.data; if (it.k === "tanyer") return d.food && d.food.length > 0; if (["bogre", "tal", "kehely"].includes(it.k)) return liqTotal(d) > 0.05 || (d.ice && d.ice.length) || d.pop > 0; if (it.k === "tolcser") return true; return K[it.k].cat === "food" || it.k === "pizza"; }
 
 /* ── Evés ── */
 function eat(it, px, py, byBear) {
+  if (byBear !== undefined) kivTeljesul(it);
   const st = ST.asztal, d = it.data, bear = st.m; let snd = "soft", col = "#e7b867", done = false;
   const biteF = (f) => { const kd = K[f.k], n = kd.bitesN || 3; f.d.bites = f.d.bites || []; const i = f.d.bites.length, a = Math.atan2(py - it.y, px - it.x) || -PI / 2, rr2 = 0.32 + i * 0.12;
     f.d.bites.push({ u: Math.cos(a) * (1 - i / n * 0.6), v: Math.sin(a) * (1 - i / n * 0.6) * 0.9, r: rr2, a: a + PI }); snd = kd.bt || "soft"; col = f.k === "pizza" ? "#e7b465" : f.k === "keksz" ? "#c5893e" : f.k === "csoki" ? "#5a2e16" : f.k === "palacsinta" ? "#f2cf7a" : "#f3d39a"; return f.d.bites.length >= n; };
@@ -2110,7 +2130,7 @@ function serve(it, st) {
   const as = ST.asztal; const used = as.items.map((o) => o.x); const slots = [0.18, 0.82, 0.3, 0.7, 0.12, 0.88].map((f) => W * f); const x = slots.find((sx) => !used.some((u) => Math.abs(u - sx) < s * 1.2)) || W * rnd(0.15, 0.85);
   size(out); out.zone = null; out.held = false; out.x = x; out.y = as.cy - out.h / 2; out.vx = 0; out.vy = 0; out.a = 0; out.tilt = 0; as.items.push(out);
   if (it.k === "pizza") ST.pizza.served = 1;
-  S.hotel(); say(pick(["Tálalva! Nézd meg az asztalnál!", "Kész! Maci már várja az asztalnál!"])); callNav("asztal"); window.GYJ_win && window.GYJ_win(); return true;
+  S.hotel(); say(ST.asztal.kiv && mi(out) === ST.asztal.kiv ? "Pont ezt kérte Maci! Vidd neki az asztalhoz!" : pick(["Tálalva! Nézd meg az asztalnál!", "Kész! Maci már várja az asztalnál!"])); callNav("asztal"); window.GYJ_win && window.GYJ_win(); return true;
 }
 
 /* ═══════════════════════ Állomások közös logikája ═══════════════════════ */
@@ -2735,7 +2755,7 @@ layoutAll(); go(station); setTimeout(navShow, 60);
 requestAnimationFrame(relayout); setTimeout(relayout, 300); addEventListener("load", relayout);
 FESTO.kor(frame, relayout);
 // Teszteléshez
-window.__K = { ST, go, mk, K, CLEAN, juice: { targets: dropTargets, deco: () => deco, decoSpark, squash }, get station() { return station; }, get s() { return s; }, get L() { return { TOPH, SB, W, H, IS, topBand, portrait }; }, fx: () => fx, toggleLight, serve, eat };
+window.__K = { ST, go, mk, K, CLEAN, juice: { targets: dropTargets, deco: () => deco, decoSpark, squash }, get station() { return station; }, get s() { return s; }, get L() { return { TOPH, SB, W, H, IS, topBand, portrait }; }, fx: () => fx, toggleLight, serve, eat, get kiv() { return ST.asztal.kiv; }, set kiv(k) { ST.asztal.kiv = k; ST.asztal.kivK = ""; } };
 renderTabs();
 const qh = new URLSearchParams(location.search).get("hely"); if (qh && STIDS.includes(qh)) go(qh);
 })();

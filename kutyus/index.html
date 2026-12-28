@@ -39,6 +39,11 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-l
 #spot{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .7s ease;
   background:radial-gradient(circle at var(--sx,50%) var(--sy,50%),rgba(0,0,0,0) 0 var(--sr,80px),rgba(40,28,18,.55) calc(var(--sr,80px) + 40px))}
 #spot.on{opacity:1}
+.labda{position:absolute;z-index:7;transform:translate(-50%,-50%);pointer-events:none;animation:labda 1.1s ease-in-out infinite alternate}
+.labda svg{display:block;width:100%;height:auto;overflow:visible}
+.labda.meg{animation:labdameg .5s ease-in-out 5 alternate}
+@keyframes labda{to{transform:translate(-50%,-62%) rotate(14deg)}}
+@keyframes labdameg{to{transform:translate(-50%,-190%) rotate(200deg)}}
 .dog.found{z-index:6;animation:hop .55s cubic-bezier(.3,1.4,.5,1) 2}
 .dog.found svg{filter:drop-shadow(0 0 3px #fff6c8) drop-shadow(0 0 7px #f0d059)}
 /* számláló fent középen: nagy, közepes és pici kutyus sziluettje; a megtalált kiszíneződik */
@@ -820,7 +825,7 @@ async function newRound() {
   $("world").classList.remove("on"); $("spot").classList.remove("on"); hideHint();
   $("world").querySelectorAll(".dog,.folk,.tapr").forEach((e) => e.remove());
   await KIT.wait(40); if (g !== gen) return;
-  cur = compose(); fit();
+  cur = compose(); fit(); labda = null; $("world").querySelectorAll(".labda").forEach((e) => e.remove());
   await new Promise((ok) => { const k = FESTO.img("eg", ok); if (k.complete) ok(); k.addEventListener("error", ok, { once: true }); }); // a festett ég
   await Promise.all([paint($("back"), cur.svgBack, cur.W, cur.H, cur.skyY), paint($("front"), cur.svgFront, cur.W, cur.H)]);
   if (g !== gen) return;
@@ -848,7 +853,22 @@ async function newRound() {
 
 /* ---------- koppintás ---------- */
 function toU(e) { const r = $("world").getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cur.W, y: (e.clientY - r.top) / r.height * cur.H, ppu: r.width / cur.W, rx: e.clientX - r.left, ry: e.clientY - r.top }; }
+// ráadás: ha megvan mindhárom kutyus, a labdájuk is előkerülhet valahonnan (nem kötelező, a Tovább gomb addig is él)
+let labda = null;
+function labdaKi(g) {
+  if (g !== gen || !found) return; const H = cur.H, W = cur.W, d = H * (nagy ? 0.055 : 0.08), jo = (x, y) => cur.dogs.every((q) => Math.hypot(q.x - x, q.y - q.h / 2 - y) > q.h * 0.6 + d * 1.2);
+  let x, y, n = 0; do { x = W * (0.12 + Math.random() * 0.5); y = H * (0.45 + Math.random() * 0.42); } while ((!jo(x, y) || (Math.abs(x / W - 0.5) < 0.24 && y / H < 0.68)) && ++n < 90); // a Tovább gomb alá ne kerüljön
+  const el = KIT.el("div", "labda", '<svg viewBox="-50 -50 100 100"><circle r="44" fill="#e0574a" stroke="#4a3b2f" stroke-width="5"/><path d="M-43 -8Q0 -30 43 -8M-43 10Q0 32 43 10" fill="none" stroke="#fff6dc" stroke-width="9"/><circle cx="-14" cy="-24" r="8" fill="#fff" opacity=".6"/></svg>');
+  el.style.left = x / W * 100 + "%"; el.style.top = y / H * 100 + "%"; el.style.width = d * 2 / W * 100 + "%"; $("world").appendChild(el); labda = { x, y, d, el }; $("spot").classList.remove("on");
+  KIT.say("És hová gurult a labdánk? Azt is megtalálod?");
+}
+function labdaTap(u) {
+  const b = labda; if (!b || b.meg || Math.hypot(u.x - b.x, u.y - b.y) > Math.max(b.d * 1.3, 30 / u.ppu)) return; b.meg = 1; b.el.classList.add("meg");
+  const r = b.el.getBoundingClientRect(); KIT.sfx.win(); KIT.celebrate(r.left + r.width / 2, r.top, ["csillag", "sziv_sarga", "csillag"]); cur.dogs.forEach((d) => { d.el.classList.remove("found"); void d.el.offsetWidth; d.el.classList.add("found"); });
+  KIT.say("Megvan a labda! Köszönik a kutyusok!");
+}
 function tapAt(e) {
+  if (cur && found && labda) { labdaTap(toU(e)); return; }
   if (!cur || found || !$("world").classList.contains("on")) return;
   const u = toU(e);
   // találati terület: a kutyus körül egy kicsit nagyobb (a picinél is legalább ujjnyi, ~24–30 px sugár)
@@ -896,6 +916,7 @@ function foundOne(q) {
   KIT.say(last ? "Hurrá! Végigjártad mind a 12 pályát!" : KIT.pick(["Hurrá! Megtaláltad mind a három táncoló kutyust!", "Ügyes! Megvan mind a három kutyus!"]));
   ad.done(hintAll === 0 && ad.misses() < 3 ? "great" : hintAll >= 3 || ad.misses() >= 8 ? "hard" : "ok");
   setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 2400);
+  setTimeout(() => labdaKi(g), 2900);
 }
 
 // tétlenségnél: egy segítő kör abban a részben, ahol a kutyus van

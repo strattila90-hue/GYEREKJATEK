@@ -12,3 +12,6 @@ GYJ_EN.re([
   [/^(.+)! Koppints a ragyogó virágra!$/, function (_, n) { return window.GYJ_t(n) + "! Tap the glowing flower!"; }],
   [/^Eljátszottad a dalt: (.+)! Most meghallgatjuk!$/, function (_, n) { return "You played the song: " + window.GYJ_t(n) + "! Now let's listen!"; }]
 ]);
+GYJ_EN({ "Saját dal": "My own song", "▶ Hallgasd meg!": "▶ Listen!", "Új dal": "New song", "Itt a saját dalod!": "Here is your own song!",
+ "Találj ki egy dalt, én megjegyzem!": "Make up a song, I'll remember it!",
+  "Új dal! Koppints a virágokra!": "A new song! Tap the flowers!", "Kész a dalod? Hallgasd meg!": "Is your song ready? Listen to it!", "Ez a te dalod!": "This is your song!", "Gyönyörű dal! Te vagy a zeneszerző!": "What a beautiful song! You are the composer!" });

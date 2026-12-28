@@ -29,3 +29,5 @@ GYJ_EN({
     [/^Hmm, a (.+) most nem kell\.$/, function (_, x) { return "Hmm, we don't need the " + GYJ_t(x) + " now."; }]
   ]);
 })();
+GYJ_EN({ "meleg párna": "warm cushion", "fogkefe": "toothbrush", "Fáj a pocija.": "It has a tummy ache.", "Tegyünk rá meleg párnát!": "Let's put a warm cushion on it!", "Tegyünk a pocijára meleg párnát!": "Let's put a warm cushion on its tummy!",
+  "Fáj a foga.": "It has a toothache.", "Mossuk meg a fogát a fogkefével!": "Let's brush its teeth with the toothbrush!", "Jó meleg.": "Nice and warm.", "Már nem is korog a pocija.": "The tummy has stopped rumbling.", "Ragacsos a foga.": "Its teeth are sticky.", "Tiszta lett a foga!": "Its teeth are clean!" });

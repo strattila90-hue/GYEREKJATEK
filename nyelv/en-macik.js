@@ -18,6 +18,16 @@ GYJ_EN({
   ]);
 })();
 GYJ_EN.re([
-  [/^((?:\S+ )?\S+) takarós ágy(, benne alszik a maci)?$/, function (_, c, s) { return c.split(" ").map(GYJ_t).join(" ") + " blanket bed" + (s ? ", a bear is sleeping in it" : ""); }],
-  [/^((?:\S+ )?\S+) pizsamás maci$/, function (_, c) { return "bear in " + c.split(" ").map(GYJ_t).join(" ") + " pyjamas"; }]
+  [/^((?:[^\s,]+ )?\S+) takarós ágy(, benne alszik a maci)?$/, function (_, c, s) { return c.split(" ").map(GYJ_t).join(" ") + " blanket bed" + (s ? ", a bear is sleeping in it" : ""); }],
+  [/^((?:[^\s,]+ )?\S+) pizsamás maci$/, function (_, c) { return "bear in " + c.split(" ").map(GYJ_t).join(" ") + " pyjamas"; }]
 ]);
+(function () {
+  var M = { kicsi: "small", "közepes": "medium", nagy: "big" }, T = function (x) { return window.GYJ_t(x); };
+  GYJ_EN({ "Ebbe az ágyba nem fér bele.": "It doesn't fit in this bed.", "Keressünk nagyobbat!": "Let's find a bigger one!", "Ez az ágy túl nagy neki.": "This bed is too big for it.", "Keressünk kisebbet!": "Let's find a smaller one!",
+    "Pont akkora ágy, amekkora a maci.": "The bed is just the bear's size.", "Minden maci akkora ágyat kér, amekkora ő maga!": "Every bear wants a bed that's its own size!" });
+  GYJ_EN.re([
+    [/^(kicsi|közepes|nagy), (\S+)( takarós ágy, benne alszik a maci| takarós ágy| pizsamás maci| pizsama| ágy)$/i, function (_, m, c, r) {
+      var a = M[m.toLowerCase()] + " ", k = T(c); return /benne/.test(r) ? a + k + " blanket bed, a bear is sleeping in it" : /takar/.test(r) ? a + k + " blanket bed" : /maci/.test(r) ? a + "bear in " + k + " pyjamas" : /pizs/.test(r) ? a + "bear, " + k + " pyjamas" : a + k + " bed"; }],
+    [/^Melyik ágyba bújik a (kicsi|közepes|nagy), (\S+) pizsamás maci\?$/, function (_, m, c) { return "Which bed does the " + M[m] + " bear in " + T(c) + " pyjamas go to?"; }]
+  ]);
+})();

@@ -1560,8 +1560,16 @@ summary { font-size: 1.25rem; min-height: 52px; display: flex; align-items: cent
     gazeT.x = Math.max(-1, Math.min(1, (x - W / 2) / (W / 2)));
     gazeT.y = Math.max(-1, Math.min(1, (y - H / 2) / (H / 2)));
     if (now - lastReact < 1500) return;      // ne pörögjön túl
-    lastReact = now; react = 1; lastSound = 0; sfx("touch");
-    const L = layout(); // pacsi: a baba keze a baba ujja felé nyúl (ha éppen nem bújócskázik)
+    lastReact = now; react = 1; lastSound = 0;
+    const L = layout();
+    // testrészre koppintva a baba megmutatja és megnevezi: "Itt az orrom!"
+    if (!act && ageIdx >= 1 && isOn("parts") && Math.abs(fig.rot) < 0.1) {
+      const px = (x - fig.x) / (L.R * fig.s), py = (y - fig.y) / (L.R * fig.s); let bn = null, bd = 9;
+      for (const n of PART_NAMES) { const pt = PARTS[n]; if (!pt.r) continue; const d = Math.hypot((pt.sided ? Math.abs(px) : px) - pt.x, py - pt.y) / (pt.r + 0.06); if (d < 1 && d < bd) { bd = d; bn = n; } }
+      if (bn) { act = { type: "parts", part: bn, side: px < 0 ? -1 : 1, t: 1.5, dur: 5, done: { q: true } }; lastWasAct = true; tone(620, 0.1, 0, 0.12, "sine", 880); return; }
+    }
+    sfx("touch");
+    // pacsi: a baba keze a baba ujja felé nyúl (ha éppen nem bújócskázik)
     if (Math.abs(fig.rot) < 0.1) pacsi = { t: 0, side: x < fig.x ? -1 : 1, x: clamp((x - fig.x) / (L.R * fig.s), -1.6, 1.6), y: clamp((y - fig.y) / (L.R * fig.s), -1.2, 1.9) };
   }
 
@@ -1584,6 +1592,7 @@ summary { font-size: 1.25rem; min-height: 52px; display: flex; align-items: cent
   }, { capture: true, passive: false });
   document.addEventListener("pointermove", (e) => {
     if (!locked) return; block(e);
+    if (!asleep && !act) { gazeT.x = clamp((e.clientX - fig.x) / (W / 2), -1, 1); gazeT.y = clamp((e.clientY - fig.y) / (H / 2), -1, 1); } // a szeme követi az ujjat
     if (e.pointerId === holdId && !inCorner(e.clientX, e.clientY)) resetHold();
   }, { capture: true, passive: false });
   for (const t of ["pointerup", "pointercancel"]) {
@@ -1601,7 +1610,7 @@ summary { font-size: 1.25rem; min-height: 52px; display: flex; align-items: cent
   });
   addEventListener("blur", () => { if (locked) resetHold(); });
 
-  if (location.search.indexOf("debug") >= 0) window.__gb = { go: (n) => goFace(n), touch: (x, y) => { lastReact = 0; babyTouch(x, y); }, setAge: (i) => setAge(i), sleep: () => fallAsleep(), act: (t) => startAct(t), photo: (who, url) => fetch(url).then((r) => r.blob()).then((b) => setPhoto(who, b, true)), setOn: (k, v) => { ON[k] = v; }, allowed: () => allowedActs(), state: () => ({ curName, hold, tMorph, asleep, dim, locked, act: act && act.type, actT: act && act.t, item: act && act.item, fig: { ...fig }, bubbles: bubbles.map((b) => [b.x, b.y]), pops: pops.length }) };
+  if (location.search.indexOf("debug") >= 0) window.__gb = { act_: () => act && act.type + ":" + act.part, hol: (n) => { const L = layout(), p = PARTS[n]; return { x: fig.x + p.x * L.R * fig.s, y: fig.y + p.y * L.R * fig.s }; }, go: (n) => goFace(n), touch: (x, y) => { lastReact = 0; babyTouch(x, y); }, setAge: (i) => setAge(i), sleep: () => fallAsleep(), act: (t) => startAct(t), photo: (who, url) => fetch(url).then((r) => r.blob()).then((b) => setPhoto(who, b, true)), setOn: (k, v) => { ON[k] = v; }, allowed: () => allowedActs(), state: () => ({ curName, hold, tMorph, asleep, dim, locked, act: act && act.type, actT: act && act.t, item: act && act.item, fig: { ...fig }, bubbles: bubbles.map((b) => [b.x, b.y]), pops: pops.length }) };
 
   /* ================= Telepítés (PWA) ================= */
   let deferred = null;

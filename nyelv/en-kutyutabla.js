@@ -16,3 +16,8 @@ GYJ_EN.re([
   [/^(Tizenkettő|Egy|Kettő|Három|Négy|Öt|Hat|Hét|Nyolc|Kilenc|Tíz|Tizenegy) óra\.$/, function (_, h) { var n = { "Tizenkettő": "Twelve", "Egy": "One", "Kettő": "Two", "Három": "Three", "Négy": "Four", "Öt": "Five", "Hat": "Six", "Hét": "Seven", "Nyolc": "Eight", "Kilenc": "Nine", "Tíz": "Ten", "Tizenegy": "Eleven" }; return n[h] + " o'clock."; }],
   [/^Zöld, mehetünk!$/, "Green, let's go!"], [/^Piros, állj!$/, "Red, stop!"], [/^Sárga!$/, "Yellow!"]
 ]);
+(function () {
+  var M = { "a lámpa kapcsolója": "the light switch", "a csengő": "the bell", "a tekerő": "the crank", "a kis ajtó": "the little door", "a cipzár": "the zip", "a golyós számoló": "the abacus", "a színes gombok": "the colourful buttons", "a kormány": "the steering wheel", "a lakat": "the padlock", "az óra": "the clock", "a közlekedési lámpa": "the traffic light" };
+  GYJ_EN({ "Megvan!": "Found it!", "Mindet megtaláltad!": "You found them all!", "Ügyes vagy!": "Well done!", "Ügyes!": "Well done!" });
+  GYJ_EN.re([[/^Hol van (.+)\?$/, function (_, x) { return "Where " + (/gombok/.test(x) ? "are " : "is ") + (M[x] || x) + "?"; }]]);
+})();

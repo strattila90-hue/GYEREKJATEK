@@ -34,8 +34,8 @@ html body{background:url(../hatter/asztal.webp) center/cover}
 #layer{position:fixed;inset:0;pointer-events:none;z-index:5}
 .piece{position:absolute;pointer-events:none;z-index:3}
 .piece.placed{z-index:1}
-.piece .pz{position:absolute;inset:0;transform:scale(var(--ts,1));transition:transform .22s ease}
-.piece.up .pz,.piece.placed .pz{transform:none}
+.piece .pz{position:absolute;inset:0;transform:scale(var(--ts,1)) rotate(var(--fr,0deg));transition:transform .22s ease}
+.piece.up .pz,.piece.placed .pz{transform:rotate(var(--fr,0deg))}
 .piece svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
 .piece:not(.placed) svg{filter:drop-shadow(0 3px 0 rgba(74,59,47,.28))}
 .piece .edge{fill:none;stroke:var(--ink);stroke-width:3;vector-effect:non-scaling-stroke;transition:opacity .35s ease}
@@ -469,7 +469,7 @@ function piecePath(L, r, c) {
 }
 
 /* ---------- állapot ---------- */
-let round = 0, gen = 0, busy = false, cur = null, sel = null, order = KIT.shuffle(SCENES.slice()), intro = 0, misses = {};
+let round = KIT.kezdo, gen = 0, busy = false, cur = null, sel = null, order = KIT.shuffle(SCENES.slice()), intro = 0, misses = {};
 const board = $("board"), layer = $("layer"), tray = $("tray");
 
 /* ---------- elrendezés: a tábla és a terítő a lehető legnagyobb, semmi nem lóg ki ---------- */
@@ -557,22 +557,29 @@ function newRound() {
     KIT.drag(el, {
       snap: nagy ? 34 : 56,
       targets: () => [...board.querySelectorAll(".hole:not(.done)")],
-      accept: (t) => +t.dataset.i === pc.i,
+      accept: (t) => !pc.fej && +t.dataset.i === pc.i,
       onPick: () => { KIT.sfx.pick(); el.classList.add("up"); if (sel && sel !== pc) select(null); },
       onTap: () => {
+        if (pc.fej) { fordit(pc); el.classList.remove("up"); return; }
         if (sel === pc) { select(null); KIT.sfx.back(); return; }
         select(pc); KIT.sfx.pop();
       },
       onDrop: (t) => { select(null); place(pc, t); },
-      onMiss: (t) => { if (sel !== pc) el.classList.remove("up"); if (t) wrong(pc, t); else KIT.sfx.back(); },
+      onMiss: (t) => { if (sel !== pc) el.classList.remove("up"); if (t && pc.fej) { KIT.sfx.hmm(); KIT.wiggle(el); KIT.say("Ez fejjel lefelé áll! Koppints rá!"); } else if (t) wrong(pc, t); else KIT.sfx.back(); },
     });
   });
   board.querySelectorAll(".hole").forEach((h) => h.addEventListener("click", () => tapHole(h)));
+  // később (nagyoknál a 4., kicsiknél az 5. körtől) néhány darab fejjel lefelé áll: koppintásra fordul meg
+  const nf = nagy ? (round < 3 ? 0 : Math.ceil(pieces.length / 3)) : (round < 4 ? 0 : 1);
+  KIT.shuffle(pieces.slice()).slice(0, nf).forEach((pc) => { pc.fej = true; });
   cur = { sc, L, pieces, placed: 0, g };
+  if (KIT.reduced) fejre();
   sizeUp();
   startIntro(g);
 }
 
+function fejre() { cur.pieces.forEach((pc) => { if (pc.fej) pc.el.style.setProperty("--fr", "180deg"); }); }
+function fordit(pc) { pc.fej = false; pc.el.style.setProperty("--fr", "360deg"); KIT.sfx.flip(); }
 // bevezetés: a kész kép egy pillanatra látszik, aztán a darabok szétszaladnak a terítőre
 function startIntro(g) {
   if (KIT.reduced) return;
@@ -586,12 +593,12 @@ function startIntro(g) {
     cur.pieces.forEach((pc, k) => {
       pc.el.style.transition = "transform .7s cubic-bezier(.35,1.2,.5,1) " + (k * 0.06) + "s"; pc.el.style.transform = ""; pc.el.classList.remove("up");
     });
-    KIT.sfx.flip();
+    KIT.sfx.flip(); fejre(); if (cur.pieces.some((p) => p.fej)) setTimeout(() => { if (g === gen) KIT.sugo("Van, ami fejjel lefelé áll! Koppints rá, és megfordul!"); }, 500);
     setTimeout(() => { if (g === gen && intro === g) endIntro(); }, 760 + cur.pieces.length * 60);
   }, 1100);
 }
 function endIntro() {
-  intro = 0;
+  intro = 0; fejre();
   cur.pieces.forEach((pc) => { if (pc.done) return; pc.el.style.transition = "none"; pc.el.style.transform = ""; pc.el.classList.remove("up"); delete pc.el.dataset.lock; });
 }
 
@@ -665,7 +672,7 @@ board.addEventListener("click", () => { if (cur && board.classList.contains("ali
 KIT.onIdle(() => {
   if (!cur || busy || intro || !$("start").hidden) return;
   const left = cur.pieces.filter((p) => !p.done); if (!left.length) return;
-  const pc = sel || left[0]; KIT.wiggle(pc.el);
+  const pc = sel || left[0]; KIT.wiggle(pc.el); if (pc.fej) { KIT.say("Ez fejjel lefelé áll! Koppints rá!"); return; }
   if (KIT.age() !== "nagy" || (misses.idle = (misses.idle || 0) + 1) >= 2) glow(pc.i, 3000);
   KIT.say(KIT.age() === "nagy" ? "Hová illik ez a darab?" : "Húzd ezt a darabot a helyére!");
 }, KIT.age() === "nagy" ? 14000 : 9000);

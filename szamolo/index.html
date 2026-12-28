@@ -48,6 +48,8 @@ html.land #card .num{font-size:clamp(60px,17vh,100px)}html.land #squirrel{font-s
 @media (max-height:430px){html #start .demo{font-size:30px!important}}
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
+.kit-q .sz{font:900 1em/1 var(--font);color:var(--terra)}
+.kit-q .pk{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:80px;min-height:12px}.kit-q .pk i{width:12px;height:12px;border-radius:50%;background:var(--terra)}
 </style>
 </head>
 <body>
@@ -86,7 +88,7 @@ const AD = { kicsi: KIT.adapt("szamolo", LV.kicsi.length - 1), nagy: KIT.adapt("
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 // dobókocka-szerű pontképek (1–6), utána két sor
 const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-let round = 0, target = 0, parts = null, food = FOODS[0], nagy = false, cells = [], busy = false, gen = 0, flying = 0;
+let round = KIT.kezdo, target = 0, parts = null, minusz = false, food = FOODS[0], nagy = false, cells = [], busy = false, gen = 0, flying = 0;
 
 function layout() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
@@ -113,7 +115,7 @@ addEventListener("resize", layout);
 function renderCard() {
   const card = $("card"); card.innerHTML = "";
   if (parts) {
-    card.append(KIT.el("span", "num", String(parts[0])), KIT.el("span", "op", "+"), KIT.el("span", "num", String(parts[1])));
+    card.append(KIT.el("span", "num", String(parts[0])), KIT.el("span", "op", minusz ? "−" : "+"), KIT.el("span", "num", String(parts[1])));
   } else {
     card.append(KIT.el("span", "num", String(target)));
     if (!nagy || target <= 6) { // kicsiknél (és kis számnál) pontkép is segít
@@ -128,8 +130,11 @@ function newRound() {
   nagy = KIT.age() === "nagy"; busy = false; gen++; flying = 0;
   food = FOODS[round % FOODS.length];
   const ad = AD[nagy ? "nagy" : "kicsi"], lv = LV[nagy ? "nagy" : "kicsi"][ad.level()]; ad.start();
-  target = rnd(lv[0], lv[1]); parts = null;
+  target = rnd(lv[0], lv[1]); parts = null; if (round % 3 === 2 && target < 2) target = 2; // ebben a körben a mókus eszik is belőle
   if (nagy && (lv[2] === 2 || (lv[2] === 1 && round % 2 === 1))) { const a = rnd(1, target - 1); parts = [a, target - a]; }
+  // kivonás a nagyoknak, ha az összeadás már megy: minden harmadik ilyen kör
+  minusz = false; if (parts && lv[2] && round % 3 === 0 && target < 10) { const b = rnd(1, Math.min(4, 10 - target)); parts = [target + b, b]; minusz = true; }
+  KIT.kerdesZar();
   const basket = $("basket"), ground = $("ground"); basket.innerHTML = ""; ground.innerHTML = ""; cells = [];
   const nCells = nagy ? 10 : target;
   for (let i = 0; i < nCells; i++) { const c = KIT.el("div", "cell" + (nagy ? "" : " dashed")); basket.appendChild(c); cells.push(c); }
@@ -139,6 +144,7 @@ function newRound() {
   const g = gen; setTimeout(() => { if (g === gen) say(phrase()); }, 300);
 }
 function phrase() {
+  if (parts && minusz) return NUM[parts[0]] + " mínusz " + NUM[parts[1]] + ". Tegyél annyit a kosárba!";
   if (parts) return NUM[parts[0]] + " meg " + NUM[parts[1]] + ". Tegyél annyit a kosárba!";
   return "Kérek " + NUM[target] + " " + food[2] + "!";
 }
@@ -181,7 +187,25 @@ function success() {
   busy = true; $("give").hidden = true; const g = gen;
   KIT.squish($("squirrel")); KIT.sfx.win(); KIT.celebrate(null, null, ["makk", "sziv_sarga", "csillag", "level", "sziv_zold"]);
   say("Köszönöm! Pont " + NUM[target] + "! Nyam!");
+  // minden harmadik körben a mókus meg is eszik párat, és megkérdezi, mennyi maradt
+  if (round % 3 === 2 && target >= 2) { setTimeout(() => { if (g === gen) lakoma(g); }, 1900); return; }
   setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1500);
+}
+const pontok = (n) => '<span class="pk">' + "<i></i>".repeat(n) + "</span>";
+async function lakoma(g) {
+  const eszik = Math.min(target - 1, nagy ? rnd(1, 3) : 1), marad = target - eszik, me = $("squirrel").getBoundingClientRect();
+  KIT.say("Megeszek belőle!");
+  for (let i = 0; i < eszik; i++) {
+    const c = cells.filter((x) => x.firstChild).pop(), a = c.firstChild, r = a.getBoundingClientRect();
+    a.style.transition = KIT.reduced ? "none" : "transform .5s ease-in,opacity .15s ease .4s"; a.style.transform = "translate(" + (me.left + me.width / 2 - r.left - r.width / 2) + "px," + (me.top + me.height * 0.6 - r.top - r.height / 2) + "px) scale(.5)"; a.style.opacity = "0";
+    await KIT.wait(560); if (g !== gen) return; a.remove(); KIT.squish($("squirrel")); KIT.note(330, 0, 0.12, 0.12); KIT.note(294, 0.1, 0.12, 0.1); await KIT.wait(450); if (g !== gen) return;
+  }
+  const v = [marad]; for (const d of KIT.shuffle([-2, -1, 1, 2, eszik])) { const x = marad + d; if (v.length < (nagy ? 3 : 2) && x >= 0 && x <= 10 && !v.includes(x)) v.push(x); }
+  KIT.sugo("Hány maradt a kosárban?");
+  KIT.kerdes({ nev: "Hány maradt a kosárban?", valaszok: v.sort((a, b) => a - b).map((n) => ({ html: '<span class="sz">' + n + "</span>" + (nagy ? "" : pontok(n)), nev: NUM[n], jo: n === marad })),
+    miss: () => { AD[nagy ? "nagy" : "kicsi"].miss(); cells.filter((c) => c.firstChild).forEach((c, i) => setTimeout(() => { if (g === gen && c.firstChild) { KIT.squish(c.firstChild); KIT.sfx.count(i + 1); } }, 300 + i * 380)); },
+    jo: () => KIT.say(NUM[marad] + "!", true),
+    kesz: () => { if (g !== gen) return; $("next").hidden = false; KIT.squish($("next")); } });
 }
 // nagyoknál a gyerek dönti el, mikor kész; a mókus együtt számol vele, és megmondja, kell-e még
 async function give() {

@@ -52,6 +52,7 @@ html.land #tray{flex-direction:row;flex-wrap:wrap;align-content:center;width:cal
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
 @media (prefers-reduced-motion:reduce){.mk.beat,.tool.glow{animation:none}.fly{transition:none}}
+.mk.meleg svg{animation:kit-breathe 1.8s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -94,6 +95,8 @@ const T = {
   lampa: { n: "lámpa", ic: "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"none\" stroke=\"#4a3b2f\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M40 26l18-10v32l-18-10z\" fill=\"#fff6c4\" stroke=\"#e7be65\" stroke-width=\"2\"/><rect x=\"4\" y=\"26\" width=\"26\" height=\"12\" rx=\"4\" fill=\"#c9d6de\"/><path d=\"M10 26v12M15 26v12M20 26v12\" stroke=\"#9fb3c2\" stroke-width=\"2\"/><path d=\"M30 24h6l4-4v24l-4-4h-6z\" fill=\"#dfe8ee\"/><ellipse cx=\"40\" cy=\"32\" rx=\"2.6\" ry=\"11\" fill=\"#f8ce6d\" stroke-width=\"2.4\"/><rect x=\"22\" y=\"21\" width=\"5\" height=\"5\" rx=\"1\" fill=\"#e4765e\" stroke-width=\"2\"/></svg>" },
   csipesz: { n: "csipesz", ic: "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"none\" stroke=\"#4a3b2f\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M14 8c-3 4-3 8 0 12l28 36\" fill=\"none\" stroke-width=\"7\"/><path d=\"M14 8c-3 4-3 8 0 12l28 36\" fill=\"none\" stroke=\"#dfe8ee\" stroke-width=\"3\"/><path d=\"M14 8c4-2 8 0 10 4l26 40\" fill=\"none\" stroke-width=\"7\"/><path d=\"M14 8c4-2 8 0 10 4l26 40\" fill=\"none\" stroke=\"#c9d6de\" stroke-width=\"3\"/><path d=\"M22 26l4-3M26 31l4-3M30 36l4-3\" stroke-width=\"1.8\"/><circle cx=\"46\" cy=\"55\" r=\"2.6\" fill=\"#a8774f\" stroke-width=\"1.8\"/></svg>" },
   szteto: { n: "sztetoszkóp", ic: "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"none\" stroke=\"#4a3b2f\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M16 6v14a12 12 0 0 0 24 0V6\" stroke-width=\"5.4\"/><path d=\"M16 6v14a12 12 0 0 0 24 0V6\" stroke=\"#6f9cbc\" stroke-width=\"2\"/><circle cx=\"16\" cy=\"6\" r=\"3\" fill=\"#fffdf7\" stroke-width=\"2.2\"/><circle cx=\"40\" cy=\"6\" r=\"3\" fill=\"#fffdf7\" stroke-width=\"2.2\"/><path d=\"M28 32v8c0 10 6 14 14 14 6 0 10-4 10-9\" stroke-width=\"5.4\"/><path d=\"M28 32v8c0 10 6 14 14 14 6 0 10-4 10-9\" stroke=\"#6f9cbc\" stroke-width=\"2\"/><circle cx=\"52\" cy=\"40\" r=\"8\" fill=\"#dfe8ee\"/><circle cx=\"52\" cy=\"40\" r=\"4.4\" fill=\"#fffdf7\" stroke-width=\"2\"/></svg>" },
+  melegito: { n: "meleg párna", ic: '<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M25 14h14v-7H25z" fill="#fffdf7"/><path d="M27 14h10l2 6c9 1 13 6 13 14v14c0 6-4 9-10 9H22c-6 0-10-3-10-9V34c0-8 4-13 13-14z" fill="#e4765e"/><path d="M32 48s-9-5.5-9-12a4.6 4.6 0 0 1 9-1.6A4.6 4.6 0 0 1 41 36c0 6.5-9 12-9 12z" fill="#ffd5d0" stroke-width="2.4"/></svg>' },
+  fogkefe: { n: "fogkefe", ic: '<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#4a3b2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-38 32 34)"><rect x="2" y="32" width="60" height="9" rx="4.5" fill="#8ccfc0"/><path d="M42 32v-11h17v11z" fill="#fffdf7"/><path d="M47.6 22v9M53.4 22v9" stroke-width="1.8" stroke="#b8c9d3"/><path d="M41 21c1-6 6-3 8-6 3 3 7-1 11 6z" fill="#9fd4f5" stroke-width="2.4"/></g></svg>' },
 };
 /* használat közben más rajz kell, mint a táskában: egy vattagolyó tálka nélkül, a sztetoszkópnak csak a hallgatófeje a csővel */
 const USE = {
@@ -113,19 +116,24 @@ const ILL = {
     steps: { kicsi: ["lampa", "tea"], nagy: ["lampa", "tea", "takaro"] } },
   sziv: { spot: "chest", intro: "Ma csak vizsgálatra jött. Hallgassuk meg a szívét!",
     steps: { kicsi: ["szteto"], nagy: ["szteto", "homero"] } },
+  has: { spot: "chest", intro: "Fáj a pocija. Tegyünk rá meleg párnát!",
+    steps: { kicsi: ["melegito", "tea"], nagy: ["melegito", "tea", "takaro"] } },
+  fog: { spot: "mouth", intro: "Fáj a foga. Nézzük meg a lámpával!",
+    steps: { kicsi: ["lampa", "fogkefe"], nagy: ["lampa", "fogkefe", "homero"] } },
 };
-const ORDER = ["karc", "laz", "szalka", "torok", "sziv"];
+const ORDER = ["karc", "laz", "szalka", "torok", "sziv", "has", "fog"];
 const KINDS = ["maci", "nyuszi", "cica", "malac", "kutya"];
-const AFTER = { // amit egy lépés után mondunk (a következő lépés kérése)
+const AFTER = {
+  melegito: "Jó meleg. Már nem is korog a pocija.", fogkefe: "Tiszta lett a foga!", // amit egy lépés után mondunk (a következő lépés kérése)
   vatta: "Tiszta! Most jöhet a tapasz!", csipesz: "Kint van a szálka!", tapasz: "Rajta a tapasz.", homero: "", takaro: "Betakartuk. Így jó meleg.",
   tea: "Finom meleg tea.", lampa: "Mondd: á! Piros a torka.", szteto: "Bumm-bumm, szépen dobog a szíve!",
 };
-const ASK = { vatta: "Tisztítsuk meg vattával!", tapasz: "Tegyünk rá tapaszt!", homero: "Mérjük meg a lázát a hőmérővel!", takaro: "Takarjuk be a takaróval!", tea: "Igyon egy kis meleg teát!", lampa: "Nézzük meg a torkát a lámpával!", csipesz: "Húzd ki a szálkát a csipesszel!", szteto: "Hallgassuk meg a szívét!" };
+const ASK = { melegito: "Tegyünk a pocijára meleg párnát!", fogkefe: "Mossuk meg a fogát a fogkefével!", vatta: "Tisztítsuk meg vattával!", tapasz: "Tegyünk rá tapaszt!", homero: "Mérjük meg a lázát a hőmérővel!", takaro: "Takarjuk be a takaróval!", tea: "Igyon egy kis meleg teát!", lampa: "Nézzük meg a torkát a lámpával!", csipesz: "Húzd ki a szálkát a csipesszel!", szteto: "Hallgassuk meg a szívét!" };
 
 const AD = { kicsi: KIT.adapt("korhaz", 1), nagy: KIT.adapt("korhaz", 2) };
 const ad = () => AD[KIT.age()], nagy = () => KIT.age() === "nagy";
 const EXTRA = { kicsi: [0, 1], nagy: [1, 2, 3] };
-let round = 0, ill = "karc", kind = "maci", steps = [], si = 0, pet = null, gen = 0, busy = false, mood = "sad", hot = false, marks = {};
+let round = KIT.kezdo, ill = "karc", kind = "maci", steps = [], si = 0, pet = null, gen = 0, busy = false, mood = "sad", hot = false, marks = {};
 function say(t) { KIT.say(t, true); }
 const cur = () => steps[si];
 
@@ -159,7 +167,7 @@ function thermo(high) { return '<svg viewBox="0 0 48 48" fill="none" stroke="' +
 /* ---------- kör ---------- */
 function newRound() {
   gen++; busy = false; si = 0; marks = {}; $("bubble").hidden = true; $("next").hidden = true; ad().start();
-  ill = ORDER[round % ORDER.length]; kind = KINDS[(round * 2) % KINDS.length]; steps = ILL[ill].steps[KIT.age()].slice();
+  ill = ORDER[round % ORDER.length]; kind = KINDS[(round * 2 + Math.floor(round / 5)) % KINDS.length]; steps = ILL[ill].steps[KIT.age()].slice();
   hot = ill === "laz"; mood = ill === "sziv" ? "ok" : "sad";
   document.querySelectorAll(".pet").forEach((e) => e.remove());
   pet = KIT.el("div", "pet"); pet.setAttribute("role", "img"); pet.setAttribute("aria-label", ALLAT.name(kind)); $("scene").appendChild(pet); draw();
@@ -179,7 +187,7 @@ function newRound() {
 function glow() { document.querySelectorAll(".tool").forEach((b) => b.classList.toggle("glow", !nagy() && b.dataset.t === cur())); }
 function where(k) {
   if (k === "lampa") return [16, 50]; // oldalról világít a szájba, nem takarja el
-  if (k === "homero" || k === "tea") return P.mouth;
+  if (k === "homero" || k === "tea" || k === "fogkefe") return P.mouth;
   if (k === "takaro") return P.chest; if (k === "szteto") return P.chest;
   return P[ILL[ill].spot];
 }
@@ -198,7 +206,7 @@ function use(k, b, dropped) {
   }
   busy = true; KIT.squish(b); document.querySelectorAll(".tool").forEach((x) => x.classList.remove("glow"));
   const g = gen;
-  flyTo(k, b, where(k), (f) => { if (g !== gen) { f.remove(); return; } act(k, f, () => { if (g !== gen) return; b.classList.add("used"); busy = false; si++; if (si >= steps.length) finish(AFTER[k]); else { glow(); const a = AFTER[k]; say((a ? a + " " : "") + ASK[cur()]); } }); });
+  flyTo(k, b, where(k), (f) => { if (g !== gen) { f.remove(); return; } act(k, f, () => { if (g !== gen) return; b.classList.add("used"); busy = false; si++; if (si >= steps.length) finish(AFTER[k]); else { glow(); const a = k === "lampa" && ill === "fog" ? "Mondd: á! Ragacsos a foga." : AFTER[k]; say((a ? a + " " : "") + ASK[cur()]); } }); });
 }
 function heartbeat() { for (let i = 0; i < 3; i++) { KIT.note(70, i * 0.9, 0.25, 0.4); KIT.note(62, i * 0.9 + 0.22, 0.25, 0.3); } }
 function act(k, f, done) {
@@ -228,6 +236,11 @@ function act(k, f, done) {
     case "lampa":
       mood = "ah"; draw(); mark("fény", LIGHT, [50, 55], 30); KIT.note(988, 0, 0.3, 0.05);
       setTimeout(() => { unmark("fény"); mood = "ok"; draw(); }, 2200); end(2200); break;
+    case "melegito":
+      f.style.opacity = "0"; mark("melegito", T.melegito.ic, P.chest, 34, "meleg"); KIT.sfx.snap(0); mood = "ok"; draw(); KIT.note(196, 0.2, 0.6, 0.08); KIT.note(262, 0.7, 0.8, 0.08); setTimeout(() => { if (g === gen) { mood = "happy"; draw(); } }, 1300); end(1900); break;
+    case "fogkefe": {
+      mood = "ah"; draw(); f.style.transition = "transform .16s ease"; let i = 0; const kef = setInterval(() => { f.style.transform = "translate(" + (i % 2 ? 7 : -7) + "px," + (i % 4 < 2 ? 5 : -5) + "px) rotate(-12deg)"; KIT.note(i % 2 ? 1500 : 1250, 0, 0.07, 0.04); if (++i > 9) clearInterval(kef); }, 170);
+      setTimeout(() => { if (g !== gen) return; mood = "happy"; draw(); const r = pet.getBoundingClientRect(); KIT.celebrate(r.left + r.width / 2, r.top + r.height / 2, ["csillogas", "csillag"]); }, 1900); end(2200); break; }
     case "szteto":
       mood = "oo"; draw(); mark("sziv", HEART, [50, 78], 20, "beat"); heartbeat();
       setTimeout(() => { unmark("sziv"); mood = "happy"; draw(); }, 2800); end(2800); break;

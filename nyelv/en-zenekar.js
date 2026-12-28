@@ -19,3 +19,4 @@ GYJ_EN({
     [/^Ez a (\S+)\.$/, function (_, i) { return "That's the " + (I[i] || i) + "."; }]
   ]);
 })();
+GYJ_EN({ "Zenélj utánunk!": "Play after us!", "Figyeld, ki játszik, aztán zenélj utánunk!": "Watch who plays, then play after us!", "Most te!": "Your turn!", "Ügyes!": "Well done!", "Még egy hang!": "One more note!", "Milyen szép dal lett!": "What a lovely tune!" });

@@ -28,3 +28,6 @@ GYJ_EN({
     [/^Az? (\S+) után az? (\S+) jön\.$/, function (_, a, b) { return "After " + (S[a] || a) + " comes " + (S[b] || b) + "."; }]
   ]);
 })();
+GYJ_EN({ "tulipán": "tulip", "csibe": "chick", "napszemüveg": "sunglasses", "dinnye": "watermelon", "eper": "strawberry", "makk": "acorn", "gomba": "mushroom", "hópehely": "snowflake", "meleg sapka": "warm hat",
+  "Tulipán.": "Tulip.", "Csibe.": "Chick.", "Napszemüveg.": "Sunglasses.", "Dinnye.": "Watermelon.", "Eper.": "Strawberry.", "Falevél.": "Leaf.", "Makk.": "Acorn.", "Gomba.": "Mushroom.", "Hópehely.": "Snowflake.", "Meleg sapka.": "Warm hat." });
+GYJ_EN.re([[/^Mi illik ehhez: (.+)\?$/, function (_, s) { return "What goes with " + window.GYJ_t(s) + "?"; }]]);

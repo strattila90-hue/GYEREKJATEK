@@ -5,3 +5,4 @@ GYJ_EN({
   "Ügyes vagy! Mindenki megtalálta az árnyékát.": "Well done! Everyone found their shadow.", "Húzd a képet az árnyékára!": "Drag the picture onto its shadow!",
   "Koppints egy képre, aztán az árnyékára! Húzhatod is.": "Tap a picture, then its shadow! You can drag it too."
 });
+GYJ_EN({ "Hoppá, elfordultak az árnyékok! Melyik kié?": "Oops, the shadows have turned! Whose is whose?" });

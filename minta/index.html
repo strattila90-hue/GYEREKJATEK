@@ -46,6 +46,7 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-l
 #start .demo .g{width:44px;height:44px}
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
+#tray{transition:opacity .4s ease}#tray.var{opacity:.35;pointer-events:none}
 </style>
 </head>
 <body>
@@ -86,7 +87,7 @@ const LV = {
   nagy: [[["ab", "abc", "aab"], 1, true], [["ab", "abc", "aab"], 2, true], [["abc", "aab", "abb", "aabb", "abcb"], 2, true], [["abcb", "aabb", "abcd", "aabc", "abac"], "m", true], [["abcd", "aabc", "abac", "abcb"], 3, true]],
 };
 const AD = { kicsi: KIT.adapt("minta", LV.kicsi.length - 1), nagy: KIT.adapt("minta", LV.nagy.length - 1) };
-let round = 0, seq = [], gaps = [], units = [], nagy = false, filled = 0, gen = 0, done = false;
+let round = KIT.kezdo, hibas = -1, seq = [], gaps = [], units = [], nagy = false, filled = 0, gen = 0, done = false;
 
 function layout() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
@@ -126,10 +127,13 @@ function newRound() {
   seq = []; for (let r = 0; r < reps; r++) pat.forEach((p) => seq.push(units[p]));
   const L = seq.length, mid = Math.max(pat.length, Math.floor(L / 2) - 1); // a középső hiány előtt egy teljes minta látszik
   gaps = lv[1] === 1 ? [L - 1] : lv[1] === 2 ? [L - 2, L - 1] : lv[1] === "m" ? [mid, L - 1] : [mid, L - 2, L - 1];
+  // minden harmadik kör hibakereső: a sor tele van, de egy gyöngy rossz helyre került
+  hibas = round % 3 === 2 ? pat.length + Math.floor(Math.random() * (L - pat.length)) : -1; if (hibas >= 0) gaps = [];
   const row = $("row"); row.innerHTML = "";
   seq.forEach((u, i) => {
     const b = KIT.el("div", "b"); b.dataset.i = i;
-    if (gaps.includes(i)) { b.classList.add("gap"); b.dataset.want = u.id; } else { b.appendChild(bead(u)); b.addEventListener("click", () => { KIT.squish(b.firstChild); KIT.note(KIT.PENTA[3 + u.id * 2], 0, 0.5, 0.16); }); }
+    if (gaps.includes(i)) { b.classList.add("gap"); b.dataset.want = u.id; } else if (hibas >= 0) { b.appendChild(bead(i === hibas ? KIT.pick(units.filter((x) => x.id !== u.id)) : u)); b.addEventListener("click", () => hibaTap(b, i, u)); }
+    else { b.appendChild(bead(u)); b.addEventListener("click", () => { KIT.squish(b.firstChild); KIT.note(KIT.PENTA[3 + u.id * 2], 0, 0.5, 0.16); }); }
     row.appendChild(b);
   });
   markNext();
@@ -148,7 +152,17 @@ function newRound() {
     });
   });
   layout();
-  const g = gen; setTimeout(() => { if (g === gen) KIT.say("Mi jön a sorban?"); }, 300);
+  const g = gen; setTimeout(() => { if (g === gen) { if (hibas >= 0) KIT.sugo("Egy gyöngy rossz helyre került! Melyik az?"); else KIT.say("Mi jön a sorban?"); } }, 300);
+  tray.classList.toggle("var", hibas >= 0);
+}
+// hibakereső: a rossz gyöngyre koppintva az leesik, és a gyerek a tálból pótolja a jót
+function hibaTap(b, i, u) {
+  const e = b.firstChild; if (!e) return; KIT.squish(e); KIT.note(KIT.PENTA[3 + u.id * 2], 0, 0.5, 0.16);
+  if (i !== hibas) { if (hibas >= 0) { AD[nagy ? "nagy" : "kicsi"].miss(); KIT.wiggle(b); } return; }
+  hibas = -1; KIT.sfx.pop(); const r = e.getBoundingClientRect(); document.body.appendChild(e);
+  Object.assign(e.style, { position: "fixed", zIndex: 44, left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", boxSizing: "border-box", pointerEvents: "none" });
+  const w = () => e.remove(); if (KIT.reduced) w(); else { e.animate([{ translate: "0 0" }, { translate: "20px -40px", offset: 0.25 }, { translate: "70px " + innerHeight + "px" }], { duration: 900, easing: "ease-in", fill: "forwards" }); setTimeout(w, 900); }
+  b.classList.add("gap"); b.dataset.want = u.id; markNext(); $("tray").classList.remove("var"); KIT.sugo("Megtaláltad! Mi jön a helyére?");
 }
 function markNext() { $("row").querySelectorAll(".gap").forEach((g, i) => g.classList.toggle("next", i === 0)); }
 // koppintás: a következő üres helyre próbálja tenni (a 2–4 éveseknek könnyebb, mint húzni)
@@ -183,7 +197,7 @@ async function finish() {
   KIT.celebrate(); KIT.say("Ügyes! Kész a gyöngysor!");
   setTimeout(() => { if (my === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 900);
 }
-KIT.onIdle(() => { const t = $("row").querySelector(".gap"); if (t) { AD[nagy ? "nagy" : "kicsi"].help(); KIT.wiggle(t); readAlong(t); } }, 12000);
+KIT.onIdle(() => { if (hibas >= 0) { const b = $("row").children[hibas]; AD[nagy ? "nagy" : "kicsi"].help(); if (b && b.firstChild) KIT.wiggle(b); return; } const t = $("row").querySelector(".gap"); if (t) { AD[nagy ? "nagy" : "kicsi"].help(); KIT.wiggle(t); readAlong(t); } }, 12000);
 $("next").addEventListener("click", () => { round++; newRound(); });
 $("play").addEventListener("click", () => { $("start").hidden = true; newRound(); });
 KIT.init({ onAge: () => { if ($("start").hidden) { round = 0; newRound(); } } });

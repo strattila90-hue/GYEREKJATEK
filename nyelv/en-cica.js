@@ -21,3 +21,4 @@ GYJ_EN({
   ]);
 })();
 GYJ_EN({ "Cicajelmez: melyik cica ruháját vette fel a gyerek?": "Kitty Costume: whose outfit is the child wearing?" });
+GYJ_EN({ "Nézd meg jól a ruhámat, mert elbújok!": "Take a good look at my outfit, because I'm going to hide!", "Emlékszel?": "Do you remember?", "Melyik cica voltam?": "Which kitty was I?" });

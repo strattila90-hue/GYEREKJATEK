@@ -36,6 +36,8 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-l
 #start .demo{font-size:60px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
+.card.arny .front>*{filter:brightness(0) opacity(.55)}
+.front>*{transition:filter .5s ease}
 </style>
 </head>
 <body>
@@ -79,7 +81,7 @@ const LV = {
 const AD = { kicsi: KIT.adapt("parkereso", LV.kicsi.length - 1), nagy: KIT.adapt("parkereso", LV.nagy.length - 1) };
 let seen = new Set();
 const LEAF = '<svg viewBox="0 0 24 24" fill="none" stroke="#4a3b2f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14z"/><path d="M5 19l8-8"/></svg>';
-let round = 0, open = [], lock = false, got = 0, pairs = 0, gen = 0;
+let round = KIT.kezdo, open = [], lock = false, got = 0, pairs = 0, gen = 0;
 
 function layout() {
   const land = innerWidth > innerHeight * 1.1; document.documentElement.classList.toggle("land", land);
@@ -101,17 +103,17 @@ function newRound() {
   const nagy = KIT.age() === "nagy", ad = AD[nagy ? "nagy" : "kicsi"], lv = LV[nagy ? "nagy" : "kicsi"][ad.level()];
   pairs = lv[0]; ad.start(); seen = new Set();
   got = 0; open = []; lock = true; gen++; const g = gen; $("next").hidden = true;
-  const set = KIT.shuffle((lv[2] ? MIX : DECKS[round % DECKS.length]).slice()).slice(0, pairs), deck = KIT.shuffle(set.concat(set));
+  const set = KIT.shuffle((lv[2] ? MIX : DECKS[round % DECKS.length]).slice()).slice(0, pairs), arny = round % 3 === 2, deck = KIT.shuffle(set.concat(arny ? set.map((p) => p.concat("arny")) : set)); // minden harmadik körben a kép párja az árnyéka
   const grid = $("grid"); grid.innerHTML = "";
   deck.forEach((p) => {
     const c = KIT.el("button", "card up", '<div class="in"><div class="face back">' + LEAF + '</div><div class="face front"></div></div>');
-    c.type = "button"; c.dataset.k = p[0]; c.dataset.n = p[1]; c.setAttribute("aria-label", "kártya"); c.querySelector(".front").innerHTML = rajz(p[0]);
+    if (p[2]) c.classList.add("arny"); c.type = "button"; c.dataset.k = p[0]; c.dataset.n = p[1]; c.setAttribute("aria-label", "kártya"); c.querySelector(".front").innerHTML = rajz(p[0]);
     c.addEventListener("click", () => flip(c)); grid.appendChild(c);
   });
   layout();
   // előnézet: a kártyák először felfordítva látszanak (kicsiknél tovább), aztán lágyan megfordulnak
-  const look = lv[1];
-  KIT.say("Nézd meg jól a képeket!");
+  const look = lv[1] + (arny ? 1200 : 0);
+  if (arny) KIT.sugo("Most minden kép párja az árnyéka!"); else KIT.say("Nézd meg jól a képeket!");
   setTimeout(() => { if (g !== gen) return; grid.querySelectorAll(".card").forEach((c) => c.classList.remove("up")); KIT.sfx.flip(); setTimeout(() => { if (g === gen) lock = false; }, 500); }, look);
 }
 function flip(c) {
@@ -123,7 +125,7 @@ function flip(c) {
   if (a.dataset.k === b.dataset.k) {
     setTimeout(() => {
       if (g !== gen) return;
-      a.classList.add("got"); b.classList.add("got"); KIT.squish(a); KIT.squish(b); KIT.sfx.snap(got); KIT.say(a.dataset.n + "!");
+      a.classList.remove("arny"); b.classList.remove("arny"); a.classList.add("got"); b.classList.add("got"); KIT.squish(a); KIT.squish(b); KIT.sfx.snap(got); KIT.say(a.dataset.n + "!");
       got++; lock = false; if (got === pairs) setTimeout(() => { if (g === gen) finish(); }, 700);
     }, 450);
   } else {

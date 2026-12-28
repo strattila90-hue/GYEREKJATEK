@@ -16,3 +16,4 @@ GYJ_EN({
   "Nézd a képet! Húzd a darabokat a helyükre. Koppintással is megy.": "Look at the picture! Drag the pieces into place. Tapping works too."
 });
 GYJ_EN.re([[/^Kirakótábla: (.+)$/, function (_, l) { return "Puzzle board: " + window.GYJ_t(l); }]]);
+GYJ_EN({ "Van, ami fejjel lefelé áll! Koppints rá, és megfordul!": "Some pieces are upside down! Tap one and it turns over!", "Ez fejjel lefelé áll! Koppints rá!": "This one is upside down! Tap it!" });

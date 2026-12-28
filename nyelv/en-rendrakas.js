@@ -27,4 +27,17 @@ GYJ_EN({
     [new RegExp("^Hová kerül az? " + N + "\\?$", "i"), function (_, n) { return "Where does the " + it(n) + " go?"; }]
   ]);
 })();
-GYJ_EN({ "póló": "T-shirt", "nadrág": "trousers" });
+GYJ_EN({ "póló": "T-shirt", "nadrág": "trousers", "könyv": "book", "cipő": "shoe", "képeskönyv": "picture book" });
+(function () {
+  var C = { piros: "red", "sárga": "yellow", "zöld": "green", "kék": "blue" }, IT = { alma: "apple", eper: "strawberry", paradicsom: "tomato", "könyv": "book", "banán": "banana", csillag: "star", paprika: "pepper", napocska: "sun", brokkoli: "broccoli", "béka": "frog", "cipő": "shoe", "képeskönyv": "picture book", "póló": "T-shirt", "nadrág": "trousers", "bálna": "whale" };
+  var it = function (n) { return IT[n] || n; };
+  GYJ_EN({ "Most szín szerint! Mindent az ugyanolyan színű kosárba!": "Now by colour! Everything goes into the basket of the same colour!" });
+  GYJ_EN.re([
+    [/^(piros|sárga|zöld|kék) kosár$/, function (_, c) { return C[c] + " basket"; }],
+    [/^Ez a (piros|sárga|zöld|kék) kosár\.$/, function (_, c) { return "This is the " + C[c] + " basket."; }],
+    [/^Az? (\S+) (piros|sárga|zöld|kék), a \S+ kosárba megy!$/i, function (_, n, c) { return "The " + it(n) + " is " + C[c] + ", it goes in the " + C[c] + " basket!"; }],
+    [/^Az? (\S+) (piros|sárga|zöld|kék)\.( Hová tesszük .+)?$/i, function (_, n, c, r) { return "The " + it(n) + " is " + C[c] + "." + (r ? " Where do the " + C[c] + " things go?" : ""); }],
+    [/^Hová tesszük a (piros|sárga|zöld|kék) dolgokat\?$/, function (_, c) { return "Where do the " + C[c] + " things go?"; }],
+    [/^Hová kerül a (napocska|béka|bálna|csillag|könyv)\?$/i, function (_, n) { return "Where does the " + it(n) + " go?"; }]
+  ]);
+})();

@@ -46,6 +46,9 @@ body{background:linear-gradient(180deg,#f6f0e4 0%,#efe6d4 100%)}
 #play{width:150px;height:150px;border-radius:50%;background:var(--sage);padding:0}
 #play svg{width:76px;height:76px;margin-left:12px}
 @media (prefers-reduced-motion:reduce){#pic .glow,#pic .tip{animation:none}#pic .tip{opacity:.7}#fill,#done.fade{transition:none}}
+/* a kész kép színezhető, ezért a „következő” gomb a sarokban van */
+#next{left:auto;top:auto;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);margin:0;width:104px;height:104px}#next svg{width:54px;height:54px;margin-left:8px}
+#fill polygon{transition:fill .25s ease}
 </style>
 </head>
 <body>
@@ -125,14 +128,17 @@ const P = {
   ikerhaz: { n: "ikerház", c: "#c07b4f", p: [[4, 94], [50, 94], [96, 94], [4, 52], [50, 52], [96, 52], [27, 14], [73, 14]],
     e: [[0, 1], [1, 2], [0, 3], [2, 5], [3, 4], [4, 5], [0, 4], [1, 3], [1, 5], [2, 4], [3, 6], [6, 4], [4, 7], [7, 5]],
     f: [[[0, 2, 5, 3], "#f6dfc4"], [[3, 4, 6], "#e8b0a3"], [[4, 5, 7], "#e8b0a3"]] },
+  cica: { n: "cica", c: "#c98a55", p: [[14, 8], [38, 30], [62, 30], [86, 8], [88, 62], [50, 94], [12, 62], [50, 62]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0], [1, 7], [7, 2]], f: [[[0, 1, 2, 3, 4, 5, 6], "#f6dfc4"], [[1, 2, 7], "#f7d7c8"]] },
+  korona: { n: "korona", c: "#d2a43c", p: [[14, 90], [86, 90], [94, 28], [70, 54], [50, 12], [30, 54], [6, 28]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0], [5, 3]], f: [[[0, 1, 2, 3, 5, 6], "#f8e3a3"], [[3, 4, 5], "#f7d7c8"]] },
+  gyemant: { n: "gyémánt", c: "#5b8db0", p: [[28, 12], [72, 12], [95, 40], [50, 94], [5, 40]], e: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [0, 3], [3, 1]], f: [[[0, 1, 3], "#e6f0f7"], [[0, 3, 4], "#cfe4f2"], [[1, 2, 3], "#ddd6ef"]] },
   otszog: { n: "csillagablak", c: "#8a6fb8", p: otszog.p, e: otszog.e, f: [[[0, 1, 2, 3, 4], "#ddd6ef"], [[0, 2, 4, 1, 3], "#f8e3a3"]] },
   hatagu: { n: "hatágú csillag", c: "#d2a43c", p: hatagu.p, e: hatagu.e, f: [[[0, 1, 2], "#f8e3a3"], [[3, 4, 5], "#f8e3a3"]] },
 };
 // láthatatlan nehézség: szintenként ezekből a képekből választ
 const POOL = {
-  kicsi: [["sator", "csillag"], ["hal", "sarkany", "boritek"], ["haziko", "hajo", "pillango"]],
+  kicsi: [["sator", "csillag", "cica"], ["hal", "sarkany", "boritek", "korona"], ["haziko", "hajo", "pillango"]],
   // nagyok (5–7 év): a házikótól a sok kereszteződéses csillagokig
-  nagy: [["haziko", "hajo", "pillango", "sarkany"], ["raketa", "fenyo", "ajandek"], ["ikerhaz", "ajandek", "otszog"], ["otszog", "hatagu", "ikerhaz"]],
+  nagy: [["haziko", "hajo", "pillango", "sarkany", "korona"], ["raketa", "fenyo", "ajandek", "gyemant"], ["ikerhaz", "ajandek", "otszog"], ["otszog", "hatagu", "ikerhaz"]],
 };
 const AD = { kicsi: KIT.adapt("ceruza", 2), nagy: KIT.adapt("ceruza", 3) };
 const ad = () => AD[KIT.age()];
@@ -224,6 +230,13 @@ function stuck() {
   setTimeout(() => G.done.classList.add("fade"), 700);
   setTimeout(() => { if (g !== gen) return; busy = false; reset(true); }, 1700);
 }
+/* ---------- színezés: a kész kép mezőire koppintva mindig új színt kapnak ---------- */
+const FESTEK = ["#f2a48f", "#f8d46f", "#a9d394", "#9cc9ea", "#c3aee6", "#f7b2c8", "#f3b877", "#fffdf7", "#8fd0c0"];
+function szinez(e) {
+  const f = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.parentNode === G.fill); if (!f) return false;
+  let k = f.dataset.sz === undefined ? Math.floor(Math.random() * FESTEK.length) : (+f.dataset.sz + 1) % FESTEK.length; f.dataset.sz = k; f.setAttribute("fill", FESTEK[k]);
+  KIT.note(KIT.PENTA[2 + k], 0, 0.4, 0.14); if (!KIT.reduced && f.animate) f.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 260 }); return true;
+}
 function win() {
   busy = true; won = true; drag = null; ad().done(); const g = gen;
   pen.setAttribute("opacity", "0"); G.fill.classList.add("on");
@@ -232,10 +245,11 @@ function win() {
   KIT.celebrate(r.left + r.width / 2, r.top + r.height * 0.5, ["csillag", "sziv_sarga", "csillag", "sziv_zold", "csillag"]);
   $("name").textContent = pic.n[0].toUpperCase() + pic.n.slice(1); $("name").hidden = false;
   KIT.say("Kész " + (/^[aáeéiíoóöőuúüű]/i.test(pic.n) ? "az " : "a ") + pic.n + "!", true);
-  setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); } }, 1600);
+  setTimeout(() => { if (g === gen) { $("next").hidden = false; KIT.squish($("next")); KIT.say("Ki is színezheted! Koppints a képre!"); } }, 1600);
 }
 
 svg.addEventListener("pointerdown", (e) => {
+  if (won && szinez(e)) return;
   if (busy || won || drag || (e.pointerType === "mouse" && e.button !== 0)) return;
   const q = toSvg(e); if (!q) return;
   if (cur < 0) {
