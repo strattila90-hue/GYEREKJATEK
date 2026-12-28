@@ -77,7 +77,7 @@ GYJ_EN({
   "Mosogató! Engedj vizet, és súrold meg az edényt a szivaccsal!": "Sink! Run the water and scrub the dish with the sponge!",
   "Engedj vizet, és súrold meg az edényt a szivaccsal!": "Run the water and scrub the dish with the sponge!",
   // asztal, Maci
-  "Előbb edd meg!": "Eat it first!", "Viszem a mosogatóba!": "Taking it to the sink!", "Most tele a pocakom! Várj egy kicsit!": "My tummy is full now! Wait a little!",
+  "Előbb edd meg!": "Eat it first!", "Előbb tedd tányérra a tojást!": "Put the egg on a plate first!", "Előbb tedd tányérra a palacsintát!": "Put the pancake on a plate first!", "Tele van a lábas! Ebből már szép nagy leves lesz.": "The pot is full! That will make a nice big soup.", "Viszem a mosogatóba!": "Taking it to the sink!", "Most tele a pocakom! Várj egy kicsit!": "My tummy is full now! Wait a little!",
   "Uh, ez most nem fér belém! Majd kicsit később.": "Oof, I can't fit that in now! A bit later.", "Böff!": "Burp!",
   "Koppints az ételre, és megeszem! Nyami!": "Tap the food and I'll eat it! Yum!", "Maci már várja az ételt! Koppints rá, vagy húzd a szájához!": "Teddy is waiting for the food! Tap it or drag it to his mouth!",
   "Még üres az asztal. Főzz valamit, és tedd a tálaló pultra!": "The table is still empty. Cook something and put it on the serving counter!",

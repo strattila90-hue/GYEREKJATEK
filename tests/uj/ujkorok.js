@@ -35,6 +35,19 @@ const J = {
       const t = s.fruits.filter((q) => q.cn === s.task.cn).sort((a, b) => Math.hypot(a.x - s.sx, a.y - s.sy) - Math.hypot(b.x - s.sx, b.y - s.sy))[0];
       if (t) { await p.mouse.up(); await p.mouse.move(t.x, t.y); await p.mouse.down(); } await p.waitForTimeout(110); }
     await p.mouse.up(); if (!ket) log.push('nem jött kétlépéses feladat'); else if (!masodik) log.push('a második szín nem következett');
+    // kövek: bármerről megy neki (fal mellett is, akkor is, ha az ujj végig a kő felé tartja), nem kerül bele, és mindig továbbjut
+    for (const sz of [2, 5, 9]) { await p.evaluate((n) => localStorage.setItem('kigyo-szint2', n), sz); await p.reload(); await p.waitForTimeout(500);
+      const r = await p.evaluate(() => { const Q = window.__kigyoT, s = window.__s(), m = Q.meret(), ko = Q.kovek(), bad = new Set();
+        for (let i = 0; i < ko.length; i++) { const a = ko[i]; if (Math.min(a.x, m.W - a.x, a.y, m.H - a.y) - a.r < m.fej * 2.2 || ko.some((b, j) => j > i && Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r < m.fej * 2.2)) bad.add('szűk rés a kőnél'); }
+        if (!ko.length) bad.add('nincs kő');
+        const benne = () => ko.some((k) => Math.hypot(k.x - s.x, k.y - s.y) < k.r + m.fej * 0.6), fal = () => s.x < m.fej - 1 || s.y < m.fej - 1 || s.x > m.W - m.fej + 1 || s.y > m.H - m.fej + 1;
+        for (const k of ko) for (let i = 0; i < 16; i++) for (const tart of [0, 1]) { const a = i / 16 * Math.PI * 2, d = k.r + m.fej * 1.6; s.x = k.x - Math.cos(a) * d; s.y = k.y - Math.sin(a) * d; if (benne() || fal()) continue; s.a = a; s.dizzy = 0; Q.irany(a);
+          const x0 = s.x, y0 = s.y; let ut = 0; for (let t = 0; t < 240; t++) { if (tart) Q.irany(Math.atan2(k.y - s.y, k.x - s.x)); const x = s.x, y = s.y; Q.lep(1); ut += Math.hypot(s.x - x, s.y - y); if (benne()) bad.add('a kőbe került'); if (fal()) bad.add('kiment a falon'); }
+          if (ut < 200 * m.U) bad.add('elakadt a kőnél: ' + Math.round(ut)); }
+        return [...bad]; }); log.push(...r); }
+    // elforgatva sem marad semmi a képernyőn kívül
+    const vs = p.viewportSize(); await p.setViewportSize({ width: vs.height, height: vs.width }); await p.waitForTimeout(400);
+    const kint = await p.evaluate(() => { const Q = window.__kigyoT, m = Q.meret(), s = window.__s(), ki = (o) => !(o.x > 0 && o.y > 0 && o.x < m.W && o.y < m.H); return (m.W !== innerWidth ? 'nem méreteződött át ' : '') + (ki(s) ? 'kígyó ' : '') + (Q.kovek().some(ki) ? 'kő ' : '') + (window.__kigyo().fruits.some(ki) ? 'gyümölcs ' : '') + (Q.kovek().some((k) => Math.hypot(k.x - s.x, k.y - s.y) < k.r) ? 'kőben' : ''); }); if (kint) log.push('elforgatás után kint maradt: ' + kint); await p.setViewportSize(vs);
   } },
   'dalos-kert': { q: '', async f(p, log, { W, H }) {
     await p.tap('#modes [data-m=own]'); await p.waitForTimeout(400);
@@ -91,6 +104,20 @@ const J = {
     await p.evaluate(() => { const K = window.__K, A = K.ST.asztal; A.feed(A.items[A.items.length - 1]); }); await p.waitForTimeout(1300);
     if (await p.evaluate(() => window.__K.kiv)) log.push('nem teljesült a kívánság'); if (!/Juhé|Yay/.test(await p.$eval('#say', (e) => e.textContent))) log.push('nem örült: ' + await p.$eval('#say', (e) => e.textContent));
     for (const k of ['fagyi', 'leves', 'pattogatott', 'tukortojas', 'palacsinta', 'pizza']) { await p.evaluate((k) => { window.__K.kiv = k; }, k); await p.waitForTimeout(150); }
+    // folyadékok: a sugár a pohárba talál és összefüggő, a fagyi folyamatosan nő, elengedve elszakad és csúcsot kap; a karok nem ragadnak be
+    const r = await p.evaluate(async () => { const K = window.__K, bad = [], vr = (ms) => new Promise((q) => setTimeout(q, ms));
+      K.go('kave'); const kv = K.ST.kave, cup = K.mk('kehely', 0, 0); cup.zone = 'spout'; kv.items.push(cup); kv.start('csoki'); await vr(1500);
+      const ns = K.fx().filter((q) => q.sk === 'kave').map((q) => q.n); if (ns.length < 3 || ns.some((n, i) => i && n !== ns[i - 1] + 1)) bad.push('szakadozik az italsugár: ' + ns); await vr(3400);
+      if (!(cup.data.liq.csoki > 0.5)) bad.push('nem telt meg a kehely'); if (Math.abs(cup.q.lv - cup.data.liq.csoki) > 0.05) bad.push('nem követi a szint');
+      K.go('fagyi'); const f = K.ST.fagyi, ice = (o) => o.data.ice.reduce((a, l) => a + l.amt, 0), t = K.mk('tolcser', 0, 0); t.zone = 'n0'; f.items.push(t);
+      f.ctl[0].down({ x: 0, y: 0 }); await vr(260); if (ice(t) > 0.01) bad.push('a fagyi azonnal ott volt'); await vr(1200); const i1 = ice(t); if (i1 < 0.15) bad.push('nyomva tartva nem jön fagyi: ' + i1); if (t.data.tip > 0.1) bad.push('öntés közben is csúcsos');
+      f.ctl[0].up(); await vr(700); const i2 = ice(t); await vr(400); if (Math.abs(ice(t) - i2) > 0.001 || f.szal[0].length) bad.push('elengedve is folyik'); if (t.data.tip < 0.9) bad.push('nincs csúcsa');
+      for (const c of [0, 1]) { f.ctl[c].down({ x: 0, y: 0 }); f.ctl[c].up(); } await vr(2100); if (f.m.lev.some((v) => v > 0)) bad.push('beragadt a kar: ' + f.m.lev);
+      // üres csap alá tett tál, benne NaN nélkül
+      const tl = K.mk('tal', f.noz[2].x, f.TY - 20); f.items.push(tl); K.fx().push({ t: 'blob', x: tl.x, y: tl.y - 60, sy: tl.y - 60, vx: 0, vy: 50, life: 3, max: 3, r: 5, col: '#ffa8c5' }); await vr(600); if (Object.values(tl.data.liq).some((v) => !(v >= 0))) bad.push('hibás mennyiség a tálban');
+      K.go('tuzhely'); const tz = K.ST.tuzhely, pot = K.mk('labas', 0, 0, { liq: { viz: 0.8 } }); pot.zone = 'b2'; tz.items.push(pot); await vr(200); const x0 = pot.data.liq.viz; for (let i = 0; i < 20; i++) K.addLiq(pot, 'viz', 0.02); await vr(250); if (!K.fx().some((q) => q.sk && q.sk[0] === 't')) bad.push('nem csorog ki a teli lábasból');
+      if (Object.values(pot.data.liq).reduce((a, b) => a + b, 0) > 1.001) bad.push('több van benne, mint amennyi belefér');
+      return bad; }); log.push(...r);
   } },
   'feed-seed': { q: '', play: '#go', async f(p, log, { W, H }) {
     await p.waitForTimeout(500); await p.touchscreen.tap(W / 2, H * 0.4); if (!await wait(p, () => !document.getElementById('kiv').classList.contains('hide'), null, 20000)) { log.push('nincs kívánság'); return; }

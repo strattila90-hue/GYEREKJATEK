@@ -54,10 +54,10 @@ module.exports = async function konyhaHud(browser, report) {
     // 3. modul: célzóna húzás közben, bepattanáskor lapulás, a díszrészecskék száma korlátos
     const l3 = [];
     await p.evaluate(() => window.__K.go('kave')); await p.waitForTimeout(300);
-    const cup = await p.evaluate(() => { const K = window.__K, st = K.ST.kave; st.items.length = 0; const c = K.mk('bogre', K.L.W * 0.15, 0); c.y = st.cy - c.h / 2; st.items.push(c); return { x: c.x, y: c.y, tx: st.M.x, ty: st.tray.y - c.h / 2 }; });
+    const cup = await p.evaluate(() => { const K = window.__K, st = K.ST.kave; st.items.length = 0; const c = K.mk('bogre', K.L.W * 0.15, 0); c.y = st.cy - c.h / 2; st.items.push(c); return { x: c.x, y: c.y, tx: st.spout.x, ty: st.tray.y - c.h / 2 }; });
     await T('touchStart', cup.x, cup.y); for (let i = 1; i <= 10; i++) await T('touchMove', cup.x + (cup.tx - cup.x) * i / 10, cup.y + (cup.ty - cup.y) * i / 10 - 20 * Math.sin(Math.PI * i / 10)); await p.waitForTimeout(120);
     const zs = await p.evaluate(() => { const st = window.__K.ST.kave, it = st.items.find(o => o.k === 'bogre'); return window.__K.juice.targets(st, it).map(z => [Math.round(z.x), Math.round(z.y)]); });
-    const want = await p.evaluate(() => { const st = window.__K.ST.kave; return [Math.round(st.M.x), Math.round(st.tray.y)]; });
+    const want = await p.evaluate(() => { const st = window.__K.ST.kave; return [Math.round(st.spout.x), Math.round(st.tray.y)]; });
     if (!zs.some(z => Math.abs(z[0] - want[0]) < 2 && Math.abs(z[1] - want[1]) < 2)) l3.push('húzás közben nincs célzóna a kifolyó alatt: ' + JSON.stringify(zs));
     await T('touchEnd'); await p.waitForTimeout(60);
     const cs = await p.evaluate(() => { const o = window.__K.ST.kave.items.find(q => q.k === 'bogre'); return { zone: o.zone, sq: o.sq || 0, deco: window.__K.juice.deco().length }; });
