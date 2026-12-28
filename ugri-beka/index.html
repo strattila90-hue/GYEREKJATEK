@@ -256,7 +256,7 @@ const C = {outline:'#1d3a2a', frog:'#80da52', frogMid:'#5db63b', frogDark:'#3e89
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 let cssW, cssH, dpr, scale, offX, viewH;
 function resize(){
-  dpr = Math.min(window.devicePixelRatio||1, 2);
+  dpr = FESTO.dpr(2);
   cssW = window.innerWidth; cssH = window.innerHeight;
   cv.width = Math.round(cssW*dpr); cv.height = Math.round(cssH*dpr); cv.style.width = cssW+'px'; cv.style.height = cssH+'px';
   scale = Math.min(cssW/WORLD_W, cssH/(cssH < cssW ? 400 : 560));
@@ -665,9 +665,9 @@ const OUT = C.outline;
 function ell(c,x,y,rx,ry,rot){ c.beginPath(); c.ellipse(x,y,Math.max(0.01,rx),Math.max(0.01,ry),rot||0,0,TAU); }
 function fillStroke(c,fill,lw,stroke){ c.fillStyle = fill; c.fill(); c.lineWidth = lw||2.4; c.strokeStyle = stroke||OUT; c.stroke(); }
 function softShadow(c,x,y,rx,ry,a){
-  c.save(); c.translate(x,y); c.scale(1, ry/rx);
-  const g = c.createRadialGradient(0,0,rx*0.15,0,0,rx); g.addColorStop(0,'rgba(8,45,70,'+a+')'); g.addColorStop(1,'rgba(8,45,70,0)');
-  c.fillStyle = g; c.beginPath(); c.arc(0,0,rx,0,TAU); c.fill(); c.restore();
+  if(rx <= 0 || ry <= 0) return;
+  const s = FESTO.sprite('arny', 64, 64, 1, (q) => { const g = q.createRadialGradient(0,0,4.8,0,0,32); g.addColorStop(0,'rgb(8,45,70)'); g.addColorStop(1,'rgba(8,45,70,0)'); q.fillStyle = g; q.fillRect(-32,-32,64,64); });
+  const al = c.globalAlpha; c.globalAlpha = al*Math.max(0, a); c.drawImage(s, x-rx, y-ry, rx*2, ry*2); c.globalAlpha = al;
 }
 function star4(c,x,y,s){
   c.beginPath(); c.moveTo(x,y-s); c.quadraticCurveTo(x,y,x+s,y); c.quadraticCurveTo(x,y,x,y+s); c.quadraticCurveTo(x,y,x-s,y); c.quadraticCurveTo(x,y,x,y-s); c.fill();
@@ -701,16 +701,16 @@ function ensureCaustics(){
   causticK = k; const px = Math.min(512, Math.round(CT*k)); causticTiles = [makeCaustic(3,px), makeCaustic(41,px)]; cFrame = 0;
 }
 function drawDeep(c, top, bot){
-  const w = Math.max(1, Math.round(cv.width*CQ)), h = Math.max(1, Math.round(cv.height*CQ));
+  // a puffer fent és lent 50 egységgel nagyobb: ha a kamera mozog, a kész kép csúszik vele
+  const DM = 50, w = Math.max(1, Math.round(cv.width*CQ)), bh = cssH + 2*DM*scale, h = Math.max(1, Math.round(bh*dpr*CQ));
   if(cBuf.width !== w || cBuf.height !== h){ cBuf.width = w; cBuf.height = h; cFrame = 0; }
-  // minden harmadik képkockán frissül (lassú mozgások), de ha a kamera mozdult, azonnal (különben a felszín elcsúszna a mélyhez képest)
-  const moved = Math.abs(camY - cCam) > 0.25 || cTheme !== TH;
-  if(moved || cFrame++ % 3 === 0){
+  const moved = !(Math.abs(camY - cCam) < DM - 2) || cTheme !== TH;
+  if(moved || cFrame++ % 5 === 0){
     cCam = camY; cTheme = TH; cFrame = 1;
     const k = dpr*CQ; cbx.setTransform(k,0,0,k,0,0);
-    const g = cbx.createLinearGradient(0,0,0,cssH); g.addColorStop(0, TH.water[0]); g.addColorStop(1, TH.water[1]);
-    cbx.fillStyle = g; cbx.fillRect(0,0,cssW,cssH);
-    cbx.setTransform(k*scale, 0, 0, k*scale, k*offX, -k*scale*camY);
+    const g = cbx.createLinearGradient(0,0,0,bh); g.addColorStop(0, TH.water[0]); g.addColorStop(1, TH.water[1]);
+    cbx.fillStyle = g; cbx.fillRect(0,0,cssW,bh);
+    cbx.setTransform(k*scale, 0, 0, k*scale, k*offX, -k*scale*(camY - DM));
     // festett víz: ecsetvonások a pályával együtt gördülve (a tükrözött csempék varrat nélkül érnek össze)
     { const vk = FESTO.img("viz"); if(vk.complete && vk.naturalWidth){ const q = 460, x0 = -offX/scale, x1 = WORLD_W + offX/scale; cbx.globalCompositeOperation = 'soft-light';
       for(let j=Math.floor(top/q); j*q<bot; j++) for(let i=Math.floor(x0/q); i*q<x1; i++){ cbx.save(); cbx.translate(i*q + (i&1 ? q : 0), j*q + (j&1 ? q : 0)); cbx.scale(i&1 ? -1 : 1, j&1 ? -1 : 1); cbx.drawImage(vk, 0, 0, q + 0.5, q + 0.5); cbx.restore(); }
@@ -719,7 +719,7 @@ function drawDeep(c, top, bot){
     drawCausticLayer(cbx, causticTiles[0], (time*7) % CT, (time*4) % CT, 0.14*TH.caustic, top, bot);
     drawCausticLayer(cbx, causticTiles[1], (-time*5) % CT, (time*8) % CT, 0.1*TH.caustic, top, bot);
   }
-  c.save(); c.setTransform(1,0,0,1,0,0); c.drawImage(cBuf, 0, 0, cv.width, cv.height); c.restore();
+  c.save(); c.setTransform(1,0,0,1,0,0); c.drawImage(cBuf, 0, Math.round((cCam - DM - camY)*scale*dpr), cv.width, h/CQ); c.restore();
 }
 function drawCausticLayer(c, tile, ox, oy, alpha, top, bot){
   const left = -offX/scale - CT, right = WORLD_W + offX/scale;
@@ -777,10 +777,12 @@ function padSprite(p){
 }
 
 /* --- virágok --- */
-function drawLotus(c,x,y,s,spin){
-  c.save(); c.translate(x,y);
-  softShadow(c, 3, 5, s*1.1, s*1.0, 0.25);
-  c.rotate(spin||0); c.lineJoin = 'round';
+function drawLotus(c,x,y,s,spin){ // kész képből, elforgatva
+  s = Math.round(s); const k = scale*dpr; softShadow(c, x+3, y+5, s*1.1, s, 0.25);
+  c.save(); c.translate(x,y); c.rotate(spin||0); FESTO.rak(c, FESTO.sprite('lotus'+s+'|'+k.toFixed(2), s*2.2+4, s*2.2+4, k, (g) => lotusKep(g, s)), 0, 0); c.restore();
+}
+function lotusKep(c,s){
+  c.save(); c.lineJoin = 'round';
   const layer = (n,len,wid,off,c1,c2) => {
     for(let i=0;i<n;i++){ c.save(); c.rotate(off + i*TAU/n);
       const g = c.createLinearGradient(0,0,0,-len); g.addColorStop(0,c1); g.addColorStop(1,c2);
@@ -953,12 +955,31 @@ function drawFly(c, p){
 }
 
 function bankEdge(y, side){ return side < 0 ? 16 + Math.sin(y*0.03)*7 + Math.sin(y*0.071)*5 : 384 - Math.sin(y*0.027+2)*7 - Math.sin(y*0.065)*5; }
+// A part (homok, fű, kövek, virágok) 240 egység magas csíkokban egyszer készül el; csak a nád ringatózik élőben.
+const PH = 240; let partCsik = new Map(), partK = '';
 function drawBanks(c, top, bot){
+  const k = scale*dpr, key = k.toFixed(3) + '|' + offX.toFixed(1) + '|' + (THEMES_KEY(TH)); if(key !== partK){ partK = key; partCsik.clear(); }
+  const i0 = Math.floor(camY/PH), i1 = Math.floor((camY + viewH)/PH), bal = offX/scale + 60, y0 = Math.round(-camY*k);
+  for(let i = i0; i <= i1; i++){
+    let s = partCsik.get(i);
+    if(!s){ s = [-1,1].map((side) => { const q = document.createElement('canvas'); q.width = Math.ceil(bal*k); q.height = Math.ceil(PH*k) + 2; const g = q.getContext('2d'); g.setTransform(k, 0, 0, k, side < 0 ? (bal - 60)*k : -(WORLD_W - 60)*k, -Math.round(i*PH*k)); partKep(g, i*PH - 60, (i + 1)*PH + 60, side); return q; });
+      partCsik.set(i, s); if(partCsik.size > 8) partCsik.delete([...partCsik.keys()].find((j) => j < i0 - 1 || j > i1 + 1)); }
+    const y = y0 + Math.round(i*PH*k);
+    c.save(); c.setTransform(1,0,0,1,0,0); c.drawImage(s[0], 0, y); c.drawImage(s[1], Math.round((offX/scale + WORLD_W - 60)*k), y); c.restore();
+  }
+  for(const side of [-1,1]) for(let i=Math.floor(top/55); i<=Math.ceil(bot/55); i++){
+    const y = i*55 + rnd(i*3+side)*30, r = rnd(i*5+side*9), ex = bankEdge(y,side);
+    if(r < 0.22) drawReed(c, ex - side*8, y, side);
+    else if(r >= 0.62 && r < 0.72){ drawReed(c, ex - side*6, y, side); drawReed(c, ex - side*13, y+8, side); }
+  }
+}
+const THEMES_KEY = (t) => t.grass.join() + t.sand + t.tuft;
+function partKep(c, top, bot, side){
   const leftEdge = -offX/scale - 5, rightEdge = WORLD_W + offX/scale + 5;
-  for(const side of [-1,1]){
+  {
     const outer = side < 0 ? leftEdge : rightEdge;
     const path = (off, wob) => { c.beginPath(); c.moveTo(outer, top);
-      for(let y = top; y <= bot+12; y += 10) c.lineTo(bankEdge(y,side) - side*off + (wob ? Math.sin(y*0.12 + time*1.6)*1.6 : 0), y);
+      for(let y = top; y <= bot+12; y += 10) c.lineTo(bankEdge(y,side) - side*off + (wob ? Math.sin(y*0.12)*1.6 : 0), y);
       c.lineTo(outer, bot+12); c.closePath(); };
     path(-16); c.fillStyle = 'rgba(170,240,225,.3)'; c.fill();
     path(-7, true); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
@@ -980,10 +1001,8 @@ function drawBanks(c, top, bot){
     const start = Math.floor(top/55), end = Math.ceil(bot/55);
     for(let i=start;i<=end;i++){
       const y = i*55 + rnd(i*3+side)*30, r = rnd(i*5+side*9), ex = bankEdge(y,side);
-      if(r < 0.22) drawReed(c, ex - side*8, y, side);
-      else if(r < 0.4) drawStone(c, ex + side*1, y, 7 + rnd(i*11)*5, i);
-      else if(r < 0.62) drawFlower(c, ex + side*(span > 40 ? 14 + rnd(i)*Math.min(30, span-20) : 8), y, 6.5);
-      else if(r < 0.72) { drawReed(c, ex - side*6, y, side); drawReed(c, ex - side*13, y+8, side); }
+      if(r >= 0.22 && r < 0.4) drawStone(c, ex + side*1, y, 7 + rnd(i*11)*5, i);
+      else if(r >= 0.4 && r < 0.62) drawFlower(c, ex + side*(span > 40 ? 14 + rnd(i)*Math.min(30, span-20) : 8), y, 6.5);
     }
   }
 }
@@ -1256,7 +1275,6 @@ function loop(now){
   if(running) update(dt); else time += dt;
   // a kezdőpanel mögött elég feleannyiszor rajzolni: a háttér úgyis csak lassan mozog
   if(running || (skip++ & 1) === 0) draw();
-  requestAnimationFrame(loop);
 }
 
 /* ====== Felület ====== */
@@ -1349,7 +1367,7 @@ if(location.search.indexOf('debug') >= 0) window.__ugri = { state: () => ({ leve
 buildPickers();
 buildLevel(clamp(parseInt(store('ugri-beka-szint') || '0', 10) || 0, 0, MAXU));
 markPick();
-requestAnimationFrame(loop);
+FESTO.kor(loop, resize);
 })();
 </script>
 <script src="../update.js"></script>

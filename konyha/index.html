@@ -2127,7 +2127,7 @@ for (const id of STIDS) { const st = ST[id]; st.items = []; st.decals = []; st.c
     return { x: clamp(sl.x, sh.x0 + sl.w * 0.5, sh.x1 - sl.w * 0.5), y: sl.y }; }; }
 function layoutAll() {
   // legfeljebb kb. 2,3 millió képpont: nagy tableten is sima marad (élesség szemre ugyanaz)
-  DPR = Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.3e6 / Math.max(1, innerWidth * innerHeight)))); const oW = W, oS = s; W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  DPR = Math.max(1, Math.min(FESTO.dpr(2), Math.sqrt(2.3e6 / Math.max(1, innerWidth * innerHeight)))); const oW = W, oS = s; W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   bgcv.width = cv.width; bgcv.height = cv.height; bgKey = ""; shcv.width = cv.width; shcv.height = cv.height; shKey = ""; bkcv.width = cv.width; bkcv.height = cv.height; bkKey = ""; dkcv.width = topcv.width = cv.width; dkcv.height = topcv.height = cv.height; dkKey = "";
   { const sc = Math.min(screen.width || 0, screen.height || 0), sh0 = Math.min(W, H); UIZ = sc >= 280 && sh0 > sc * 1.2 ? clamp(sh0 / sc, 1, 3) : 1; }
   document.documentElement.style.setProperty("--uiz", UIZ.toFixed(3));
@@ -2644,7 +2644,7 @@ function frame(now) {
   coolTick(dt);
   if (ST.mikro.m.blast > 0) ST.mikro.m.blast = Math.max(0, ST.mikro.m.blast - dt * 3);
   for (const it of st.items) if (it.temp > 55 && !it.held && Math.random() < dt * 2.5 && !(it.zone && st.zp(it.zone) && st.zp(it.zone).inApp && !(st.m.openT))) steam(it.x, it.y - it.h / 2, 1, 0.8);
-  draw(); navDots(); requestAnimationFrame(frame);
+  draw(); navDots();
 }
 
 /* ═══════════════════════ Navigáció ═══════════════════════ */
@@ -2733,7 +2733,7 @@ addEventListener("orientationchange", () => setTimeout(relayout, 300));
 layoutAll(); go(station); setTimeout(navShow, 60);
 // a gyerekzár szkript (a gombok végleges mérete, álló/fekvő osztályok) később fut le: utána még egyszer elrendezünk
 requestAnimationFrame(relayout); setTimeout(relayout, 300); addEventListener("load", relayout);
-requestAnimationFrame(frame);
+FESTO.kor(frame, relayout);
 // Teszteléshez
 window.__K = { ST, go, mk, K, CLEAN, juice: { targets: dropTargets, deco: () => deco, decoSpark, squash }, get station() { return station; }, get s() { return s; }, get L() { return { TOPH, SB, W, H, IS, topBand, portrait }; }, fx: () => fx, toggleLight, serve, eat };
 renderTabs();

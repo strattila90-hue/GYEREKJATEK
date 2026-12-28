@@ -401,7 +401,7 @@ summary { font-size: 1.25rem; min-height: 52px; display: flex; align-items: cent
   function mixCol(a, b, t) { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(",")})`; }
 
   function resize() {
-    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    const DPR = FESTO.dpr(2);
     W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -551,8 +551,11 @@ summary { font-size: 1.25rem; min-height: 52px; display: flex; align-items: cent
   function draw() {
     const P = currentPal(), L = layout(), R = L.R;
     const accent = P.red !== P.ink ? P.red : P.ink;
-    ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
-    if (ageIdx >= 1) drawBackdrop(P, R);
+    if (ageIdx >= 1) { // a lágy háttér (csupa színátmenet) hatodakkora képen készül, minden második képkockán
+      const w = Math.ceil(W / 6), h = Math.ceil(H / 6); if (hatK.width !== w || hatK.height !== h) { hatK.width = w; hatK.height = h; hatN = 0; }
+      if (hatN++ % 2 === 0) { hatC.setTransform(w / W, 0, 0, h / H, 0, 0); drawBackdrop(hatC, P, R); }
+      ctx.drawImage(hatK, 0, 0, W, H);
+    } else { ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H); }
 
     if (bgMode === "rings" && !asleep) {
       const maxR = Math.hypot(W, H), step = R * 0.5;
@@ -585,7 +588,8 @@ summary { font-size: 1.25rem; min-height: 52px; display: flex; align-items: cent
   }
 
   // 3 hónaptól: lágy, alacsony kontrasztú háttér és fényudvar a baba mögött (a 0–3 hónaposoknak sík marad)
-  function drawBackdrop(P, R) {
+  const hatK = document.createElement("canvas"), hatC = hatK.getContext("2d", { alpha: false }); let hatN = 0;
+  function drawBackdrop(ctx, P, R) {
     const g = ctx.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.hypot(W, H) * 0.62);
     g.addColorStop(0, mixCol(P.bg, "#ffffff", 0.1)); g.addColorStop(1, mixCol(P.bg, "#000000", 0.2));
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -1231,7 +1235,6 @@ summary { font-size: 1.25rem; min-height: 52px; display: flex; align-items: cent
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     update(dt); draw();
-    requestAnimationFrame(frame);
   }
 
   /* ================= Hang: dajkanyelv-szerű szintézis ================= */
@@ -1493,7 +1496,7 @@ summary { font-size: 1.25rem; min-height: 52px; display: flex; align-items: cent
     renderRecs();
     for (const who of ["anya", "apa"]) { const b = await DB.get("photo:" + who).catch(() => null); if (b) setPhoto(who, b, false); }
   }).catch(() => {});
-  requestAnimationFrame(frame);
+  FESTO.kor(frame, resize);
   $("test").addEventListener("click", () => { if (audioInit()) { lastSound = 0; const m = sndMode; if (m === "off") return; if (!say("Szia, baba!")) sfx("test"); } });
 
   /* ================= QR ================= */

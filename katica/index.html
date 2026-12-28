@@ -1063,8 +1063,13 @@ const SVGI = {
   falu: '<circle cx="12" cy="12" r="11" fill="#8fc0e0"/><path d="M5 12l7-6 7 6v7H5z" fill="#f2e4c4" stroke="#5a3a1a" stroke-width="1"/><path d="M4 12.5l8-7 8 7" fill="none" stroke="#b25e30" stroke-width="2.4" stroke-linecap="round"/><rect x="10.5" y="14" width="3" height="5" fill="#8a5a2a"/>',
   mocsar: '<circle cx="12" cy="12" r="11" fill="#3f6a6a"/><ellipse cx="8" cy="16" rx="4" ry="2.4" fill="#5c9a3d"/><path d="M15 21V7" stroke="#6f8a33" stroke-width="1.2"/><rect x="13.6" y="6" width="2.8" height="6" rx="1.4" fill="#6b3d1c"/>',
 };
+const hudC = document.createElement("canvas"), hudG = hudC.getContext("2d"); let hudT = -9;
 function drawHud(g) {
   if (!hudR || tm - hudR.t > 1) { const hb = document.querySelector("[data-gyj-home]"); hudR = { t: tm, hr: hb && hb.getBoundingClientRect(), pb: $("pauseB").getBoundingClientRect() }; } const hr = hudR.hr, pb = hudR.pb;
+  // a helyszínsáv másodpercenként kétszer készül újra, közben a kész képet tesszük ki
+  if (g !== hudG) { const w = cv.width, h = Math.min(cv.height, Math.ceil(170 * DPR)); if (hudC.width !== w || hudC.height !== h) { hudC.width = w; hudC.height = h; hudT = -9; }
+    if (Math.abs(tm - hudT) > 0.5) { hudT = tm; hudG.setTransform(1, 0, 0, 1, 0, 0); hudG.clearRect(0, 0, w, h); hudG.setTransform(DPR, 0, 0, DPR, 0, 0); drawHud(hudG); }
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(hudC, 0, 0); g.restore(); drawBanner(g); return; }
   const x0 = (hr && hr.width ? hr.right : 90) + 14, x1 = (pb.width ? pb.left : W - 90) - 14, y = (hr && hr.height ? hr.top + hr.height / 2 : 50);
   if (x1 - x0 < 80) return;
   const w = x1 - x0, h = 14;
@@ -1072,6 +1077,8 @@ function drawHud(g) {
   ST.forEach((s, i) => { const a = x0 + (ST0[i] / TOTAL) * w, bw = (s.len / TOTAL) * w; g.fillStyle = shade(s.base[0], 0.25); g.fillRect(a, y - h / 2, bw - 1.5, h); if (dist > ST0[i]) { g.fillStyle = "rgba(255,240,180,.45)"; g.fillRect(a, y - h / 2, Math.min(bw, ((dist - ST0[i]) / TOTAL) * w), h); } });
   const isz = Math.min(26, w / ST.length - 3); if (isz > 11) ST.forEach((s, i) => { const a = x0 + ((ST0[i] + s.len / 2) / TOTAL) * w; g.drawImage(stageIcon(s.k, isz), a - isz / 2, y + h / 2 + 4, isz, isz); });
   const bx = x0 + (dist / TOTAL) * w; g.translate(bx, y); g.scale(1.6, 1.6); drawBugTop(g, { ph: 0, open: 0, wing: 0, tuck: 1, t: tm }); g.restore();
+}
+function drawBanner(g) {
   // helyszín-jelzés: nagy ikon középen, rövid ideig
   if (bannerT > 0 && running) { const a = cl(bannerT, 0, 1) * cl((3 - bannerT) * 3, 0, 1), sz = Math.min(W, H) * 0.22; g.save(); g.globalAlpha = a; g.translate(W / 2, H * 0.32); g.scale(0.9 + a * 0.1, 0.9 + a * 0.1);
     g.fillStyle = "rgba(255,250,230,.9)"; g.beginPath(); g.arc(0, 0, sz * 0.62, 0, TAU); g.fill(); g.drawImage(stageIcon(ST[stI].k, 96), -sz / 2, -sz / 2, sz, sz); g.restore(); }
@@ -1085,7 +1092,6 @@ function frame(n) {
   const raw = (n - last) / 1000 || 0.016, dt = Math.min(0.05, raw); last = n;
   if (running && !paused) { update(dt); perf(raw); }
   if (running) draw(); else drawIdle(dt);
-  requestAnimationFrame(frame);
 }
 // lassú eszközön (tartósan 25 ms fölötti képkocka) kisebb belső felbontásra vált: a mozgás folyamatos marad
 let pfT = 0, pfN = 0, pfS = 0;
@@ -1133,6 +1139,6 @@ addEventListener("resize", () => { const was = running; resize(); if (was) ensur
 // tesztekhez
 window.KT = { get s() { return { dist, stI, flying, st: bug && bug.st, bx: bug && bug.x, hw: W / S / 2, obs: obs.length, chunks: chunks.length, ended, TOTAL, FLY0, ST0, hint: hintA, vf: bug && (bug.vf || 0), mus: musPlaying }; }, go(on) { keys.u = on ? 1 : 0; }, jump(d) { dist = d; spawnY = d + 140; obs = []; }, startAt, hitNow() { const o = obs[0] || { k: "st", x: bug.x, vx: 0 }; hit(o, bug.x + 1); } };
 
-resize(); renderSnd(); renderMus(); showStart(); requestAnimationFrame(frame);
+resize(); renderSnd(); renderMus(); showStart(); FESTO.kor(frame);
 </script>
 </body></html>

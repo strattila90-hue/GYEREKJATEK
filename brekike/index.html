@@ -1278,7 +1278,7 @@ let UI = 1, W = 0, H = 0, dpr = 1, sceneTop = 0, sceneBot = 0, floorY = 0, base 
 const pet = { x: 0, y: 0, s: 100, dir: 1, look: { x: 0, y: 0 }, lookT: 0 };
 let room = "jatek", T = 0, sleeping = false, sleepT = 0;
 function layout(){
-  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  dpr = FESTO.dpr(2); W = innerWidth; H = innerHeight;
   // Tableten (fekve és állva is) a gombok, a szobaválasztó és a tárgyak arányosan nagyobbak; telefonon marad 1
   UI = clamp(Math.min(Math.min(W, H) / 580, Math.max(W, H) / 940), 1, 1.3);
   document.documentElement.style.setProperty("--z", UI.toFixed(3));
@@ -2459,8 +2459,8 @@ if(S.stage === 0){
   setTimeout(() => { const t = greet + (n ? (typeof NEED_SAY[n] === "function" ? NEED_SAY[n]() : NEED_SAY[n]) : "Játsszunk!"); talk(t); pendingSay = t; if(n) callNav(STAT_ROOM[n]); }, 600);
 }
 let lastF = performance.now();
-function frame(now){ const dt = Math.min(0.05, (now - lastF) / 1000); lastF = now; T = now; update(dt); draw(); requestAnimationFrame(frame); }
-requestAnimationFrame(frame);
+function frame(now){ const dt = Math.min(0.05, (now - lastF) / 1000); lastF = now; T = now; update(dt); draw(); }
+FESTO.kor(frame, layout);
 })();
 </script>
 <script>window.GYJ_ownTap = true;</script>

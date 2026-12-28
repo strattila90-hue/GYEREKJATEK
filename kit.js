@@ -166,7 +166,7 @@
     "#start.kit-full:not([hidden]){display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(14px,2.6vh,28px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--kit-kep,none) center/cover no-repeat,linear-gradient(170deg,var(--kit-s1,#fbf6ec),var(--kit-s2,#f1e7d6))!important;padding:calc(env(safe-area-inset-top,0px) + 98px) max(18px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 26px) max(18px,env(safe-area-inset-left,0px))}",
     "#start.kit-full>:first-child{margin-top:auto}#start.kit-full>:last-child{margin-bottom:auto}",
     ".kit-hero{flex:none;width:clamp(230px,calc((100dvh - 480px) * 1.6),min(100%,620px));aspect-ratio:16/10;border:2px solid var(--ink);border-radius:34px;overflow:hidden;background:#f3e9d6;box-shadow:0 4px 0 rgba(91,64,50,.38),0 12px 16px -4px rgba(66,48,30,.34),0 24px 36px -18px rgba(60,45,30,.55)}",
-    ".kit-hero svg{display:block;width:100%;height:100%}.kit-hero *{animation:none!important}",
+    ".kit-hero img{display:block;width:100%;height:100%;object-fit:cover}",
     "#start.kit-full .card,#start.kit-full .c{flex:none;width:min(100%,620px);max-width:none!important;background:rgba(255,251,238,.84)!important;border:0!important;box-shadow:0 12px 34px -10px rgba(50,60,40,.45)!important;border-radius:34px!important;padding:clamp(12px,2.2vh,24px) 16px!important;box-sizing:border-box;gap:clamp(12px,2.2vh,22px)!important}",
     "#start.kit-full h1{font-size:clamp(46px,11.5vw,88px)!important;line-height:1!important;letter-spacing:-.01em}",
     "#start.kit-full p{font-size:clamp(18px,4.6vw,23px)!important;max-width:520px!important;line-height:1.35}",
@@ -259,7 +259,7 @@
     st.classList.add("kit-full"); if (th[2]) st.classList.add("kit-dark");
     if (window.FESTO && FESTO.HATTER[key]) st.style.setProperty("--kit-kep", "url(" + FESTO.url(FESTO.HATTER[key][0]) + ")"); st.style.setProperty("--kit-s1", th[0]); st.style.setProperty("--kit-s2", th[1]);
     var hero = KIT.el("div", "kit-hero"); hero.setAttribute("aria-hidden", "true"); st.insertBefore(hero, card);
-    var put = function () { var c = window.CSEMPE && window.CSEMPE[key]; if (c) hero.innerHTML = c.replace(/(["#])cs-/g, "$1hcs-"); else hero.remove(); };
+    var put = function () { var c = window.CSEMPE && window.CSEMPE[key]; if (c) hero.innerHTML = c; else hero.remove(); };
     if (window.CSEMPE) put();
     else { var sc = document.createElement("script"); sc.src = "../csempek.js"; sc.onload = put; sc.onerror = function () { hero.remove(); }; document.head.appendChild(sc); }
   }

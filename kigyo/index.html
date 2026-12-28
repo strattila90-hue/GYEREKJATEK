@@ -239,7 +239,7 @@ window.GYJ_mute = () => !sndOn;
 /* ───────── Méret ───────── */
 let W = 0, H = 0, DPR = 1, U = 1;
 function resize() {
-  DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  DPR = FESTO.dpr(2); W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); U = clamp(Math.min(W, H) / 520, 0.65, 1.6);
   if (mode === 3) retroLayout();
 }
@@ -268,7 +268,7 @@ function drawBg(c, g) {
       b.fillStyle = "#ecc84d"; b.beginPath(); b.arc(x, y, s * 0.5, 0, TAU); b.fill(); }
     
   }
-  c.drawImage(bgCache, 0, 0, W, H);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(bgCache, 0, 0); c.restore();
 }
 
 /* ───────── Kígyó (sima mozgás: a fej útját jegyezzük, a test ezen az úton követi) ───────── */
@@ -399,10 +399,12 @@ function drawSnake(c) {
   const s = snake, n = s.cols.length, sw = SEG() * 1.55;
   // test a faroktól a fejig
   const pts = []; for (let i = n; i >= 0; i--) pts.push(segPos(i));
+  c.beginPath(); c.fillStyle = INK; // a körvonal egyetlen folt
   for (let i = 0; i < pts.length; i++) {
-    const p = pts[i], idx = n - i, k = idx / Math.max(1, n), r = sw * (0.55 + 0.45 * (1 - k * 0.6)) * 0.5 + 2 * U;
-    c.beginPath(); c.arc(p.x, p.y, r + 2.6 * U, 0, TAU); c.fillStyle = INK; c.fill();
+    const p = pts[i], idx = n - i, k = idx / Math.max(1, n), r = sw * (0.55 + 0.45 * (1 - k * 0.6)) * 0.5 + 2 * U + 2.6 * U;
+    c.moveTo(p.x + r, p.y); c.arc(p.x, p.y, r, 0, TAU);
   }
+  c.fill();
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i], idx = n - i, k = idx / Math.max(1, n), r = sw * (0.55 + 0.45 * (1 - k * 0.6)) * 0.5 + 2 * U;
     const col = s.cols[idx - 1] || "#76cb43";
@@ -560,7 +562,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!paused && $("menu").hidden && $("over").hidden) { if (mode === 3) retroUpdate(dt); else update(dt); }
   else if (!$("menu").hidden) T += dt * 1000;
-  draw(); menuArt(now); requestAnimationFrame(frame);
+  draw(); menuArt(now);
 }
 document.addEventListener("visibilitychange", () => { paused = document.hidden; if (document.hidden) { try { speechSynthesis.cancel(); } catch (e) {} if (AC) AC.suspend(); } else if (AC && sndOn) AC.resume(); });
 
@@ -591,7 +593,7 @@ document.querySelectorAll("#pad button").forEach((b) => { let lastT = 0; const g
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button.mode"); if (b) sfx.tap(); }, true);
 
 resize();
-requestAnimationFrame(frame);
+FESTO.kor(frame, resize);
 // Teszteléshez: ?mod=1|2|3 közvetlenül indít
 
 window.__s = () => snake; window.__R = R;

@@ -29,6 +29,7 @@ html.land #stage{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-l
 #world canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #front{z-index:4}
 .dog{position:absolute;z-index:2;aspect-ratio:100/165;transform:translate(-50%,-100%);pointer-events:none;outline:none}
+.dog,.folk{will-change:transform}
 .dog svg{display:block;width:100%;height:100%;overflow:visible}
 /* táncoló emberek: ugyanabban a rétegben, hogy a mozgás ne árulja el a kutyust */
 .folk{position:absolute;z-index:2;aspect-ratio:120/175;transform:translate(-50%,-100%);pointer-events:none}
@@ -191,9 +192,10 @@ function beatNow() {
   return performance.now() / 1000 / BEAT;
 }
 function animate() {
-  const t = beatNow(); dancers.forEach((d) => { if (d.host.isConnected) pose(d, KIT.reduced ? t * 0.5 : t); else dancers.delete(d); });
-  requestAnimationFrame(animate);
+  // mindenki külön, kicsi rétegen táncol, és képkockánként csak a harmaduk mozdul: 20 kép/mp-es, rajzfilmes tánc
+  const t = beatNow(); let i = 0; tancN++; dancers.forEach((d) => { if (!d.host.isConnected) { dancers.delete(d); return; } if ((i++ + tancN) % 3 === 0) pose(d, KIT.reduced ? t * 0.5 : t); });
 }
+let tancN = 0;
 
 /* ================= schrammli zene (saját dallam, WebAudio) =================
    Bécsi kocsmazene hangszerelése: két hegedű (a második tercekkel alatta), kontragitár (basszus az ütemre,
@@ -906,7 +908,7 @@ $("play").addEventListener("click", () => { $("start").hidden = true; startMusic
 dots();
 KIT.init({ onAge: () => { dots(); if ($("start").hidden) { round = 0; newRound(); } } });
 [[34, 100], [88, 62], [128, 32]].forEach(([x, h]) => { const e = KIT.el("div", "dog"); e.style.left = x + "px"; e.style.height = h + "%"; makeDancer($("demo").appendChild(e)); });
-animate();
+FESTO.kor(animate);
 // a játék a háttérben elnémul; visszatérve onnan folytatja
 document.addEventListener("visibilitychange", () => { if (!document.hidden && musicOn) musicTick(); });
 })();

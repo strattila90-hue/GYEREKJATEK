@@ -125,7 +125,7 @@ FESTO.vaszon = true; // vékony, meleg körvonal a vászonra rajzolt figurákon 
 const $ = KIT.$;
 let spBusy = 0; // amíg egy különleges hernyó bemutatása szól, más mondat nem vágja félbe
 const say = (t, m) => { if (performance.now() < spBusy) return; KIT.say(t, m); };
-const cv = $("cv"), ctx = cv.getContext("2d");
+const cv = $("cv"), foCtx = cv.getContext("2d"); let ctx = foCtx;
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // fel, jobbra, le, balra
 // hernyószínek: test, világos csík, sötét körvonal
 const PAL = [
@@ -483,7 +483,7 @@ function ensureVisible(a) {
 
 /* ---------- elrendezés és háttér ---------- */
 function layout(fresh) {
-  DPR = Math.min(2, window.devicePixelRatio || 1);
+  DPR = FESTO.dpr(2);
   const oW = W, oH = H;
   W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
@@ -493,7 +493,7 @@ function layout(fresh) {
   if (fresh || !oW) { cs = cs0; clampCam(); }
   else { cs = clamp(cs0 * z, cs0, csMax()); ox = W / 2 - gx * cs; oy = H / 2 - gy * cs; clampCam(); }
   camAnim = null;
-  bg = drawBackground(); board = null;
+  bg = drawBackground(); board = null; reteg.ok = false;
 }
 addEventListener("resize", () => { layout(false); });
 
@@ -575,12 +575,12 @@ function pt(a, s) {
   return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f];
 }
 // lod: 2 = részletes (közelről), 1 = egyszerűbb, 0 = csak test és fej (messziről, sok hernyó)
-function drawCaterpillar(a, T, lod) {
+function drawCaterpillar(a, T, lod, allo) { // allo: a mozdulatlan rétegre készül (nem hullámzik, nem pislog)
   const C = PAL[a.col];
   const age = T - a.born; if (age < 0) return;
   const pop = KIT.reduced ? 1 : clamp(age / 0.35, 0, 1), sc = pop < 1 ? 1 + 2.7 * Math.pow(pop - 1, 3) + 1.7 * Math.pow(pop - 1, 2) : 1;
   const moving = a.state === "go" || a.state === "bump";
-  const amp = cs * (KIT.reduced || lod === 0 ? 0 : moving ? 0.06 : 0.03);
+  const amp = cs * (allo || KIT.reduced || lod === 0 ? 0 : moving ? 0.06 : 0.03);
   const r = cs * 0.2, headR = cs * 0.29, tail = a.t, head = a.t + a.len - 1, ow = Math.max(1.2, cs * 0.045);
   // kiúszás közben a kerten kívüli részek halványodnak
   let alpha = 1;
@@ -608,7 +608,7 @@ function drawCaterpillar(a, T, lod) {
     path(0, 0); ctx.stroke();
   }
   // árnyék
-  if (lod >= 1) { ctx.strokeStyle = "rgba(40,60,30,.2)"; ctx.lineWidth = r * 2 + ow; path(cs * 0.03, cs * 0.07); ctx.stroke(); }
+  if (lod >= 1 && (allo || moving || !reteg.van.has(a))) { ctx.strokeStyle = "rgba(40,60,30,.2)"; ctx.lineWidth = r * 2 + ow; path(cs * 0.03, cs * 0.07); ctx.stroke(); }
   // lábacskák
   if (lod === 2) {
     ctx.fillStyle = C.d;
@@ -668,7 +668,7 @@ function drawCaterpillar(a, T, lod) {
   }
   ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(HX - headR * 0.3, HY - headR * 0.38, headR * 0.3, 0, Math.PI * 2); ctx.fill();
   // arc: a szemek abba az irányba néznek, amerre mászik; az arc egyenesen áll
-  const blink = !surprised && T > a.blink && T < a.blink + 0.14;
+  const blink = !allo && !surprised && T > a.blink && T < a.blink + 0.14;
   if (T > a.blink + 0.14) a.blink = T + 2 + Math.random() * 5;
   const er = headR * (surprised ? 0.34 : 0.29), cx0 = HX + fx * headR * 0.12, cy0 = HY + fy * headR * 0.12;
   for (const s of [-1, 1]) {
@@ -759,24 +759,48 @@ function drawPinch(T) {
   ctx.restore();
 }
 
+/* Az álló hernyók egy kész rétegen vannak: csak akkor készül újra, ha valaki elindul vagy a kamera mozog. Hogy a kert éljen,
+   egyszerre három álló hernyó mozgolódik és pislog a réteg fölött (2,5 másodpercenként mások), és persze az, akivel épp történik valami. */
+const alap = { c: document.createElement("canvas"), k: "", b: null, bg: null };
+const reteg = { c: document.createElement("canvas"), van: new Set(), ok: false, L: null, el: [], elT: 0 }; const RM = 90; // ráhagyás a szélén, húzáshoz
+function alvoReteg(T, lod) {
+  const R = reteg, all = [], kulon = [];
+  L.arrows.forEach((a) => { if (a.state !== "idle") return; if (T - a.born < 0.36) { if (T >= a.born) kulon.push(a); } else all.push(a); });
+  let k = R.ok ? cs / R.cs : 0, dx = R.ok ? ox - R.ox * k : 0, dy = R.ok ? oy - R.oy * k : 0; // a réteg eltolása a mostani kamerához
+  const mozog = gest || camAnim, kilog = k > 1.25 || k < 0.8 || dx - RM * k > 0 || dy - RM * k > 0 || dx + (W + RM) * k < W || dy + (H + RM) * k < H;
+  const most = new Set(all); let uj = !R.ok || R.L !== L || (mozog ? kilog : k !== 1 || dx || dy) || R.lod !== lod;
+  if (!uj) for (const a of R.van) if (!most.has(a)) { uj = true; break; }
+  const fest = (l) => { ctx = R.c.getContext("2d"); ctx.setTransform(DPR, 0, 0, DPR, RM * DPR, RM * DPR); const h0 = hint, k0 = kSel; hint = kSel = null; const sx = ox, sy = oy, sc = cs; ox = R.ox; oy = R.oy; cs = R.cs;
+    try { l.forEach((a) => { R.van.add(a); const b = a.bb, m = 1; if (ox + (b[2] + m) * cs < -RM || oy + (b[3] + m) * cs < -RM || ox + (b[0] - m) * cs > W + RM || oy + (b[1] - m) * cs > H + RM) return; drawCaterpillar(a, T, a.sp ? Math.max(1, lod) : lod, true); }); } finally { ctx = foCtx; hint = h0; kSel = k0; ox = sx; oy = sy; cs = sc; } };
+  if (uj) { const w = Math.ceil((W + 2 * RM) * DPR), h = Math.ceil((H + 2 * RM) * DPR); if (R.c.width !== w || R.c.height !== h) { R.c.width = w; R.c.height = h; } else { const g = R.c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); }
+    R.ok = true; R.L = L; R.lod = lod; R.cs = cs; R.ox = ox; R.oy = oy; R.van.clear(); fest(all); k = 1; dx = dy = 0; }
+  else { const l = all.filter((a) => !R.van.has(a)); if (l.length) fest(l); }
+  ctx.save(); ctx.setTransform(k, 0, 0, k, (dx - RM * k) * DPR, (dy - RM * k) * DPR); ctx.drawImage(R.c, 0, 0); ctx.restore();
+  if (T > R.elT) { R.elT = T + 2.5; const l = all.filter(inView); R.el = KIT.reduced || lod === 0 ? [] : [0, 1, 2].map(() => KIT.pick(l)).filter((a, i, t) => a && t.indexOf(a) === i); }
+  all.forEach((a) => { if ((a.surprise > T || (hint && hint.a === a) || kSel === a || R.el.includes(a)) && inView(a)) kulon.push(a); });
+  kulon.forEach((a) => drawCaterpillar(a, T, a.sp ? Math.max(1, lod) : lod));
+}
 function draw(T) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (bg) ctx.drawImage(bg, 0, 0); else { ctx.fillStyle = "#e4f2d6"; ctx.fillRect(0, 0, cv.width, cv.height); }
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (!L) return;
+  if (!L) { if (bg) ctx.drawImage(bg, 0, 0); else { ctx.fillStyle = "#e4f2d6"; ctx.fillRect(0, 0, cv.width, cv.height); } return; }
   // a kert képe: ha a nagyítás sokat változott, (gesztus után) élesebben újrarajzoljuk
   const want = cs * DPR;
   if (!board || (!gest && !camAnim && Math.abs(want / board.bs - 1) > 0.12 && !(want > board.bs && board.atMax))) {
     const nb = drawBoard(want); nb.atMax = nb.bs < want * 0.99; board = nb;
   }
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(board.c, ox - BM * cs, oy - BM * cs, board.c.width / board.bs * cs, board.c.height / board.bs * cs);
+  // háttér + kert egyetlen kész képen, amíg a kamera áll
+  const A = alap, all = !gest && !camAnim, ak = [ox, oy, cs, DPR, cv.width, cv.height].join();
+  const kert = (g) => { g.setTransform(1, 0, 0, 1, 0, 0); if (bg) g.drawImage(bg, 0, 0); else { g.fillStyle = "#e4f2d6"; g.fillRect(0, 0, cv.width, cv.height); }
+    g.setTransform(DPR, 0, 0, DPR, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(board.c, ox - BM * cs, oy - BM * cs, board.c.width / board.bs * cs, board.c.height / board.bs * cs); };
+  if (all && (A.k !== ak || A.b !== board || A.bg !== bg)) { if (A.c.width !== cv.width || A.c.height !== cv.height) { A.c.width = cv.width; A.c.height = cv.height; } kert(A.c.getContext("2d")); A.k = ak; A.b = board; A.bg = bg; }
+  if (all) ctx.drawImage(A.c, 0, 0); else kert(ctx);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   // nyertes virágok a kertben
   flowers.forEach((f) => { const k = clamp((T - f.t0) / 0.5, 0, 1); if (k > 0) { const [x, y] = gp(f.gx, f.gy); flower(ctx, x, y, f.r * cs * (KIT.reduced ? 1 : 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2)), f.c, f.rot + T * 0.2); } });
   if (hint && !hint.intro && hint.until > T && hint.a.state === "idle") drawRay(hint.a, T);
   const lod = cs >= 26 ? 2 : cs >= 12 ? 1 : 0;
   // a mozgók legfelül; a képernyőn kívüli álló hernyókat nem rajzoljuk
-  L.arrows.forEach((a) => { if (a.state === "idle" && inView(a)) drawCaterpillar(a, T, a.sp ? Math.max(1, lod) : lod); });
+  alvoReteg(T, lod);
   L.arrows.forEach((a) => { if (a.state === "bump" || a.state === "go") drawCaterpillar(a, T, Math.max(1, lod)); });
   sparks.forEach((p) => { ctx.globalAlpha = clamp(p.life, 0, 1); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); });
   ctx.globalAlpha = 1;
@@ -1101,13 +1125,13 @@ showStart();
 function frame() {
   const T = nowS(), dt = last ? Math.min(0.05, T - last) : 0; last = T;
   update(dt, T); draw(T);
-  if (L) drawPill(T);
+  if (L && kepN++ % 3 === 0) drawPill(T);
   if (!$("win").hidden) drawWinNum(T);
-  requestAnimationFrame(frame);
 }
+let kepN = 0;
 let last = 0;
 layout(true);
-requestAnimationFrame(frame);
+FESTO.kor(frame, () => layout(false));
 
 // tesztekhez: a pálya állapota és a következő biztosan kimászni tudó hernyó feje (képernyő-koordinátában)
 const headXY = (a) => { if (!a) return null; ensureVisible(a); if (camAnim) { cs = camAnim.to.cs; ox = camAnim.to.ox; oy = camAnim.to.oy; camAnim = null; } const [x, y] = gp(a.cells[0][0] + 0.5, a.cells[0][1] + 0.5); return { x, y }; };

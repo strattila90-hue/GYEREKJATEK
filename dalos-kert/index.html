@@ -160,7 +160,7 @@ function say(text, ms, voice = true) { const el = $("say"); el.textContent = tex
 /* ───────── Elrendezés ───────── */
 let W = 0, H = 0, DPR = 1, U = 1, FL = [], portrait = false;
 function layout() {
-  DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  DPR = FESTO.dpr(2); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   U = clamp(Math.min(W / 900, H / 600), 0.45, 1.5);
   const n = NOTES.length, margin = Math.max(16, W * 0.04);
   portrait = H > W * 1.2;
@@ -188,20 +188,24 @@ function drawBg(c) {
     b.fillStyle = "#bfe0ec"; b.fillRect(0, 0, W, H);
     FESTO.img("ret", () => { bgKey = ""; }); FESTO.rajzol(b, "ret", 0, 0, W, H, H * (H > W * 1.2 ? 0.5 : 0.66));
   }
-  c.drawImage(bgC, 0, 0, W, H);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(bgC, 0, 0); c.restore();
 }
-function drawSun(c, t) {
-  const x = portrait ? W * 0.6 : W * 0.86, y = portrait ? H * 0.2 : H * 0.2, r = (portrait ? 38 : Math.min(60, H * 0.08) * Math.max(0.8, U)) * (1 + sunPulse * 0.15);
+// a nap, a felhő és a virágfej egyszer készül el, utána csak a kész képet tesszük ki
+function drawSun(c) {
+  const x = portrait ? W * 0.6 : W * 0.86, y = H * 0.2, r = portrait ? 38 : Math.min(60, H * 0.08) * Math.max(0.8, U), k = 1 + sunPulse * 0.15;
+  const s = FESTO.sprite("nap" + r + "|" + DPR, r * 5.1, r * 5.1, DPR, (g) => napKep(g, 0, 0, r)); c.save(); c.translate(x, y); c.scale(k, k); FESTO.rak(c, s, 0, 0); c.restore();
+}
+function napKep(c, x, y, r) {
   { const gl = c.createRadialGradient(x, y, r * 0.6, x, y, r * 2.5); gl.addColorStop(0, "rgba(255,240,176,.85)"); gl.addColorStop(0.45, "rgba(255,238,170,.35)"); gl.addColorStop(1, "rgba(255,238,170,0)"); c.fillStyle = gl; c.beginPath(); c.arc(x, y, r * 2.5, 0, TAU); c.fill(); }
   c.beginPath(); c.arc(x, y, r, 0, TAU); { const gs = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); gs.addColorStop(0, "#fff6cf"); gs.addColorStop(0.6, "#f8d978"); gs.addColorStop(1, "#ecb84f"); c.fillStyle = gs; } c.fill(); c.strokeStyle = "#8a5a34";
   c.fillStyle = INK; for (const s of [-1, 1]) { c.beginPath(); c.arc(x + s * r * 0.32, y - r * 0.12, r * 0.09, 0, TAU); c.fill(); }
   c.beginPath(); c.arc(x, y + r * 0.12, r * 0.38, 0.2, Math.PI - 0.2); c.lineWidth = 3.5; c.stroke();
   c.fillStyle = "rgba(255,110,110,.45)"; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(x + s * r * 0.55, y + r * 0.2, r * 0.14, r * 0.09, 0, 0, TAU); c.fill(); }
 }
-function drawCloud(c, x, y, s) { c.fillStyle = "rgba(255,255,255,.95)"; for (const [dx, dy, r] of [[0, 0, 1], [0.9, 0.2, 0.75], [-0.9, 0.2, 0.7], [0.4, -0.4, 0.7]]) { c.beginPath(); c.arc(x + dx * s, y + dy * s, r * s, 0, TAU); c.fill(); } }
+function drawCloud(c, x, y, s) { FESTO.rak(c, FESTO.sprite("felho" + s + "|" + DPR, s * 3.6, s * 2.8, DPR, (g) => felhoKep(g, 0, 0, s)), x, y); }
+function felhoKep(c, x, y, s) { c.fillStyle = "rgba(255,255,255,.95)"; for (const [dx, dy, r] of [[0, 0, 1], [0.9, 0.2, 0.75], [-0.9, 0.2, 0.7], [0.4, -0.4, 0.7]]) { c.beginPath(); c.arc(x + dx * s, y + dy * s, r * s, 0, TAU); c.fill(); } }
 // festett szirom: a tövénél mélyebb, a végén fényes
-const szirmok = {};
-function szirom(c, col, r) { const k = col + Math.round(r); if (!szirmok[k]) { const g = c.createLinearGradient(r * 0.35, 0, r * 1.16, 0); g.addColorStop(0, FESTO.mix(col, "#46487a", 0.3)); g.addColorStop(0.45, col); g.addColorStop(1, FESTO.mix(col, "#fff4cd", 0.5)); szirmok[k] = g; } return szirmok[k]; }
+function szirom(c, col, r) { const g = c.createLinearGradient(r * 0.35, 0, r * 1.16, 0); g.addColorStop(0, FESTO.mix(col, "#46487a", 0.3)); g.addColorStop(0.45, col); g.addColorStop(1, FESTO.mix(col, "#fff4cd", 0.5)); return g; }
 function drawFlower(c, f, t) {
   const no = NOTES[f.i], b = f.bounce, sq = Math.sin(b * Math.PI * 3) * b * 0.18, r = f.r;
   const sway = Math.sin(t / 900 + f.i) * 4 * U + Math.sin(b * 14) * b * 10 * U, cx = f.x + sway, cy = f.y - b * 14 * U;
@@ -215,9 +219,7 @@ function drawFlower(c, f, t) {
   if (f.glow > 0) { c.globalAlpha = f.glow * 0.6; c.beginPath(); c.arc(cx, cy, r * 1.7, 0, TAU); c.fillStyle = no.col; c.fill(); c.globalAlpha = 1; }
   // szirmok
   c.save(); c.translate(cx, cy); c.scale(1 + sq, 1 - sq);
-  const np = 8; for (let k = 0; k < np; k++) { const a = k / np * TAU + t / 6000 * (f.i % 2 ? 1 : -1);
-    c.save(); c.rotate(a); c.beginPath(); c.ellipse(r * 0.72, 0, r * 0.44, r * 0.27, 0, 0, TAU); c.fillStyle = szirom(c, no.col, r); c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); c.restore(); }
-  c.beginPath(); c.arc(0, 0, r * 0.55, 0, TAU); { const gm = c.createRadialGradient(-r * 0.18, -r * 0.22, 0, 0, 0, r * 0.6); gm.addColorStop(0, "#fffbe2"); gm.addColorStop(0.7, "#fbe7a4"); gm.addColorStop(1, "#e9c674"); c.fillStyle = gm; } c.fill(); c.lineWidth = 3.5; c.strokeStyle = INK; c.stroke();
+  c.save(); c.rotate(t / 6000 * (f.i % 2 ? 1 : -1)); FESTO.rak(c, FESTO.sprite("fej" + no.col + r + "|" + DPR, r * 2.5, r * 2.5, DPR, (g) => fejKep(g, no.col, r)), 0, 0); c.restore();
   // arc: énekléskor nyitott száj, csukott szem
   const sing = f.sing > 0, blink = (t + f.i * 700) % 4200 < 140;
   c.fillStyle = INK; c.strokeStyle = INK; c.lineWidth = Math.max(2, r * 0.06);
@@ -226,6 +228,11 @@ function drawFlower(c, f, t) {
   else { c.beginPath(); c.arc(0, r * 0.08, r * 0.17, 0.3, Math.PI - 0.3); c.stroke(); }
   c.fillStyle = "rgba(255,110,140,.5)"; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * r * 0.36, r * 0.12, r * 0.09, r * 0.06, 0, 0, TAU); c.fill(); }
   c.restore();
+}
+function fejKep(c, col, r) {
+  const np = 8; for (let k = 0; k < np; k++) { const a = k / np * TAU;
+    c.save(); c.rotate(a); c.beginPath(); c.ellipse(r * 0.72, 0, r * 0.44, r * 0.27, 0, 0, TAU); c.fillStyle = szirom(c, col, r); c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); c.restore(); }
+  c.beginPath(); c.arc(0, 0, r * 0.55, 0, TAU); { const gm = c.createRadialGradient(-r * 0.18, -r * 0.22, 0, 0, 0, r * 0.6); gm.addColorStop(0, "#fffbe2"); gm.addColorStop(0.7, "#fbe7a4"); gm.addColorStop(1, "#e9c674"); c.fillStyle = gm; } c.fill(); c.lineWidth = 3.5; c.strokeStyle = INK; c.stroke();
 }
 let notesP = [], sunPulse = 0, bee = { x: 100, y: 100, tx: 100, ty: 100, t: 0 };
 function addNote(f) { notesP.push({ x: f.x + rnd(-10, 10), y: f.y - f.r, vx: rnd(-30, 30) * U, vy: -rnd(70, 110) * U, life: 1.6, col: NOTES[f.i].col, k: Math.random() < 0.5 }); if (notesP.length > 60) notesP.shift(); }
@@ -336,11 +343,10 @@ function frame(now) {
   bee.x = lerp(bee.x, bee.tx, dt * 2.2); bee.y = lerp(bee.y, bee.ty, dt * 2.2); bee.t -= dt; if (bee.t < 0) { bee.t = rnd(3, 6); if (!touches.size) { bee.tx = rnd(W * 0.1, W * 0.9); bee.ty = rnd(H * 0.2, H * 0.45); } }
   const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0); drawBg(c); drawCloud(c, (now / 60) % (W + 300) - 150, H * 0.16, 34 * Math.max(0.7, U)); drawCloud(c, ((now / 90) + W * 0.6) % (W + 300) - 150, H * 0.3, 26 * Math.max(0.7, U));
   drawSun(c, now); for (const f of FL) drawFlower(c, f, now); drawNotes(c); drawBee(c, now);
-  requestAnimationFrame(frame);
 }
 document.addEventListener("visibilitychange", () => { if (!AC) return; if (document.hidden) { AC.suspend(); try { speechSynthesis.cancel(); } catch (e) {} } else AC.resume(); });
 layout(); bee.x = bee.tx = W * 0.3; bee.y = bee.ty = H * 0.3;
-requestAnimationFrame(frame);
+FESTO.kor(frame, layout);
 setTimeout(() => say("Szia! Ezek éneklő virágok. Koppints rájuk!", 3000, false), 500);
 document.addEventListener("pointerdown", () => { if (!window.__spoke) { window.__spoke = 1; } }, { once: true });
 const qm = new URLSearchParams(location.search).get("mod"); if (qm) setMode(qm);
