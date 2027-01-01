@@ -1,13 +1,15 @@
+# FIGYELEM – GitHub Actions költség: a fiók számlázási okból zárolt, a költségkeret 0 USD. A zárolás alatt itt semmi nem fut.
+# Szabályok: timeout-minutes legfeljebb 20; új push leállítja a régi futást; APK csak v* címkére vagy kézi indításra;
+# macOS- és Windows-gép csak ha muszáj. Részletek: README, „GitHub Actions költség”.
 # Android alkalmazás (APK) építése és közzététele.
-# Minden olyan módosításnál lefut, ami az android/ mappát érinti, vagy kézzel indítható (Actions › Android APK › Run workflow).
+# Csak kézzel (Actions › Android APK › Run workflow) vagy v* címkére fut.
 # Az elkészült fájl mindig ugyanazon a linken érhető el:
 #   https://github.com/strattila90-hue/GYEREKJATEK/releases/download/apk/gyerekjatek.apk
 name: Android APK
 
 on:
   push:
-    branches: [main]
-    paths: ["android/**", ".github/workflows/apk.yml"]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -20,6 +22,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 

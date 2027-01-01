@@ -4,9 +4,9 @@ const { BASE, phone, center, drag, visible } = require('./lib');
 
 module.exports = async function play(browser, report) {
   const R = (name, ok, info, p) => report('play', name, ok && p.errs.length === 0, [info, ...p.errs].filter(Boolean).join(' | '));
-  // GYJ_PART=1: csak a régi játékok, GYJ_PART=2: csak a tests/uj/ játékok (a GitHub Actions két részre bontja)
+  // GYJ_PART=1: csak a régi játékok, GYJ_PART=2: a tests/uj/ játékok, GYJ_PART=3: tests/uj/ujkorok.js (a GitHub Actions három részre bontja, hogy egyik se lépje át a 20 perces korlátot)
   const part = process.env.GYJ_PART || '';
-  if (part !== '2') {
+  if (!part || part === '1') {
 
   // Számoló, kicsi: gyors koppintás minden makkra -> a kosár pontosan megtelik, nincs beragadt makk
   for (let k = 0; k < 2; k++) {
@@ -240,5 +240,5 @@ module.exports = async function play(browser, report) {
   }
   }
   // Az új játékok (Álmos macik, Rendrakás, Gyűrűpiramis, Kirakó, Kütyütábla, Hol táncol a kutyus?, Varázsceruza): saját végigjátszásuk a tests/uj/ mappában, 4 kijelzőméreten
-  if (part !== '1') for (const g of ['macik', 'rendrakas', 'piramis', 'kirako', 'kutyutabla', 'kutyus', 'ceruza', 'ujkorok']) await require('./uj/' + g)(browser, R, { BASE, phone, center, drag });
+  if (part !== '1') for (const g of ['macik', 'rendrakas', 'piramis', 'kirako', 'kutyutabla', 'kutyus', 'ceruza', 'ujkorok'].filter(g => !part || (g === 'ujkorok') === (part === '3'))) await require('./uj/' + g)(browser, R, { BASE, phone, center, drag });
 };

@@ -1,3 +1,6 @@
+# FIGYELEM – GitHub Actions költség: a fiók számlázási okból zárolt, a költségkeret 0 USD. A zárolás alatt itt semmi nem fut.
+# Szabályok: timeout-minutes legfeljebb 20; új push leállítja a régi futást; APK csak v* címkére vagy kézi indításra;
+# macOS- és Windows-gép csak ha muszáj. Részletek: README, „GitHub Actions költség”.
 # Automata tesztek: minden pull requestnél és a main ágra küldéskor lefutnak.
 # Statikus ellenőrzés, szülői zár, offline mód, végigjátszás és füstteszt valódi (fej nélküli) Chromiumban.
 # Helyben:  cd tests && npm install && npx playwright install chromium && node run.js
@@ -5,8 +8,10 @@ name: Tesztek
 
 on:
   pull_request:
+    paths-ignore: ['**.md', 'android/**']
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'android/**']
   workflow_dispatch:
 
 permissions:
@@ -20,7 +25,7 @@ jobs:
   test:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     # párhuzamos részek, hogy egyik se érje el az időkorlátot
     strategy:
       fail-fast: false
@@ -29,6 +34,7 @@ jobs:
           - { name: "Alap, zár, offline, nyelv", suites: "static gate offline nyelv rutin konyha", view: "" }
           - { name: "Végigjátszás 1", suites: "play", view: "", part: "1" }
           - { name: "Végigjátszás 2", suites: "play", view: "", part: "2" }
+          - { name: "Végigjátszás 3", suites: "play", view: "", part: "3" }
           - { name: "Füstteszt: telefon álló", suites: "smoke", view: "0" }
           - { name: "Füstteszt: telefon fekvő", suites: "smoke", view: "1" }
           - { name: "Füstteszt: tablet", suites: "smoke", view: "2" }
